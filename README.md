@@ -1,7 +1,61 @@
 # BagaBoo Ultimate
 
-**Zaginiona sekunda** · Autorska przygoda VR w mieście nad chmurami.
+**Zaginiona sekunda** · Autorska przygoda na Meta Quest 3 i 3S
 
-Projekt dla Godot 4.8 stable, GDScript i OpenXR. Cel sprzętowy to Meta Quest 3 i 3S.
-Gałąź rozwojowa. Pierwszy krok to „Dzwonnica” i duet gracza z echem jego ruchu.
-W tym punkcie zapisano konfigurację silnika i mapę akcji. Trwa budowa poziomu.
+W Dzwonnicy nad chmurami możesz zagrać w duecie z własnym echem. Dotknij lewego stroika. Po czterech uderzeniach dłoń z przeszłości powtórzy twój gest. W tym samym momencie uderz prawy stroik. Most rozwinie się w stronę Strażnika. Kto zagrał trzeci dźwięk?
+
+To pierwszy grywalny prototyp solo. Otwórz [stan projektu i wyniki testów](docs/PROJECT_STATE.md). [Historia napraw](docs/BUGFIX_LOG.md) opisuje odtworzone usterki.
+
+## Uruchamianie w Godot 4.8 stable
+
+Otwórz `game/project.godot`. Do testu bez gogli uruchom z katalogu repozytorium poniższe polecenia w środowisku z edytorem Godot w PATH.
+
+```sh
+godot --headless --xr-mode off --path game --import
+godot --xr-mode off --path game
+```
+
+| Akcja | Komputer, wersja z edytora | Kontrolery Touch, do sprawdzenia na urządzeniu |
+| --- | --- | --- |
+| Ruch | W / S | Chwyć poręcz i pociągnij do siebie |
+| Uderzenie | Q lewa, E prawa | Dotknij stroika dłonią |
+| Anulowanie echa | C | A |
+| Powtórka | R | B |
+| Pauza | P | X |
+| Polski / English | L | Y |
+
+Na komputerze zbliż się do lewego stroika, przytrzymaj Q w ruchu i puść po rozpoczęciu odliczania. Zatrzymaj się przy prawym stroiku i naciśnij E, kiedy pojawi się „TERAZ!”. Gdy miniesz cel, wróć klawiszem S. Echo powtarza się co trzy sekundy. Odznaka zostaje po ponownym uruchomieniu.
+
+## Testy i model
+
+W powłoce Bash po imporcie uruchom następujące polecenie.
+
+```sh
+godot --headless --xr-mode off --path game --script "$PWD/tests/check.gd"
+```
+
+Test zapisuje odznakę do osobnego pliku tymczasowego. Po imporcie modelu gotowy plik GLB wystarcza do gry. Jego edytowalne źródło znajduje się w [tools/guardian.py](tools/guardian.py). Regeneracja w Blenderze 4.3.2 nadpisze lokalny model.
+
+```sh
+blender -b --factory-startup --python-exit-code 1 -P tools/guardian.py
+```
+
+[Licencje i pochodzenie zasobów](THIRD_PARTY.md)
+
+## Eksperymentalna kompilacja Quest
+
+Na Linuksie potrzebny jest Godot 4.8 stable z oficjalnym szablonem Android Release, OpenJDK 21, Python 3, Android SDK 36, Build Tools 36.1.0, Platform Tools i Command-line Tools w katalogu latest. Skonfiguruj ścieżki JDK i SDK w edytorze Godota. Ustaw ANDROID_HOME i JAVA_HOME. Przygotuj poza repozytorium klucz instalacji lokalnych i chroniony plik hasła. Hasło klucza i magazynu w tym wariancie musi być takie samo.
+
+Pobierz [OpenXR Loader 1.1.65](https://repo.maven.apache.org/maven2/org/khronos/openxr/openxr_loader_for_android/1.1.65/openxr_loader_for_android-1.1.65.aar). Skrypt sprawdza jego SHA-256 i sumę oficjalnego szablonu Android z [Godota 4.8](https://godotengine.org/download/archive/4.8-stable/).
+
+| Zmienna środowiskowa | Zawartość |
+| --- | --- |
+| GODOT_TEMPLATE | Pełna ścieżka do android_release.apk z zainstalowanych szablonów 4.8 stable |
+| XR_AAR | Pełna ścieżka do pobranego AAR |
+| QUEST_KEY | Ścieżka do keystore poza projektem |
+| QUEST_ALIAS | Alias klucza |
+| QUEST_PASSWORD_FILE | Ścieżka do prywatnego pliku z hasłem |
+
+Uruchom z katalogu repozytorium `bash tools/quest.sh`. Wynikiem jest podpisany plik w nowym podkatalogu build. Zwykły eksport z menu edytora daje tylko pośredni, niepodpisany plik bazowy. Nie instaluj go. Skrypt dodaje bibliotekę ARM64, wymagania dotyczące śledzenia głowy, wpisy OpenXR i kategorię VR przed wyrównaniem i podpisaniem. Sprawdza też podpis, zawartość ZIP, zasoby i manifest. Tego wariantu pakowania nie zweryfikowano na urządzeniu.
+
+[Dokumentacja eksportu Godota](https://docs.godotengine.org/en/stable/tutorials/xr/deploying_to_android.html) · [Manifest Meta](https://developers.meta.com/vr/documentation/native/android/mobile-native-manifest/)
