@@ -44,7 +44,7 @@ def inspect(path,voice=False,review=None,meta=None):
     tool("zipalign","-c","-P","16","4",path)
     with zipfile.ZipFile(path) as z:
         names=z.namelist()
-        for module in ("arrival","signal_party"):
+        for module in ("arrival","signal_party","shift24","tour24","night24"):
             require((f"assets/quest/{module}.gdc" in names)==online,"private group runtime")
         require(not any(n.startswith(("assets/tests/","assets/tools/")) or "party23.gd" in n for n in names),"test data")
         require(len(names)==len(set(names)),"duplicate archive entries")
@@ -92,6 +92,6 @@ if __name__=="__main__":
         reference=inspect(args.solo)
         if args.diagnostic: require(inspect(args.diagnostic,meta=args.meta)==reference,"diagnostic certificate mismatch")
         if args.online: require(inspect(args.online,args.voice,args.review)==reference,"signing certificate mismatch")
-        print("PASS signed APK 111", "112" if args.diagnostic else "", str(PROFILE["code"]) if args.online else "")
+        print("PASS signed APK 111", str(DIAG["code"]) if args.diagnostic else "", str(PROFILE["code"]) if args.online else "")
     except Blocked as e: print("BLOCKED:",e);sys.exit(2)
     except Exception: print("BLOCKED: archive, Android tools or signature");sys.exit(2)

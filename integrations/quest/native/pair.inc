@@ -70,8 +70,8 @@ bool verifyRoster() {
         ok=id && EOS_ProductUserId_IsValid(id) &&
            EOS_ProductUserId_ToString(id,name,&len)==EOS_EResult::EOS_Success;
         if (!ok) break;
-        // A cancelled, expired or guest-issued offer must never open a game channel.
-        if (host==me && id!=host && !slot(id) && !guests.contains(id)) {
+        // A cancelled, stale or guest-issued offer must never open a game channel.
+        if (host==me && id!=host && !slot(id) && !guests.arriving(id)) {
             EOS_Lobby_KickMemberOptions kick{};
             kick.ApiVersion=EOS_LOBBY_KICKMEMBER_API_LATEST;
             kick.LobbyId=lobbyId.c_str(); kick.LocalUserId=me; kick.TargetUserId=id;

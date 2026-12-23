@@ -44,7 +44,7 @@ class Checks(unittest.TestCase):
         self.assertRaises(p.Blocked,p.validate,{**self.client,"META_APP_SECRET":None},self.review,False)
         p.validate_meta(self.meta)
         self.assertRaises(p.Blocked,p.validate_meta,{**self.meta,"approved_version_code":112})
-        self.assertTrue(116<p.DIAG["code"]<p.PROFILE["code"])
+        self.assertTrue(118<p.DIAG["code"]<p.PROFILE["code"])
         for k in self.meta:
             self.assertRaises(p.Blocked,p.validate_meta,{**self.meta,k:False})
         self.assertRaises(p.Blocked,p.validate_meta,{**self.meta,**self.client})
@@ -153,7 +153,7 @@ class Checks(unittest.TestCase):
             p.stage(out,sdk,self.meta if diag else self.client,voice,diag)
             build=out/"game/android/build"
             preset=(out/"game/export_presets.cfg").read_text()
-            self.assertIn("version/code="+("117" if diag else "118"),preset)
+            self.assertIn("version/code="+("119" if diag else "120"),preset)
             self.assertIn("permissions/record_audio="+str(voice).lower(),preset)
             self.assertTrue((out/"game/quest/entry.gd").is_file())
             self.assertFalse((build/"vendor/arm64-v8a/libother.so").exists())

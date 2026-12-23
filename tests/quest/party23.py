@@ -25,7 +25,7 @@ for n in list(map(int,sys.argv[2:])) or [2,3,4,5,6]:
                 output.close()
                 procs.append(p)
             for i,p in enumerate(procs,1):
-                p.wait(timeout=55)
+                p.wait(timeout=185 if os.getenv("QUEST_SHIFT24")=="1" else 55)
                 log=(Path(work)/f'{i}.log').read_text()
                 if p.returncode or 'ERROR' in log or 'result 0' not in log or 'leaked' in log:
                     print(log[:900],log[-480:],flush=True)

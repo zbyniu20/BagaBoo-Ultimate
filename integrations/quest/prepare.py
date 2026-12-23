@@ -190,6 +190,8 @@ def wire(game,diagnostic=False):
     scene.write_text(scene.read_text().replace("scripts/director.gd","quest/entry.gd"))
     director=game/"scripts/director.gd"
     src=director.read_text()
+    src=src.replace("13+ • A confirms age • scares","Private test • adults only • A to continue")
+    src=src.replace("13+ • A potwierdza wiek • strach","Test prywatny • dorośli • A dalej")
     start=src.index('\t\t\t"network":',src.index("func redraw()"))
     end=src.index('\t\t\t"type":',start)
     director.write_text(src[:start]+'\t\t\t"network": extra=call("hint_ab")\n'+src[end:])

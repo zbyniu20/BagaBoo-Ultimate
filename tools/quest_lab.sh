@@ -2,6 +2,7 @@
 # Run from repository root with Godot 4.8 and Python 3.11+.
 set -euo pipefail
 umask 077
+python3 tests/quest/preflight24.py
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 cp -a game "$work/game"
@@ -26,8 +27,11 @@ run_test --script "$PWD/tests/quest/ab.gd"
 grep -q '^PASS A/B' "$work/log"
 python3 tests/quest/duo22.py "$work/game"
 run_test --script "$PWD/tests/quest/party_policy.gd"
+run_test --script "$PWD/tests/quest/shift24.gd"
+run_test --script "$PWD/tests/quest/recovery24.gd"
 run_test --script "$PWD/tests/quest/party23.gd" -- cycles
 python3 tests/quest/party23.py "$work/game"
+QUEST_SHIFT24=1 python3 tests/quest/party23.py "$work/game" 3 6
 g++ -std=c++17 -Wall -Wextra -Werror tests/quest/seats.cpp -o "$work/seats"
 "$work/seats"
 g++ -std=c++17 -Wall -Wextra -Werror tests/quest/roster.cpp -o "$work/roster"

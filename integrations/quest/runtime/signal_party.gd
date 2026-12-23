@@ -28,11 +28,67 @@ var on_air:=false
 var next_ui:=0
 var completed:=0
 
+# Bytes 25..27 are scoped to the new lobby bucket and socket.
+enum Job { RADIO, ESCAPE, RESCUE, HIDE, BLACKOUT }
+const JOBS:=["Last Run","Cold Corridor","Rescue","Hide & Survive","Blackout"]
+const JOBS_PL:=["Ostatni kurs","Zimny korytarz","Ratunek","Chowaj się","Awaria"]
+const SYMBOLS:=["◆","●","▲","■"]
+var job:=0
+var checkpoint:=0
+var scanned:=0
+
+func choose(next_job:int,skip:=0)->bool:
+	if me!=1 or mode==Mode.LIVE or next_job not in range(5) or skip not in [0,6,12,18]: return false
+	round_id+=1
+	job=next_job
+	checkpoint=skip
+	mode=Mode.WAIT
+	beat=skip
+	strikes=0
+	marks=0
+	scanned=0
+	changed()
+	return true
+
+func leader()->int:
+	return 1+(seed_value+beat)%maxi(1,count)
+
+func can_act(id:int)->bool:
+	if mode!=Mode.LIVE: return true
+	if job==Job.RESCUE and id==leader(): return marks==(full()^(1<<(id-1)))
+	if job==Job.HIDE: return id==leader() or scanned!=0
+	if job==Job.BLACKOUT:
+		var step=(id-leader()+count)%count
+		return step==0 or done((id+count-2)%count+1)
+	return true
+
+func caption(pl:bool)->String:
+	return (JOBS_PL if pl else JOBS)[job]
+
+func hint(pl:bool)->String:
+	if mode!=Mode.LIVE: return "Gotowość • start gospodarza" if pl else "Ready up • host starts"
+	match job:
+		Job.ESCAPE:
+			return ("Uciekaj • wybierz wyjście " if pl else "Escape • take exit ")+SYMBOLS[tone(me)]
+		Job.RESCUE:
+			if me==leader() and not can_act(me) and not done(me): return "Czekaj na ratowników" if pl else "Trapped • wait for the team"
+			return (("Otwórz " if pl else "Unlock ") if me==leader() else ("Pomóż #%d  " if pl else "Rescue #%d  ")%leader())+SYMBOLS[tone(me)]
+		Job.HIDE:
+			if me==leader(): return "Wybierz sektor polowania" if pl else "Hunt • choose a sector"
+			if not scanned: return ("Czekaj • łowca #%d" if pl else "Wait • hunter #%d")%leader()
+			return ("Ukryj się • unikaj " if pl else "Hide • avoid ")+SYMBOLS[scanned-1]
+		Job.BLACKOUT:
+			if can_act(me): return ("Włącz obwód " if pl else "Power circuit ")+SYMBOLS[tone(me)]
+			for id in range(1,count+1):
+				if not done(id) and can_act(id): return ("Czekaj na #%d" if pl else "Waiting for #%d")%id
+	return "Podaj znak sąsiadowi • nadaj swój" if pl else "Tell your neighbour their sign • send yours"
+
 func configure(local:int,n:int,gen:int,t:int,keep:=false)->bool:
 	if n<2 or n>6 or local<1 or local>n or gen<=0 or gen>2147483647: return false
 	count=n
 	me=local
 	world=gen
+	scanned=0
 	marks=0
 	received.clear()
 	last_seen.clear()
@@ -62,6 +118,7 @@ func done(id:int)->bool:
 	return bool(marks&(1<<(id-1)))
 
 func tone(id:int)->int:
+	if job==Job.HIDE and scanned and id!=leader(): return (scanned+id%3)%4
 	# Hand your neighbour their frequency. A timed visual repeat permits silent play.
 	return ((seed_value+beat*7+id*13+beat*id*3)^(seed_value>>((beat+id)%16)))%4
 
@@ -69,7 +126,9 @@ func start(t:int)->bool:
 	if me!=1 or count<2 or mode==Mode.LIVE or marks!=full(): return false
 	round_id+=1
 	seed_value=randi_range(1,2147483646)
-	beat=0
+	beat=checkpoint
+	checkpoint=0
+	scanned=0
 	strikes=0
 	mode=Mode.LIVE
 	marks=0
@@ -82,6 +141,7 @@ func changed():
 	publish_at=0
 
 func move_on(t:int):
+	scanned=0
 	marks=0
 	beat+=1
 	if beat>=BEATS:
@@ -108,6 +168,9 @@ func frame(kind:int)->PackedByteArray:
 	b[10]=beat
 	b[11]=mode
 	b[12]=count
+	b[25]=job
+	b[26]=checkpoint
+	b[27]=scanned
 	return b
 
 func state(t:int)->PackedByteArray:
@@ -120,7 +183,7 @@ func state(t:int)->PackedByteArray:
 	return b
 
 func submit(value:int,t:int)->bool:
-	if count<2 or not revision or done(me) or not request.is_empty(): return false
+	if count<2 or not revision or not can_act(me) or done(me) or not request.is_empty(): return false
 	if value not in (range(4) if mode==Mode.LIVE else [4]): return false
 	var b:=frame(COMMAND)
 	seq+=1
@@ -138,20 +201,25 @@ func receive(sender:int,b:PackedByteArray,t:int)->bool:
 	var rid:=b.decode_u32(6)
 	if not serial: return false
 	if b[0]==COMMAND:
-		if me!=1 or rid!=round_id or b[10]!=beat or b[11]!=mode or b[18]!=strikes or serial<=received.get(sender,0) or done(sender): return false
+		if me!=1 or not can_act(sender) or b[25]!=job or b[26]!=checkpoint or b[27]!=scanned or rid!=round_id or b[10]!=beat or b[11]!=mode or b[18]!=strikes or serial<=received.get(sender,0) or done(sender): return false
 		if mode==Mode.LIVE:
 			if t>=until or b[17]>3: return false
 		elif b[17]!=4: return false
 		received[sender]=serial
 		last_seen[sender]=t
-		if mode==Mode.LIVE and b[17]!=tone(sender):
-			miss(t)
-			return true
+		if mode==Mode.LIVE:
+			if job==Job.HIDE and sender==leader(): scanned=b[17]+1
+			elif (b[17]+1==scanned if job==Job.HIDE else b[17]!=tone(sender)):
+				miss(t)
+				return true
 		marks|=1<<(sender-1)
 		if mode==Mode.LIVE and marks==full(): move_on(t)
 		else: changed()
 		return true
 	if b[0]!=STATE or sender!=1 or me==1 or serial<revision or rid<round_id: return false
+	if b[25]>=JOBS.size() or b[26] not in [0,6,12,18] or b[27]>4: return false
+	if b[25]!=Job.HIDE and b[27]!=0: return false
+	if b[26] and (b[11]!=Mode.WAIT or b[10]!=b[26]): return false
 	if b[10]>BEATS or b[11]>Mode.LOST or b[17]>full() or b[18]>3 or b.decode_u16(23)>WINDOW: return false
 	if (b[11]==Mode.WON)!=(b[10]==BEATS) or (b[11]==Mode.LOST)!=(b[18]==3): return false
 	if rid==round_id and b[10]<beat: return false
@@ -160,6 +228,9 @@ func receive(sender:int,b:PackedByteArray,t:int)->bool:
 	var clear_request:=rid!=round_id or beat!=b[10] or mode!=b[11] or strikes!=b[18]
 	if b[11]==Mode.WON and (mode!=Mode.WON or rid!=round_id): completed+=1
 	round_id=rid
+	job=b[25]
+	checkpoint=b[26]
+	scanned=b[27]
 	beat=b[10]
 	mode=b[11]
 	revision=serial
@@ -186,6 +257,8 @@ func summary(t:int)->String:
 	for id in range(1,count+1): names+="✓" if done(id) else "·"
 	if mode!=Mode.LIVE:
 		return ["Ready","","Signal restored","Signal lost"][mode]+"  "+names+"   %d/%d"%[beat,BEATS]
+	if job!=Job.RADIO:
+		return "%02d/24   %ds   %s   %d/3"%[beat+1,maxi(0,ceili((until-t)/1000.)),names,strikes]
 	var neighbour:=me%count+1
 	var clue:="→ #%d  %s"%[neighbour,["◆","●","▲","■"][tone(neighbour)]]
 	if until-t<=18000 or strikes>0: clue+="   #"+str(me)+" "+["◆","●","▲","■"][tone(me)]

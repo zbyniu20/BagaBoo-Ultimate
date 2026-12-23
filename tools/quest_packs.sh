@@ -32,7 +32,7 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     assert {"scripts/director.gdc","scripts/harbor_map.gdc","scripts/wire_apps.gdc","scripts/frequency_lock.gdc","scripts/monster_lab.gdc","scripts/ghost_lap.gdc","scripts/last_run.gdc"} <= names
     assert {"scripts/night_wire.gdc","scripts/night_screen.gdc","scripts/undertow.gdc"} <= names
     assert ("quest/convoy.gdc" in names)==(sys.argv[2]=="Quest Online")
-    for module in ("arrival","signal_party"):
+    for module in ("arrival","signal_party","shift24","tour24","night24"):
         assert (f"quest/{module}.gdc" in names)==(sys.argv[2]=="Quest Online")
     assert not any(n.startswith(("tests/","tools/")) or "party23.gd" in n for n in names)
     assert ("quest/link.gdc" in names)==(sys.argv[2]=="Quest Online")

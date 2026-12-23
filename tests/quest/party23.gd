@@ -23,6 +23,8 @@ class Adapter:
 	func private_session(_t): return live
 	func allowed(): return grant
 	func request_mic(_t): return grant
+	func probe_mic(_t): return grant and live
+	func level(_t): return 42
 	func voice_available(_t): return true
 	func talking(): return false
 	func stop_session(): live=false
@@ -115,6 +117,9 @@ func run():
 	bridge.events.append(roster)
 	app._physics_process(.02)
 	if app.party23.count!=n or app.room.admin: quit(1);return
+	if OS.get_environment("QUEST_SHIFT24")=="1":
+		await expedition24(id,n)
+		return
 	var g=app.party23
 	var s=app.link_ab.session
 	var t0=Time.get_ticks_msec()
@@ -219,6 +224,11 @@ func cycles():
 	app.bridge_ab=bridge
 	app.room.quiet=false
 	bridge.me=1
+	app.go("network")
+	press(2)
+	expect(app.intro24==0 and not bridge.live,"tutorial without login")
+	for i in 4: press(0)
+	expect(app.intro24==-1 and not bridge.live,"tutorial end")
 	var old=PackedByteArray()
 	for cycle in 20:
 		sign_in()
@@ -228,6 +238,18 @@ func cycles():
 		app.event_ab("roster:1:421:3:12:34:56",t)
 		var s=app.link_ab.session
 		expect(not s.armed and not s.listening and s.members.size()==3,"fresh")
+		if not cycle:
+			app.network_choices()
+			press(app.shift24.mic_id)
+			expect(app.shift24.probe_until>t and not s.armed and not s.listening,"local test")
+			press(2)
+			app._physics_process(.02)
+			expect(s.listening and app.shift24.probe_until==0,"listen replaces probe")
+			app.group_tick23(t+2400)
+			expect(app.shift24.weak and not s.listening,"gap silence")
+			for id in app.party23.last_seen: app.party23.last_seen[id]=t+2500
+			app.group_tick23(t+2500)
+			expect(not app.shift24.weak and not s.listening and app.shift24.recovered==1,"auto return muted")
 		press(4)
 		expect(s.muted.has(2),"target 34")
 		app.event_ab("roster:1:422:2:12:56",t)
@@ -276,3 +298,60 @@ func cycles():
 	app.queue_free()
 	await create_timer(.2).timeout
 	quit(int(failures!=0))
+
+# Exercise the new menus, four complete missions and an opted-in round trip.
+func expedition24(id,n):
+	var g=app.party23
+	var t0=Time.get_ticks_msec()
+	var first_city=0
+	var station_again=0
+	var city_visible=false
+	var passed=false
+	var changed_at=0
+	var city_mark=0
+	var verified=0
+	app.journal.mark("lock6")
+	while Time.get_ticks_msec()-t0<160000 and bridge.live:
+		var now=Time.get_ticks_msec()
+		app._physics_process(.025)
+		if not bridge.live: break
+		if app.zone==36:
+			if not first_city: first_city=now
+			if app.actors_ab.actors.size()==n-1:
+				city_visible=true
+				if not city_mark: city_mark=now
+			if id==1 and city_visible and now-city_mark>4000:
+				app.go("network")
+				press(12)
+		elif first_city:
+			if not station_again: station_again=now
+			if now-station_again>2000:
+				passed=city_visible and g.completed==4 and verified==4 and not app.room.admin and app.zone==-1 and app.panel=="network" and not app.link_ab.session.listening
+				break
+		elif g.job==0:
+			if id==1 and app.actors_ab.actors.size()==n-1:
+				app.network_choices()
+				press(app.shift24.job_id)
+		elif g.mode==Party.Mode.LIVE:
+			if g.can_act(id) and not g.done(id) and g.request.is_empty(): press(1+g.tone(id))
+		elif g.mode==Party.Mode.LOST: break
+		elif g.mode==Party.Mode.WON:
+			if verified<g.job and app.journal.has("night24_"+str(g.job)):
+				verified+=1
+				changed_at=now
+			if g.job<4:
+				if id==1 and now-changed_at>1100:
+					app.network_choices()
+					press(app.shift24.job_id)
+			elif not app.tour24.willing:
+				app.network_choices()
+				press(app.shift24.travel_id)
+		elif not g.done(id) and g.request.is_empty(): press(1)
+		elif id==1 and g.marks==g.full(): press(12)
+		await create_timer(.02).timeout
+	print("RADIO23 SHIFT24 ",[id,n,verified,g.job,g.beat,g.strikes,g.completed,first_city,city_visible,station_again,app.zone,app.panel,Time.get_ticks_msec()-t0]," result ",int(not passed))
+	app.stop_ab()
+	bridge.udp.close()
+	app.queue_free()
+	await create_timer(.2).timeout
+	quit(int(not passed))

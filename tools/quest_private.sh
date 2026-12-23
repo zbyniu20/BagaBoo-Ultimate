@@ -22,9 +22,9 @@ if [[ $mode == diagnostic ]]; then
     python3 integrations/quest/prepare.py "${args[@]}"
 else
     python3 integrations/quest/prepare.py "${args[@]}" --preflight
-    if [[ $mode == voice ]]; then python3 tools/quest_doctor.py; fi
     args+=(--prompt-secret)
 fi
+python3 tools/quest_doctor.py --profile "$mode"
 : "${ANDROID_HOME:?SDK}" "${QUEST_OUT:?new external directory}" "${QUEST_SOLO:?signed 111}" "${GODOT_TEMPLATE:?Godot 4.8 release template}" "${XR_AAR:?OpenXR 1.1.65}"
 : "${QUEST_KEY:?existing keystore}" "${QUEST_ALIAS:?alias}" "${QUEST_PASSWORD_FILE:?private password file}"
 # Only a verified APK survives an ordinary exit. Intermediates include credentials.
@@ -66,4 +66,4 @@ apksigner sign --ks "$QUEST_KEY" --ks-key-alias "$QUEST_ALIAS" --ks-pass "file:$
   --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$out" "$QUEST_OUT/aligned.apk"
 python3 integrations/quest/verify.py "$QUEST_SOLO" "${verify[@]}"
 mv -- "$out" "$result"
-sha256sum "$result"
+(cd "$(dirname "$result")" && sha256sum "$(basename "$result")" >SHA256SUMS && sha256sum -c SHA256SUMS && cat SHA256SUMS)

@@ -27,5 +27,20 @@ int main() {
         list.admit(6);
         assert(!list.add(7,6,t,seq+12) && !list.contains(7));
     }
+    for(int latency:{0,50,150,300,800}) {
+        for(int reaction:{0,8000,9600,9800,9999}) {
+            GuestList<int> path;
+            assert(path.add(2,1,t,1));
+            path.expire(t+milliseconds(2*latency+reaction));
+            assert(path.arriving(2));
+            if(2*latency+reaction>=10000) assert(!path.contains(2));
+            path.expire(t+milliseconds(12000));
+            assert(!path.arriving(2));
+        }
+    }
+    GuestList<int> pending;
+    assert(pending.add(2,1,t,1));
+    pending.expire(t+milliseconds(10100));
+    assert(pending.cancel(1) && !pending.arriving(2));
     std::cout << "PASS 20 cycles offer/expiry/retry/cancel/overflow\n";
 }

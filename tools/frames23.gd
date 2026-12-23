@@ -65,6 +65,17 @@ func run():
 	app.party23.marks=14
 	app.go("network",3)
 	await shot("radio")
+	for job in range(1,5):
+		app.party23.job=job
+		app.party23.seed_value=456
+		app.party23.marks=6
+		var now=Time.get_ticks_msec()
+		for id in app.party23.last_seen: app.party23.last_seen[id]=now
+		app.party23.until=now+30000
+		app.party23.scanned=3 if job==3 else 0
+		app.group_tick23(now)
+		app.go("network",2)
+		await shot("mission"+str(job))
 	app.apply_language(1)
 	app.go("network",7)
 	await shot("mute")

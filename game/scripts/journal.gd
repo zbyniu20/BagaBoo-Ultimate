@@ -5,6 +5,17 @@ var path: String
 var data := {}
 var failed := false
 var damaged := false
+var restored_from := ""
+var reserve_failed := false
+
+# A second known-good generation, replaced only after validation.
+func reserve(source:String):
+	var next=path+".reserve.tmp"
+	reserve_failed=true
+	if DirAccess.copy_absolute(source,next)!=OK: return
+	if not read_file(next).is_empty() and DirAccess.rename_absolute(next,path+".reserve")==OK:
+		reserve_failed=false
+	elif FileAccess.file_exists(next): DirAccess.remove_absolute(next)
 
 # Snapshot both sides before changing the wallet. Never store a live object
 # in a save or carry a pending transaction into a different profile.
@@ -22,22 +33,27 @@ func commit(before:Array,city=null)->bool:
 func _init(filename := "user://station59.json"):
 	path = filename
 	# A fully written .new is newer than .bak if the rename was interrupted.
-	for suffix in ["", ".new", ".bak"]:
+	for suffix in ["", ".new", ".bak", ".reserve", ".reserve.tmp"]:
 		var state := read_file(path+suffix)
 		if not state.is_empty():
 			data = state
+			restored_from=suffix
 			if suffix==".new":
 				failed=DirAccess.rename_absolute(path+".new",path)!=OK
 			return
 	# Do not overwrite the only copy when none of the candidates parse.
-	damaged=FileAccess.file_exists(path) or FileAccess.file_exists(path+".bak")
+	damaged=FileAccess.file_exists(path) or FileAccess.file_exists(path+".bak") or FileAccess.file_exists(path+".reserve") or FileAccess.file_exists(path+".new")
 	data = {"schema":1,"seed":randi_range(1,2147483646),"marks":{},"best":{},"home":0,"pet":0}
 	save()
 
 func read_file(filename: String) -> Dictionary:
 	if not FileAccess.file_exists(filename): return {}
 	var parser := JSON.new()
-	if parser.parse(FileAccess.get_file_as_string(filename))!=OK: return {}
+	var f=FileAccess.open(filename,FileAccess.READ)
+	if not f or f.get_length()>4194304: return {}
+	var raw=f.get_as_text()
+	f.close()
+	if parser.parse(raw)!=OK: return {}
 	var parsed = parser.data
 	if not parsed is Dictionary or parsed.get("schema") != 1: return {}
 	if not parsed.get("marks") is Dictionary or not parsed.get("best") is Dictionary: return {}
@@ -72,6 +88,8 @@ func save() -> bool:
 		DirAccess.remove_absolute(tmp)
 		return false
 	var moved:=not read_file(path).is_empty()
+	if moved and not read_file(path+".bak").is_empty():
+		reserve(path+".bak")
 	if moved and DirAccess.rename_absolute(path,path+".bak") != OK:
 		DirAccess.remove_absolute(tmp)
 		return false
