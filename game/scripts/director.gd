@@ -1,5 +1,6 @@
 extends "res://scripts/bell.gd"
 const Atlas = preload("res://scripts/atlas.gd")
+const Lanterns=preload("res://scripts/lanterns.gd")
 const Walk = preload("res://scripts/walk.gd")
 const Tide = preload("res://scripts/tide.gd")
 const Locks = preload("res://scripts/locks.gd")
@@ -197,7 +198,12 @@ func enter(id: int, custom := ""):
 	rig.rotation.y = 0
 	paused = false
 	env.fog_enabled = id!=0
-	env.fog_light_color = Color("383451")
+	var region:=Atlas.world(id) if id>0 and id<36 else -1
+	env.fog_light_color = Color(Lanterns.MIST[region] if region>=0 else "383451")
+	env.sky.sky_material.sky_top_color=Color(Lanterns.HIGH[region] if region>=0 else "101127")
+	var dusk:=Color(Lanterns.MIST[region]).lightened(.085) if region>=0 else Color("bd6555")
+	env.sky.sky_material.sky_horizon_color=dusk
+	env.sky.sky_material.ground_horizon_color=dusk
 	env.fog_density = .022
 	env.ambient_light_energy = .66 if id==0 else .44
 	island.get_child(1).light_energy = .97 if id==0 else .65
@@ -210,7 +216,7 @@ func enter(id: int, custom := ""):
 	world.cast_shadows=setting("dynamic_shadows")
 	add_child(world)
 	if id==-1:
-		world.hub(journal.data.home,int(english))
+		world.hub(journal.data.home,int(english),journal)
 		world.furnish(int(journal.data.get("shelter",0)),journal.total("vault"))
 		if journal.has("bike"): add_bike()
 		go("top")
@@ -239,6 +245,9 @@ func enter(id: int, custom := ""):
 	walk.kit=kit.duplicate()
 	walk.scene_lock.boosted=6 in kit
 	world.trail(walk,Atlas.world(id))
+	if custom.is_empty():
+		world.compass=Lanterns.new()
+		world.compass.build(world,walk,journal.data.seed,setting("quiet_effects"),journal.has("light"+str(id)))
 	if 4 in kit: world.lantern.omni_range=9
 	if 18 in kit: world.token.scale*=1.34
 	if 11 in kit: world.egg.get_child(0).material_override=island.paint(Island.MINT)
@@ -894,7 +903,7 @@ func redraw():
 					1: extra=([line("Ukończ trasy","Clear routes"),line("Wygraj w salonie","Win arcade rounds"),line("Zakończ kursy","Finish drives")][journal.daily()])+"   %d/3   +100 XP"%journal.data.cycles.daily
 					2: extra=line("Różne zadania","Different activities")+"   %d/7   +280 XP"%journal.data.cycles.played.size()
 					3: extra=line("Trasy %d/36   •   Gry %d/16   •   Medale %d","Trails %d/36   •   Games %d/16   •   Medals %d")%[journal.total("level"),journal.total("arcade"),journal.data.get("badges",0)]
-					4: extra=line("Taśmy %d   •   Soczewki %d   •   Komnaty %d","Tapes %d   •   Lenses %d   •   Vaults %d")%[journal.total("trace"),journal.total("lens"),journal.total("vault")]
+					4: sub=line("Ocalone światła","Rescued lights")+"  %d/35"%journal.total("light"); extra=line("Taśmy %d   •   Soczewki %d   •   Komnaty %d","Tapes %d   •   Lenses %d   •   Vaults %d")%[journal.total("trace"),journal.total("lens"),journal.total("vault")]
 			"finale":
 				extra=line("Odtwórz audycję","Play broadcast") if cursor<journal.ending() else [line("Ukończ finał","Finish the last chapter"),line("Finał i 3 taśmy lub 3 soczewki","Final chapter and 3 tapes or 3 lenses"),line("36 tras, 6 komnat i napad","36 trails, 6 vaults and the heist")][cursor]
 			"broadcast":
@@ -1105,6 +1114,7 @@ func redraw():
 		if walk.trap: extra = line("Słuchacz! A • zwab go echem","Listener! A • send a decoy")
 		if not walk.hunter.hunting and walk.callout()>=0 and not walk.trap and not walk.warning() and walk.mode not in [4,5]:
 			extra = line("A odwraca uwagę   •   ładunek co 4 s","A distracts   •   recharge 4 s")
+		if world.compass and not walk.trap and world.compass.prompt(walk,en)!="": extra=world.compass.prompt(walk,en)
 		if walk.warning(): extra = line("STÓJ • nasłuchuje","STOP • listening")
 		hints = line("Chwyć i ciągnij   •   A  echo   •   B  pauza","Grip and pull   •   A  echo   •   B  pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
 		if walk.mode==6 and walk.goal==walk.points.size()-1:
@@ -1458,6 +1468,15 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
 	world.tune(walk.scene_lock,contact)
+	if world.compass and result!="caught":
+		var compass=world.compass
+		compass.quiet=setting("quiet_effects")
+		if compass.step(walk,dt,contact):
+			sound.ring(compass.lit+1,compass.mark.position)
+			if compass.finished:
+				journal.mark("light"+str(zone))
+				notice("Ocalone światło • "+str(journal.total("light"))+"/35","Light rescued • "+str(journal.total("light"))+"/35")
+			else: notice("Światła %d/3"%compass.lit,"Lights %d/3"%compass.lit)
 	for i in 3:
 		world.seals[i].material_override=island.paint(Island.MINT if walk.chamber else (Island.BRASS if i==(walk.pieces+zone)%3 else Island.DARK))
 	if episodes!=walk.hunter.total:

@@ -109,8 +109,11 @@ func callout() -> int:
 
 func allowed(at: Vector3) -> bool:
 	if at.z>=0 and at.z<=6.65 and (absf(at.x)<.94 or (at.z>3.32 and absf(at.x)<2.12)): return true
+	return near_path(at,sqrt(1.50))
+
+func near_path(at:Vector3,radius:float)->bool:
 	for i in range(1,points.size()):
-		if Geometry3D.get_closest_point_to_segment(at,points[i-1],points[i]).distance_squared_to(at)<1.50: return true
+		if Geometry3D.get_closest_point_to_segment(at,points[i-1],points[i]).distance_squared_to(at)<radius*radius: return true
 	return false
 
 func warning() -> bool:

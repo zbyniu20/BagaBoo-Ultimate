@@ -30,6 +30,7 @@ var friend: Node3D
 var dials := []
 var station
 var cast_shadows:=true
+var compass
 var lantern: OmniLight3D
 var glow:=Color.WHITE
 func light(tint: String):
@@ -73,11 +74,11 @@ func bake():
 
 func moon(world: int, walk=null):
 	var col: String = PALETTE[world]
-	block(Vector3(9,8,-33),Vector3.ONE*6,"fff6ac","gem")
+	block(Vector3(9,9,-35),Vector3.ONE*7.7,"fff6ac","gem")
 	for i in 48:
 		var a := i*TAU/48
 		var p := Vector3(sin(a)*29,-3,cos(a)*29-11)
-		if walk and walk.allowed(Vector3(p.x,0,p.z)): continue
+		if walk and walk.near_path(Vector3(p.x,0,p.z),3.7): continue
 		var h := 4+fposmod(44.3*i,15)
 		block(p,Vector3(3,h,3),BLACK)
 		block(p+Vector3.UP*h*.5,Vector3(3.1,.18,3.1),col)
@@ -85,7 +86,8 @@ func moon(world: int, walk=null):
 			block(p+Vector3.UP*(h*.5+2),Vector3(.09,4,.09),BLACK)
 			block(p+Vector3.UP*(h*.5+4),Vector3.ONE*.2,RED,"gem")
 
-func hub(style: int,en:=0):
+func hub(style: int,en:=0,journal=null):
+	if journal: preload("res://scripts/lanterns.gd").trophies(self,journal)
 	light("ffe099")
 	station=preload("res://scripts/terminal.gd").new()
 	station.build(self,en)
@@ -134,6 +136,7 @@ func stalker() -> Node3D:
 	return body
 
 func trail(walk, world: int):
+	preload("res://scripts/scenery.gd").build(self,walk)
 	moon(world,walk)
 	light(["87dcff","80fce0","ffb084","6dceff","ff7889","ffd186"][world])
 	var tone: String = PALETTE[world]
@@ -147,13 +150,16 @@ func trail(walk, world: int):
 		var d: Vector3 = (p-walk.points[i-1]).normalized()
 		var side := d.cross(Vector3.UP)
 		for j in 9:
-			block(mid+d*(j-4)*.42-Vector3.UP*.06,Vector3.ONE*.10+side.abs()*2.68+d.abs()*.31,"293849" if j%2 else "3b4754")
+			var deck: Array=[["293849","384651"],["492d2d","603f34"],["472d42","873845"],["22324d","37496a"],["3e162d","60263c"],["2e2634","524239"]][world]
+			block(mid+d*(j-4)*.42-Vector3.UP*.06,Vector3.ONE*.10+side.abs()*2.68+d.abs()*.31,deck[j%2])
 		for sg in [-1,1]:
 			var q: Vector3 = mid+side*1.35*sg
 			block(q+Vector3.UP*.07,d.abs()*2.1+Vector3(.08,.14,.08),GOLD)
 			block(q+Vector3.UP*.5,Vector3(.11,1,.11),BLACK)
 			block(q+Vector3.UP*1.04,Vector3(.13,.12,.13),LIGHT)
 			var out: Vector3 = q+side*sg*1.05
+			# Keep chunky props away from adjacent bridges and inside turns.
+			if walk.near_path(out,1.96): continue
 			match world:
 				0:
 					for k in [-1,1]:
