@@ -11,6 +11,20 @@ var expected := 0
 var ready := false
 var exited := false
 
+# Global test barrier. A slow observer must see every avatar and receive the
+# synthetic audio before the first note. Let all observers see the win before exit.
+var signalled:={}
+func together(phase:String)->bool:
+	if args.size()<3: return true
+	if not signalled.has(phase):
+		var signal_file=FileAccess.open(args[2]+"/"+phase+str(app.room.guest),FileAccess.WRITE)
+		if not signal_file: return false
+		signal_file.close()
+		signalled[phase]=true
+	for i in range(1,expected+1):
+		if not FileAccess.file_exists(args[2]+"/"+phase+str(i)): return false
+	return true
+
 func _initialize():
 	call_deferred("start")
 
@@ -53,11 +67,11 @@ func _process(_dt):
 	if app.voice.voices.has(1): heard=true
 	if room.count==expected and app.crew.actors.size()==expected-1 and (room.guest==1 or heard):
 		zone_size = expected
-		if room.won==0 and sent!=room.notes and room.guest==1+room.notes%expected:
+		if room.won==0 and together("ready") and sent!=room.notes and room.guest==1+room.notes%expected:
 			app.cursor = int(room.score[room.notes])
 			app.select()
 			sent=room.notes
-	if room.won==1 and zone_size==expected and app.journal.has("choir"):
+	if room.won==1 and zone_size==expected and app.journal.has("choir") and together("won"):
 		exited = true
 		print("synced ",expected," ",room.guest)
 		await create_timer(1.7).timeout
