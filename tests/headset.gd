@@ -73,6 +73,12 @@ func run():
 	check(app.panel=="break","help back")
 	select(3)
 	check(app.zone==-1,"lobby")
+	app.cam.position.x=.33
+	var origin:Vector3=app.cam.global_position
+	app.turn_station(-1)
+	check(origin.distance_to(app.cam.global_position)<.001,"hub snap about head")
+	app.turn_station(1)
+	app.cam.position.x=0.
 	select(18)
 	check(app.panel=="stats","counters")
 	app.checkin.sample(.045)
@@ -97,6 +103,10 @@ func run():
 	trackers[0].set_input("primary",Vector2(0,1))
 	pulse(20)
 	check(app.city.speed>0,"gas")
+	app.go("break")
+	check(app.city.speed==0,"menu stops the car")
+	app.go("")
+	pulse(20)
 	app.xr_suspend()
 	pulse(3)
 	check(app.city.speed==0 and app.checkin.locked,"overlay brake")

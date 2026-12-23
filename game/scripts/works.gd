@@ -277,7 +277,7 @@ func city():
 		ink.shape(box,Vector3.ZERO,Vector3(1.02,.16,1.02),RED)
 		cargo.append(box)
 	block(Vector3(0,2.95,2),Vector3(7,.5,4),LIGHT)
-	for x in [-3,3]: block(Vector3(x,1.5,2),Vector3(.28,3,.28),LIGHT)
+	for x in [-3,3]: block(Vector3(x,1.5,4.2),Vector3(.28,3,.28),LIGHT)
 	bake()
 
 func furnish(tier:int,vaults:int):

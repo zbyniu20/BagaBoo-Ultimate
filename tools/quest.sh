@@ -9,7 +9,7 @@ mkdir -p build
 work=$(mktemp -d "$PWD/build/quest.XXXXXXXX")
 out="$work/BagaBoo-Ultimate-Quest.apk"
 godot --headless --path game --xr-mode off --import
-for test in check grapple haunt routes arcade session journey tide progression editor headset discovery; do
+for test in check grapple haunt routes arcade session journey tide driving progression editor headset discovery; do
   godot --headless --path game --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$work/$test.log"; then exit 1; fi
 done

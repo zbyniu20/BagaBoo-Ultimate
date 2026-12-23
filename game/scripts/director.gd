@@ -170,6 +170,7 @@ func go(menu: String, at := 0):
 	cursor = at
 	release_hands()
 	if walk: walk.release()
+	if city and menu!="": city.speed=0
 	if zone==-1 and world: world.station.hands=[null,null]
 	redraw()
 
@@ -770,6 +771,10 @@ func select():
 
 func calibrate():
 	if xr:
+		# The default stage origin can be far from the user's standing point.
+		# Align once on confirmation, never force the gaze during movement.
+		if cam is XRCamera3D:
+			XRServer.center_on_hmd(XRServer.RESET_BUT_KEEP_TILT,true)
 		calibrated=true
 		offset = clampf(1.58-cam.position.y,-.5,1.65)
 		rig.position.y = offset+(walk.lift if walk else 0.)
@@ -1096,6 +1101,19 @@ func turn(signum: int):
 	else: rig.rotate_y(-signum*snap_angle())
 	walk.release()
 
+func turn_station(signum:int):
+	var at:=cam.global_position
+	var angle:=signum*snap_angle()
+	rig.rotate_y(angle)
+	var next:Vector3=world.station.pos+at-cam.global_position
+	next.y=0
+	if next.length()<=3.43 and next.z<=2.4:
+		world.station.pos=next
+		rig.position=next+Vector3.UP*offset
+	else:
+		rig.rotate_y(-angle)
+	world.station.hands=[null,null]
+
 func decoy():
 	if walk and walk.decoy<=0 and stamp-last_echo>=(3 if 15 in walk.kit and not room.guest else 4):
 		last_echo = stamp
@@ -1227,7 +1245,8 @@ func _physics_process(dt: float):
 				rig.position.y=offset
 				release_hands()
 		for i in 2:
-			tracked[i] = controllers[i].get_is_active() and controllers[i].get_has_tracking_data()
+			var controller:=controllers[i]
+			tracked[i] = controller.get_is_active() and controller.get_has_tracking_data() and controller.transform.is_finite() and controller.position.length()<3.
 		if not check_controllers(dt,tracked): return
 		if not tracked[0]: left_safe=false
 		if not tracked[1]: right_safe=false
@@ -1261,11 +1280,11 @@ func _physics_process(dt: float):
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if panel!="": cursor+=shift
 			elif walk and absf(axis.x)>.65: turn(-shift)
-			elif zone==-1 and absf(axis.x)>.65: rig.rotate_y(-shift*snap_angle())
+			elif zone==-1 and absf(axis.x)>.65: turn_station(-shift)
 		for i in 2:
-			palms[i] = controllers[i].position+Vector3.UP*offset
+			if tracked[i]: palms[i] = controllers[i].position+Vector3.UP*offset
 			grips[i] = controllers[i].get_float("grip") if tracked[i] else 0.
-			hands[i].basis = controllers[i].basis
+			if tracked[i]: hands[i].basis = controllers[i].basis
 	else:
 		move_axis = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_W))-int(Input.is_key_pressed(KEY_S))).limit_length()
 		accept = Input.is_key_pressed(KEY_SPACE)
@@ -1278,7 +1297,8 @@ func _physics_process(dt: float):
 			if not paused and not menu:
 				# Grab operates in calibrated space, render the palms in tracking space.
 				step(dt,palms,grips,tracked,-move_axis.y*dt*1.65)
-				for k in 2: hands[k].position = controllers[k].position
+				for k in 2:
+					if tracked[k]: hands[k].position = controllers[k].position
 			if not reset_down:
 				if back: restart()
 				elif accept: game.cancel()
@@ -1444,6 +1464,11 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 	else:
 		if not city.foot and setting("gentle_drive"): axis*=.65
 		result = city.tick(dt,axis.y,axis.x,brake)
+		if city.impact>1.8:
+			sound.ring(0,city.pos+Vector3.UP)
+			if xr and not setting("quiet_effects"):
+				for control in controllers:
+					if control.get_has_tracking_data(): control.trigger_haptic_pulse("haptic",0.,minf(.42,.055*city.impact),.07,0.)
 	rig.position = city.pos+Vector3.UP*offset
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask

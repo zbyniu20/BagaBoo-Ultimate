@@ -176,7 +176,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 				pieces+=1
 				chamber=pieces==3
 				return "chamber" if chamber else "seal"
-	var near_monster := pos.distance_to(sentry())<.54
+	var near_monster := (pos+Vector3.UP*lift).distance_to(sentry())<.54
 	if lift>.41 and sector in [0,2,5]: near_monster=false
 	if shield<=0 and decoy<=0 and (noise>.32 or near_monster or (trap and pos.distance_to(target())<1.6)):
 		trap = false
@@ -190,6 +190,9 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 		return "find"
 	if goal==3 and not scene_lock.done and pos.distance_to(target())<1.28:
 		release()
+		# Never freeze the player in mid-air or count a jump as a gesture.
+		lift=0.
+		flight=0.
 		scene_lock.active=true
 		return "tune"
 	if not lit(): return ""

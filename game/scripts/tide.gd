@@ -67,6 +67,7 @@ var load_mask := 0
 var paid := 0
 var flooded := false
 var driven := 0.0
+var impact := 0.0
 var mode := 0
 var unavailable := 0
 var banked := 0
@@ -82,6 +83,50 @@ func district() -> int:
 func road(p: Vector3) -> bool:
 	return absf(p.x)<=27.58 and p.z>=-63.58 and p.z<=4 and (absf(wrapf(p.x,-6,6))<3.6 or absf(wrapf(p.z,-6,6))<3.6)
 
+# The deck is a union of four-metre half-width roads. Sweep a capsule
+# enclosing the chassis so rounding a junction cannot put a bonnet in a wall.
+func clearance(at:Vector3,angle:float)->bool:
+	if not road(at): return false
+	var radius:=.24 if foot else (1.22 if vehicle==5 else 1.02)
+	var arm:=0. if foot else (.75 if vehicle in [1,2,5] else .58)
+	var forward:=Vector3.FORWARD.rotated(Vector3.UP,angle)*arm
+	for k in range(-1,2):
+		var p:=at+forward*k
+		if absf(p.x)>27.5-radius or p.z< -64.+radius or p.z>4.-radius: return false
+		# Distance to the nearest island including its corner light posts.
+		var dx:=maxf(0.,3.72-absf(wrapf(p.x,-6.,6.)))
+		var dz:=maxf(0.,3.72-absf(wrapf(p.z,-6.,6.)))
+		if dx*dx+dz*dz<radius*radius: return false
+		if foot: break
+	return true
+
+func drive_step(distance:float,heading:float):
+	var old:=yaw
+	var turn:=angle_difference(old,heading)
+	var steps:=maxi(1,ceili((absf(distance)+absf(turn))/.10))
+	for i in steps:
+		var angle:=lerp_angle(old,heading,(i+1.)/steps)
+		var delta:=Vector3.FORWARD.rotated(Vector3.UP,angle)*distance/steps
+		var candidate:=pos+delta
+		if not clearance(candidate,angle):
+			# Allow a retreat at the old heading if steering would clip a corner.
+			var straight:=pos+Vector3.FORWARD.rotated(Vector3.UP,yaw)*distance/steps
+			if not foot and clearance(straight,yaw):
+				candidate=straight
+				angle=yaw
+			elif foot and clearance(pos+Vector3.RIGHT*delta.x,angle) and absf(delta.x)>.00001:
+				candidate=pos+Vector3.RIGHT*delta.x
+			elif foot and clearance(pos+Vector3.BACK*delta.z,angle):
+				candidate=pos+Vector3.BACK*delta.z
+			else:
+				if foot: yaw=heading
+				else: impact=absf(speed)
+				speed=0.
+				return
+		driven+=pos.distance_to(candidate)
+		pos=candidate
+		yaw=wrapf(angle,-PI,PI)
+
 func remaining() -> float:
 	return 90-fmod(time,90)
 
@@ -93,18 +138,15 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 	var limit:float=spec[3]+(.65 if tuning&1 else 0.)
 	var stop:=19. if tuning&2 else 14.
 	if 21 in kit: stop+=5
+	impact=0.
+	var heading:=yaw
 	if foot:
-		speed=gas*2.8
-		yaw=wrapf(yaw-steer*dt*2.,-PI,PI)
+		speed=(0. if brake else gas*2.8)
+		heading=wrapf(yaw-steer*dt*2.,-PI,PI)
 	else:
 		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]+(1.7 if 20 in kit else 0.)))
-		yaw=wrapf(yaw-steer*dt*(float(spec[5])+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
-	var next := pos+Vector3.FORWARD.rotated(Vector3.UP,yaw)*speed*dt
-	if road(next):
-		driven += pos.distance_to(next)
-		pos = next
-	else:
-		speed = 0
+		heading=wrapf(yaw-steer*dt*(float(spec[5])+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
+	drive_step(speed*dt,heading)
 	if flooded and pos.z < -29 and (vehicle!=5 or foot):
 		reset_job()
 		foot=false
