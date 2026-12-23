@@ -45,16 +45,18 @@ func animate(time:float,quiet:bool):
 		glints[i].position.y=1.45+.055*sin(time*2+i)
 		glints[i].rotation.y=time
 
-func open(_world,crew,rig):
-	avatar=crew.model(1,false)
+func open(_world,crew,rig,id:=0,admin:=false):
+	avatar=crew.model(id,admin)
+	# The reflected left controller drives the anatomical right hand and vice versa.
+	avatar.palms.reverse()
 	avatar.root.reparent(rig,false)
 	avatar.tag.hide()
-	avatar.root.position=Vector3(0,0,-1.62)
+	avatar.root.position=Vector3(0,0,-1.85)
 	frame=Node3D.new()
 	rig.add_child(frame)
 	for s in [-1,1]:
-		ink.shape(frame,Vector3(s*.95,1.27,-1.98),Vector3(.05,2.55,.05),"ffbf57")
-	ink.shape(frame,Vector3(0,1.24,-2.05),Vector3(1.95,2.6,.06),"11162b")
+		ink.shape(frame,Vector3(s*.95,1.27,-2.51),Vector3(.05,2.55,.05),"ffbf57")
+	ink.shape(frame,Vector3(0,1.24,-2.58),Vector3(1.95,2.6,.06),"11162b")
 
 func close():
 	if is_instance_valid(frame): frame.free()
@@ -70,15 +72,11 @@ func reflect(crew,cam,controllers,valid,code:int):
 		hat=HAT.make(ink,avatar.head,code)
 	avatar.head.position=cam.position*Vector3(1,1,-1)
 	avatar.head.rotation=Vector3(cam.rotation.x,PI-cam.rotation.y,-cam.rotation.z)
-	avatar.chest.position=avatar.head.position-Vector3.UP*.38
 	avatar.chest.rotation.y=PI-cam.rotation.y*.55
+	avatar.chest.position=avatar.head.position+avatar.chest.basis*Vector3(0,-.516,.02)
 	for i in 2:
 		var hand=avatar.palms[i]
 		for node in [hand,avatar.arms[i],avatar.elbows[i]]: node.visible=valid[i]
 		if not valid[i]: continue
 		hand.position=controllers[i]*Vector3(1,1,-1)
-		hand.rotation.y=PI-cam.rotation.y*.55
-		var shoulder:Vector3=avatar.chest.position+Vector3((2*i-1)*.27,.1,0)
-		var elbow:Vector3=shoulder.lerp(hand.position,.5)+Vector3((2*i-1)*.1,-.15,0)
-		crew.segment(avatar.arms[i],shoulder,elbow,.178)
-		crew.segment(avatar.elbows[i],elbow,hand.position,.15)
+		crew.solve_arm(avatar,i,true)

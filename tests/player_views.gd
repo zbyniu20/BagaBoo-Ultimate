@@ -34,7 +34,12 @@ func run():
 	world.add_child(crew)
 	room.guest=2
 	var pose:=[0,1.58,0,-.415,1.12,-.46,.415,1.12,-.46,0.]
-	for id in [5,1]:
+	for variant in ["rest5","player5","rest1","rest6"]:
+		var id:=int(variant.right(1))
+		var rest:bool=variant.begins_with("rest")
+		if rest: pose=[0,1.58,0,-.565,.32,-.075,.565,.32,-.075,0.]
+		else: pose=[0,1.58,0,-.415,1.12,-.46,.415,1.12,-.46,0.]
+		eye.size=3.98 if rest else 2.78
 		room.team=[[id,-1,[0,0,0],pose,false,false,0,0,[],0,0,0,0]]
 		crew.update(room,-1,Vector3(0,0,4),.02)
 		var a=crew.actors[id]
@@ -42,16 +47,16 @@ func run():
 		for i in 4:
 			var view:=Node3D.new()
 			world.add_child(view)
-			var model=a.root.duplicate() if i else a.root
+			var model=a.root.duplicate(0) if i else a.root
 			if i: view.add_child(model)
 			else: model.reparent(view,false)
-			model.position=Vector3(0,-1.35,0)
-			view.position=Vector3((i%2-.5)*1.45,(.5-i/2)*1.1,0)
+			model.position=Vector3(0,-1.018 if rest else -1.365,0)
+			view.position=Vector3((i%2-.5)*eye.size*(.48 if rest else .65),(.5-i/2)*eye.size*.5,0)
 			view.rotation.y=[PI,PI-.72,PI*.5,0.][i]
 		root.msaa_3d=Viewport.MSAA_4X
 		await process_frame
 		await RenderingServer.frame_post_draw
-		if root.get_texture().get_image().save_png(folder+"player"+str(id)+".png")!=OK: quit(1)
+		if root.get_texture().get_image().save_png(folder+variant+".png")!=OK: quit(1)
 		crew.actors.clear()
 		for c in world.get_children():
 			if c!=eye and c!=crew and not c is DirectionalLight3D: c.queue_free()

@@ -1,91 +1,85 @@
 extends Node3D
-const COATS := ["422558","a53141","207e68","42508e","553545","171630"]
+const COATS:=["7a30bc","bd242c","188563","3452a4","753d50","242229"]
+const CHARCOAL:=5
+const Gorilla=preload("res://assets/gorilla.glb")
+const Fur=preload("res://scripts/coat.gdshader")
 var actors := {}
 var ink
 var voice
 var last_frame := -1
 var deferred_dt := 0.0
+var coats:={}
 
-func model(id: int, boss: bool) -> Dictionary:
-	var body := Node3D.new()
+func material(color:String)->ShaderMaterial:
+	if not coats.has(color):
+		var mat:=ShaderMaterial.new()
+		mat.shader=Fur
+		mat.set_shader_parameter("atlas",preload("res://assets/gorilla_gorilla_atlas.png"))
+		mat.set_shader_parameter("coat",Color(color))
+		coats[color]=mat
+	return coats[color]
+
+func tone(id:int,boss:bool)->String:
+	return "ffb844" if boss else COATS[id%6 if id>0 else CHARCOAL]
+
+func model(id:int,boss:bool)->Dictionary:
+	var body:=Gorilla.instantiate()
 	add_child(body)
-	var color: String = "ffb844" if boss else COATS[id%6]
-	var chest:=Node3D.new()
-	body.add_child(chest)
-	chest.scale=Vector3(.65,.62,.48)
-	# Shoulder cape, collar and hand-stitched expedition harness.
-	for s in [-1,1]:
-		ink.shape(chest,Vector3(s*.36,.16,-.21),Vector3(.34,.52,.57),color,"gem").rotation.z=-s*.32
-		ink.shape(chest,Vector3(s*.25,.015,-.406),Vector3(.076,.65,.091),"201d35").rotation.z=-s*.26
-		ink.shape(chest,Vector3(s*.24,.06,-.47),Vector3(.104,.09,.04),"ffbf57")
-	ink.shape(chest,Vector3.ZERO,Vector3(.97,.95,.92),color,"gem")
-	for s in [-1,1]:
-		for i in 4:
-			ink.shape(chest,Vector3(s*(.19+.023*i),.14-i*.089,-.516),Vector3(.044,.014,.032),"ffe1ae").rotation.z=s*.21
-		ink.shape(chest,Vector3(s*.36,-.22,-.28),Vector3(.19,.22,.21),"704048")
-		ink.shape(chest,Vector3(s*.36,-.17,-.399),Vector3(.21,.084,.055),"d59647")
-	ink.shape(chest,Vector3(0,.026,-.538),Vector3(.238,.25,.064),"201d35","gem")
-	for tick in 8:
-		var theta:=tick*TAU/8.
-		ink.shape(chest,Vector3(.114*sin(theta),.026+.114*cos(theta),-.565),Vector3(.067,.029,.03),"ffbf57").rotation.z=-theta
-	ink.shape(chest,Vector3(0,.026,-.592),Vector3(.041,.177,.023),"37eed1","roof").rotation.z=-.49
-	ink.shape(chest,Vector3(0,-.29,-.39),Vector3(.44,.19,.15),"201d35")
-	ink.shape(chest,Vector3(0,-.28,-.48),Vector3(.12,.12,.038),"ffbf57","gem")
-	ink.shape(chest,Vector3(0,0,-.4),Vector3(.67,.75,.22),"968384","gem")
-	var head := Node3D.new()
-	body.add_child(head)
-	ink.shape(head,Vector3.ZERO,Vector3(.46,.51,.44),color,"gem")
-	ink.shape(head,Vector3(0,-.035,-.173),Vector3(.382,.233,.196),"b3a5a1","gem")
-	ink.shape(head,Vector3(0,-.114,-.244),Vector3(.274,.166,.14),"796876","gem")
-	ink.shape(head,Vector3(0,-.157,-.298),Vector3(.118,.014,.014),"28182e","gem")
-	ink.shape(head,Vector3(0,.166,-.226),Vector3(.172,.159,.08),"c57947","pole").rotation.x=PI/2
-	var palms := []
-	var arms := []
-	var elbows := []
-	ink.shape(chest,Vector3(0,.29,-.45),Vector3(.58,.13,.24),"ffbf57")
-	ink.shape(head,Vector3(0,.17,-.018),Vector3(.49,.117,.46),"18213c","gem")
-	ink.shape(head,Vector3(0,.162,-.247),Vector3(.13,.11,.08),"37eed1","gem")
-	for side in [-1,1]:
-		ink.shape(head,Vector3(side*.226,-.012,-.066),Vector3(.081,.109,.047),"72424e","gem")
-		ink.shape(head,Vector3(side*.083,.066,-.226),Vector3(.141,.056,.075),color,"gem").rotation.z=side*.19
-		ink.shape(head,Vector3(side*.079,.008,-.227),Vector3(.117,.12,.065),"f5d399","gem")
-		ink.shape(head,Vector3(side*.15,-.095,-.17),Vector3(.105,.149,.112),color,"roof").rotation.z=side*2.7
-		ink.shape(head,Vector3(side*.081,0,-.258),Vector3(.075,.079,.047),"130f23","gem")
-		ink.shape(head,Vector3(side*.077,.017,-.281),Vector3.ONE*.015,"fff6ac","gem")
-		ink.shape(head,Vector3(side*.035,-.09,-.309),Vector3(.029,.019,.016),"160e18","gem")
-		ink.shape(head,Vector3(side*.22,0,-.018),Vector3(.13,.18,.12),color,"gem")
-		ink.shape(head,Vector3(side*.238,0,-.075),Vector3(.063,.094,.023),"d59647","gem")
-		for i in 3:
-			ink.shape(head,Vector3(side*(.15+.02*i),-.125+.056*i,-.118),Vector3(.075,.139,.108),color,"roof").rotation.z=side*2.7
-		ink.shape(head,Vector3(side*.058,-.12,-.304),Vector3(.021,.034,.016),"ffe1ae","roof").rotation.x=PI
-		elbows.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.15,color,"gem"))
-		var glove:=Node3D.new()
-		body.add_child(glove)
-		ink.shape(glove,Vector3.ZERO,Vector3(.188,.128,.186),color,"gem")
-		ink.shape(glove,Vector3(0,0,.05),Vector3(.17,.14,.045),"d59647","gem")
-		ink.shape(glove,Vector3(-.085*side,-.014,-.044),Vector3(.067,.066,.117),color,"gem").rotation.y=.43*side
-		for digit in 4:
-			var dx:float=(digit-1.5)*.043
-			var reach:float=.105-.009*absf(digit-1.)
-			ink.shape(glove,Vector3(dx,-.006,-.086),Vector3(.052,.073,reach),color,"gem")
-			ink.shape(glove,Vector3(dx,-.038,-.121),Vector3(.047,.06,.053),"44334d","gem")
-		ink.combine(glove,"glove"+color+str(side))
-		palms.append(glove)
-		arms.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.19,color,"gem"))
+	var skin:=material(tone(id,boss))
+	for part in body.get_children():
+		if part is MeshInstance3D:
+			part.material_override=skin
+			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var head:MeshInstance3D=body.get_node("Head")
+	var chest:MeshInstance3D=body.get_node("Chest")
 	if boss:
-		for i in 7:
-			var a:=i*TAU/7.
-			ink.shape(head,Vector3(.175*sin(a),.265,.167*cos(a)),Vector3(.107,.217,.11),"ffbf57","roof")
-			ink.shape(head,Vector3(.175*sin(a),.37,.167*cos(a)),Vector3.ONE*.038,"37eed1","gem")
-	ink.combine(head,"face"+color)
-	ink.combine(chest,"chest"+color)
-	var tag := Label3D.new()
+		var crown:=Node3D.new()
+		head.add_child(crown)
+		for j in 7:
+			var a:=j*TAU/7.
+			ink.shape(crown,Vector3(.158*sin(a),.265,.158*cos(a)),Vector3(.107,.217,.11),"ffbf57","roof")
+			ink.shape(crown,Vector3(.158*sin(a),.37,.158*cos(a)),Vector3.ONE*.038,"37eed1","gem")
+		ink.combine(crown,"gorilla-crown")
+	var tag:=Label3D.new()
+	tag.name="Nameplate"
 	head.add_child(tag)
-	tag.text = "★ BoyIsGamer" if boss else "#%d"%id
-	tag.pixel_size = .0019
-	tag.position.y = .46 if boss else .34
-	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	return {"root":body,"tag":tag,"chest":chest,"head":head,"palms":palms,"arms":arms,"elbows":elbows,"boss":boss,"new":true}
+	tag.text="★ BoyIsGamer" if boss else "#%d"%id
+	tag.pixel_size=.0019
+	tag.position.y=.48 if boss else .36
+	tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	return {"root":body,"tag":tag,"chest":chest,"head":head,
+		"palms":[body.get_node("HandLeft"),body.get_node("HandRight")],
+		"arms":[body.get_node("UpperLeft"),body.get_node("UpperRight")],
+		"elbows":[body.get_node("ForearmLeft"),body.get_node("ForearmRight")],
+		"boss":boss,"new":true}
+
+# Two links per arm. Keep the actual tracked hand at its target, including
+# seated poses and hands above the headset. Bend down, outward and back.
+func solve_arm(a:Dictionary,i:int,mirror:=false):
+	var palm:Node3D=a.palms[i]
+	var side:=float(2*i-1)*(-1. if mirror else 1.)
+	var basis:Basis=a.chest.basis
+	var shoulder:Vector3=a.chest.position+basis*Vector3(.303*side,.179,.005)
+	var span:Vector3=palm.position-shoulder
+	var length:=span.length()
+	var axis:=span/length if length>.0001 else Vector3.FORWARD
+	var pole:=basis*Vector3(.74*side,-1.,.55)
+	var bend:=pole-axis*pole.dot(axis)
+	if bend.length_squared()<.004: bend=basis.z.cross(axis)*side
+	var depth:=clampf(sqrt(maxf(0.,.476*.476-.25*length*length)),.035,.345)
+	var elbow:=shoulder+span*.5+bend.normalized()*depth
+	link(a.arms[i],shoulder,elbow)
+	link(a.elbows[i],elbow,palm.position)
+	palm.rotation=Vector3(-clampf(-span.y*.91,0.,1.02),a.chest.rotation.y,0.)
+
+func link(node:Node3D,start:Vector3,end:Vector3):
+	var delta:=end-start
+	var length:=delta.length()
+	node.position=(start+end)*.5
+	if length<.0001: return
+	var y:=delta/length
+	var x:=y.cross(Vector3.BACK if absf(y.z)<.96 else Vector3.RIGHT).normalized()
+	node.basis=Basis(x,delta,x.cross(y))
 
 func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 	var car := Node3D.new()
@@ -220,27 +214,15 @@ func update(room, zone: int, local: Vector3, dt: float):
 		var lift_diff:=clampf(float(q[4])-float(q[7]),-.9,.9)
 		a.chest.rotation.z=lerpf(a.chest.rotation.z,-.12*lift_diff,f)
 		a.head.rotation.z=lerpf(a.head.rotation.z,-.045*lift_diff,f)
-		a.chest.position = a.head.position-Vector3.UP*.38
+		a.chest.position = a.head.position+a.chest.basis*Vector3(0,-.516,.02)
 		a.root.scale = Vector3.ONE*(1.7 if row[5] else 1.0)
 		for hand in 2:
 			var k := 3+hand*3
 			var palm = a.palms[hand]
 			palm.position = palm.position.lerp(Vector3(q[k],q[k+1],q[k+2]),f)
-			palm.rotation.y=a.head.rotation.y
-			var shoulder: Vector3 = a.chest.position+Vector3(.27*(hand*2-1),.1,0).rotated(Vector3.UP,a.head.rotation.y)
-			var arm = a.arms[hand]
-			var bend:=maxf(0,.28-.22*palm.position.distance_to(shoulder))
-			var elbow: Vector3=(palm.position+shoulder)*.5+Vector3(.4*(hand*2-1),-1,.35).rotated(Vector3.UP,a.head.rotation.y)*bend
-			segment(arm,shoulder,elbow,.178)
-			segment(a.elbows[hand],elbow,palm.position,.15)
+			solve_arm(a,hand)
 	for id in actors.keys():
 		if not seen.has(id): drop(id)
 
 func receive(id: int, pcm: PackedByteArray):
 	if actors.has(id): voice.receive(id,pcm,actors[id].head)
-
-func segment(node: Node3D,x: Vector3,y: Vector3,r: float):
-	var v:=y-x
-	node.position=(x+y)*.5
-	if v.length()>.004:
-		node.basis=Basis(Quaternion(Vector3.UP,v.normalized())).scaled_local(Vector3(r,v.length()+.085,r))

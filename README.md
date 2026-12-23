@@ -1,5 +1,7 @@
 # BagaBoo Ultimate
 
+[Gałąź robocza po 3.1 · zatwierdzony goryl B i wyniki testów](docs/AVATAR_B.md)
+
 **Martwa Fala i Podstacja 13** · 3.1.0-alpha.1 · Android 107 · prywatna alfa na Quest 3 i 3S
 
 W porcie zgasło dziewięć latarni. Wsiądź do auta, znajdź każdą z nich i wejdź do środka od południa. Kiedy przywrócisz sygnał, wróć do garażu i spróbuj pokonać Północną koronę. Jeżeli wolisz pościg pieszo, w Salonie czeka Podstacja 13.

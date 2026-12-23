@@ -1,3 +1,7 @@
+## Etap K · zatwierdzony goryl B w źródłach
+
+[Zmiany i testy](AVATAR_B.md) · około 82% całej gry. Ostatnie podpisane wydanie pozostaje bez zmian.
+
 # BagaBoo Ultimate 3.1.0-alpha.1
 
 23 grudnia 2026 · Android 107 · [Raport](QUEST_3_1.md) · [Sterowanie](../README.md) · [USB](QUEST_USB.md) · [Model gracza](alpha31/player.jpg)

@@ -800,7 +800,7 @@ func select():
 					if last>=30 and (room.guest or not journal.has("lock"+str(last-30))): begin_gate(last-30)
 					else: enter(last,"",true)
 				21:
-					gallery.open(world,crew,rig)
+					gallery.open(world,crew,rig,room.guest,room.admin)
 					go("mirror")
 				22: go("gloves",glove_id)
 				23: go("motion")
