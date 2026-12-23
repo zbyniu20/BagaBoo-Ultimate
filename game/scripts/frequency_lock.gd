@@ -76,7 +76,7 @@ func shutter_at(d):
 		if d.at_cell in [origin,next] or d.next_cell in [origin,next]: continue
 		d.graph[origin].erase(next)
 		d.graph[next].erase(origin)
-		if d.step_to(origin,next)!=origin:
+		if d.step_to(origin,next)!=origin and d.two_returns(d.order[2]):
 			locked=[origin,next]
 			if not shutter:
 				shutter=d.shell.ink.shape(d.shell,Vector3.ZERO,Vector3(2.65,3,.18),"ad4164")

@@ -13,7 +13,7 @@ const PLANS:=[
 	["111","111","101","111","111"],
 	["00100","01110","11111","01110","01110","00100"],
 	["010","111","111","111","111","010"],
-	["10101","11111","00100","11111","10101","00100"]]
+	["10101","11111","01110","11111","10101","00100"]]
 const COLORS:=["80caff","ff994e","74efc6","f183bb","48bee1","dbbe8c","ff6749","ab98fd","ffdb91","61e394"]
 const DIR:=[Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]
 const STEP:=5.
@@ -112,9 +112,43 @@ func generate(id:int,roll:int):
 	pool.erase(start_cell)
 	for i in 3:
 		order.append(pool.pop_at(rng.randi_range(0,pool.size()-1)))
+	# A cycle elsewhere is insufficient. The last instrument must have
+	# two simple paths back to the exit, even with a shared entrance hall.
+	if not two_returns(order[2]):
+		var choices:=pool.filter(two_returns)
+		if not choices.is_empty():
+			order[2]=choices[rng.randi_range(0,choices.size()-1)]
+		else:
+			for i in 2:
+				if two_returns(order[i]):
+					var old=order[2]
+					order[2]=order[i]
+					order[i]=old
+					break
 	order.append(start_cell)
 	at_cell=order[1]
 	next_cell=at_cell
+
+func two_returns(origin:Vector2i)->bool:
+	# Find one simple route. Look for an off-route detour that rejoins
+	# it at a different vertex. This never mutates the navigation graph.
+	var path:=[origin]
+	while path.back()!=start_cell:
+		var next:=step_to(path.back(),start_cell)
+		if next==path.back(): return false
+		path.append(next)
+	var visited:={}
+	for v in path:
+		var queue:=[v]
+		while not queue.is_empty():
+			var at=queue.pop_back()
+			for other in graph[at]:
+				if other in path:
+					if other!=v and at!=v: return true
+				elif not visited.has(other):
+					queue.append(other)
+					visited[other]=true
+	return false
 
 func step_to(a:Vector2i,b:Vector2i)->Vector2i:
 	if a==b: return a

@@ -27,6 +27,7 @@ func follow(d)->bool:
 			d.turn(app.rig,app.cam,-.5)
 		d.action(app)
 		if d.stage<=stage: return false
+		if not d.training and d.stage==3 and not d.two_returns(d.cell(d.pos)): return false
 	return false
 
 func run():
