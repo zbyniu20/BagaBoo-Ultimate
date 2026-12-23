@@ -21,6 +21,7 @@ class Checks(unittest.TestCase):
         pins={k:hashlib.sha256(v.encode()).hexdigest() for k,v in self.client.items() if k!=p.SECRET}
         self.enterContext(patch.object(p,"PINS",pins))
         self.meta={key:True for key in json.loads((HERE/"diagnostic/meta.example.json").read_text())}
+        self.meta["approved_version_code"]=p.DIAG["code"]
         self.meta["META_APP_ID"]=self.client["META_APP_ID"]
         self.review=json.loads((HERE/"deployment.example.json").read_text())
         self.review.update({k:v for k,v in self.client.items() if k!="EOS_CLIENT_SECRET"})
@@ -42,6 +43,8 @@ class Checks(unittest.TestCase):
             self.assertRaises(p.Blocked,p.validate,{**self.client,k:""},self.review,False)
         self.assertRaises(p.Blocked,p.validate,{**self.client,"META_APP_SECRET":None},self.review,False)
         p.validate_meta(self.meta)
+        self.assertRaises(p.Blocked,p.validate_meta,{**self.meta,"approved_version_code":112})
+        self.assertTrue(116<p.DIAG["code"]<p.PROFILE["code"])
         for k in self.meta:
             self.assertRaises(p.Blocked,p.validate_meta,{**self.meta,k:False})
         self.assertRaises(p.Blocked,p.validate_meta,{**self.meta,**self.client})
@@ -150,7 +153,7 @@ class Checks(unittest.TestCase):
             p.stage(out,sdk,self.meta if diag else self.client,voice,diag)
             build=out/"game/android/build"
             preset=(out/"game/export_presets.cfg").read_text()
-            self.assertIn("version/code="+("112" if diag else "117"),preset)
+            self.assertIn("version/code="+("117" if diag else "118"),preset)
             self.assertIn("permissions/record_audio="+str(voice).lower(),preset)
             self.assertTrue((out/"game/quest/entry.gd").is_file())
             self.assertFalse((build/"vendor/arm64-v8a/libother.so").exists())

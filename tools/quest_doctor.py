@@ -52,7 +52,7 @@ def main():
 
     folder = Path.home()/".config/bagaboo-quest"
     client = path("QUEST_CLIENT_FILE",folder/"quest114.client.json")
-    review = path("QUEST_REVIEW_FILE",folder/"quest117.deployment.json")
+    review = path("QUEST_REVIEW_FILE",folder/f"quest{p.PROFILE['code']}.deployment.json")
     sdk = path("QUEST_PRIVATE_SDK",Path.home()/"quest-private-sdk")
     android = path("ANDROID_HOME")
     test("Python",lambda: sys.version_info >= (3,11),"Użyj Python 3.11 lub wyższego.")

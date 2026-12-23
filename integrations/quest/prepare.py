@@ -135,7 +135,8 @@ def validate_meta(data):
     fields=json.loads((HERE/"diagnostic/meta.example.json").read_text())
     require(set(data)==set(fields),"Meta diagnostic fields")
     require(type(data["META_APP_ID"]) is str and re.fullmatch(r"[1-9][0-9]{4,31}",data["META_APP_ID"]),"META_APP_ID")
-    require(all(v is True for k,v in data.items() if k!="META_APP_ID"),"Meta diagnostic review")
+    require(type(data["approved_version_code"]) is int and data["approved_version_code"]==DIAG["code"],"diagnostic version not reviewed")
+    require(all(v is True for k,v in data.items() if k not in {"META_APP_ID","approved_version_code"}),"Meta diagnostic review")
 
 def sdk_check(base,voice,diagnostic=False):
     base=outside(base)
@@ -168,7 +169,7 @@ def preset(voice,diagnostic=False):
     require(not (diagnostic and voice),"diagnostic has no audio")
     old=(ROOT/"game/export_presets.cfg").read_text()
     match=re.search(r"^version/code=(\d+)$",old,re.M)
-    require(match and int(match[1])<profile["code"],"non-increasing build")
+    require(match and int(match[1])<DIAG["code"]<PROFILE["code"],"non-increasing build")
     result=re.sub(r'^version/code=.*$',"version/code="+str(profile["code"]),old,flags=re.M)
     result=re.sub(r'^version/name=.*$','version/name="'+profile["version"]+'"',result,flags=re.M)
     result=result.replace('name="Meta Quest"','name="'+profile["profile"]+'"').replace('custom_features=""','custom_features="quest_private"')

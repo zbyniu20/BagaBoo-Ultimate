@@ -1,1 +1,8 @@
-{"META_APP_ID":"","app_and_package_verified":false,"user_id_granted":false,"sdk_license_confirmed":false,"diagnostic_data_review":false}
+{
+  "META_APP_ID": "",
+  "app_and_package_verified": false,
+  "user_id_granted": false,
+  "sdk_license_confirmed": false,
+  "diagnostic_data_review": false,
+  "approved_version_code": 0
+}
