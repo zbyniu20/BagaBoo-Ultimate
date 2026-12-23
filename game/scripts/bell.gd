@@ -181,9 +181,12 @@ func check_contact(i: int, point: Vector3) -> void:
 	if game.phase >= Rules.Phase.BRIDGE:
 		return
 	var target := Rules.LEFT if game.phase == Rules.Phase.RECORD else Rules.RIGHT
-	if point.distance_to(target) > .235:
-		latched[i] = false
-	if not latched[i] and Grab.hit(prev[i],point,target):
+	# A departure segment intersects the pad too. Re-arm only for the next sample.
+	if latched[i]:
+		if point.distance_to(target) > .235:
+			latched[i] = false
+		return
+	if Grab.hit(prev[i],point,target):
 		latched[i] = true
 		var success := game.strike(game.phase)
 		if xr: controllers[i].trigger_haptic_pulse("haptic",0.0,.55,.09,0.0)
@@ -214,5 +217,9 @@ func update_text() -> void:
 	else:
 		title = line("Zdobywasz odznakę Dzwonnicy","Bell Tower badge earned") if has_badge else line("Dzwonnica ukończona","Bell Tower cleared")
 		sub = line("Błąd zapisu","Save failed") if save_error else ("B" if xr else "R") + line("   zagraj jeszcze raz","   play again")
+	if not paused and game.phase < Rules.Phase.BRIDGE:
+		var target := Rules.LEFT if game.phase == Rules.Phase.RECORD else Rules.RIGHT
+		if game.z < target.z + .20:
+			sub = line("Cofnij się do stroika","Move back to the pad") if xr else line("S   cofnij się do stroika","S   move back to the pad")
 	if hint.text != title: hint.text = title
 	if status.text != sub: status.text = sub
