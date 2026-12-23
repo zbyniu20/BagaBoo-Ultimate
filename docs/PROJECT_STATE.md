@@ -1,4 +1,10 @@
-# BagaBoo Ultimate 2.0.0-alpha.1
+# BagaBoo Ultimate 2.1.0-alpha.1
+
+23 grudnia 2026 · Android 105 · [Raport i porównanie z oryginałem](RAPORT_2_1.md) · [Podręcznik gry](../README.md) · [Instalacja i pomiar](QUEST_USB.md)
+
+Prywatna alfa. Zapis solo wznawia wyprawę od ostatniego punktu. W mieście wybierz w pauzie Rozbitków. Dziennik liczy 238 celów. Wynik 100% oznacza zebranie kolekcji na danym profilu. Gotowość do premiery wymaga oddzielnej oceny jakości rozgrywki, zakresu zawartości oraz działania na Quest 3 i 3S. Nie uruchomiono publicznej usługi ani publikacji sklepowej.
+
+## Archiwum 2.0.0-alpha.1
 
 23 grudnia 2026 · Android 104 · [Raport A–O](MULTI_STAGE_2_0.md) · [Sterowanie i budowa](../README.md) · [USB](QUEST_USB.md)
 
