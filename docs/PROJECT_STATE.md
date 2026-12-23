@@ -1,4 +1,10 @@
-# BagaBoo Ultimate 2.1.0-alpha.1
+# BagaBoo Ultimate 3.0.0-alpha.1
+
+23 grudnia 2026 · Android 106 · [Raport i wyniki](MULTI_STAGE_3_0.md) · [Sterowanie](../README.md) · [USB](QUEST_USB.md)
+
+Prywatna alfa. Około 77% docelowej gry według oceny projektowej. Dziewięć rejonów, sieć latarni, trzy próby na czas i Podstacja 13. Trzy scenariusze po 30 procesów Godot przeszły na komputerze. Pierwsze uruchomienie na goglach i pomiary wydajności są otwarte.
+
+## Archiwum 2.1.0-alpha.1
 
 23 grudnia 2026 · Android 105 · [Raport i porównanie z oryginałem](RAPORT_2_1.md) · [Podręcznik gry](../README.md) · [Instalacja i pomiar](QUEST_USB.md)
 
