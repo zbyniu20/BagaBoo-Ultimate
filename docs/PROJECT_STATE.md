@@ -1,4 +1,12 @@
-# Stacja 59 · BagaBoo Ultimate 1.0.0-rc.4
+# BagaBoo Ultimate 2.0.0-alpha.1
+
+23 grudnia 2026 · Android 104 · [Raport A–O](MULTI_STAGE_2_0.md) · [Sterowanie i budowa](../README.md) · [USB](QUEST_USB.md)
+
+Prywatna wersja testowa. Najważniejsza otwarta kwestia to działanie na Quest 3S i Quest 3. Symulacje ruchu i klientów na komputerze nie potwierdzają płynności ani komfortu w VR. Wersja korzysta z istniejącego zapisu schematu 1. Numer kompilacji Androida wzrósł ze 103 do 104. Nie uruchomiono publicznego serwera.
+
+## Archiwalny stan RC4
+
+### Stacja 59 · BagaBoo Ultimate 1.0.0-rc.4
 
 23 grudnia 2026 · [Raport zmian i testów](RAPORT_1_0_RC4.md) · [USB](QUEST_USB.md) · [Historia RC2](RAPORT_1_0_RC2.md) · [Historia RC1](RAPORT_1_0_RC1.md) · [Historia usterek](BUGFIX_LOG.md) · [Stan 0.2.0](PROTOTYPE_0_2.md)
 

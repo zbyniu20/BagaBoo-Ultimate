@@ -1,6 +1,6 @@
-# BagaBoo Ultimate 1.0.0-rc.4 na Quest 3 i 3S
+# BagaBoo Ultimate 2.0.0-alpha.1 na Quest 3 i 3S
 
-Pakiet prywatny dla osoby testującej. Zawiera APK Android 103, narzędzie do instalacji i lokalny serwer z biblioteką websockets 16.0 w Pythonie. Licencję biblioteki znajdziesz w `server/websockets/LICENSE`. Gra jednoosobowa działa po instalacji bez komputera. Serwer przyda się do testów grupy.
+Pakiet prywatny dla osoby testującej. Zawiera APK Android 104, narzędzie do instalacji i lokalny serwer z biblioteką websockets 16.0 w Pythonie. Licencję biblioteki znajdziesz w `server/websockets/LICENSE`. Gra jednoosobowa działa po instalacji bez komputera. Serwer przyda się do testów grupy.
 
 ## Zanim zaczniesz
 
@@ -10,7 +10,7 @@ Rozpakuj cały ZIP na komputerze. Potrzebujesz Pythona 3.11 lub nowszego, Androi
 
 1. Windows — uruchom `1-Sprawdz.cmd`. Linux — z katalogu paczki uruchom `sh 1-Sprawdz.sh`. Poczekaj na potwierdzenie SHA-256.
 2. Podłącz jedno urządzenie, załóż gogle i zaakceptuj debugowanie USB dla zaufanego komputera. Windows — uruchom `2-Instaluj.cmd`. Linux — wykonaj `sh 2-Instaluj.sh`. Skrypt używa `adb install -r` i próbuje uruchomić grę. Sprawdza wersję i obecność procesu po sześciu sekundach. Obraz VR trzeba ocenić w goglach.
-3. Uruchom grę w miejscu z wolną przestrzenią. Trzymaj kontrolery przed sobą, zwolnij gałki i przyciski. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Language**. Gra zapamiętuje wybór na urządzeniu. B przełącza łagodniejszy ruch i efekty. Po podpowiedzi naciśnij A. W Dzwonnicy użyj lewej gałki, dotknij lewego stroika i po czterech uderzeniach dotknij prawego. Y otwiera menu. W razie dyskomfortu przerwij próbę.
+3. Uruchom grę w miejscu z wolną przestrzenią. Trzymaj kontrolery przed sobą, zwolnij gałki i przyciski. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Comfort → Language**. Gra zapamiętuje wybór na urządzeniu. B przełącza łagodniejszy ruch i efekty. Po podpowiedzi naciśnij A. W Dzwonnicy użyj lewej gałki, dotknij lewego stroika i po czterech uderzeniach dotknij prawego. Y otwiera menu. W razie dyskomfortu przerwij próbę.
 
 ## Wspólny pokój bez publicznego hostingu
 
