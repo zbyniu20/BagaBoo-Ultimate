@@ -39,12 +39,12 @@ func update(w, hands: Array, grips: Array, tracked: Array, basis: Basis, dt: flo
 			if not pressed:
 				if ok and point.distance_to(SOCKET)<.46: installed=true
 				carrying=-1
-		elif pressed and not installed and carrying==-1 and point.distance_to(LENS)<.36:
+		elif pressed and not installed and carrying==-1 and point.distance_to(LENS)<(.61 if 2 in w.kit else .36):
 			carrying=i
 			latched[i]=false
 			tapped=true
 		var reach := point-ROPE
-		var contact := Vector2(reach.x,reach.z).length()<(.45 if latched[i] else .26)
+		var contact := Vector2(reach.x,reach.z).length()<(.45 if latched[i] else (.4 if 0 in w.kit else .26))
 		if pressed and carrying!=i and contact and point.y>.37 and point.y<3.12:
 			if latched[i]:
 				shift += clampf(slip.y,-3*dt,3*dt)

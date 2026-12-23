@@ -3,6 +3,9 @@ const Atlas = preload("res://scripts/atlas.gd")
 const Walk = preload("res://scripts/walk.gd")
 const Tide = preload("res://scripts/tide.gd")
 const Locks = preload("res://scripts/locks.gd")
+const Kit=preload("res://scripts/kit.gd")
+var kit:=[]
+var draft:="N"
 const Wardrobe=preload("res://scripts/wardrobe.gd")
 const STORIES := [
 	["Zaginiona sekunda","The lost second","Ostatnia transmisja wymaga ukończenia Serca Minuty.","Finish Heart of a Minute to hear the final transmission."],
@@ -66,6 +69,8 @@ var hud_delay := 0.0
 func _ready():
 	if not journal: journal=Journal.new()
 	journal.rotate()
+	kit=Kit.loadout(journal.data)
+	if journal.data.get("draft") is String and Atlas.valid_edit(journal.data.draft): draft=journal.data.draft
 	worn=clampi(int(journal.data.get("hat",0)),0,200)
 	super._ready()
 	if not (sim or xr): return
@@ -190,6 +195,7 @@ func enter(id: int, custom := ""):
 		return
 	if id==36:
 		city = Tide.new()
+		city.kit=kit.duplicate()
 		city.online = room.guest!=0
 		city.mode = 0 if city.online else 2
 		world.city()
@@ -207,7 +213,12 @@ func enter(id: int, custom := ""):
 		return
 	current_id = "level"+str(id) if custom.is_empty() else "card"+post
 	walk = Walk.new(Atlas.PATHS[id][2] if custom.is_empty() else custom,Atlas.PATHS[id][3],id)
+	walk.kit=kit.duplicate()
+	walk.scene_lock.boosted=6 in kit
 	world.trail(walk,Atlas.world(id))
+	if 4 in kit: world.lantern.omni_range=9
+	if 18 in kit: world.token.scale*=1.34
+	if 11 in kit: world.egg.get_child(0).material_override=island.paint(Island.MINT)
 	go("")
 
 func begin_gate(id: int):
@@ -322,7 +333,7 @@ func network_event(p: Array):
 
 func menu_list() -> Array:
 	match panel:
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup")]
+		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return row[int(english)])
 		"dye":
 			var choices:=[]
@@ -372,7 +383,9 @@ func menu_list() -> Array:
 			var chars := HOST_CHARS if prompt=="host" else DIGITS
 			for c in chars: items.append(c)
 			return items+["⌫","OK"]
-		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code")]
+		"kit": return Kit.GEAR.map(func(item): return item[int(english)])
+		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
+		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
 		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage")] if city else [])
 	return []
@@ -419,6 +432,7 @@ func parent_menu():
 	input = ""
 	match panel:
 		"top","break": go("")
+		"edit": go("post",2)
 		"dye": go("caps",cap_type+1)
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
@@ -460,9 +474,18 @@ func select():
 				11: go("caps")
 				12: go("log")
 				13: go("finale",maxi(0,journal.ending()-1))
+				15: go("kit")
 				14:
 					if room.guest: go("cup",int(room.cup[1]) if room.cup else 0)
 					else: go("network")
+		"kit":
+			if cursor in kit: kit.erase(cursor)
+			elif journal.progress()>=cursor*2:
+				if kit.size()==2: kit.pop_front()
+				kit.append(cursor)
+				sound.ring(3,rig.position)
+			journal.data.kit=kit.duplicate()
+			journal.save()
 		"cup": room.send(["cup",cursor])
 		"lobby","standings": parent_menu()
 		"caps":
@@ -599,7 +622,23 @@ func select():
 			if cursor==0:
 				post = Atlas.postcard(randi_range(0,9999))
 				enter(1,Atlas.from_card(post))
-			else: typing("card")
+			elif cursor==1: typing("card")
+			else: go("edit")
+		"edit":
+			if cursor<4:
+				if Atlas.valid_edit(draft+"NEWS"[cursor]): draft+="NEWS"[cursor]
+				else: notice("Zajęte pole lub granica","Occupied tile or boundary")
+			elif cursor==4 and draft.length()>1: draft=draft.left(-1)
+			elif cursor==5:
+				if draft.length()<5:
+					notice("Zbuduj co najmniej 5 odcinków","Build at least 5 sections")
+					return
+				post=Atlas.encode_edit(draft)
+				enter(1,draft)
+				return
+			elif cursor==7: draft="N"
+			journal.data.draft=draft
+			journal.save()
 		"win":
 			if cursor==2 or (cursor==0 and (zone>=29 or current_id.begins_with("card"))): enter(-1)
 			elif cursor==1 and current_id.begins_with("card"): enter(1,Atlas.from_card(post))
@@ -664,6 +703,17 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"kit":
+				var wearing:=[]
+				for id in kit: wearing.append(Kit.GEAR[id][en])
+				sub=(" + ".join(wearing) if wearing else "0 / 2")
+				extra=Kit.GEAR[cursor][2+en]+"   •   "+(line("Zdejmij","Remove") if cursor in kit else (line("Załóż","Equip") if journal.progress()>=cursor*2 else "%d / %d"%[journal.progress(),cursor*2]))
+			"edit":
+				var arrows:=""
+				for ch in draft: arrows+=["↑","→","←","↓"]["NEWS".find(ch)]
+				sub=arrows
+				var code:=Atlas.encode_edit(draft)
+				extra=code if code!="" and journal.has("card"+code) else line("5–16 pól • kod po ukończeniu","5–16 tiles • clear to share")
 			"log":
 				match cursor:
 					0: extra="LV %d     •     %d XP    •    +%d XP"%[journal.rank(),journal.xp(),120-journal.xp()%120]
@@ -824,6 +874,7 @@ func redraw():
 		if city.job:
 			extra=Tide.JOBS[city.job][en]+"  %ds"%ceili(city.deadline)
 			if city.chasing: extra+=line("   •   Patrol %d m","   •   Patrol %d m")%roundi(city.police.distance_to(city.pos))
+		if 22 in city.kit and city.remaining()<35 and not city.flooded: extra=line("Sonar • przypływ za %d s","Sonar • flood in %d s")%ceili(city.remaining()-24)
 		if city.foot: extra=line("Pieszo • wróć do auta","On foot • return to the car")
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
@@ -904,11 +955,11 @@ func turn(signum: int):
 	walk.release()
 
 func decoy():
-	if walk and walk.decoy<=0 and stamp-last_echo>=4:
+	if walk and walk.decoy<=0 and stamp-last_echo>=(3 if 15 in walk.kit and not room.guest else 4):
 		last_echo = stamp
 		if room.guest: room.send(["echo"])
 		walk.trap = false
-		walk.decoy = 2.0
+		walk.decoy = 2.8 if 12 in walk.kit else 2.0
 		sound.ring(4,walk.target())
 
 func _notification(what: int):
@@ -1096,7 +1147,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	world.monster.rotation.y = atan2(walk.pos.x-world.monster.position.x,walk.pos.z-world.monster.position.z)
 	world.gem.visible = not walk.found
 	world.egg.visible = not walk.hidden
-	var close: bool = walk.sentry().distance_to(walk.pos)<2.8
+	var close: bool = walk.sentry().distance_to(walk.pos)<(4.5 if 17 in walk.kit else 2.8)
 	if close and not was_close: sound.ring(4,walk.sentry())
 	was_close = close
 	match result:

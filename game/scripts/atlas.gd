@@ -68,8 +68,35 @@ static func postcard(number: int) -> String:
 	return raw + "%02d" % (int(raw)*7%97)
 
 static func from_card(code: String) -> String:
+	if code.begins_with("2"): return decode_edit(code)
 	if code.length()!=7 or not code.is_valid_int() or postcard(int(code.substr(1,4)))!=code: return ""
 	var path := "N"
 	for c in code.substr(1,4):
 		path += ["WN","EN","NN","EEN","WWN"][int(c)%5]
 	return path
+
+# Only explicitly allowed movements can be shared. No arbitrary scene data.
+static func valid_edit(path:String)->bool:
+	if path.length()>16 or not path.begins_with("N"): return false
+	var seen:={Vector3.ZERO:true}
+	var pt:=Vector3.ZERO
+	for c in path:
+		if not MOVES.has(c): return false
+		pt+=MOVES[c]
+		if pt.z>=0 or seen.has(pt) or absf(pt.x)>6 or pt.z< -15: return false
+		seen[pt]=true
+	return true
+
+static func encode_edit(path:String)->String:
+	if path.length()<5 or not valid_edit(path): return ""
+	var raw:="2"
+	for c in path: raw+=str("NEWS".find(c)+1)
+	return raw+"%02d"%(int(raw)%97)
+
+static func decode_edit(code:String)->String:
+	if code.length()<8 or code.length()>19 or not code.begins_with("2"): return ""
+	var path:=""
+	for c in code.substr(1,code.length()-3):
+		if c not in "1234": return ""
+		path+="NEWS"[int(c)-1]
+	return path if encode_edit(path)==code else ""

@@ -9,6 +9,7 @@ const JOBS := [["Dostawy","Crates",0],["Nocny kurier","Night courier",190],["Wid
 const SITES := [[],[Vector3(-24,0,-12)],[Vector3(24,0,-24),Vector3(12,0,-48)],[Vector3(-24,0,-36),Vector3(24,0,-48),Vector3(0,0,-60)]]
 var owned:=1
 var vehicle:=0
+var kit:=[]
 var tuning:=0
 var foot:=false
 var parking:=Vector3.ZERO
@@ -56,12 +57,13 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 	var spec:Array=FLEET[vehicle]
 	var limit:float=spec[3]+(.65 if tuning&1 else 0.)
 	var stop:=19. if tuning&2 else 14.
+	if 21 in kit: stop+=5
 	if foot:
 		speed=gas*2.8
 		yaw=wrapf(yaw-steer*dt*2.,-PI,PI)
 	else:
-		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]))
-		yaw=wrapf(yaw-steer*dt*float(spec[5])*clampf(speed/2,-1,1),-PI,PI)
+		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]+(1.7 if 20 in kit else 0.)))
+		yaw=wrapf(yaw-steer*dt*(float(spec[5])+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
 	var next := pos+Vector3.FORWARD.rotated(Vector3.UP,yaw)*speed*dt
 	if road(next):
 		driven += pos.distance_to(next)

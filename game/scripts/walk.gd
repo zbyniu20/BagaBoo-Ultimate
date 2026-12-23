@@ -5,6 +5,7 @@ var hunter
 var chamber:=false
 var pieces:=0
 var gear := preload("res://scripts/grapple.gd").new()
+var kit:=[]
 var held := [false,false]
 var prior := [Vector3.ZERO,Vector3.ZERO]
 var points: Array[Vector3] = []
@@ -78,7 +79,7 @@ func pull(hands: Array, grips: Array, valid: Array, dt: float, basis := Basis.ID
 		pace=Vector3.ZERO
 		return pace
 	if force>1.45 and lift<=0 and motor<=0:
-		flight = clampf(force*1.8,2.7,3.8)
+		flight = clampf(force*1.8,2.7,3.8)+(.55 if 1 in kit else 0.)
 		motor=.65
 	if n:
 		pace = (d*1.6/maxf(.001,n*dt)).limit_length(3)
@@ -116,7 +117,7 @@ func warning() -> bool:
 	return mode==2 and fmod(time,6.0)>4.4
 
 func lit() -> bool:
-	return mode!=4 or fmod(time,2.4)<1.6
+	return mode!=4 or fmod(time,2.4)<(2.1 if 7 in kit else 1.6)
 
 func sentry() -> Vector3:
 	return hunter.position
@@ -142,7 +143,7 @@ func fail():
 	release()
 	flight = 0
 	lift = 0
-	shield = 2.4
+	shield = 4.0 if 19 in kit else 2.4
 	noise = 0
 
 func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
@@ -156,7 +157,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 			return "decoded"
 		return "note" if scene_lock.index!=old else ""
 	motor -= dt
-	flight = 0 if gear.hanging else maxf(-5,flight-9.81*dt)
+	flight = 0 if gear.hanging else maxf(-2.2 if 3 in kit else -5.,flight-9.81*dt)
 	lift = maxf(0,lift+flight*dt)
 	if lift<=0: flight=0
 	shield -= dt
@@ -165,7 +166,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	delta.y = 0
 	gear.slide(self,delta,dt)
 	if warning() and delta.length()>.3*dt:
-		noise += dt
+		noise += dt*(.48 if 13 in kit else 1.)
 	else:
 		noise = maxf(0,noise-2*dt)
 	hunter.tick(self,dt,delta.length()/maxf(dt,.001))
@@ -184,7 +185,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	if not hidden and pos.distance_to(extra_artifact())<.34:
 		hidden=true
 		return "egg"
-	if not found and pos.distance_to(relic())<.58:
+	if not found and pos.distance_to(relic())<(.93 if 9 in kit else .58):
 		found = true
 		return "find"
 	if goal==3 and not scene_lock.done and pos.distance_to(target())<1.28:
@@ -202,7 +203,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	for i in 2:
 		if not palms[i] is Vector3: continue
 		if mode==5 and i!=(goal-1)%2: continue
-		if (pos+palms[i]).distance_to(target()+Vector3.UP*1.1)<.70 and pos.distance_to(target())<1.3:
+		if (pos+palms[i]).distance_to(target()+Vector3.UP*1.1)<(.96 if 16 in kit else .70) and pos.distance_to(target())<1.3:
 			which = i
 			break
 	if which<0: return ""
@@ -211,15 +212,16 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	count += 1
 	if record.size()<48 and time<=12: record.append([time,goal,which])
 	echo.append(which)
-	if echo.size()>3: echo.pop_front()
-	trap = echo.size()==3 and echo[0]==echo[1] and echo[1]==echo[2]
+	var repeated:=4 if 14 in kit else 3
+	if echo.size()>repeated: echo.pop_front()
+	trap=echo.size()==repeated and echo.count(which)==repeated
 	if trap: echo.clear()
 	if goal==points.size()-1 or returning:
 		if goal==0 or mode!=1:
 			completed = true
 			return "win"
 		returning = true
-	var save_here := goal!=points.size()/2 and goal%2==0
+	var save_here := goal!=points.size()/2 and (goal%2==0 or 8 in kit)
 	if save_here: last_safe = points[goal]
 	goal += -1 if returning else 1
 	if save_here: checkpoint=[goal,returning,count]

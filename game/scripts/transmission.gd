@@ -18,6 +18,7 @@ var hold:=0.
 var active:=false
 var done:=false
 var watch:=0.
+var boosted:=false
 var tone:=0
 var hint_time:=0.
 var reveal:=0
@@ -42,6 +43,7 @@ func step(dt:float,palms:Array)->bool:
 	var r:=high(palms[1])
 	var value:=2 if l and r else (0 if l else (1 if r else 3))
 	var time_goal:float=[.4,.75,.32,.52,.45,.72][sector]
+	if boosted: time_goal*=.68
 	var open:=sector!=3 or fmod(watch,2.4)<1.9
 	lever=move_toward(lever,float(int(r)-int(l)),dt*5)
 	if value==pattern[index] and open: hold+=dt
