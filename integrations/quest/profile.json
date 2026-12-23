@@ -1,9 +1,9 @@
 {
   "profile": "Quest Online",
   "package": "com.zbyniu20.bagabooultimate",
-  "version": "20.1.0-alpha.1",
-  "code": 113,
-  "protocol": 1,
+  "version": "20.1.1-alpha.1",
+  "code": 114,
+  "protocol": 2,
   "deployment": "BagaBooQuestTest",
   "sandbox": "Live",
   "client": "BagaBooUltimateQuest",

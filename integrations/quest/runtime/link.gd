@@ -15,7 +15,7 @@ var last_ping:=-1
 
 func pair(local:int,gen:int,t:int)->bool:
 	if session.phase not in [Session.Phase.READY,Session.Phase.LOBBY] or gen<=0 or local not in [1,2]: return false
-	if session.phase==Session.Phase.READY and not session.lobby(session.epoch,1,1,-1,2,true): return false
+	if session.phase==Session.Phase.READY and not session.lobby(session.epoch,1,Session.PROTOCOL,-1,2,true): return false
 	session.self_id=local
 	session.members[2]=true
 	session.generation=gen

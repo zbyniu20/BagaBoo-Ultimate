@@ -12,7 +12,7 @@ void resetPair() {
 }
 void EOS_CALL invited(const EOS_Lobby_SendInviteCallbackInfo* r) {
     if (!current(r->ClientData)) return;
-    if (r->ResultCode!=EOS_Success) fail();
+    if (r->ResultCode!=EOS_EResult::EOS_Success) fail();
 }
 bool offer(const std::string& id) {
     if (lobbyId.empty() || peers[1]!=me || target || world || Clock::now()<nextOffer ||
@@ -32,7 +32,7 @@ bool verifyRoster() {
     copy.ApiVersion=EOS_LOBBY_COPYLOBBYDETAILSHANDLE_API_LATEST;
     copy.LocalUserId=me; copy.LobbyId=lobbyId.c_str();
     EOS_HLobbyDetails details=nullptr;
-    if (EOS_Lobby_CopyLobbyDetailsHandle(lobby,&copy,&details)!=EOS_Success || !details) return false;
+    if (EOS_Lobby_CopyLobbyDetailsHandle(lobby,&copy,&details)!=EOS_EResult::EOS_Success || !details) return false;
     EOS_LobbyDetails_GetMemberCountOptions count{};
     count.ApiVersion=EOS_LOBBYDETAILS_GETMEMBERCOUNT_API_LATEST;
     EOS_LobbyDetails_GetLobbyOwnerOptions owner{};

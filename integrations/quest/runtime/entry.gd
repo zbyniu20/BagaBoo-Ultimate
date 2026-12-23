@@ -13,6 +13,7 @@ var actors_ab:=preload("res://scripts/crew.gd").new()
 var sound_ab:AudioStreamPlayer3D
 var confirm_ab:=false
 var last_rx_ab:=false
+var joining_audio_ab:=false
 var lamp_ab:Node3D
 var barred_ab:=false
 
@@ -31,6 +32,7 @@ func hint_ab()->String:
 	if s.phase==States.READY and not eligible_ab(): return "EOS ✓ • "+label_ab(1)
 	if s.phase>=States.READY and not s.deadline and s.phase!=States.PLAY: return "EOS ✓ • A/B"
 	if s.phase==States.PLAY:
+		if joining_audio_ab: return label_ab(20)
 		return label_ab(18 if s.transmitting else 17)+("   ◖ #"+str(link_ab.peer) if s.speaking.has(link_ab.peer) else "")
 	return label_ab(20 if ticket_ab>0 else 21)
 
@@ -54,11 +56,13 @@ func network_choices()->Array:
 	if s.phase==States.READY and not s.deadline: return ["A • "+label_ab(3),"B • EOS ID",label_ab(2)]
 	if s.phase==States.LOBBY: return ["A • "+label_ab(4),label_ab(2)]
 	if s.phase!=States.PLAY: return [label_ab(2)]
-	return [label_ab(2),label_ab(8 if s.ledger.has("door0") else 7),label_ab(9)+on_off(s.listening),label_ab(10)+on_off(s.armed),label_ab(11)+on_off(s.muted.has(p)),label_ab(19)+" "+str(int(s.levels.get(p,1.)*100))+"%",label_ab(13)+on_off(s.hidden.has(p)),label_ab(14)+on_off(s.personal),label_ab(15),label_ab(12)]
+	return [label_ab(2),label_ab(8 if s.ledger.has("door0") else 7),(label_ab(23) if joining_audio_ab else label_ab(9)+on_off(s.listening)),label_ab(10)+on_off(s.armed),label_ab(11)+on_off(s.muted.has(p)),label_ab(19)+" "+str(int(s.levels.get(p,1.)*100))+"%",label_ab(13)+on_off(s.hidden.has(p)),label_ab(14)+on_off(s.personal),label_ab(15),label_ab(12)]
 
 func stop_ab(reason_ab:=21):
 	if bridge_ab and ticket_ab>0: bridge_ab.stop_session()
 	ticket_ab=-1
+	joining_audio_ab=false
+	last_rx_ab=false
 	incoming_ab=false
 	confirm_ab=false
 	link_ab.session.close()
@@ -72,6 +76,13 @@ func stop_ab(reason_ab:=21):
 	if panel=="network":
 		go("top",2)
 		notice(label_ab(reason_ab),label_ab(reason_ab))
+
+func disconnect_voice_ab():
+	cmd_ab(12)
+	joining_audio_ab=false
+	confirm_ab=false
+	link_ab.session.silence()
+	clear_audio_ab()
 
 func clear_audio_ab():
 	if is_instance_valid(sound_ab):
@@ -127,16 +138,19 @@ func select():
 				var b:=link_ab.press()
 				if b.size(): cmd_ab(6,b)
 			2:
-				if s.listening:
-					cmd_ab(12)
-					s.silence()
-					clear_audio_ab()
-				elif cmd_ab(11): s.audio(true,true,false,false)
-				else: notice(label_ab(1),label_ab(1))
+				if s.listening or joining_audio_ab:
+					disconnect_voice_ab()
+				elif not bridge_ab.voice_available(ticket_ab):
+					notice(label_ab(22),label_ab(22))
+				elif not bridge_ab.request_mic(ticket_ab):
+					notice(label_ab(24),label_ab(24))
+				elif cmd_ab(11):
+					joining_audio_ab=true
+				else: notice(label_ab(22),label_ab(22))
 			3:
 				cmd_ab(8)
-				if s.listening and not s.armed and bridge_ab.request_mic(ticket_ab):
-					confirm_ab=false
+				confirm_ab=false
+				if s.listening and not s.armed and bridge_ab.allowed():
 					s.audio(true,true,true,true)
 				else:
 					s.armed=false
@@ -164,6 +178,17 @@ func select():
 func event_ab(msg:String,t:int):
 	var s=link_ab.session
 	if msg.is_empty(): return
+	if msg=="voice_ready":
+		if joining_audio_ab and s.phase==States.PLAY and bridge_ab.allowed():
+			joining_audio_ab=false
+			s.audio(true,true,false,true)
+		else: disconnect_voice_ab()
+		redraw()
+		return
+	if msg=="voice_error":
+		disconnect_voice_ab()
+		notice(label_ab(22),label_ab(22))
+		return
 	if msg=="invite_error":
 		notice(label_ab(1),label_ab(1))
 		return
@@ -174,7 +199,12 @@ func event_ab(msg:String,t:int):
 		s.renew(t)
 		incoming_ab=false
 		confirm_ab=false
-		link_ab.poses=link_ab.Packet.new()
+		joining_audio_ab=false
+		last_rx_ab=false
+		link_ab=LinkAB.new()
+		link_ab.session=s
+		party_ab.team=[]
+		party_ab.guest=0
 		if is_instance_valid(lamp_ab): lamp_ab.queue_free()
 		lamp_ab=null
 		# Native retains the authenticated user handle for comparison on refresh.
@@ -188,7 +218,7 @@ func event_ab(msg:String,t:int):
 	elif msg=="expired": incoming_ab=false
 	elif msg=="lobby":
 		s.deadline=0
-		if not s.lobby(s.epoch,1,1,-1,2,true): stop_ab(1)
+		if not s.lobby(s.epoch,1,link_ab.Session.PROTOCOL,-1,2,true): stop_ab(1)
 	elif msg.begins_with("pair:"):
 		var fields:=msg.split(":")
 		s.deadline=0
@@ -201,7 +231,7 @@ func output_ab(peer:int,t:int):
 	for count in 4:
 		var b:PackedByteArray=bridge_ab.pull(ticket_ab,true)
 		if b.is_empty(): break
-		if not s.listening or s.muted.has(peer) or not actors_ab.actors.has(peer) or b.size()<6: continue
+		if not s.listening or s.muted.has(peer) or s.hidden.has(peer) or s.levels.get(peer,1.)<=0 or not actors_ab.actors.has(peer) or b.size()<6 or b.size()>5764 or b.size()%2!=0: continue
 		var head:Node3D=actors_ab.actors[peer].head
 		var rate:=b.decode_u32(0)
 		if rate<8000 or rate>48000 or not head.is_visible_in_tree(): continue
@@ -213,6 +243,7 @@ func output_ab(peer:int,t:int):
 			stream.buffer_length=.12
 			sound_ab.stream=stream
 			sound_ab.max_distance=14.
+			sound_ab.volume_db=-80.
 			head.add_child(sound_ab)
 			sound_ab.play()
 		var play=sound_ab.get_stream_playback()
@@ -224,6 +255,9 @@ func output_ab(peer:int,t:int):
 			play.push_frame(Vector2.ONE*sample_ab)
 		if peak>.018: s.speaking[peer]=t+220
 
+func grip_ab()->bool:
+	return xr and xr_focused and left_safe and not checkin.locked and sample_touch(controllers[0]) and controllers[0].get_float("grip")>=.65
+
 func _physics_process(dt:float):
 	super._physics_process(dt)
 	if ticket_ab<0: return
@@ -232,7 +266,8 @@ func _physics_process(dt:float):
 		return
 	var t:=Time.get_ticks_msec()
 	var s=link_ab.session
-	if s.transmitting and (not xr or not controllers[0].get_is_active() or controllers[0].get_float("grip")<.65): cmd_ab(8)
+	if (s.listening or joining_audio_ab) and not bridge_ab.allowed(): disconnect_voice_ab()
+	if s.transmitting and not grip_ab(): cmd_ab(8)
 	event_ab(bridge_ab.step(ticket_ab),t)
 	if ticket_ab<0: return
 	for pkt in link_ab.tick(t): cmd_ab(6,pkt)
@@ -246,14 +281,17 @@ func _physics_process(dt:float):
 		if b.size()<3: break
 		var reply:=link_ab.receive(b[0],b[1],b.slice(2),t)
 		if reply.size(): cmd_ab(6,reply)
-	if link_ab.poses.allow(peer,t,0,47):
+	if link_ab.poses.allow(peer,t,0,link_ab.Packet.SIZE):
 		link_ab.seq+=1
-		var pose_ab:=link_ab.Packet.encode(s.generation,link_ab.seq,t,-1,[rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position],cam.global_rotation.y,-1)
+		var pose_ab:=link_ab.Packet.encode(s.generation,link_ab.seq,t,-1,[rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position],[cam.global_basis,hands[0].global_basis,hands[1].global_basis],-1)
 		if pose_ab.size(): cmd_ab(5,pose_ab)
 	party_ab.guest=s.self_id
 	party_ab.personal=s.personal
-	party_ab.team=link_ab.poses.rows(s,t)
+	party_ab.team=link_ab.poses.station_rows(s,t)
 	actors_ab.update(party_ab,-1,rig.position,dt)
+	if actors_ab.actors.has(peer) and link_ab.poses.peers.has(peer):
+		link_ab.poses.orient(peer,actors_ab.actors[peer],dt)
+	else: clear_audio_ab()
 	if s.ledger.has("door0") and not is_instance_valid(lamp_ab):
 		lamp_ab=Node3D.new()
 		add_child(lamp_ab)
@@ -265,17 +303,14 @@ func _physics_process(dt:float):
 	var old_tx:bool=s.transmitting
 	var old_rx:bool=last_rx_ab
 	if s.armed:
-		if not bridge_ab.allowed():
-			cmd_ab(12)
-			clear_audio_ab()
-			s.silence()
-		else:
-			var held_ab:bool=xr and controllers[0].get_is_active() and controllers[0].get_float("grip")>=.65
-			if not held_ab: confirm_ab=true
-			if held_ab and confirm_ab and not s.transmitting and not cmd_ab(7): confirm_ab=false
-			s.transmitting=bridge_ab.talking()
-			if old_tx and not s.transmitting: confirm_ab=false
+		var held_ab:=grip_ab()
+		if not held_ab:
+			confirm_ab=xr and left_safe and not checkin.locked and sample_touch(controllers[0]) and controllers[0].get_float("grip")<.32
+		if held_ab and confirm_ab and not s.transmitting and not cmd_ab(7): confirm_ab=false
+		s.transmitting=bridge_ab.talking()
+		if old_tx and not s.transmitting: confirm_ab=false
 	if s.listening: output_ab(peer,t)
+	if is_instance_valid(sound_ab) and (not sound_ab.is_visible_in_tree() or s.levels.get(peer,1.)<=0): clear_audio_ab()
 	if is_instance_valid(sound_ab):
 		var gain_ab:float=s.levels.get(peer,1.) if s.speaking.has(peer) else 0.
 		sound_ab.volume_db=linear_to_db(maxf(.0001,lerpf(db_to_linear(sound_ab.volume_db),gain_ab,1.-exp(-20.*dt))))

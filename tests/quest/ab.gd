@@ -38,13 +38,32 @@ func run():
 	auth(b.session,2,true)
 	check(a.pair(1,100,0) and b.pair(2,100,0),"pair")
 	var pos:=[Vector3(1.,0.,-2.),Vector3.UP*1.6,Vector3(-.2,.7,0),Vector3(.3,1.,0)]
-	var pkt=Packet.encode(100,1,100,-1,pos,.4,2)
-	check(pkt.size()==47 and b.poses.receive(b.session,1,pkt,123),"pose")
+	var axes:=[Basis.from_euler(Vector3(.23,.4,-.17)),Basis(Vector3.RIGHT,1.3),Basis(Vector3.FORWARD,-.74)]
+	var pkt=Packet.encode(100,1,100,-1,pos,axes,2)
+	check(pkt.size()==69 and b.poses.receive(b.session,1,pkt,123),"pose")
 	app.party_ab.guest=2
 	app.party_ab.team=b.poses.rows(b.session,127)
 	app.actors_ab.update(app.party_ab,-1,Vector3.ZERO,.05)
 	check(app.actors_ab.actors.has(1) and not app.actors_ab.actors[1].boss,"visible")
 	check(not b.poses.receive(b.session,1,pkt,128) and not b.poses.receive(b.session,3,pkt,129),"replay")
+	b.poses.orient(1,app.actors_ab.actors[1],.05)
+	var avatar=app.actors_ab.actors[1]
+	var parts:=[avatar.head,avatar.palms[0],avatar.palms[1]]
+	for i in 3:
+		var target:Quaternion=Packet.OPPOSITE*axes[i].get_rotation_quaternion()
+		check(absf(parts[i].quaternion.dot(target))>.99999,"tracked rotation")
+	var next=Packet.encode(100,2,110,-1,[Vector3.ZERO,pos[1],pos[2],pos[3]],axes,2)
+	var bad=next.duplicate()
+	for i in range(53,61): bad[i]=0
+	check(not b.poses.receive(b.session,1,bad,130),"invalid hand rotation")
+	bad=next.duplicate()
+	bad[0]=1
+	check(not b.poses.receive(b.session,1,bad,130) and not b.poses.receive(b.session,1,next.slice(0,47),130),"old protocol")
+	check(b.poses.receive(b.session,1,next,130),"same sequence after invalid packet")
+	app.party_ab.team=b.poses.station_rows(b.session,132)
+	app.actors_ab.update(app.party_ab,-1,Vector3.ZERO,.05)
+	check(not avatar.in_bubble and avatar.root.visible and app.party_ab.team[0][2][2]==-2.2,"initial separation")
+	check(app.party_ab.team==b.poses.station_rows(b.session,133),"stable facing transform")
 	var press=b.press()
 	check(a.receive(3,1,press,300).is_empty() and a.session.switches.is_empty(),"intruder")
 	b.receive(1,1,a.receive(2,1,press,300),350)
@@ -85,8 +104,8 @@ func policy():
 	s.result(k,"proof",true)
 	check(not s.result(k,"login",true,2) and s.phase==Session.Phase.SOLO,"account switched")
 	k=auth(s,1)
-	check(not s.lobby(k,1,2,-1,30,true) and not s.lobby(k,1,1,-1,31,true) and not s.lobby(k,1,1,-1,2,false),"bucket")
-	check(s.lobby(k,1,1,-1,4,true),"lobby")
+	check(not s.lobby(k,1,99,-1,30,true) and not s.lobby(k,1,Session.PROTOCOL,-1,31,true) and not s.lobby(k,1,Session.PROTOCOL,-1,2,false),"bucket")
+	check(s.lobby(k,1,Session.PROTOCOL,-1,4,true),"lobby")
 	var token=s.invite(1,2)
 	check(s.invite(1,2)<0 and s.invite(1,3)>0 and s.invite(1,4)>0 and s.invite(1,5)<0,"invite budget")
 	s.advance(s.now+10000)
@@ -104,7 +123,7 @@ func policy():
 		check(s.interact(g,2,s.revision+1,kind,0,1) and not s.interact(g,3,s.revision,kind,0,1),kind)
 	var other=Session.new()
 	var r=auth(other,4)
-	other.lobby(r,1,1,-1,4,true)
+	other.lobby(r,1,Session.PROTOCOL,-1,4,true)
 	other.members=s.members.duplicate()
 	other.generation=g
 	other.begin_world(1)
@@ -139,10 +158,10 @@ func policy():
 	other.block(2)
 	check(other.phase==Session.Phase.SOLO and other.streams.is_empty(),"block")
 	var q=Packet.new()
-	check(q.allow(2,100,30,47) and not q.allow(2,400,30,47) and q.allow(2,600,30,47),"distance budget")
+	check(q.allow(2,100,30,Packet.SIZE) and not q.allow(2,400,30,Packet.SIZE) and q.allow(2,600,30,Packet.SIZE),"distance budget")
 	q.sample(300,290,80)
 	check(q.clock_offset>0 and q.jitter>0,"clock")
-	check(Packet.encode(g,1,0,1,[Vector3.ZERO,Vector3.ZERO,Vector3.UP*5,Vector3.ZERO],0,0).is_empty(),"bad rig")
+	check(Packet.encode(g,1,0,1,[Vector3.ZERO,Vector3.ZERO,Vector3.UP*5,Vector3.ZERO],[Basis.IDENTITY,Basis.IDENTITY,Basis.IDENTITY],0).is_empty(),"bad rig")
 
 func scale(n:int):
 	var start:=Time.get_ticks_usec()
@@ -155,7 +174,7 @@ func scale(n:int):
 	for i in n:
 		var s=Session.new()
 		var k=auth(s,i+1)
-		s.lobby(k,1,1,-1,n,true)
+		s.lobby(k,1,Session.PROTOCOL,-1,n,true)
 		for j in range(2,n+1):
 			var offer=s.invite(1,j)
 			if not s.answer(k,j,offer,true,true): check(false,"setup")
@@ -175,18 +194,18 @@ func scale(n:int):
 		var t:=roundi(tick*1000./15.)
 		for i in n:
 			var p:=Vector3(2.*i,0,sin(.1*tick))
-			var b=Packet.encode(players[i].generation,tick+1,t,-1,[p,Vector3.UP*1.6,Vector3(-.2,.7,0),Vector3(.3,1.,0)],.05*tick,2)
+			var b=Packet.encode(players[i].generation,tick+1,t,-1,[p,Vector3.UP*1.6,Vector3(-.2,.7,0),Vector3(.3,1.,0)],[Basis(Vector3.UP,.05*tick),Basis.IDENTITY,Basis.IDENTITY],2)
 			if i:
 				queue.append([t+rng.randi_range(35,160),i,0,b,t,false])
 			else:
 				for j in range(1,n):
-					if relay.allow(j,t,2.*j,48): queue.append([t+rng.randi_range(35,160),0,j,b,t,true])
+					if relay.allow(j,t,2.*j,Packet.SIZE+1): queue.append([t+rng.randi_range(35,160),0,j,b,t,true])
 	queue.sort_custom(func(x,y):return x[0]<y[0])
 	var down:=[]
 	for event in queue:
 		var src:int=event[1]
 		var dest:int=event[2]
-		var size:=48 if event[5] else 47
+		var size:=Packet.SIZE+1 if event[5] else Packet.SIZE
 		sent+=1
 		tx[src]+=size
 		if rng.randf()<.04:
@@ -199,17 +218,17 @@ func scale(n:int):
 		ms.append(event[0]-event[4])
 		if dest: continue
 		for j in range(1,n):
-			if j!=src and relay.allow(64*src+j,event[0],absf(src-j)*2.,48):
+			if j!=src and relay.allow(64*src+j,event[0],absf(src-j)*2.,Packet.SIZE+1):
 				down.append([event[0]+rng.randi_range(35,160),src,j,event[3],event[4]])
 	down.sort_custom(func(x,y):return x[0]<y[0])
 	for event in down:
 		var dest:int=event[2]
-		tx[0]+=48
+		tx[0]+=Packet.SIZE+1
 		sent+=1
 		if rng.randf()<.04:
 			lost+=1
 			continue
-		rx[dest]+=48
+		rx[dest]+=Packet.SIZE+1
 		if senders[dest].receive(players[dest],event[1]+1,event[3],event[0]): ms.append(event[0]-event[4])
 		else: discarded+=1
 	ms.sort()
@@ -240,7 +259,11 @@ class FakeBridge:
 		if generation!=t: return false
 		commands.append([op,peer,b.size()])
 		return true
-	func request_mic(_t): return false
+	var grant:=false
+	func voice_available(_t): return true
+	func allowed(): return grant
+	func talking(): return false
+	func request_mic(_t): return grant
 	func pull(_t,_a): return PackedByteArray()
 
 func interface_ab(app):
@@ -270,6 +293,30 @@ func interface_ab(app):
 	app.link_ab.receive(2,1,link_b.press(),Time.get_ticks_msec())
 	app._physics_process(.01)
 	check(is_instance_valid(app.lamp_ab) and not app.room.admin,"shared gate")
+	app.cursor=2
+	app.select()
+	check(not app.joining_audio_ab and not app.link_ab.session.listening,"no automatic RTC")
+	bridge.grant=true
+	app.select()
+	check(app.joining_audio_ab and not app.link_ab.session.listening and bridge.commands.back()[0]==11,"await RTC")
+	app.select()
+	bridge.events.append("voice_ready")
+	app._physics_process(.01)
+	check(not app.link_ab.session.listening and not app.joining_audio_ab,"cancel late RTC")
+	app.cursor=2
+	app.select()
+	bridge.events.append("voice_ready")
+	app._physics_process(.01)
+	check(app.link_ab.session.listening and not app.link_ab.session.armed,"listen without capture")
+	app.cursor=3
+	app.select()
+	check(app.link_ab.session.armed and not app.link_ab.session.transmitting,"wait for grip")
+	bridge.grant=false
+	app._physics_process(.01)
+	check(not app.link_ab.session.listening and not app.link_ab.session.armed and app.ticket_ab>0,"revocation preserves gameplay")
+	bridge.events.append("voice_error")
+	app._physics_process(.01)
+	check(app.link_ab.session.phase==Session.Phase.PLAY,"RTC failure preserves world")
 	for i in [2,3,4,5,6,7,8]:
 		app.cursor=i
 		app.select()

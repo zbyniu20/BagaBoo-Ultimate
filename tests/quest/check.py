@@ -1,4 +1,6 @@
 """Private build staging, synthetic fixtures only. No requests, credentials or hardware."""
+from unittest.mock import patch
+import hashlib
 import io, json, os, secrets, subprocess, sys, tempfile, unittest, zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -6,6 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 HERE=ROOT/"integrations/quest"
 sys.path.insert(0,str(HERE))
 import prepare as p
+import review as wizard
 from verify import NS,check_manifest
 
 class Checks(unittest.TestCase):
@@ -15,6 +18,8 @@ class Checks(unittest.TestCase):
         self.dir=Path(tmp.name)
         self.client={key:secrets.token_hex(16) for key in p.FIELDS}
         self.client["META_APP_ID"]=str(10000+secrets.randbelow(90000))
+        pins={k:hashlib.sha256(v.encode()).hexdigest() for k,v in self.client.items() if k!=p.SECRET}
+        self.enterContext(patch.object(p,"PINS",pins))
         self.meta={key:True for key in json.loads((HERE/"diagnostic/meta.example.json").read_text())}
         self.meta["META_APP_ID"]=self.client["META_APP_ID"]
         self.review=json.loads((HERE/"deployment.example.json").read_text())
@@ -56,6 +61,60 @@ class Checks(unittest.TestCase):
         for v in self.client.values(): self.assertNotIn(v.encode(),result.stdout+result.stderr)
         f.write_text('{"duplicate":true,"duplicate":false}')
         self.assertRaises(p.Blocked,p.private,f)
+    def test_transcription(self):
+        blank={**self.client,p.SECRET:""}
+        p.validate(blank,self.review,False,without_secret=True)
+        for k in p.PINS:
+            new="10001" if k=="META_APP_ID" else secrets.token_hex(16)
+            if new==blank[k]: new="10002"
+            # Even if the operator copied the same wrong ID to both files.
+            with self.subTest(field=k),self.assertRaises(p.Blocked):
+                p.validate({**blank,k:new},{**self.review,k:new},False,without_secret=True)
+        self.assertRaises(p.Blocked,p.validate,self.client,
+                          {**self.review,"PUBLIC_DEPLOYMENT_ID":self.client["EOS_DEPLOYMENT_ID"].upper()},False)
+        self.assertRaises(p.Blocked,p.validate,self.client,self.review,False,without_secret=True)
+        for value in ("UZUPELNIANY_LOKALNIE","replace_me_before_use","",self.client["EOS_CLIENT_ID"]):
+            self.assertRaises(p.Blocked,p.validate,{**blank,p.SECRET:value},self.review,False)
+
+    def test_wizard(self):
+        client={**self.client,p.SECRET:""}
+        ids=[client[k] for k in p.FIELDS if k!=p.SECRET]+[self.review["PUBLIC_DEPLOYMENT_ID"]]
+        for inputs,answers,ok in [(ids,["TAK"]*9,True),(ids,["NIE"],False),
+                (ids,["TAK"]*4+["NIE"]+["TAK"]*4,False),
+                (ids[:3]+[ids[-1]],[],False)]:
+            with patch.object(wizard.getpass,"getpass",side_effect=inputs),patch("builtins.input",side_effect=answers),patch("builtins.print"):
+                if ok:
+                    result=wizard.review(client,True)
+                    self.assertNotIn(p.SECRET,result)
+                    self.assertTrue(result["mapping_verified"])
+                    p.validate(self.client,result,True)
+                else:
+                    self.assertRaises(p.Blocked,wizard.review,client,True)
+
+    def test_hidden_input(self):
+        with patch.object(sys.stdin,"isatty",return_value=False),patch.object(p.getpass,"getpass") as ask:
+            self.assertRaises(p.Blocked,p.hidden_secret)
+            ask.assert_not_called()
+        key=self.client[p.SECRET]
+        with patch.object(sys.stdin,"isatty",return_value=True),patch.object(sys.stderr,"isatty",return_value=True):
+            for responses in ([key,key],[key,"other"],[EOFError],[p.getpass.GetPassWarning]):
+                with patch.object(p.getpass,"getpass",side_effect=responses):
+                    if responses==[key,key]:
+                        self.assertTrue(p.hidden_secret()==key)
+                    else:
+                        self.assertRaises(p.Blocked,p.hidden_secret)
+
+    def test_repository_and_links(self):
+        file=self.dir/"private.client.json"
+        file.write_text("{}")
+        file.chmod(0o600)
+        alias=self.dir/"alias"
+        alias.hardlink_to(file)
+        self.assertRaises(p.Blocked,p.private,file)
+        alias.unlink()
+        (self.dir/".git").mkdir()
+        self.assertRaises(p.Blocked,p.private,file)
+
     def test_manifest(self):
         for online,voice,diag in [(False,False,False),(False,False,True),(True,False,False),(True,True,False)]:
             v=p.DIAG if diag else p.PROFILE if online else dict(code=111,version="20.0.0-alpha.1")
@@ -91,7 +150,7 @@ class Checks(unittest.TestCase):
             p.stage(out,sdk,self.meta if diag else self.client,voice,diag)
             build=out/"game/android/build"
             preset=(out/"game/export_presets.cfg").read_text()
-            self.assertIn("version/code="+("112" if diag else "113"),preset)
+            self.assertIn("version/code="+("112" if diag else "114"),preset)
             self.assertIn("permissions/record_audio="+str(voice).lower(),preset)
             self.assertTrue((out/"game/quest/entry.gd").is_file())
             self.assertFalse((build/"vendor/arm64-v8a/libother.so").exists())

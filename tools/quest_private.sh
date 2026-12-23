@@ -3,6 +3,8 @@
 # No uploads, APK installation, server startup or portal actions.
 set -euo pipefail
 umask 077
+unset EOS_CLIENT_SECRET META_APP_SECRET
+ulimit -c 0
 mode=${1:-}
 args=()
 verify=()
@@ -16,9 +18,29 @@ args+=(--sdk "$QUEST_PRIVATE_SDK")
 if [[ -n ${QUEST_CLIENT_FILE:-} ]]; then args+=(--client "$QUEST_CLIENT_FILE"); fi
 if [[ $mode != diagnostic && -n ${QUEST_REVIEW_FILE:-} ]]; then args+=(--review "$QUEST_REVIEW_FILE"); fi
 if [[ $mode = voice ]]; then args+=(--voice); verify+=(--voice); fi
-python3 integrations/quest/prepare.py "${args[@]}"
+if [[ $mode == diagnostic ]]; then
+    python3 integrations/quest/prepare.py "${args[@]}"
+else
+    python3 integrations/quest/prepare.py "${args[@]}" --preflight
+    args+=(--prompt-secret)
+fi
 : "${ANDROID_HOME:?SDK}" "${QUEST_OUT:?new external directory}" "${QUEST_SOLO:?signed 111}" "${GODOT_TEMPLATE:?Godot 4.8 release template}" "${XR_AAR:?OpenXR 1.1.65}"
 : "${QUEST_KEY:?existing keystore}" "${QUEST_ALIAS:?alias}" "${QUEST_PASSWORD_FILE:?private password file}"
+# Only a verified APK survives an ordinary exit. Intermediates include credentials.
+python3 - "$QUEST_OUT" <<'PYOUT'
+import sys
+sys.path.insert(0,"integrations/quest")
+from prepare import outside, Blocked
+try:
+    outside(sys.argv[1]).mkdir(mode=0o700)
+except (Blocked,OSError):
+    sys.exit("BLOCKED: new external output directory required")
+PYOUT
+result="$QUEST_OUT/Quest-$mode.apk"
+work=$(mktemp -d "$QUEST_OUT/.build.XXXXXXXX")
+trap 'rm -rf -- "$work"' EXIT
+QUEST_OUT="$work/stage"
+export GRADLE_USER_HOME="$work/gradle"
 python3 integrations/quest/prepare.py "${args[@]}" --out "$QUEST_OUT"
 export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
 out="$QUEST_OUT/Quest-$mode.apk"
@@ -31,4 +53,5 @@ zipalign -P 16 4 "$QUEST_OUT/xr.apk" "$QUEST_OUT/aligned.apk"
 apksigner sign --ks "$QUEST_KEY" --ks-key-alias "$QUEST_ALIAS" --ks-pass "file:$QUEST_PASSWORD_FILE" \
   --v2-signing-enabled true --v3-signing-enabled true --v4-signing-enabled false --out "$out" "$QUEST_OUT/aligned.apk"
 python3 integrations/quest/verify.py "$QUEST_SOLO" "${verify[@]}"
-sha256sum "$out"
+mv -- "$out" "$result"
+sha256sum "$result"

@@ -66,12 +66,12 @@ void ready(EOS_ProductUserId id) {
 }
 void EOS_CALL created(const EOS_Connect_CreateUserCallbackInfo *r) {
     if (!current(r->ClientData) || step!=NEW_USER) return;
-    if (r->ResultCode==EOS_Success) ready(r->LocalUserId); else fail();
+    if (r->ResultCode==EOS_EResult::EOS_Success) ready(r->LocalUserId); else fail();
 }
 void EOS_CALL login(const EOS_Connect_LoginCallbackInfo *r) {
     if (!current(r->ClientData) || step!=LOGIN) return;
-    if (r->ResultCode==EOS_Success) { ready(r->LocalUserId); return; }
-    if (r->ResultCode!=EOS_InvalidUser || !r->ContinuanceToken || creating || logged) { fail(); return; }
+    if (r->ResultCode==EOS_EResult::EOS_Success) { ready(r->LocalUserId); return; }
+    if (r->ResultCode!=EOS_EResult::EOS_InvalidUser || !r->ContinuanceToken || creating || logged) { fail(); return; }
     creating=true; step=NEW_USER;
     emit("invalid_user");
     EOS_Connect_CreateUserOptions opt{};
@@ -119,7 +119,7 @@ void metaTick() {
                     std::string token=std::to_string(user)+"|"+nonce;
                     EOS_Connect_Credentials cred{};
                     cred.ApiVersion=EOS_CONNECT_CREDENTIALS_API_LATEST;
-                    cred.Type=EOS_ECT_OCULUS_USERID_NONCE;
+                    cred.Type=EOS_EExternalCredentialType::EOS_ECT_OCULUS_USERID_NONCE;
                     cred.Token=token.c_str();
                     EOS_Connect_LoginOptions opts{};
                     opts.ApiVersion=EOS_CONNECT_LOGIN_API_LATEST;
@@ -150,22 +150,22 @@ void EOS_CALL incoming(const EOS_P2P_OnIncomingConnectionRequestInfo* r) {
 }
 void EOS_CALL onInvite(const EOS_Lobby_LobbyInviteReceivedCallbackInfo* r) {
     if (!current(r->ClientData) || me!=r->LocalUserId || !r->InviteId || !inviteId.empty() || !lobbyId.empty()) return;
-    if (!r->TargetUserId || r->TargetUserId==me || step!=READY || joining) return;
+    if (!r->TargetUserId || r->TargetUserId==me || step!=READY || joining || Clock::now()<nextOffer) return;
     target=r->TargetUserId; inviteId=r->InviteId;
     deadline=Clock::now()+std::chrono::seconds(10); emit("invite");
 }
 void EOS_CALL changed(const EOS_Lobby_LobbyMemberStatusReceivedCallbackInfo* r) {
     if (!current(r->ClientData) || !r->LobbyId || lobbyId!=r->LobbyId) return;
-    if (r->CurrentStatus!=EOS_LMS_JOINED || !verifyRoster()) fail();
+    if (r->CurrentStatus!=EOS_ELobbyMemberStatus::EOS_LMS_JOINED || !verifyRoster()) fail();
 }
 void EOS_CALL made(const EOS_Lobby_CreateLobbyCallbackInfo* r) {
-    if (!current(r->ClientData)) return;
-    if (r->ResultCode!=EOS_Success || !r->LobbyId) { fail(); return; }
+    if (!current(r->ClientData) || step!=READY || !joining || !lobbyId.empty()) return;
+    if (r->ResultCode!=EOS_EResult::EOS_Success || !r->LobbyId) { fail(); return; }
     joining=false; lobbyId=r->LobbyId; peers[1]=me; emit("lobby");
 }
 void EOS_CALL joined(const EOS_Lobby_JoinLobbyCallbackInfo* r) {
-    if (!current(r->ClientData)) return;
-    if (r->ResultCode!=EOS_Success || !r->LobbyId) { fail(); return; }
+    if (!current(r->ClientData) || step!=READY || !joining || !lobbyId.empty()) return;
+    if (r->ResultCode!=EOS_EResult::EOS_Success || !r->LobbyId) { fail(); return; }
     lobbyId=r->LobbyId; if (!verifyRoster()) fail();
 }
 void EOS_CALL left(const EOS_Lobby_LeaveLobbyCallbackInfo*) {}
@@ -192,11 +192,13 @@ bool createLobby() {
     EOS_Lobby_CreateLobbyOptions o{};
     o.ApiVersion=EOS_LOBBY_CREATELOBBY_API_LATEST;
     o.LocalUserId=me; o.MaxLobbyMembers=2;
-    o.PermissionLevel=EOS_LPL_INVITEONLY;
+    o.PermissionLevel=EOS_ELobbyPermissionLevel::EOS_LPL_INVITEONLY;
+    o.bDisableHostMigration=EOS_TRUE; o.bEnableJoinById=EOS_FALSE;
     o.bAllowInvites=EOS_TRUE; o.bPresenceEnabled=EOS_FALSE;
-    o.BucketId="BagaQuestV1Station";
+    o.BucketId="BagaQuestV2Station";
 #ifdef BAGA_RTC
     o.bEnableRTCRoom=EOS_TRUE; o.LocalRTCOptions=&localRTC;
+    o.RTCRoomJoinActionType=EOS_ELobbyRTCRoomJoinActionType::EOS_LRRJAT_ManualJoin;
 #else
     o.bEnableRTCRoom=EOS_FALSE;
 #endif
@@ -210,7 +212,7 @@ bool answerInvite(bool accept) {
         reject.ApiVersion=EOS_LOBBY_REJECTINVITE_API_LATEST;
         reject.LocalUserId=me; reject.InviteId=inviteId.c_str();
         EOS_Lobby_RejectInvite(lobby,&reject,nullptr,rejected);
-        zero(inviteId); resetPair(); return !accept;
+        zero(inviteId); resetPair(); nextOffer=Clock::now()+std::chrono::milliseconds(500); return !accept;
     }
     EOS_Lobby_CopyLobbyDetailsHandleByInviteIdOptions copy{};
     copy.ApiVersion=EOS_LOBBY_COPYLOBBYDETAILSHANDLEBYINVITEID_API_LATEST;
@@ -218,13 +220,13 @@ bool answerInvite(bool accept) {
     EOS_HLobbyDetails details=nullptr;
     auto result=EOS_Lobby_CopyLobbyDetailsHandleByInviteId(lobby,&copy,&details);
     zero(inviteId);
-    if (result!=EOS_Success || !details) return false;
+    if (result!=EOS_EResult::EOS_Success || !details) return false;
     EOS_LobbyDetails_CopyInfoOptions read{};
     read.ApiVersion=EOS_LOBBYDETAILS_COPYINFO_API_LATEST;
     EOS_LobbyDetails_Info* info=nullptr;
-    bool ok=EOS_LobbyDetails_CopyInfo(details,&read,&info)==EOS_Success && info &&
-        info->PermissionLevel==EOS_LPL_INVITEONLY && info->MaxMembers==2 && info->LobbyOwnerUserId==target &&
-        info->BucketId && !strcmp(info->BucketId,"BagaQuestV1Station");
+    bool ok=EOS_LobbyDetails_CopyInfo(details,&read,&info)==EOS_EResult::EOS_Success && info &&
+        !info->bAllowJoinById && info->PermissionLevel==EOS_ELobbyPermissionLevel::EOS_LPL_INVITEONLY && info->MaxMembers==2 && info->LobbyOwnerUserId==target &&
+        info->BucketId && !strcmp(info->BucketId,"BagaQuestV2Station");
 #ifdef BAGA_RTC
     ok=ok && info->bRTCRoomEnabled;
 #else
@@ -237,6 +239,7 @@ bool answerInvite(bool accept) {
         j.LocalUserId=me; j.LobbyDetailsHandle=details; j.bPresenceEnabled=EOS_FALSE;
 #ifdef BAGA_RTC
         j.LocalRTCOptions=&localRTC;
+        j.RTCRoomJoinActionType=EOS_ELobbyRTCRoomJoinActionType::EOS_LRRJAT_ManualJoin;
 #endif
         joining=true;
         EOS_Lobby_JoinLobby(lobby,&j,context(),joined);
@@ -281,9 +284,9 @@ extern "C" JNIEXPORT jboolean JNICALL API(open)(JNIEnv* env,jobject,jobject ctx,
         android.OptionalInternalDirectory=cachePath.c_str();
         EOS_InitializeOptions init{};
         init.ApiVersion=EOS_INITIALIZE_API_LATEST;
-        init.ProductName="BagaBooUltimate"; init.ProductVersion="20.1.0";
+        init.ProductName="BagaBooUltimate"; init.ProductVersion="20.1.1";
         init.SystemInitializeOptions=&android;
-        initialized=EOS_Initialize(&init)==EOS_Success;
+        initialized=EOS_Initialize(&init)==EOS_EResult::EOS_Success;
         if (!initialized) return false;
     }
     EOS_Platform_Options p{};
@@ -304,10 +307,10 @@ extern "C" JNIEXPORT jboolean JNICALL API(open)(JNIEnv* env,jobject,jobject ctx,
     transport=EOS_Platform_GetP2PInterface(platform);
     if (!connectApi || !lobby || !transport) return false;
     EOS_P2P_SetRelayControlOptions relay{};
-    relay.ApiVersion=EOS_P2P_SETRELAYCONTROL_API_LATEST; relay.RelayControl=EOS_RC_ForceRelays;
-    if (EOS_P2P_SetRelayControl(transport,&relay)!=EOS_Success) return false;
+    relay.ApiVersion=EOS_P2P_SETRELAYCONTROL_API_LATEST; relay.RelayControl=EOS_ERelayControl::EOS_RC_ForceRelays;
+    if (EOS_P2P_SetRelayControl(transport,&relay)!=EOS_EResult::EOS_Success) return false;
     socketId.ApiVersion=EOS_P2P_SOCKETID_API_LATEST;
-    strcpy(socketId.SocketName,"BagaStationV1");
+    strcpy(socketId.SocketName,"BagaStationV2");
     EOS_Connect_AddNotifyAuthExpirationOptions exp{};
     exp.ApiVersion=EOS_CONNECT_ADDNOTIFYAUTHEXPIRATION_API_LATEST;
     expiry=EOS_Connect_AddNotifyAuthExpiration(connectApi,&exp,context(),expiring);
@@ -325,7 +328,7 @@ extern "C" JNIEXPORT jboolean JNICALL API(open)(JNIEnv* env,jobject,jobject ctx,
 extern "C" JNIEXPORT jstring JNICALL API(pump)(JNIEnv* env,jobject,jint ticket) {
     if (!platform || ticket!=serial) return env->NewStringUTF("");
     metaTick(); EOS_Platform_Tick(platform);
-    if (logged && EOS_Connect_GetLoginStatus(connectApi,me)!=EOS_LS_LoggedIn && step==READY) fail();
+    if (logged && EOS_Connect_GetLoginStatus(connectApi,me)!=EOS_ELoginStatus::EOS_LS_LoggedIn && step==READY) fail();
     if (logged && step==READY && !connections) {
         EOS_P2P_AddNotifyPeerConnectionRequestOptions o{};
         o.ApiVersion=EOS_P2P_ADDNOTIFYPEERCONNECTIONREQUEST_API_LATEST;
@@ -338,6 +341,9 @@ extern "C" JNIEXPORT jstring JNICALL API(pump)(JNIEnv* env,jobject,jint ticket) 
         if (!inviteId.empty()) { answerInvite(false); emit("expired"); }
         else fail(); // a late acceptance must never revive the same lobby
     }
+#ifdef BAGA_RTC
+    if (step==READY && world) pollVoice();
+#endif
     if (events.empty()) return env->NewStringUTF("");
     auto event=events.front(); events.pop_front();
     return env->NewStringUTF(event.c_str());
@@ -348,7 +354,7 @@ extern "C" JNIEXPORT jboolean JNICALL API(dispatch)(JNIEnv *env,jobject,jint tic
     if (op==2 || op==3) return answerInvite(op==2);
     if (op==4) { leave(); return true; }
     if (op==9) {
-        leave(); step=ENTITLED; request=ovr_Entitlement_GetIsViewerEntitled(); return request!=0;
+        leave(); events.clear(); pollAccount=0; checkAt=0; step=ENTITLED; request=ovr_Entitlement_GetIsViewerEntitled(); return request!=0;
     }
     if (op==10 && data && env->GetArrayLength(data)==32) {
         char id[32]; env->GetByteArrayRegion(data,0,32,reinterpret_cast<jbyte*>(id));
@@ -356,10 +362,10 @@ extern "C" JNIEXPORT jboolean JNICALL API(dispatch)(JNIEnv *env,jobject,jint tic
     }
     if (!world || lobbyId.empty()) return false;
 #ifdef BAGA_RTC
-    if (op==7) { microphone=rtc && rendered; return microphone; }
+    if (op==7) { microphone=voiceState==VoiceState::Listening && rtc && rendered; return microphone; }
     if (op==8) { microphone=false; return true; }
-    if (op==11) return listen(index);
-    if (op==12) { detachAudio(); return true; }
+    if (op==11) return joinVoice(index);
+    if (op==12) { leaveVoice(); return true; }
     if (op==13) return sendAudio(env,data);
 #endif
     if ((op!=5 && op!=6) || !peers[index] || peers[index]==me) return false;
@@ -371,9 +377,12 @@ extern "C" JNIEXPORT jboolean JNICALL API(dispatch)(JNIEnv *env,jobject,jint tic
     o.ApiVersion=EOS_P2P_SENDPACKET_API_LATEST;
     o.LocalUserId=me; o.RemoteUserId=peers[index]; o.SocketId=&socketId;
     o.Channel=op-5; o.Data=bytes.data(); o.DataLengthBytes=size;
-    o.Reliability=op==5?EOS_PR_UnreliableUnordered:EOS_PR_ReliableOrdered;
-    o.bAllowDelayedDelivery=EOS_FALSE;
-    return EOS_P2P_SendPacket(transport,&o)==EOS_Success;
+    o.Reliability=op==5?EOS_EPacketReliability::EOS_PR_UnreliableUnordered:EOS_EPacketReliability::EOS_PR_ReliableOrdered;
+    // Queue the initial handshake while the relay connects. Stale poses
+    // are discarded by the generation and sequence checks in packet.gd.
+    o.bAllowDelayedDelivery=EOS_TRUE;
+    o.bDisableAutoAcceptConnection=EOS_TRUE;
+    return EOS_P2P_SendPacket(transport,&o)==EOS_EResult::EOS_Success;
 }
 extern "C" JNIEXPORT jbyteArray JNICALL API(readFrame)(JNIEnv* env,jobject,jint ticket,jboolean sound) {
     if (!platform || step!=READY || ticket!=serial || !world) return nullptr;
@@ -393,7 +402,7 @@ extern "C" JNIEXPORT jbyteArray JNICALL API(readFrame)(JNIEnv* env,jobject,jint 
     o.ApiVersion=EOS_P2P_RECEIVEPACKET_API_LATEST; o.LocalUserId=me;
     std::array<jbyte,1172> data{}; o.MaxDataSizeBytes=data.size()-2;
     EOS_ProductUserId from=nullptr; EOS_P2P_SocketId socket{}; uint8_t channel=0; uint32_t n=0;
-    if (EOS_P2P_ReceivePacket(transport,&o,&from,&socket,&channel,data.data()+2,&n)!=EOS_Success ||
+    if (EOS_P2P_ReceivePacket(transport,&o,&from,&socket,&channel,data.data()+2,&n)!=EOS_EResult::EOS_Success ||
         n>1100 || !n || channel>1 || !slot(from) || from==me || strcmp(socket.SocketName,socketId.SocketName)) return nullptr;
     data[0]=slot(from); data[1]=channel;
     auto out=env->NewByteArray(n+2); env->SetByteArrayRegion(out,0,n+2,data.data()); return out;
@@ -407,10 +416,10 @@ extern "C" JNIEXPORT void JNICALL JNI_OnUnload(JavaVM*,void*) {
 extern "C" JNIEXPORT jstring JNICALL API(localCode)(JNIEnv* env,jobject,jint ticket) {
     char out[EOS_PRODUCTUSERID_MAX_LENGTH+1]={}; int32_t n=sizeof(out);
     if (ticket!=serial || step!=READY || !me || !lobbyId.empty() ||
-        EOS_ProductUserId_ToString(me,out,&n)!=EOS_Success) return env->NewStringUTF("");
+        EOS_ProductUserId_ToString(me,out,&n)!=EOS_EResult::EOS_Success) return env->NewStringUTF("");
     return env->NewStringUTF(out);
 }
 extern "C" JNIEXPORT jboolean JNICALL API(connected)(JNIEnv*,jobject,jint ticket) {
     return ticket==serial && step==READY && logged && me && connectApi &&
-        EOS_Connect_GetLoginStatus(connectApi,me)==EOS_LS_LoggedIn;
+        EOS_Connect_GetLoginStatus(connectApi,me)==EOS_ELoginStatus::EOS_LS_LoggedIn;
 }

@@ -1,5 +1,6 @@
 """Private Quest test staging. No HTTP, portal changes, signing keys or printed values."""
 from pathlib import Path
+import getpass, hashlib, warnings
 import io, argparse, json, os, re, shutil, struct, sys, zipfile
 
 HERE = Path(__file__).resolve().parent
@@ -20,7 +21,9 @@ def require(test, label):
 def outside(path):
     path = Path(path)
     require(path.is_absolute() and not path.is_symlink() and not path.resolve().is_relative_to(ROOT), "external directory required")
-    return path.resolve()
+    real=path.resolve()
+    require(not any((folder/".git").exists() for folder in (real,*real.parents)), "keep outside Git")
+    return real
 
 def unique(items):
     result = dict(items)
@@ -29,7 +32,7 @@ def unique(items):
 
 def private(path):
     path = outside(path)
-    require(path.is_file() and path.stat().st_size<=8192, "missing or oversized local file")
+    require(path.is_file() and path.stat().st_size<=8192 and path.stat().st_nlink==1, "missing or oversized local file")
     if os.name == "posix":
         require(not path.stat().st_mode & 0o077 and path.stat().st_uid == os.getuid(), "private file permissions")
     try:
@@ -39,17 +42,46 @@ def private(path):
     require(type(value) is dict, "object required")
     return value
 
-def validate(data, review, voice):
+# Only fingerprints of the five non-secret IDs from the owner's transcription.
+# These detect substitution, not the current visibility of a deployment in Epic.
+PINS = json.loads((HERE / "test_ids.sha256.json").read_text())
+SECRET = "EOS_CLIENT_SECRET"
+
+def check_ids(data, diagnostic=False):
+    keys = {"META_APP_ID"} if diagnostic else set(FIELDS) - {SECRET}
+    require(set(PINS) == set(FIELDS) - {SECRET}, "ID reference")
+    for key in sorted(keys):
+        value = data.get(key)
+        require(type(value) is str and value.isascii() and
+                hashlib.sha256(value.encode()).hexdigest() == PINS[key],
+                "check portal ID " + key)
+
+def hidden_secret():
+    require(sys.stdin.isatty() and sys.stderr.isatty(), "interactive terminal required")
+    with warnings.catch_warnings():
+        warnings.simplefilter("error", getpass.GetPassWarning)
+        try:
+            first = getpass.getpass("BagaBooUltimateQuest Client Secret (EOS only): ")
+            require(first and first == getpass.getpass("Repeat EOS Client Secret: "), "secret mismatch")
+            return first
+        except (getpass.GetPassWarning, EOFError, KeyboardInterrupt, OSError):
+            raise Blocked("secret entry cancelled or unavailable") from None
+
+def validate(data, review, voice, *, without_secret=False):
+    check_ids(data)
     require(set(data)==set(FIELDS) and set(review)==EVIDENCE, "unexpected or missing fields")
     for k in FIELDS:
         v=data[k]
-        require(type(v) is str and v.isascii() and len(set(v))>1 and not re.search("example|change.?me|placeholder",v,re.I), k)
+        if k == SECRET and without_secret:
+            require(v == "", "leave EOS_CLIENT_SECRET empty for interactive mode")
+            continue
+        require(type(v) is str and v.isascii() and len(set(v))>1 and not re.search("example|change.?me|placeholder|uzupe[lł]ni|lokalnie|replace.?me|insert.?here",v,re.I), k)
         pattern = r"[0-9]{5,32}" if k=="META_APP_ID" else r"[!-~]{16,256}" if k=="EOS_CLIENT_SECRET" else r"[a-zA-Z0-9_-]{8,128}"
         require(re.fullmatch(pattern,v), k)
         if k!="EOS_CLIENT_SECRET": require(review[k]==v, "private mapping " + k)
     require(len(set(data.values()))==6, "duplicate credentials")
     public=review["PUBLIC_DEPLOYMENT_ID"]
-    require(type(public) is str and re.fullmatch(r"[a-zA-Z0-9_-]{8,128}",public) and public!=data["EOS_DEPLOYMENT_ID"], "public deployment")
+    require(type(public) is str and re.fullmatch(r"[0-9a-fA-F]{32}",public) and len(set(public))>1 and public.lower() not in {v.lower() for v in data.values()}, "public deployment")
     for k in ("sandbox","deployment","visibility","client","policy"):
         require(review[k]==PROFILE[k], k)
     require(review["platform"]=="Oculus Quest" and review["trusted_server"] is False, "wrong platform or policy")
@@ -79,6 +111,7 @@ def java_class(aar):
     return names[0]
 
 def validate_meta(data):
+    check_ids(data, diagnostic=True)
     fields=json.loads((HERE/"diagnostic/meta.example.json").read_text())
     require(set(data)==set(fields),"Meta diagnostic fields")
     require(type(data["META_APP_ID"]) is str and re.fullmatch(r"[1-9][0-9]{4,31}",data["META_APP_ID"]),"META_APP_ID")
@@ -104,6 +137,9 @@ def sdk_check(base,voice,diagnostic=False):
     limit=re.search(r"#define\s+EOS_LOBBY_MAX_LOBBY_MEMBERS\s+\(?(\d+)",text)
     require(limit and int(limit[1])>=PROFILE["max_players"],"verify SDK lobby cap")
     if voice:
+        require("EOS_LRRJAT_ManualJoin" in text and "EOS_LOBBY_JOINRTCROOM_API_LATEST" in text
+                and "EOS_LOBBY_LEAVERTCROOM_API_LATEST" in text and text.count("RTCRoomJoinActionType")>=2,
+                "EOS SDK with manual lobby RTC required")
         types=(base/"include/eos_rtc_audio_types.h").read_text()
         require("bUnmixedAudio" in types,"no individual streams")
 
@@ -198,9 +234,25 @@ def main():
     for arg in ("sdk","client","review","out"): parser.add_argument("--"+arg,type=Path)
     parser.add_argument("--voice",action="store_true")
     parser.add_argument("--diagnostic",action="store_true")
+    mode=parser.add_mutually_exclusive_group()
+    mode.add_argument("--check-ids",action="store_true",help="compare non-secret IDs with the supplied reference")
+    mode.add_argument("--preflight",action="store_true",help="check SDK and review before asking for a secret")
+    mode.add_argument("--prompt-secret",action="store_true",help="read EOS client credential without echo")
     args=parser.parse_args()
+    require(not args.check_ids or not (args.out or args.sdk or args.diagnostic), "ID check only")
+    if args.check_ids:
+        require(args.client, "client file required")
+        data=private(args.client)
+        require(set(data)==set(FIELDS) and data[SECRET]=="", "expected empty-secret template")
+        check_ids(data)
+        if args.review:
+            validate(data,private(args.review),args.voice,without_secret=True)
+            print("Local review matches. Verify portal access separately.")
+        else:
+            print("Five IDs match transcription only. Portal NOT verified.")
+        return
     if args.diagnostic:
-        require(not args.voice and not args.review,"diagnostic rejects online configuration")
+        require(not args.voice and not args.review and not args.prompt_secret and not args.preflight,"diagnostic rejects online configuration")
         if args.sdk: sdk_check(args.sdk,False,True)
         require(args.client,"local Meta configuration required")
         data=private(args.client)
@@ -213,7 +265,17 @@ def main():
     if args.sdk: sdk_check(args.sdk,args.voice)
     require(args.client and args.review and args.client.resolve()!=args.review.resolve(),"separate local client and deployment review required")
     data=private(args.client)
-    validate(data,private(args.review),args.voice)
+    review=private(args.review)
+    if args.prompt_secret or args.preflight:
+        validate(data,review,args.voice,without_secret=True)
+        if args.preflight:
+            require(args.sdk and not args.out, "preflight requires SDK and no output")
+            print("Local SDK and review checked. No credentials loaded.")
+            return
+        if args.out:
+            require(args.sdk and not outside(args.out).exists(), "SDK and fresh output required")
+        data[SECRET]=hidden_secret()
+    validate(data,review,args.voice)
     if args.out:
         require(args.sdk,"missing vendor kit")
         stage(args.out,args.sdk,data,args.voice)

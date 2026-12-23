@@ -86,6 +86,9 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
         return false // another explicit action is required after Android approval
     }
 
+    @Synchronized @UsedByGodot
+    fun voice_available(generation: Int): Boolean = ticket>0 && generation==ticket && voiceProfile
+
     private fun releaseMic() {
         val active=recorder
         recorder=null
@@ -176,8 +179,9 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
             it.fill(0)
             if (!sent) return "invite_error"
         }
+        if (voiceProfile && !allowed() && pending) releaseMic()
         val event=pump(ticket)
-        if (event=="denied" || event=="renew") releaseMic()
+        if (event=="denied" || event=="renew" || event=="voice_error") releaseMic()
         else if (pending) drain()
         return event
     }
@@ -188,6 +192,7 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
     @Synchronized @UsedByGodot
     fun command(generation: Int, op: Int, peer: Int, data: ByteArray): Boolean {
         if (ticket < 0 || generation != ticket || data.size>1100 || op !in 1..12 || op==10 || peer !in 0..30) return false
+        if (op==11 && !allowed()) return false
         if (op==7) return press()
         if (op==8 || op==4 || op==9 || op==12) releaseMic()
         if (op==8) return true

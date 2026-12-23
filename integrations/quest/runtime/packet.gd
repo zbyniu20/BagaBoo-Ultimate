@@ -1,6 +1,7 @@
 extends RefCounted
 # Channel 0 is lossy. Channel 1 carries reliable commands and coordinator snapshots.
-const SIZE:=47
+const SIZE:=69
+const VERSION:=2
 const HZ:=15
 const MAX_BYTES:=24000
 var peers:={}
@@ -25,13 +26,13 @@ func allow(peer:int,now:int,distance:float,size:int)->bool:
 	credit[peer]=Vector2(available-size,now)
 	return true
 
-static func encode(gen:int,seq:int,stamp:int,zone:int,points:Array,yaw:float,sign_id:int)->PackedByteArray:
+static func encode(gen:int,seq:int,stamp:int,zone:int,points:Array,axes:Array,sign_id:int)->PackedByteArray:
 	var b:=PackedByteArray()
-	if zone not in range(-1,57) or gen<1 or seq<1 or points.size()!=4 or sign_id not in range(-1,10) or not is_finite(yaw): return b
+	if zone not in range(-1,57) or gen<1 or seq<1 or points.size()!=4 or sign_id not in range(-1,10) or axes.size()!=3: return b
 	for v in points:
 		if not v is Vector3 or not v.is_finite() or v.length()>600: return b
 	b.resize(SIZE)
-	b[0]=1
+	b[0]=VERSION
 	b[1]=zone+1
 	b[2]=sign_id+1
 	b.encode_u32(3,gen)
@@ -43,11 +44,16 @@ static func encode(gen:int,seq:int,stamp:int,zone:int,points:Array,yaw:float,sig
 			if i==0: b.encode_s32(15+a*4,number)
 			elif absi(number)<=400: b.encode_s16(27+6*(i-1)+a*2,number)
 			else: return PackedByteArray()
-	b.encode_s16(45,roundi(wrapf(yaw,-PI,PI)*10000.))
+	for i in 3:
+		var basis=axes[i]
+		if not basis is Basis or not basis.is_finite() or basis.determinant()<.001: return PackedByteArray()
+		var rotation:Quaternion=basis.orthonormalized().get_rotation_quaternion()
+		var values:=[rotation.x,rotation.y,rotation.z,rotation.w]
+		for j in 4: b.encode_s16(45+8*i+2*j,roundi(values[j]*32767.))
 	return b
 
 func receive(s,peer:int,b:PackedByteArray,now:int)->bool:
-	if b.size()!=SIZE or b[0]!=1 or b[1]!=s.zone+1 or b[2]>10 or peer==s.self_id or not s.allows(peer,b.decode_u32(3)): return false
+	if b.size()!=SIZE or b[0]!=VERSION or b[1]!=s.zone+1 or b[2]>10 or peer==s.self_id or not s.allows(peer,b.decode_u32(3)): return false
 	var seq:=b.decode_u32(7)
 	if not seq or seq<=last.get(Vector2i(peer,s.generation),0): return false
 	var p:=Vector3(b.decode_s32(15),b.decode_s32(19),b.decode_s32(23))*.01
@@ -57,11 +63,16 @@ func receive(s,peer:int,b:PackedByteArray,now:int)->bool:
 		var number:=b.decode_s16(27+i*2)
 		if absi(number)>400: return false
 		hands.append(number*.01)
-	var angle:=b.decode_s16(45)*.0001
-	if absf(angle)>3.142: return false
-	hands.append(angle)
+	var rotations:=[]
+	for i in 3:
+		var pos:=45+8*i
+		var rotation:=Quaternion(b.decode_s16(pos)/32767.,b.decode_s16(pos+2)/32767.,
+				b.decode_s16(pos+4)/32767.,b.decode_s16(pos+6)/32767.)
+		if absf(rotation.length_squared()-1.)>.0002: return false
+		rotations.append(rotation.normalized())
+	hands.append(rotations[0].get_euler().y)
 	last[Vector2i(peer,s.generation)]=seq
-	peers[peer]={"gen":s.generation,"at":p,"q":hands,"sign":b[2]-1,"until":now+1250,"sent":b.decode_u32(11)}
+	peers[peer]={"gen":s.generation,"at":p,"q":hands,"rotations":rotations,"sign":b[2]-1,"until":now+1250,"sent":b.decode_u32(11)}
 	return true
 
 func rows(s,now:int)->Array:
@@ -75,3 +86,30 @@ func rows(s,now:int)->Array:
 		var p:Vector3=item.at
 		output.append([id,s.zone,[p.x,p.y,p.z],item.q,false,false,0,0,[],0.,0,0,0,false,0,-1,-1,item.sign])
 	return output
+
+# In the A/B station each device starts at the origin looking towards -Z.
+# This self-inverse transform puts the other player across the table.
+const OPPOSITE:=Quaternion(0.,1.,0.,0.)
+func station_rows(s,now:int)->Array:
+	var team:=rows(s,now)
+	for row in team:
+		var p:Array=row[2]
+		p[0]=-p[0]
+		p[2]=-2.2-p[2]
+		var q:Array=row[3].duplicate()
+		for i in [0,2,3,5,6,8]: q[i]=-q[i]
+		q[9]=wrapf(q[9]+PI,-PI,PI)
+		row[3]=q
+	return team
+
+func orient(peer:int,actor:Dictionary,dt:float):
+	var rotations:Array=peers[peer].rotations
+	var parts:=[actor.head,actor.palms[0],actor.palms[1]]
+	var smooth:Array=actor.get("smoothed_rotations",[])
+	var blend:=1.-exp(-18.*clampf(dt,0.,.1))
+	for i in 3:
+		var target:Quaternion=OPPOSITE*rotations[i]
+		if i>=smooth.size(): smooth.append(target)
+		else: smooth[i]=smooth[i].slerp(target,blend).normalized()
+		parts[i].quaternion=smooth[i]
+	actor.smoothed_rotations=smooth

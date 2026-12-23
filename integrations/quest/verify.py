@@ -89,6 +89,6 @@ if __name__=="__main__":
         reference=inspect(args.solo)
         if args.diagnostic: require(inspect(args.diagnostic,meta=args.meta)==reference,"diagnostic certificate mismatch")
         if args.online: require(inspect(args.online,args.voice,args.review)==reference,"signing certificate mismatch")
-        print("PASS signed APK 111", "112" if args.diagnostic else "", "113" if args.online else "")
+        print("PASS signed APK 111", "112" if args.diagnostic else "", str(PROFILE["code"]) if args.online else "")
     except Blocked as e: print("BLOCKED:",e);sys.exit(2)
     except Exception: print("BLOCKED: archive, Android tools or signature");sys.exit(2)
