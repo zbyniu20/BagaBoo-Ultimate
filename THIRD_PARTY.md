@@ -13,3 +13,7 @@ The build imports the ARM64 library and its license from Maven Central. Notices
 are packaged in assets/licenses/Khronos.txt and assets/licenses/Godot.txt.
 The Godot 4.8 stock Android template supplies icons and Android resource IDs.
 The custom launcher artwork is in game/assets/icon.svg.
+
+The optional Python session server and network tests depend on
+[websockets 16.0](https://pypi.org/project/websockets/16.0/) (BSD-3-Clause).
+It is installed separately and is not included in the Quest APK.

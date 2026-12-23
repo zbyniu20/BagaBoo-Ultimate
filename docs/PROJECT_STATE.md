@@ -1,43 +1,73 @@
-# BagaBoo Ultimate 0.1.0 · Pierwszy prototyp Dzwonnicy
+# BagaBoo Ultimate 0.2.0 · Stacja 59
 
-23 grudnia 2026 · [Kod wykorzystany do kompilacji](https://github.com/zbyniu20/BagaBoo-Ultimate/commit/837ce0e02a6e633d118db0552a17311972a9a024) · gałąź `feature/bagaboo-ultimate-quest`
+23 grudnia 2026 · [Kod gry i testy](https://github.com/zbyniu20/BagaBoo-Ultimate/commit/ebb9816c00e313664692205d888cba944fe52b17) · [Poprzednia wersja](PROTOTYPE_0_1.md) · [Historia usterek](BUGFIX_LOG.md)
 
-## Co można już przejść
+**Etap projektu** — grywalny prototyp Godot 4.8 i eksperymentalny eksport na Quest 3 oraz 3S. Serwer działa w testach lokalnych. Publiczny serwer nie został uruchomiony. Brak pomiarów i potwierdzenia startu na urządzeniu.
 
-Pierwsza scena solo zawiera dwa stroiki. Chwyt poręczy i pociągnięcie do siebie przesuwają gracza wzdłuż pomostu. Lewy stroik uruchamia echo powtarzane po czterech uderzeniach. Prawy wymaga dotyku w oknie ±0,30 s. Po trzech pomyłkach okno rośnie do ±0,48 s. Sukces otwiera most i odblokowuje ruch do Strażnika. Odznaka zostaje w lokalnym profilu. Są podpowiedzi PL/EN, pauza, anulowanie, ponowna próba i pięć syntetyzowanych tonów przestrzennych.
+## Co gracz może zrobić
 
-Strażnik to autorski model postaci niezależnej wykonany w Blenderze. Gracz ma uproszczone dłonie. Ruch działa po jednej osi, a blokada krawędzi jest regułą tej trasy. Wciąż brakuje swobodnego poruszania się, pełnych kolizji ciała i modelu gracza z animowanym szkieletem.
+- Rozegrać Dzwonnicę, korzystając z poręczy i opóźnionego echa swojej dłoni. Wrócić do bazy, zmienić język lub skalibrować pozycję.
+- Wybrać jeden z sześciu światów. Każdy ma pięć podstawowych tras i jedną ukrytą. Trasy po prologu korzystają ze wspólnych segmentów i reguł. Różnią się układem, kierunkami, wystrojem, celami i zagrożeniami. Ruch opiera się na pociąganiu rękami, z dodatkowym sterowaniem gałką. Na trasie działają punkty kontrolne i wabik.
+- Odszukać siedem tropów. Każde wejście wymaga sześciu odpowiedzi. Po błędach pojawia się pomoc. W pokoju serwer przydziela indywidualne sekwencje i sprawdza każdy krok. Dołączenie do innej osoby nie omija bramki. Uczestnicy mogą tłumaczyć sobie zasadę. W trybie offline niezależne instalacje mogą wylosować taki sam układ.
+- Poprawiać rekordy, zbierać ślady, odblokować dziewięć pamiątek na nadgarstek, odtwarzać trasy z pocztówek. W schronie można zmienić światło i karmić stworka. Jest też orkiestra chmur. Salon oferuje 16 krótkich lokalnych prób na dwóch tarczach.
+- Zachować postępy w profilu gościa na urządzeniu. Plik station59.json ma kopię zapasową. Odznaka prologu ma też osobny zapis. Nowa sesja sieciowa ponownie sprawdza wejście do sekretów. Pieniądze online są przypisane do połączenia i znikają po rozłączeniu.
 
-## Kontrola wersji testowej
+## Jedno miasto i dwa sposoby gry
 
-| Zakres | Wynik | Dowód i ograniczenie |
+W pokoju każdy wybiera sam. Obie grupy widzą te same ulice, pojazdy i fazę wody. Pełny cykl trwa 90 sekund. Najniższy obszar zalewa się na ostatnie 24 sekundy. Sieć ulic jest niewielka. Prowadzenie obejmuje przyspieszanie, skręcanie, jazdę do tyłu, hamowanie i ograniczenie do jezdni.
+
+| Wybór | Cel | Rozliczenie |
 | --- | --- | --- |
-| Import i logika | POTWIERDZONE | Godot 4.8 stable 6b1d9928d, Linux, tryb headless. 59/59 asercji po czystym imporcie. |
-| Scena solo | POTWIERDZONE w symulacji | Przejście od startu po odznakę samymi symulowanymi chwytami przy 72 i 90 krokach na sekundę. Dodatkowo próba mieszana z zatrzymaniem na zamkniętym moście, błędnym uderzeniem, pauzą i ponowieniem. |
-| Dane z finalnego APK | POTWIERDZONE | Po wypakowaniu assets z podpisanej paczki uruchomiono scenę w edytorze Linux bez grafiki i powtórzono 59/59 asercji. Test nie uruchamia bibliotek Android ani runtime Questa. |
-| Błąd ponownego kontaktu | NAPRAWIONY | [Regresja odrywania dłoni](BUGFIX_LOG.md), wcześniej 51/53. |
-| Pakowanie | POTWIERDZONE | Godot 4.8, OpenJDK 21, SDK 36, Build Tools 36.1.0, Khronos OpenXR 1.1.65. Wyłącznie ARM64. Zweryfikowany manifest VR, śledzenie głowy, wpisy Quest 3 i 3S, loader, model, scena, skrypty i akcje. |
-| Integralność | POTWIERDZONE | apksigner verify, osobny odczyt podpisów v2/v3, zipalign z parametrem -P 16, unzip -tq. Jedyny podpis testowy. |
-| Sieć i głos | NIE ZAIMPLEMENTOWANO | Brak serwera, kont, mikrofonu, sesji LAN i online. W manifeście tylko dwa uprawnienia OpenXR. |
-| Instalacja, start VR, sterowanie, obraz, dźwięk i komfort | WYMAGA GOGLI | Brak urządzeń. Bez pomiarów FPS, termiki i baterii. Zewnętrzne rendery Blendera mają inne oświetlenie. |
+| Kooperacja | Cała grupa zbiera trzy różne skrzynie. Każdą może podjąć tylko jeden kierowca. | Serwer dzieli 900 monet po skompletowaniu dostawy między nadal obecnych uczestników kooperacji, którzy dowieźli ładunek, oraz ich aktualnych pasażerów w kooperacji. Kwoty zaokrągla w dół. |
+| Swobodna gra | Własne skrzynie, wybór kierunku i czasu powrotu. Cudza dostawa nie usuwa skrzyni z twojego świata. | Tylko kierowca otrzymuje 90, 160 lub 240 monet za odpowiednią skrzynię. |
 
-## Plik do lokalnej instalacji testowej
+W garażu pustym autem można wybrać **Zmień kontrakt**. Do wspólnego przejazdu potrzebna jest zgoda obydwu osób. Kierowca wybiera **Zaproś / wsiądź** w odległości do 4 m. Pasażer bez ładunku potwierdza w tym samym menu. Każdy może zakończyć wspólny przejazd. Typ kontraktu pozostaje indywidualny. Offline można jeździć samemu.
 
-- Nazwa pliku prywatnego `BagaBoo-Ultimate-Quest-0.1.0.apk`
-- Identyfikator `com.zbyniu20.bagabooultimate`, wersja 0.1.0, kod 1
-- Rozmiar 27 844 889 B
-- SHA-256 `f57e817273ac1c72af43d016ca5f8a854e8a1a008318b9d41162ba211c9f84ef`
-- SHA-256 certyfikatu testowego `4711fd2770f19a450f4e92b83d44c02886dfaf1a5c43ae378b7d4b449aeddca0`
-- Podpis tymczasowy służy wyłącznie do prób. Kolejny klucz może wymagać odinstalowania aplikacji, co usuwa jej lokalny postęp. Nie użyto kluczy innych projektów.
-- Instrukcja kompilacji znajduje się w [README](../README.md). Po uzyskaniu dostępu do własnych gogli z aktywnym trybem dewelopera i autoryzowanym połączeniem USB można użyć `adb install BagaBoo-Ultimate-Quest-0.1.0.apk`. Instalacja pozostaje niesprawdzona.
+## Prywatny pokój i głos
 
-## Zakres dalszych prac
+Do 30 uczestników na serwer. W tej samej strefie widać postacie, głowy i ręce, a w mieście także samochody. Członkowie w innych strefach są dostępni na liście grupy. Serwer obsługuje koncert, bramki, przejazdy i wypłaty. Sprawdza część ruchu, korzysta z pozycji zgłaszanych przez klienta. Potwory i postępy poszczególnych wypraw są w dużej części lokalne. Zaproszenie do pokoju nie gwarantuje identycznego przebiegu fabuły u wszystkich.
 
-Rejestr pierwowzoru na 170e5d5f450a77b800a180521e5cdbd8daed9e9d ma 6 wpisów hub, 21 level, 11 game i 1 virtual. Sprawdzono rejestr oraz wybrane fragmenty ruchu, ustawień i listy testów. Pełny audyt pozostaje otwarty. Oryginał nie został zmieniony.
+Odsłuch i mikrofon są domyślnie wyłączone. Włączenie mikrofonu uruchamia też odsłuch i wymaga zgody Androida. Głos przechodzi przez serwer pokoju. Słychać do czterech najbliższych mówiących osób w tej samej strefie w promieniu poniżej 14 m. Dostępne jest wyciszanie poszczególnych osób. Testowa transmisja to 12 kHz mono w ramkach 40 ms. Nie sprawdzono naturalności rozmowy, echa, odporności na słabe łącze ani uprawnień na urządzeniu.
 
-Docelowy projekt to 7 stref, 36 poziomów, 16 minigier, 16 istot, 24 gadżety i 200 kosmetyków. Obecny prototyp stanowi fragment pierwszego rozdziału. Nie zaliczono całego poziomu ani trybu sieciowego. Brak płatnych usług i nowych kosztów.
+**BoyIsGamer** jest jedyną rolą administracyjną w obrębie serwera. Dostaje wyróżniony wygląd i oznaczenie, tryb olbrzyma, niewidzialność, szybszy ruch na trasach i możliwość usunięcia uczestnika. Operator uruchamia serwer z opcją --pair w prywatnym terminalu. Jednorazowy kod dla właściwej osoby ma 10 cyfr, 120 sekund ważności i limit pięciu prób. Nie należy go udostępniać grupie. Sam nick nie przyznaje uprawnień. Po rozłączeniu rola wygasa. Nie podłączono zewnętrznego konta ani globalnej usługi tożsamości.
 
-1. Po wznowieniu sprawdzić gałąź i uruchomić testy z README. Dodać kalibrację wysokości i zasięgu, pozycję siedzącą oraz ochronę głowy i dłoni przy ruchu poza osią poręczy.
-2. Rozszerzyć echo jednego dotyku do 12-sekundowej sekwencji zdarzeń „Sztafeta przez czas”. Dodać Słuchacza, który uczy się rytmu, i alternatywną trasę.
-3. Przygotować test dwóch klientów, scenę obciążeniową, kolejne światy i pełny model gracza. Zadania „Pocztówki z jutra” oraz „Orkiestra chmur” są na etapie projektu.
-4. Na Quest 3 i 3S sprawdzić instalację, zimny start offline, obraz obu oczu, Touch, małą przestrzeń, pauzę, utratę śledzenia, zapis i dłuższe obciążenie. Częstotliwość symulacji w testach nie stanowi pomiaru FPS.
+## Powtarzanie prób
+
+Wymagania, import i przygotowanie prywatnego pokoju opisuje [README](../README.md). Po imporcie uruchamiaj testy po kolei z katalogu repozytorium z Godotem w PATH i aktywnym środowiskiem Pythona. Skrypty sieciowe uruchamiają własny serwer. Port 18559 musi być na czas tych prób wolny. Pełne sceny korzystają na Linuksie z testowej konfiguracji ALSA.
+
+```bash
+set -e
+for test in check routes arcade session journey; do
+  godot --headless --path game --xr-mode off --script "$PWD/tests/$test.gd"
+done
+python3 tests/port.py
+python3 tests/network.py
+python3 tests/full_session.py 2 city_peer.gd
+python3 tests/full_session.py 30
+python3 tests/full_session.py 30 traffic.gd
+```
+
+## Wyniki z 23 grudnia 2026
+
+| Próba | Wynik | Co obejmuje |
+| --- | --- | --- |
+| Dzwonnica | 59/59 | Kontakt, rytm, chwyt, prolog i zapis |
+| Trasy i profil | 11 969/11 969 | W tym 10 000 przypadków kodów pocztówek, 210 sekwencji bramek i odzyskanie kopii profilu |
+| Salon | 64/64 | Trzy warianty i upływ czasu dla każdej z 16 prób |
+| Scena aplikacji | 87/87 bez obrazu, 98/98 z renderowaniem | UI, wejścia, postacie, głos przestrzenny z danych testowych, zmiana kolorystyki aut i kadry |
+| Wyprawa od zera | 74/74 | Sterowanie symulowanymi dłońmi przy krokach 1/72 i 1/90 s, wszystkie 36 zaliczeń po ponownym odczycie. Skrypt zna kolejność odpowiedzi. |
+| Transport i administracja | 2, 4 i 30 klientów | Osobne procesy, odmowa 31. miejsca, uprawnienia, brak powtórnego użycia kodu, indywidualne bramki i koncert |
+| Pełne sceny w bazie | 30/30 | Po 29 innych postaci, wspólny koncert, jeden nadawca syntetycznego głosu, odbiór i usunięcie obiektów po wyjściu |
+| Wspólny samochód | 2/2 | Różne kontrakty w jednym mieście, wejście do auta za zgodą, rozdzielenie i zamiana trybów |
+| Rozliczenie | 4 graczy serwera | Zegar symulowany. 28 bramek, wspólne 450 + 450, osobne 90 + 0, brak podwójnego naliczenia |
+| Równoczesna jazda | 30/30 | 15 osób w kooperacji i 15 niezależnych. Wejście przez menu, symulowane klawisze, jazda po tę samą skrzynię i powrót. Wspólna grupa oddała jedną z trzech, każdy niezależny kierowca dostał 240 monet. |
+
+Pierwsze pięć zestawów wykonano również na zasobach rozpakowanych z końcowego APK, w środowisku Linux z wyłączonym XR. Renderowanie programowe Mesa. Klienci sieciowi pracowali lokalnie na jednym hoście, bez renderowania obrazu VR, z limitem 30 klatek na sekundę w teście pełnych scen. Były też nieudane próby obciążeniowe opisane w historii usterek. Krótka próba ciągła wcześniejszej wersji obejmowała 3094 zmiany scen w 180 s. Wskazanie pamięci statycznej silnika zmieniło się o 256 B po rozgrzaniu. Długi test stabilności czeka na wykonanie.
+
+## Stan wydania
+
+Zbudowano prywatny pakiet testowy ARM64, wersja 0.2.0 (2), minimum API 29, docelowo API 36. Sprawdzono ZIP, wyrównanie 16 KiB, podpis, wpisy Androida dla gogli, obecność loadera OpenXR i zasobów. Tymczasowy podpis może uniemożliwić aktualizację poprzedniej instalacji bez jej usunięcia. Odinstalowanie grozi utratą lokalnych postępów.
+
+**Wymagają gogli** — start, prawidłowe działanie OpenXR, kontrolery i skala ciała, komfort jazdy, zasięg rąk, powrót z uśpienia, uprawnienia i rozmowy, temperatura, pamięć i rzeczywista liczba klatek.
+
+**Wymagają dalszych prac** — dłuższe rozdziały i pełna fabuła, swobodna fizyka wspinaczki, rozbudowane lokacje i przeciwnicy, wieloosobowe minigry, trwała ekonomia miasta i więcej zadań, synchronizacja świata i ponowne dołączanie, stała tożsamość administratora, moderacja i ochrona młodszych graczy. Brak próby na oddzielnych sieciach i wdrożenia publicznego. Nie uruchomiono usług płatnych.

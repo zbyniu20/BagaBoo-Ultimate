@@ -4,7 +4,7 @@
 
 W Dzwonnicy nad chmurami możesz zagrać w duecie z własnym echem. Dotknij lewego stroika. Po czterech uderzeniach dłoń z przeszłości powtórzy twój gest. W tym samym momencie uderz prawy stroik. Most rozwinie się w stronę Strażnika. Kto zagrał trzeci dźwięk?
 
-To pierwszy grywalny prototyp solo. Otwórz [stan projektu i wyniki testów](docs/PROJECT_STATE.md). [Historia napraw](docs/BUGFIX_LOG.md) opisuje odtworzone usterki.
+Wersja 0.2.0 to prototyp z lokalnym profilem, bazą, wyprawami, salonem prób i prywatnymi pokojami do 30 osób. Nie ma uruchomionej usługi online. Otwórz [stan projektu i wyniki testów](docs/PROJECT_STATE.md). [Historia napraw](docs/BUGFIX_LOG.md) opisuje odtworzone usterki.
 
 ## Uruchamianie w Godot 4.8 stable
 
@@ -22,9 +22,26 @@ godot --xr-mode off --path game
 | Anulowanie echa | C | A |
 | Powtórka | R | B |
 | Pauza | P | X |
-| Polski / English | L | Y |
+| Menu i powrót | Tab lub Esc | Y, także B poza Dzwonnicą |
+| Wybór i zatwierdzenie | Strzałki i Enter | Prawa gałka i A |
+| Baza i ustawienia języka | Tab → Baza → PL / EN | Y → Baza → PL / EN |
+| Trasy poza Dzwonnicą | WASD, strzałki w bok, spacja | Chwyt i ruch rąk lub lewa gałka, obrót prawą, A uruchamia wabik |
+| Prowadzenie i hamowanie | WASD i spacja | Lewa gałka i A |
 
 Na komputerze zbliż się do lewego stroika, przytrzymaj Q w ruchu i puść po rozpoczęciu odliczania. Zatrzymaj się przy prawym stroiku i naciśnij E, kiedy pojawi się „TERAZ!”. Gdy miniesz cel, wróć klawiszem S. Echo powtarza się co trzy sekundy. Odznaka zostaje po ponownym uruchomieniu.
+
+## Prywatny pokój
+Serwer wymaga Pythona 3.11+ i biblioteki websockets. W katalogu głównym projektu na Linuksie można uruchomić pokój testowy na tym samym komputerze.
+
+```sh
+python3 -m venv .venv
+.venv/bin/python -m pip install -r server/requirements.txt
+.venv/bin/python server/station.py
+```
+
+Wybierz w bazie **Ekipa i głos → Dołącz do pokoju**. Wpisz 127.0.0.1, potem sześć cyfr z konsoli. Pod tym adresem dwa procesy gry muszą działać na tym samym komputerze. Każdy klient testowy powinien mieć osobny profil.
+
+Dla niezależnych urządzeń potrzebny jest osiągalny host WSS i zaufany certyfikat dla jego nazwy. Operator ustawia parametry --bind, --cert i --key poza repozytorium. Klient przyjmuje samą nazwę hosta i używa portu 18559. Nikt nie musi otwierać portów do gry solo. Ten serwer jest przeznaczony dla zaufanej grupy. Zasady dostępu i ograniczenia wersji są w [opisie prototypu](docs/PROJECT_STATE.md).
 
 ## Testy i model
 

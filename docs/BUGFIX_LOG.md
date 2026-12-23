@@ -13,3 +13,15 @@ Teraz po opuszczeniu obszaru dotyku kolejny kontakt można zarejestrować dopier
 Pierwsza próba zgłosiła brak szablonu Android, SDK, konfiguracji JDK i klucza. Po uzupełnieniu narzędzi eksport bez Gradle zawierał parametr OpenXR, ale brakowało biblioteki loadera i kategorii startowej VR. Pierwotny manifest miał również tę samą nazwę dostawcy dla FileProvider i AndroidX Startup, a zasoby odwoływały się do brakującego XML wariantu ikony.
 
 [Etap pakowania](https://github.com/zbyniu20/BagaBoo-Ultimate/commit/837ce0e02a6e633d118db0552a17311972a9a024) sprawdza sumy szablonu oraz AAR, dodaje loader i wpisy potrzebne do startu VR, rozdziela nazwy dostawców i przywraca XML ikony. Zmiany dotyczą pośredniego eksportu przed podpisaniem. Ponowny przebieg tools/quest.sh zakończył się pomyślnie. Start na goglach pozostaje otwarty.
+
+## 0.2.0 · Stan tras i testy
+
+- Zmieniono odświeżanie tekstu po przejściu bramki i układ tablicy. Widoczność w goglach pozostaje do sprawdzenia.
+- Skrypt symulacji używa wartości liczbowej chwytu w zakresie od 0 do 1. Wcześniejszy typ logiczny nie odpowiadał odczytowi kontrolera.
+- Po zmianie impulsu ruchu trzy kontrole tras kończyły się błędem. Odrodzenie na wcześniejszym zakręcie zachowywało cel za nim. Przywracamy również etap drogi i stan powrotu. Powtórka dała 11 969 z 11 969. Przejście od zera potwierdziło zapis 36 zaliczeń w obu krokach symulacji.
+
+## 0.2.0 · Ruch sieciowy i samochody
+
+- Przy jednej próbie 30 klientów równolegle z budową APK nastąpiła awaria procesu Godota i grupa nie zebrała się w limicie. Dwie próby PulseAudio ujawniły komunikaty o niezwolnionych obiektach przy zamykaniu. Zmiana odstępu startów i limitu klatek nie usunęła wszystkich ostrzeżeń. Nie ustalono jednoznacznej przyczyny. Oddzielne próby z testowym wyjściem ALSA przeszły, w tym ponowienie na kodzie końcowym. Nie ma jeszcze dowodu stabilnego zamykania na wszystkich sterownikach audio.
+- Poprawiono zasłanianie wyjazdu przez grupę aut startujących w garażu. Bardzo bliskie pojazdy są wizualnie odsuwane, więc ich położenie może różnić się od pozycji serwera. Auto zmienia barwę po zmianie kontraktu. Dodano dwie kontrole regresji.
+- Pierwszy test jazdy 30 klientów przekroczył 49 s. Przy dwóch klientach trasa działała. Ograniczono interpolację postaci podczas nadrabiania fizyki oraz powtarzanie obliczeń ramion przy stałej pozie. Przy niezmienionym limicie czasu powtórka w 30 procesach zaliczyła przejazd i rozliczenia. To wynik lokalnej symulacji. Stabilność pod obciążeniem wymaga dalszych pomiarów.
