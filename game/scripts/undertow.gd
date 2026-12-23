@@ -212,6 +212,7 @@ func begin(app,id:int,roll:int):
 	shell.bake()
 	shell.light(hue)
 	relic=shell.ink.shape(shell,center(order[0])+Vector3.UP*1.3,Vector3(.55,.85,.55),GOLD,"gem")
+	lock.instrument(self)
 	monster=Node3D.new()
 	shell.add_child(monster)
 	var tint:String=["552943","255661","69607a"][skin]
@@ -251,6 +252,8 @@ func tick(app,dt,axis,hands,grips,valid):
 	quiet=quiet+dt if before.distance_to(pos)<.002 else 0.
 	if pos.distance_to(center(order[stage]))>1.55: lock.opened=false
 	lock.tick(self,app,dt)
+	lock.animate(self,app,dt)
+	lock.bass(self,app,valid,grips)
 	if clock>=next_event:
 		effect=rng.randi_range(0,2)
 		expires=clock+4.

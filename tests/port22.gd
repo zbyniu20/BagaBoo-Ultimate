@@ -148,6 +148,34 @@ func run():
 		os.page=14
 		os.choose(app,1)
 	check(c.parking==Route.BASE and c.coins==902,"one car")
+	c.pos=Route.MARKET
+	app.street.use(app)
+	var hall=app.hunt
+	check(hall!=null,"market")
+	if hall:
+		for to in [Vector3(0,0,3.8),Vector3(-3.48,0,3.8),Vector3(-3.48,0,-6.5),Vector3(3.35,0,-6.5),Vector3(-3.48,0,-6.5),Vector3(-3.48,0,3.8),Vector3(0,0,3.8)]:
+			for step in 90:
+				var gap=to-hall.pos
+				gap.y=0
+				if gap.length()<.14: break
+				hall.tick(app,.08,Vector2(gap.x,-gap.z).limit_length(),[],OPEN,[false,false])
+			check((hall.pos*Vector3(1,0,1)).distance_to(to)<.14,"ramp "+str(hall.pos))
+			if to.x>0: hall.action(app)
+		hall.action(app)
+		check(j.has("marketRoof22") and app.hunt==null,"roof and exit")
+		if app.hunt: hall.leave(app)
+	os.page=14
+	var cash=c.coins
+	os.choose(app,2)
+	c.pos=Route.JOBS[0]
+	app.street.use(app)
+	check(c.coins==cash,"no pickup")
+	c.pos=Route.BASE
+	app.street.use(app)
+	c.pos=Route.JOBS[0]
+	app.street.use(app)
+	app.street.use(app)
+	check(c.coins==cash+24 and j.has("delivery22_0"),"single delivery")
 	app.enter(-1)
 	app.enter(53)
 	var d=app.hunt

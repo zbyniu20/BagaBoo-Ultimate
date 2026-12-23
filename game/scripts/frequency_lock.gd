@@ -33,7 +33,7 @@ func title(d)->String:
 		3: notice="▥ "+str(cue+1)+"  ×   /   ↔"
 		4: notice="%d • %d • %d   →   +1"%tanks
 		5: notice="✉   "+["△","○","□"][cue]+("  /  ?" if d.stage==2 else "")
-		6: notice="⚠ %.1f   /   1 ◷    2 ⚡"%heat
+		6: notice="⚠  2 ⚡" if d.stage==0 else "⚠ %.1f   /   1 ◷    2 ⚡"%heat
 		7: notice="♫  "+str(route[0]+1)+" • "+str(route[1]+1)+" • "+str(route[2]+1)
 		8: notice="↔   "+["↑——","—↑—","——↑"][cue]
 		9: notice="♫  "+("1 / 2" if d.stage==2 else "%d + %d = ?"%[cue,1])
@@ -113,6 +113,7 @@ func submit(d,app)->bool:
 			shutter_at(d)
 		5,9: outcome=channel
 		6: heat+=2.5 if channel==1 else -minf(heat,2.)
+	if d.site==0: belt=1.
 	previous=channel
 	opened=false
 	return true
@@ -134,3 +135,63 @@ func label(d)->String:
 		1: dial=["←","↑","→"][channel]
 		5: dial=["△","○","□"][channel] if d.stage!=2 else str(channel+1)
 	return "←    "+dial+"    →     A   "+("×" if echo>0 else "")
+
+# World-space instruments sit above the current resonator. UI also exposes
+# every decision to players who cannot distinguish colour or spatial audio.
+var pieces:=[]
+var pointer:Node3D
+var belt:=0.
+var pulse_at:=0.
+var bass_down:=false
+
+func instrument(d):
+	var w=d.shell
+	icon=Node3D.new()
+	w.add_child(icon)
+	for i in 3:
+		var at:=Vector3((i-1)*.52,.1,0)
+		var bar=w.ink.shape(icon,at,Vector3(.32,.43,.23),["62d9c0","ffb760","f47e87"][i],"pole" if d.site in [4,7] else "box")
+		pieces.append(bar)
+		if d.site==8:
+			w.ink.shape(bar,Vector3.UP*.33,Vector3(.22,.24,.21),"ffdfa1","gem")
+			w.ink.shape(bar,Vector3(.18,.13,0),Vector3(.39,.07,.07),"ffdfa1")
+		elif d.site==0:
+			w.ink.shape(bar,Vector3.UP*.24,Vector3(.18,.12,.07),"e5bc7b")
+		elif d.site==2:
+			for n in 2: w.ink.shape(bar,Vector3.FORWARD*.135,Vector3(.07+n*.16,.23-n*.16,.03),"ffefdb")
+	pointer=w.ink.shape(icon,Vector3.ZERO,Vector3(.15,.23,.15),"ffefdb","gem")
+
+func animate(d,app,dt:float):
+	if not icon: return
+	icon.visible=d.stage<3
+	if not icon.visible: return
+	icon.position=d.relic.position+Vector3.UP*.73
+	icon.rotation.y=app.rig.rotation.y
+	pointer.visible=opened
+	pointer.position=Vector3((channel-1)*.52,-.32,0)
+	belt=maxf(0.,belt-dt)
+	for i in 3:
+		var part=pieces[i]
+		var selected:bool=opened and i==cue
+		match d.site:
+			0: part.position.x=(i-1)*.52+(.9*belt if i==previous else 0.)
+			1: part.scale.y=1.65 if i==previous and echo>0 else 1.
+			2: part.visible=i!=previous
+			3: part.scale.y=.25 if selected else 1.
+			4: part.scale.y=.17+.32*tanks[i]
+			5: part.rotation.z=i*.65
+			6: part.scale.y=.3+clampf(heat/3.,0.,1.4)
+			7: part.scale.y=.5+i*.47
+			8: part.rotation.z=-.66 if selected else 0.
+			9: part.scale.y=1.55 if selected else .5
+	if d.site==7 and opened and not app.setting("quiet_effects") and d.clock>=pulse_at:
+		pulse_at=d.clock+1.6
+		app.sound.ring(cue+1,d.pos)
+
+func bass(d,app,valid:Array,grips:Array):
+	# A second hand can play the middle note. The dial remains sufficient.
+	var held:bool=valid.size()>0 and grips.size()>0 and valid[0] and grips[0]>.7
+	if d.site==7 and opened and d.stage==1 and held and not bass_down:
+		channel=cue
+		d.action(app)
+	bass_down=held

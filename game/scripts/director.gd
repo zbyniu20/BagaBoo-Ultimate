@@ -814,7 +814,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [Copy22.t("retry") if journal.failed else line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -1258,6 +1258,10 @@ func select():
 				else: notice("Błąd zapisu","Save error")
 			else: cursor+=1
 		"break":
+			if cursor==0 and journal.failed:
+				if journal.save(): go("")
+				else: notice(Copy22.t("again"),Copy22.t("again"))
+				return
 			if cursor>=items.size()-3:
 				go(["stats","guide","comfort"][cursor-items.size()+3])
 				return

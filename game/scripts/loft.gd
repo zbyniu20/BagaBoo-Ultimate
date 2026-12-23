@@ -14,6 +14,7 @@ var stop:=0
 var souvenir:Node3D
 var key:=""
 var roof:=false
+var hideout:=false
 
 func start(app,address:Vector3,type:int):
 	district=Coast.district(address)
@@ -61,6 +62,12 @@ func start(app,address:Vector3,type:int):
 	w.block(DIAL+Vector3.UP*.52,Vector3(.44,1,.44),DARK,"pole")
 	dial=w.ink.shape(w,DIAL+Vector3.UP*1.12,Vector3(.68,.16,.68),GOLD,"pole")
 	w.ink.shape(dial,Vector3(0,.69,-.23),Vector3(.28,.65,.63),BLUE,"gem")
+	if hideout:
+		w.block(Vector3(0,1.84,-5.27),Vector3(4.66,1.78,.11),DARK)
+		for i in 10:
+			var loc:=Vector3((i%5-2)*.82,1.44+floori(i/5.)*.81,-5.12)
+			w.block(loc,Vector3(.51,.68,.18),GOLD if journal.has("undertow"+str(i)) else "263046","gem")
+		w.block(Vector3(4.22,1.67,1.73),Vector3(.06,3.34,1.67),BLUE)
 	w.bake()
 	w.light("ffdeae")
 	souvenir=w.ink.shape(w,STAMP+Vector3.UP*1.27,Vector3(.54,.87,.54),GOLD,"gem")
@@ -156,5 +163,6 @@ func info(app)->Array:
 	if f>=0: hint="A • "+Txt.t(f)
 	if f==75: hint+=" ✓" if journal.has(key) else " +15"
 	var title:=Txt.t(73) if roof else Txt.t(67+style)
+	if hideout and not roof: title=app.street.night.T.t("base")+"   %d / 10"%journal.total("undertow")
 	var line:String=Coast.NAMES[stop if roof else district][int(app.english)]
 	return [title,Txt.Book.word(line),"$%d    ◆ %d/54"%[app.city.coins,journal.total("seal")],hint,"A / SPACE    •    B / ESC"]

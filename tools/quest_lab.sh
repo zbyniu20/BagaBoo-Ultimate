@@ -24,6 +24,7 @@ check_game_language
 run_test --script "$PWD/tests/quest/relay22.gd"
 run_test --script "$PWD/tests/quest/ab.gd"
 grep -q '^PASS A/B' "$work/log"
+python3 tests/quest/duo22.py "$work/game"
 for suite in "$@"; do run_test --script "$PWD/tests/$suite.gd"; done
 g++ -std=c++17 -Wall -Wextra -Werror tests/quest/probe.cpp -o "$work/probe"
 "$work/probe"

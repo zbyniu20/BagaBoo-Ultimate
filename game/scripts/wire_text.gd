@@ -1,6 +1,22 @@
 extends RefCounted
 const Lang=preload("res://scripts/locale_book.gd")
 const BOOK:={
+"share":"Share a clue|Udostępnij trop|Hinweis teilen|Compartir pista|Partager un indice|Deel een hint|Condividi indizio|Partilhar pista",
+"hint0":"A letter is breathing|List oddycha|Ein Brief atmet|Una carta respira|Une lettre respire|Een brief ademt|Una lettera respira|Uma carta respira",
+"hint1":"A strange echo answers|Odpowiada dziwne echo|Ein Echo antwortet|Un eco responde|Un écho répond|Een echo antwoordt|Risponde un’eco|Um eco responde",
+"hint2":"A memory is hiding|Ukryte wspomnienie|Verborgene Erinnerung|Recuerdo oculto|Souvenir caché|Verborgen herinnering|Ricordo nascosto|Memória oculta",
+"hint3":"A bell has no shadow|Dzwon bez cienia|Glocke ohne Schatten|Campana sin sombra|Cloche sans ombre|Klok zonder schaduw|Campana senza ombra|Sino sem sombra",
+"hint4":"A signal leaks through|Przenika sygnał|Signal empfangen|Se filtra una señal|Un signal passe|Een signaal lekt door|Filtra un segnale|Chega um sinal",
+"restart":"Restart relay|Powtórz sztafetę|Staffel neu starten|Reiniciar relevo|Rejouer le relais|Herstart estafette|Riavvia staffetta|Reiniciar revezamento",
+"wait":"Wait|Czekaj|Warten|Espera|Attends|Wacht|Aspetta|Espere",
+"brake":"Stop|Zatrzymaj się|Halt|Para|Arrêt|Stop|Fermati|Pare",
+"retry":"Retry save|Ponów zapis|Erneut speichern|Volver a guardar|Réessayer|Opnieuw opslaan|Riprova|Salvar de novo",
+"operator":"Operator|Operator|Funker|Operador|Opérateur|Operator|Operatore|Operador",
+"driver":"Driver|Kierowca|Fahrer|Conductor|Conducteur|Bestuurder|Autista|Motorista",
+"confirm":"Confirm|Potwierdź|Bestätigen|Confirmar|Confirmer|Bevestig|Conferma|Confirmar",
+"foot":"On foot|Pieszo|Zu Fuß|A pie|À pied|Te voet|A piedi|A pé",
+"signal":"Signal|Sygnał|Signal|Señal|Signal|Signaal|Segnale|Sinal",
+"warm":"Something is close!|Coś jest blisko!|Etwas ist nah!|¡Algo cerca!|Tout près !|Iets dichtbij!|Qualcosa è vicino!|Algo perto!",
 "guardian":"Frequency keeper|Strażnik częstotliwości|Frequenzwächter|Guardián de frecuencia|Gardien des ondes|Frequentiewachter|Guardiano delle onde|Guardião de frequência",
 "track":"Test track|Sprawdź tor|Strecke testen|Probar pista|Essai de piste|Testbaan|Prova pista|Testar pista",
 "series":"Three races|Trzy wyścigi|Drei Rennen|Tres carreras|Trois courses|Drie races|Tre gare|Três corridas",

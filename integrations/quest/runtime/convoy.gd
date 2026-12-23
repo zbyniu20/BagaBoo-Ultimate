@@ -1,5 +1,6 @@
 extends RefCounted
 # Test pair. No authority over local unlocks, money, identity or inventory.
+const T=preload("res://scripts/wire_text.gd")
 const Coast=preload("res://scripts/coast.gd")
 const ROUTE:=[Vector3(48,0,0),Vector3(48,0,-108),Vector3(240,0,-108),Vector3(288,0,-180)]
 const NAMES:=["Old Port","Breakwater","East Line","Mercy Hospital"]
@@ -133,11 +134,11 @@ func checkpoint(c,remote:Dictionary,_dt:float,t:int,host:bool)->bool:
 	return true
 
 func hud(c,host:bool,t:int)->String:
-	var role:="Driver" if host else ("Passenger" if rider else "Scout")
+	var role:=T.t("driver") if host else ("Passenger" if rider else "Scout")
 	if expired: role+="   0s ×"
 	if offered and not rider: role+="   %ds"%maxi(0,ceili((expires-t)*.001))
 	if step==ROUTE.size(): return role+"   ✓   4/4"
 	if not relay: return role+"   •   Crew & voice"
 	var d:Vector3=(ROUTE[step]-c.pos).rotated(Vector3.UP,-c.yaw)
 	var arrow:=("←" if d.x<0 else "→") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓")
-	return "%s   %d/4   %s   %s %dm"%[role,step,NAMES[step],(("STOP" if absf(c.speed)>=.5 else "WAIT • 2") if waiting else "STOP ✓") if d.length()<5. else arrow,ceili(d.length())]
+	return "%s   %d/4   %s   %s %dm"%[role,step,NAMES[step],((T.t("brake") if absf(c.speed)>=.5 else T.t("wait")+" • 2") if waiting else T.t("brake")+" ✓") if d.length()<5. else arrow,ceili(d.length())]

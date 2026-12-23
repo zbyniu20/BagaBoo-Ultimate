@@ -10,6 +10,16 @@ var confirm:=0
 var carrier:=0
 var remote_step:=0
 var joined:=false
+var sharing:=0
+var share_until:=0
+var incoming:=0
+
+func help(j)->String:
+	if not pairing: return describe(j)
+	if not joined: return T.t("wait")+"   /   1 ↔ 2"
+	if driver: return T.t("driver")+"   /   "+(T.t("confirm")+"   A" if carrier else T.t("wait")+"   ♫")
+	if remote_step==progress(j)+1: return T.t("confirm")+"   A"
+	return T.t("operator")+"   /   "+describe(j)
 
 static func progress(j)->int:
 	for i in 4:
@@ -31,7 +41,7 @@ static func intro(app):
 
 func choices(j,paired:bool)->Array:
 	var rows=[chapter(j)]
-	if paired: rows.append(("✓ " if pairing else "")+("1  🚘" if driver else "2  ♫"))
+	if paired: rows.append(("✓ " if pairing else "")+("1  "+T.t("driver") if driver else "2  "+T.t("operator")))
 	rows.append("♫   "+str(radio+1)+"/3")
 	if progress(j)>=3: rows.append("◈    "+T.t("ferry")+" / "+T.t("tower"))
 	return rows
@@ -54,14 +64,22 @@ func sync(trip,remote:Dictionary,now:int,host:bool,j):
 	carrier=0
 	trip.case_state=0
 	trip.case_call=0
-	if not pairing or not j.has("lock6") or n==0: return
+	incoming=0
+	if not j.has("lock6"): return
+	if not remote.is_empty() and remote.until>now and remote.car.size()==9 and remote.car[7] in range(5,10):
+		incoming=int(remote.car[7])-4
+	if not pairing or n==0:
+		if sharing>0 and now<share_until: trip.case_state=4+sharing
+		return
 	trip.case_state=n
 	trip.case_call=pending if not host else confirm
 	if remote.is_empty() or remote.until<=now or remote.car.size()<9: return
 	remote_step=remote.car[7]
 	carrier=remote.car[8]
 	joined=remote_step==n or (not host and remote_step==n+1)
-	if host and remote_step==n: confirm=0
+	if host and remote_step==n:
+		confirm=0
+		trip.case_call=0
 
 func use(app)->bool:
 	var j=app.journal

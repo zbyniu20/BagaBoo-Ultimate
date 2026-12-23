@@ -99,7 +99,7 @@ func network_choices()->Array:
 	if port_ab():
 		options[1]="Resume"
 		options.append("End ride" if link_ab.trip.offered else ("Offer ride   /   10s" if s.self_id==1 else "Request ride   /   10s"))
-		options.append("Restart relay" if s.self_id==1 and link_ab.trip.step==4 else "Night relay   "+on_off(link_ab.trip.relay))
+		options.append(Copy22.t("restart") if s.self_id==1 and link_ab.trip.step==4 else "Night relay   "+on_off(link_ab.trip.relay))
 	elif journal.has("lock6"):
 		options.append("Waiting for partner" if link_ab.ready else "Enter Port together")
 	return options

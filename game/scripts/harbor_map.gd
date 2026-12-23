@@ -69,7 +69,10 @@ func build(w,j):
 			w.ink.shape(node,Vector3(0,.21,0),Vector3(3.2,.09,48),"966645")
 			for s in [-1,1]:
 				for i in 13: w.ink.shape(node,Vector3(s*1.65,.42,i*4-24),Vector3(.12,.84,.12),"6cdadb")
-		w.ink.combine(node,"dock22-%d-%d"%[props.size(),j.total("undertow")]+"-"+str(hash(j.data.marks)) if p==BASE else "pier22"+str(props.size()))
+		var tag:="pier22"+str(props.size())
+		if p==BASE:
+			for i in 10: tag+=str(int(j.has("undertow"+str(i))))
+		w.ink.combine(node,tag)
 
 func facade(w,arch,id:int):
 	match id:

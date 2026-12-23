@@ -209,7 +209,7 @@ func scan(app):
 	memory.wait=25.
 	hint_time=60.
 	sample=found
-	tip=trn("Something is close!|Coś jest blisko!|Etwas ist nah!|¡Algo cerca!|Tout près !|Iets dichtbij!|Qualcosa è vicino!|Algo perto!")+"  "+CLUES[int(found/9)]
+	tip=T.t("warm")+"  "+T.t("hint"+str(int(found/9)))
 	toast(app,tip)
 	if not app.setting("quiet_effects"):
 		app.sound.ring(4,p)
@@ -283,14 +283,16 @@ func egg(app)->bool:
 
 func hint(app)->String:
 	if not idle(app): return ""
-	if target>=23 and target<26: return apps.story.describe(journal)+"   ♫ "+str(apps.story.radio+1)+"   A"
-	if apps.task>=0: return "A   /   "+SHOPS[apps.task]
-	if app.city.pos.distance_to(Route.BASE)<2.5: return "A   /   "+T.t("base")
+	if target>=23 and target<26: return apps.story.help(journal)+"   ♫ "+str(apps.story.radio+1)+("   A" if app.city.foot else "   "+T.t("foot"))
+	if paired and apps.story.incoming>0 and not value("silent",1): return "2   •   "+T.t("hint"+str(apps.story.incoming-1))
+	if apps.task>=0: return "A   /   "+(SHOPS[apps.task] if apps.picked else T.t("base")+"   ↑   "+SHOPS[apps.task])
+	if not paired and app.city.pos.distance_to(Route.MARKET)<2.5: return "A   /   "+district(2)
+	if not paired and app.city.pos.distance_to(Route.BASE)<2.5: return "A   /   "+T.t("base")
 	if venue>=0: return ("A / SPACE   " if app.city.foot else "On foot   ")+Dive.SITES[venue]
 	if focus>=0:
 		if focus in range(9,18): return "A   "+trace(focus)
 		return "A / SPACE    "+["Open letter","Echo %d/3"%taps,"Stay still %.1fs"%maxf(0.,2.-still),"Face north ↑","Face south ↓"][int(focus/9)]
-	if nearby>=0 and value("silent",1)==0: return "◈  "+CLUES[int(nearby/9)]+"    %dm"%ceili(app.city.pos.distance_to(signal_at(nearby)))
+	if nearby>=0 and value("silent",1)==0: return "◈  "+T.t("hint"+str(int(nearby/9)))+"    %dm"%ceili(app.city.pos.distance_to(signal_at(nearby)))
 	if active(app) and target>=19: return "GPS   /   "+T.t("base" if target==19 else "clue")
 	if active(app): return "GPS    "+(district(target) if target<9 else Dive.SITES[target-9])
 	return ""
@@ -303,7 +305,9 @@ func use(app)->bool:
 		return true
 	if focus<0: return false
 	var kind:=int(focus/9)
-	if kind==1 and not egg(app): return true
+	if kind==1 and not egg(app):
+		sample=focus
+		return true
 	if kind==2 and still<2.: return true
 	var facing:float=-app.cam.global_basis.z.z
 	if (kind==3 and facing>-.65) or (kind==4 and facing<.65):
@@ -376,7 +380,7 @@ func rows(app)->Array:
 
 func pin(i:int):
 	target=i
-	if target!=apps.task+20: apps.task=-1
+	if target!=apps.task+20 and target!=19: apps.task=-1
 
 func detail(app,i:int)->String:
 	if page>=10: return apps.detail(self,i)
