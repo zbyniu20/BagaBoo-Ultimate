@@ -258,6 +258,10 @@ func go(menu: String, at := 0):
 	if hunt and zone in range(54,57): hunt.running=false
 	pad_pressed=[true,true]
 	panel = menu
+	if street:
+		street.night.screen.hide()
+		if menu=="phone": street.night.page=-1
+	hud.show()
 	if is_instance_valid(preview): preview.free()
 	preview=null
 	for p in circles: p.visible = menu=="round"
@@ -284,13 +288,19 @@ func notice(pl: String, en: String):
 	flash = (Lang.word(en) if Lang.words.has(en.strip_edges()) else en) if english else pl
 	flash_time = 2.8
 
+var signal_memory:={"seen":{},"wait":0.}
 var phone
+
+func toggle_handset():
+	if street and not hunt and panel in ["","handset","phone"]:
+		go("phone" if panel=="" else "")
 func enter(id: int, custom := "", resume_run:=false):
 	if room.access.category=="CHILD": return
 	if xr and hud: hud.edge_shade(false)
 	blink_ready=false
 	if id>=49 and (room.active or (id==49 and not journal.has("lock6"))): return
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
+	if street: street.night.screen.free()
 	if phone:
 		phone.lens.free()
 		phone=null
@@ -726,7 +736,8 @@ func menu_list() -> Array:
 		"finale": return [line("Cisza","Silence"),line("Drugi głos","Second voice"),line("Ostatni prom","The last ferry")]
 		"broadcast": return [line("Powrót na stację","Back to station")]
 		"relics": return Relics.COLLECTION.map(func(row): return Lang.word(row[int(english)]))
-		"phone": return [line("Aparat widm","Ghost camera")+"  %d/9"%phone.album,line("Patrol SOS","SOS patrol")+"  %d"%phone.clears,line("Znajdź pojazd","Find vehicle") if city.foot else line("Garaż","Garage"),line("Zakończ próbę","Stop activity")]
+		"handset": return street.night.rows(self)
+		"phone": return [line("Aparat widm","Ghost camera")+"  %d/9"%phone.album,line("Patrol SOS","SOS patrol")+"  %d"%phone.clears,line("Znajdź pojazd","Find vehicle") if city.foot else line("Garaż","Garage"),line("Zakończ próbę","Stop activity")]+(street.night.rows(self) if street else [])
 		"tour":
 			var rows:=[line("Sieć latarni","Beacon network")+"  %d/9"%world.tour.count]
 			for entry in world.tour.CUPS: rows.append(Lang.word(entry[int(english)]))
@@ -842,6 +853,7 @@ func parent_menu():
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
 		"admin","mute","kick","follow","gag","report","invite","signals","hide","ban","reason": go("network")
+		"handset": go("phone",street.night.page+4)
 		"district","phone","tour","ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
@@ -961,7 +973,14 @@ func select():
 				sound.ring(3,rig.position)
 				notice("Założono!","Equipped!")
 		"district": street.watch.choose(self,cursor)
+		"handset": street.night.choose(self,cursor)
 		"phone":
+			if street and cursor>=4:
+				street.night.choose(self,cursor-4)
+				return
+			if street and street.watch.mode>=0:
+				notice(Txt.t(91),Txt.t(91))
+				return
 			if (cursor==3 or not room.seat) and phone.choose(cursor,city):
 				world.tour.end()
 				world.strand.enabled=false
@@ -1223,7 +1242,7 @@ func select():
 				if street and cursor==first+9:
 					go("district")
 					return
-				if street and street.watch.mode>=0:
+				if street and street.watch.mode>=0 and cursor!=first+7:
 					notice(Txt.t(91),Txt.t(91))
 					return
 				match cursor-first:
@@ -1301,6 +1320,10 @@ func redraw():
 		var items := menu_list()
 		if not items.is_empty():
 			cursor = posmod(cursor,items.size())
+			if street and panel in ["phone","handset"]:
+				hud.hide()
+				street.night.screen.display(self,street.night,items)
+				return
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
@@ -1638,6 +1661,7 @@ func redraw():
 		var tour=world.tour
 		if tour.mode>=0: destination_point=tour.guide
 		if phone.mode>=0: destination_point=phone.target
+		if street and street.night.active(self): destination_point=street.night.destination()
 		var returning:bool=tour.mode==0 and city.foot and city.pos.distance_to(destination_point)>30.
 		if returning: destination_point=city.parking
 		var drift: Vector3 = rig.basis.inverse()*(destination_point-city.pos)
@@ -1703,6 +1727,7 @@ func redraw():
 			var prompt_street:String=street.label(self)
 			if not prompt_street.is_empty(): extra=prompt_street
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
+		if street: hints+=("    X" if xr else "    P")+"  "+line("Telefon","Phone")
 	elif walk:
 		title = Lang.word(Atlas.PATHS[zone][en]) if not current_id.begins_with("card") else post
 		var d: Vector3 = rig.basis.inverse()*(walk.target()-walk.pos)
@@ -1767,6 +1792,9 @@ func redraw():
 
 func _unhandled_key_input(e: InputEvent):
 	if room.access.category=="CHILD" or not sim or not e is InputEventKey or not e.pressed or e.echo: return
+	if e.keycode==KEY_P and street and not hunt and panel!="type":
+		toggle_handset()
+		return
 	if e.keycode==KEY_L and panel!="type":
 		switch_language()
 		return
@@ -1952,7 +1980,10 @@ func check_controllers(dt:float,tracked:Array)->bool:
 		if not checkin.locked: halt_motion()
 		checkin.interrupt()
 		return false
-	if checkin.locked: hud.categories([],0)
+	if checkin.locked:
+		if street: street.night.screen.hide()
+		hud.show()
+		hud.categories([],0)
 	if checkin.poll(dt,tracked,centered and not (b or x or y),a):
 		if not was_locked: return true
 		halt_motion()
@@ -2010,6 +2041,8 @@ func _physics_process(dt: float):
 	room.access.tick(dt)
 	gentle_haptics=setting("quiet_effects")
 	if room.access.category=="CHILD":
+		if street: street.night.screen.hide()
+		hud.show()
 		if city and hunt: hunt.shell.hide()
 		island.hide()
 		if world: world.hide()
@@ -2086,10 +2119,12 @@ func _physics_process(dt: float):
 			accept=false
 			back=false
 			menu=false
-		var current := accept or back or menu
+		var shortcut:bool=street!=null and not hunt and not answering and not room.can_answer() and tracked[0] and controllers[0].is_button_pressed("ax_button")
+		var current := accept or back or menu or shortcut
 		var closing := panel!=""
 		if not down:
 			if menu or (back and (panel!="" or zone!=0)): parent_menu()
+			elif shortcut: toggle_handset()
 			elif accept and panel!="": select()
 			elif accept and street:
 				if hunt: hunt.action(self)

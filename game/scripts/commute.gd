@@ -128,7 +128,11 @@ func tick(app,dt:float,available:bool):
 	lamp.position=crossing+Vector3(3.43,0,3.43)
 	lamp.get_child(2).visible=green
 	lamp.get_child(3).visible=not green
-	var closest:=2.25
+	var trust:int=app.street.watch.number(app,"duty")
+	var risk:int=app.street.watch.number(app,"rep3")
+	var cover:int=app.street.night.skin
+	var wary:bool=risk>trust+1 and cover==0
+	var closest:=1.52 if wary else (2.9 if trust>2 or cover==1 else 2.25)
 	candidate=-1
 	if guest>=0 and (not available or crowd[guest].body.position.distance_to(c.pos)>18): guest=-1
 	for a in crowd:
@@ -145,11 +149,12 @@ func tick(app,dt:float,available:bool):
 			if n.position.distance_to(a.path[3])<.22:
 				guest=-1
 				rewards+=1
-				c.coins+=25
+				c.coins=mini(100000000,c.coins+25+mini(12,trust*2))
 				app.journal.data.garage=c.config()
 				app.journal.save()
 				app.sound.ring(3,n.position)
 		var speed:=1.82 if escort else 1.08+fposmod(time/70.+a.i*.11,.43)
+		if wary and not escort and dist<5.: speed*=1.6
 		advance(a,dt,speed if dist>.91 else 0.,true)
 	signpost.visible=guest>=0 or candidate>=0
 	if guest>=0: signpost.position=crowd[guest].path[3]+Vector3.UP*1.65

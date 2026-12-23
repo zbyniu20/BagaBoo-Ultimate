@@ -18,6 +18,11 @@ var waypoint:=Vector3.ZERO
 var alarm:=0.
 var price:=0
 var pay:=0
+var changed:=false
+
+func rank()->int:
+	return mini(5,1+int(mode==3)+int(alarm/12.)) if pursuit else 0
+
 var zone:=0
 
 func build(w,app):
@@ -89,6 +94,8 @@ func choose(app,i:int):
 	mode=i
 	phase=0
 	alarm=0.
+	changed=false
+	seen=false
 	caught=0.
 	hidden=0.
 	left=145.
@@ -111,6 +118,7 @@ func finish(app,success:bool):
 	var result:=0
 	if success:
 		result=pay
+		app.street.night.yield_income()
 		if mode>=2:
 			var side:="rep"+str(mode)
 			var other:="rep"+str(5-mode)
@@ -138,7 +146,8 @@ func chase(app,dt:float):
 	alarm+=dt
 	var distance:=patrol.position.distance_to(p)
 	seen=visible_from(patrol.position,p)
-	if mode==3:
+	scout.visible=mode==3 or rank()>=3
+	if scout.visible:
 		scout.position=Vector3(last_seen.x+5*sin(alarm),3.7,last_seen.z+5*cos(alarm))
 		if scout.position.distance_to(p)<5.35: seen=true
 	if seen:
@@ -153,7 +162,7 @@ func chase(app,dt:float):
 	var destination:=p if seen else waypoint
 	var step:=destination-patrol.position
 	if step.length()>.05: patrol.rotation.y=atan2(-step.x,-step.z)
-	patrol.position=patrol.position.move_toward(destination,dt*minf(3.15,1.64+.035*alarm))
+	patrol.position=patrol.position.move_toward(destination,dt*minf(3.15,1.64+.32*(rank()-1)))
 	caught=caught+dt if distance<3 and seen else 0.
 	if caught>=2.2:
 		finish(app,false)
@@ -184,6 +193,7 @@ func tick(app,dt:float):
 	pin.position=goals[phase]+Vector3.UP*1.32
 	if mode>=2:
 		pursuit=true
+		seen=true
 		patrol.show()
 		scout.visible=mode==3
 		patrol.position=goals[0]+Vector3.RIGHT*(12 if goals[0].x<0 else -12)
@@ -191,7 +201,7 @@ func tick(app,dt:float):
 		last_seen=goals[0]
 
 func hint(app)->String:
-	if pursuit: return Txt.t(92 if seen else 85)+"   ⚠ %.1f   %.1fs"%[caught,4-hidden]
+	if pursuit: return "★".repeat(rank())+"  "+Txt.t(92 if seen else 85)+"   ⚠ %.1f   %.1fs"%[caught,4-hidden]
 	var d:Vector3=app.rig.basis.inverse()*(goals[phase]-app.city.pos)
 	var label:=Txt.t(89 if phase else (90 if mode>=2 else 83 if mode==0 else 89))
 	return "%s   %d/%d   %s %s %dm   %ds"%[label,phase,goals.size(),"←" if d.x< -1 else ("→" if d.x>1 else ""),"↑" if d.z<0 else "↓",ceili(d.length()),ceili(left)]

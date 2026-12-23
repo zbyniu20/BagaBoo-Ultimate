@@ -1,0 +1,287 @@
+extends "res://scripts/loft.gd"
+# Each site has its own floor plan, fixtures, objective and hunting rule.
+# The same graph drives construction, collisions, navigation and pursuit.
+const SITES:=["Terminal Zero","Floodlight Stadium","Mercy Hospital","Afterhours Mall","The Dry Aquarium","Dead Letter Office","Kiln Nine","The Sunken Choir","The Wax Ferry","Last Transmission"]
+const TASKS:=["Board the missing flight","Relight the stands","Restart the pulse","Shut the shutters","Fill the tanks","Stamp the lost mail","Cool the kilns","Tune the choir","Cast the passengers","Cut the broadcast"]
+const PLANS:=[
+	["11111","10101","11111","00100"],
+	["11111","10001","10101","11111"],
+	["10101","11111","10101","11111","00100"],
+	["1111","1111","1111","0110"],
+	["01110","11011","10101","11111"],
+	["11111","01010","11111","01010","01110"],
+	["111","111","101","111","111"],
+	["00100","01110","11111","01110","01110","00100"],
+	["010","111","111","111","111","010"],
+	["10101","11111","00100","11111","10101","00100"]]
+const COLORS:=["80caff","ff994e","74efc6","f183bb","48bee1","dbbe8c","ff6749","ab98fd","ffdb91","61e394"]
+const DIR:=[Vector2i.LEFT,Vector2i.UP,Vector2i.RIGHT,Vector2i.DOWN]
+const STEP:=5.
+var graph:={}
+var start_cell:=Vector2i.ZERO
+var order:=[]
+var rng:=RandomNumberGenerator.new()
+var monster:Node3D
+var relic:Node3D
+var next_cell:=Vector2i.ZERO
+var at_cell:=Vector2i.ZERO
+var remembered:=Vector2i.ZERO
+var alert:=0.
+var effect:=-1
+var next_event:=0.
+var expires:=0.
+var gait:=0
+var skin:=0
+var sense:=0
+var grace:=0.
+var fear:=0.
+var quiet:=0.
+var taps:=0
+var hits:=0
+
+func center(v:Vector2i)->Vector3:
+	return Vector3(v.x-start_cell.x,0,v.y-start_cell.y)*STEP
+
+func cell(p:Vector3)->Vector2i:
+	return start_cell+Vector2i(roundi(p.x/STEP),roundi(p.z/STEP))
+
+func connect_cells(a:Vector2i,b:Vector2i):
+	graph[a].append(b)
+	graph[b].append(a)
+
+func generate(id:int,roll:int):
+	rng.seed=roll
+	site=id
+	graph.clear()
+	order.clear()
+	var map=PLANS[id]
+	start_cell=Vector2i(map[0].length()/2,map.size()-1)
+	for y in map.size():
+		for x in map[y].length():
+			if map[y][x]=="1": graph[Vector2i(x,y)]=[]
+	var stack:=[start_cell]
+	while stack.size():
+		var a=stack.back()
+		var choices:=[]
+		for d in DIR:
+			if graph.has(a+d) and graph[a+d].is_empty(): choices.append(a+d)
+		if choices.is_empty():
+			stack.pop_back()
+			continue
+		var b=choices[rng.randi_range(0,choices.size()-1)]
+		connect_cells(a,b)
+		stack.append(b)
+	for a in graph:
+		for d in [Vector2i.RIGHT,Vector2i.DOWN]:
+			if graph.has(a+d) and a+d not in graph[a] and rng.randf()<.46: connect_cells(a,a+d)
+	var pool=graph.keys()
+	pool.erase(start_cell)
+	for i in 3:
+		order.append(pool.pop_at(rng.randi_range(0,pool.size()-1)))
+	order.append(start_cell)
+	at_cell=order[1]
+	next_cell=at_cell
+
+func step_to(a:Vector2i,b:Vector2i)->Vector2i:
+	if a==b: return a
+	var queue:=[a]
+	var first:={}
+	first[a]=a
+	while queue.size():
+		var v=queue.pop_front()
+		for n in graph[v]:
+			if first.has(n): continue
+			first[n]=n if v==a else first[v]
+			if n==b: return first[n]
+			queue.append(n)
+	return a
+
+func fixture(p:Vector3,h:String):
+	var w=shell
+	match site:
+		0: # Departures board and split wings
+			w.block(p+Vector3.UP*2.35,Vector3(1.7,.65,.1),DARK)
+			for i in 3: w.block(p+Vector3(0,2.18+.16*i,.06),Vector3(.85+.24*i,.05,.05),h)
+			w.block(p+Vector3.UP,Vector3(1.7,.1,.38),h)
+			w.block(p+Vector3.UP,Vector3(.27,.29,1.3),"dee6ed","gem")
+		1:
+			for i in 3: w.block(p+Vector3(0,.24+i*.36,-i*.38),Vector3(1.45,.46,.39),h if i%2 else DARK)
+			w.block(p+Vector3.UP*1.65,Vector3(.47,.47,.47),GOLD,"gem")
+		2:
+			w.block(p+Vector3.UP*.71,Vector3(1.14,.28,1.75),"c6d3db")
+			w.block(p+Vector3.UP*.35,Vector3(.88,.7,1.3),DARK)
+			for i in 2: w.block(p+Vector3.UP*2.1,Vector3(.2,.8,.13) if i else Vector3(.8,.2,.13),RED)
+		3:
+			for i in 4:
+				w.block(p+Vector3.UP*(.35+.51*i),Vector3(1.5,.09,.63),DARK)
+				for s in [-1,1]: w.block(p+Vector3(s*.36,.57+.51*i,0),Vector3(.46,.35,.47),h if s==1 else GOLD)
+		4:
+			w.block(p+Vector3.UP*1.45,Vector3(1.52,2.9,1.52),"16466c","pole")
+			for i in 4: w.block(p+Vector3(.23*sin(i*3),.6+i*.54,.76),Vector3(.6,.24,.14),h,"gem")
+		5:
+			for x in 3:
+				for y in 4:
+					w.block(p+Vector3(x*.52-.52,.4+y*.54,0),Vector3(.47,.48,.72),"8c5344")
+					w.block(p+Vector3(x*.52-.52,.4+y*.54,.37),Vector3(.26,.06,.04),h)
+		6:
+			for i in 3: w.block(p+Vector3.UP*(.44+i*.82),Vector3(1.55-i*.28,.87,1.55-i*.28),"844037","pole")
+			w.block(p+Vector3(0,.58,.76),Vector3(.77,.71,.12),h,"gem")
+		7:
+			for i in 5:
+				var tall:=3.-absf(i-2)*.74
+				w.block(p+Vector3(i*.31-.62,tall*.5,0),Vector3(.24,tall,.24),h,"pole")
+		8:
+			for i in [-1,1]:
+				w.block(p+Vector3(i*.44,.92,0),Vector3(.64,1.73,.63),h,"gem")
+				w.block(p+Vector3(i*.44,1.91,0),Vector3(.41,.5,.4),h,"pole")
+		9:
+			for i in 3:
+				w.block(p+Vector3(0,.5+.87*i,0),Vector3(1.51,.85,.86),DARK)
+				w.block(p+Vector3(0,.5+.87*i,.45),Vector3(1.28,.6,.05),h if i==1 else "385563")
+
+func begin(app,id:int,roll:int):
+	journal=app.journal
+	generate(id,roll)
+	var lab=app.street.night
+	skin=lab.value("shell",2)
+	gait=lab.value("stride",2)
+	sense=posmod(site+lab.value("instinct",2),3)
+	shell=preload("res://scripts/works.gd").new()
+	shell.ink=app.island
+	shell.cast_shadows=app.world.cast_shadows
+	app.add_child(shell)
+	var hue:String=COLORS[id]
+	for a in graph:
+		var p:=center(a)
+		shell.block(p-Vector3.UP*.1,Vector3(5,.2,5),"263046" if (a.x+a.y)%2 else "29374b")
+		shell.block(p+Vector3.UP*3.65,Vector3(5,.25,5),"101324")
+		shell.block(p+Vector3.UP*3.5,Vector3(1.4,.07,.17),hue)
+		fixture(p+Vector3(-1.52,0,-1.45),hue)
+		for d in DIR:
+			var edge:=p+Vector3(d.x,0,d.y)*2.5
+			var across:=Vector3(abs(d.y),0,abs(d.x))
+			var thick:=Vector3(abs(d.x),0,abs(d.y))*.16
+			if a+d not in graph[a]:
+				if graph.has(a+d) and d.x+d.y<0: continue
+				shell.block(edge+Vector3.UP*1.78,across*5.+thick+Vector3.UP*3.56,"34304a")
+				shell.block(edge+Vector3.UP*.25,across*4.9+thick*1.3+Vector3.UP*.08,hue)
+			elif d.x+d.y>0:
+				for s in [-1,1]:
+					shell.block(edge+across*1.87*s+Vector3.UP*1.75,across*1.26+thick+Vector3.UP*3.5,DARK)
+				shell.block(edge+Vector3.UP*3.,across*2.6+thick+Vector3.UP,hue)
+	shell.bake()
+	shell.light(hue)
+	relic=shell.ink.shape(shell,center(order[0])+Vector3.UP*1.3,Vector3(.55,.85,.55),GOLD,"gem")
+	monster=Node3D.new()
+	shell.add_child(monster)
+	var tint:String=["552943","255661","69607a"][skin]
+	shell.ink.shape(monster,Vector3.UP*1.2,Vector3(.82,1.95,.57),tint,["gem","pole","box"][skin])
+	for s in [-1,1]:
+		shell.ink.shape(monster,Vector3(s*.55,1.18,0),Vector3(.18,1.75,.18),tint,"pole").rotation.z=.22*s
+		shell.ink.shape(monster,Vector3(s*.17,1.91,.3),Vector3(.12,.17,.1),RED,"gem")
+		for i in skin+1:
+			shell.ink.shape(monster,Vector3(s*(.19+i*.17),2.27,0),Vector3(.11,.76-i*.1,.13),hue,"gem").rotation.z=-.49*s
+	shell.ink.combine(monster,"undertow-%d-%d"%[skin,site])
+	monster.position=center(at_cell)
+	next_event=rng.randf_range(7.,13.)
+	grace=5.
+	app.rig.rotation.y=0.
+	app.rig.position=Vector3.UP*app.offset
+
+func can(p:Vector3)->bool:
+	var v:=cell(p)
+	if not graph.has(v): return false
+	var d:=p-center(v)
+	if d.x < -.39 and d.z < -.35: return false
+	if absf(d.x)>2.13 and (absf(d.z)>.94 or v+Vector2i(int(signf(d.x)),0) not in graph[v]): return false
+	if absf(d.z)>2.13 and (absf(d.x)>.94 or v+Vector2i(0,int(signf(d.z))) not in graph[v]): return false
+	return true
+
+func locate():
+	pass
+
+func update_scene(dt:float):
+	clock+=dt
+	relic.rotation.y=clock
+
+func tick(app,dt,axis,hands,grips,valid):
+	var before:=pos
+	dt=minf(dt,.08)
+	super.tick(app,dt,axis,hands,grips,valid)
+	quiet=quiet+dt if before.distance_to(pos)<.002 else 0.
+	if pos.distance_to(center(order[stage]))>1.55: taps=0
+	if clock>=next_event:
+		effect=rng.randi_range(0,2)
+		expires=clock+4.
+		next_event=clock+rng.randf_range(12.,21.)
+		if not app.setting("quiet_effects"): app.sound.ring(1,monster.position)
+	if clock>=expires: effect=-1
+	shell.lantern.light_color=Color("f49183" if effect==0 and not app.setting("quiet_effects") else COLORS[site])
+	var dist:=pos.distance_to(monster.position)
+	var front:Vector3=-app.cam.global_basis.z
+	var watched=front.dot(pos.direction_to(monster.position))>.73 and (at_cell==cell(pos) or cell(pos) in graph[at_cell])
+	if dist<4. or (quiet<.25 and dist<(15. if sense==0 else 8.)) or effect==0:
+		remembered=cell(pos)
+		alert=4.
+	alert=maxf(0.,alert-dt)
+	if clock<grace: return
+	if monster.position.distance_to(center(next_cell))<.01:
+		at_cell=next_cell
+		var choices=graph[at_cell]
+		next_cell=step_to(at_cell,remembered) if alert>0 else choices[rng.randi_range(0,choices.size()-1)]
+	var speed:=1.02+.26*gait+.13*stage
+	if sense==1 and watched: speed=0.
+	if sense==2 and quiet>1. and dist>2.: speed*=.22
+	if effect==1: speed*=1.6
+	if effect==2: speed=0.
+	var aim:=center(next_cell)
+	if monster.position.distance_to(aim)>.01: monster.look_at(aim,Vector3.UP,true)
+	monster.position=monster.position.move_toward(aim,dt*speed)
+	fear=clampf(fear+dt*(1. if dist<1.53 else -.65),0.,1.)
+	if fear>=1.:
+		hits+=1
+		fear=0.
+		# Move the pursuer away, never teleport the camera.
+		at_cell=start_cell if pos.length()>5. else order[1]
+		next_cell=at_cell
+		monster.position=center(at_cell)
+		grace=clock+4.
+		stage=maxi(0,stage-1)
+		taps=0
+		relic.position=center(order[stage])+Vector3.UP*1.3
+
+func action(app):
+	if pos.distance_to(center(order[stage]))>1.55: return
+	if stage==3:
+		var token:="undertow"+str(site)
+		if not journal.has(token):
+			app.city.coins=mini(100000000,app.city.coins+95)
+			journal.data.garage=app.city.config()
+			journal.mark(token)
+		leave(app)
+		return
+	match (site+stage)%3:
+		1:
+			if quiet<1.5: return
+		2:
+			taps+=1
+			if taps<3: return
+	taps=0
+	stage+=1
+	app.sound.ring(stage,pos)
+	relic.position=center(order[stage])+Vector3.UP*1.3
+	remembered=cell(pos)
+	alert=5.
+
+func info(app)->Array:
+	var v:=cell(pos)
+	var goal:Vector2i=order[stage]
+	var d:Vector3=app.rig.basis.inverse()*(center(step_to(v,goal))-pos)
+	# Center before turning into the next corridor.
+	if v!=goal and pos.distance_to(center(v))>1. and (center(step_to(v,goal))-center(v)).cross(pos-center(v)).length()>4.5: d=app.rig.basis.inverse()*(center(v)-pos)
+	var arrow:=("←" if d.x<0 else "→") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓")
+	var hint=arrow+"  "+["Loud steps attract it","Look at it to freeze it","Stand still to slow it"][sense]
+	if pos.distance_to(center(goal))<1.55:
+		hint="A / SPACE   "+("Exit" if stage==3 else ["Activate","Stand still %.1fs"%maxf(0.,1.5-quiet),"Pulse %d/3"%taps][(site+stage)%3])
+	var event=["Blood tide","Double footsteps","Time stands still"][effect] if effect>=0 else ""
+	return [SITES[site],TASKS[site] if stage<3 else "Return to the entrance","%d/3    %s    ⚠ %d%%"%[stage,event,roundi(fear*100)],hint,"B / ESC   •   Menu"]

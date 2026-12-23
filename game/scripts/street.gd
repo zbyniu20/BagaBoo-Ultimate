@@ -1,6 +1,7 @@
 extends "res://scripts/quay.gd"
 const Coast=preload("res://scripts/coast.gd")
 const Door=preload("res://scripts/loft.gd")
+var night=preload("res://scripts/night_wire.gd").new()
 var watch=preload("res://scripts/watch.gd").new()
 var traffic=preload("res://scripts/commute.gd").new()
 var door:Node3D
@@ -24,6 +25,7 @@ func build(w,app):
 	door.hide()
 	traffic.build(w,app,self)
 	watch.build(w,app)
+	night.build(w,app)
 
 func available(app)->bool:
 	var c=app.city
@@ -39,13 +41,15 @@ func update(app,dt:float):
 	if dt>0:
 		watch.tick(app,dt)
 		traffic.simulate(app,dt,available(app) and watch.mode<0)
-	active=watch.mode<0 and available(app) and traffic.guest<0 and Coast.building(x,z)
+	night.tick(app,dt)
+	active=not night.paired and watch.mode<0 and available(app) and traffic.guest<0 and Coast.building(x,z)
 	door.visible=active
 	near=active and c.pos.distance_to(door.position)<2.35
 
 func use(app):
 	if watch.mode>=0: return
 	update(app,0.)
+	if night.use(app): return
 	if not near:
 		if available(app): traffic.hire()
 		return
@@ -59,6 +63,8 @@ func use(app):
 
 func label(app)->String:
 	if watch.mode>=0: return watch.hint(app)
+	var wire:String=night.hint(app)
+	if wire!="" and not near: return wire
 	if not near and available(app) and traffic.hint(app.city)!="": return traffic.hint(app.city)
 	if not active: return ""
 	var d:Vector3=app.rig.basis.inverse()*(door.position-app.city.pos)
