@@ -42,3 +42,20 @@ Pierwsza próba zgłosiła brak szablonu Android, SDK, konfiguracji JDK i klucza
 - Usunięto z miasta dekoracyjny pierścień wież, który geometrycznie przecinał ulice. Na trasach pomijane są wieże ze środkiem na trasie. Sprawdzono położenie mapy w widoku komputerowym i przesunięto ją wyżej.
 - Przy przerwanym zapisie gra mogła wczytać starszą kopię zamiast ukończonego pliku tymczasowego. Zmieniono kolejność odzyskiwania przy braku poprawnego zapisu głównego i dodano regresję z ponownym zapisem.
 - Podczas tworzenia testów poprawiono zakres zmiennych i nazwę stałej śledzenia. Pierwsza symulacja wyścigu konwojów jechała przez bliższy, mniej wartościowy punkt. Zmieniono trasę kierowców testowych. Przeprowadzono też przejazd dwóch pełnych klientów z zaliczeniem pierwszego punktu.
+
+## 1.0.0-rc.3
+
+- Klient używał strefy 1 zarówno na pierwszej trasie, jak i dla własnych pocztówek. Wprowadzono odrębny kanał tras z filtrowaniem awatarów i dźwięku według kodu. Numer trasy nie jest rozsyłany do pokoju. Po akceptacji zaproszenia do konkretnej pocztówki otrzymuje go wyłącznie zaproszony gracz.
+- Zmiana numeru uczestnika po ponownym połączeniu usuwała wyciszenie. Na hostach z kontami zapisano pary profili w SQLite. Test odtworzył wyciszenie po zamknięciu i ponownym otwarciu bazy, a następnie sprawdził jego cofnięcie.
+- Wolny odbiorca mógł opóźniać kolejne wysyłki stanu. Wysyłka jednej aktualizacji obsługuje odbiorców równolegle. Pozostawiono limity zajętości bufora i czasu.
+- Dawniej kolizje samochodu dotyczyły wyłącznie jego środka. Dodano sprawdzanie obrysu i podział ruchu na odcinki. Skorygowano pozycję podpór garażu i odsunięto część scenografii od sąsiednich odcinków tras. Otwarcie menu zatrzymuje auto. Na pieszo można przesuwać się wzdłuż przeszkody.
+- Obrót w bazie odbywał się wokół początku śledzenia. Teraz uwzględnia położenie głowy. Wygaszenie ruchu przy wejściu w zagadkę usuwa możliwość zatrzymania skoku w powietrzu. Kalibracja ustawia początek śledzenia przy graczu. Rzeczywista reakcja OpenXR na urządzeniu pozostaje do sprawdzenia.
+- Podczas prac poprawiono typy wektorów w generatorze przewodów i kroku czasu w teście jazdy. Test zaproszeń pod obciążeniem kończył pierwszego klienta przed potwierdzeniem przez drugiego, mimo że oba dotarły na poziom 8. Dodano wzajemne potwierdzenie obecności przed zamknięciem obu procesów. Powtórka zakończyła się wynikiem 2/2.
+
+## 1.0.0-rc.4
+
+- W próbie miejskiej 30 procesów RC3 część klientów przekroczyła limit czasu. Zamiast powielać syntezę dźwięków na starcie, eksport przygotowuje bank dźwięków. Gra współdzieli geometrię powtarzających się elementów. Ponowiono próbę 30 graczy bez zmiany limitu czasu.
+- Zamiast wyliczać długość napisu wyłącznie w znakach, panel sprawdza jego szerokość w używanej czcionce. Test przechodzi przez listy, zagadki i podpowiedzi w ośmiu językach. Eksport sprawdza obecność trzech słowników oraz kodu wyboru języka.
+- Na świeżym profilu domyślnie obowiązuje angielski. Profil z wcześniejszym zapisem pl lub en zachowuje swój wybór. W teście kontrolerów pierwsze dwa naciśnięcia X prowadzą kolejno do polskiego i niemieckiego bez pominięcia kontroli przed startem.
+- W testach uruchamiających pełne sceny oczekiwanie na timer wewnątrz metody `SceneTree._process` przerywało scenariusz przed zakończeniem czynności wyjścia. Po udanym przejeździe nie pojawiał się komunikat końcowy, a w części procesów pozostawały obiekty odtwarzania WAV. Przeniesiono kończenie sesji do osobnej funkcji wywoływanej po klatce. Każdy klient musi teraz potwierdzić koniec procedury. Test miasta sprawdza za pomocą słabych referencji zwolnienie wszystkich próbek banku.
+- Przy 30 procesach używających testowego wyjścia ALSA bez urządzenia czas startu był bardzo zmienny. Umożliwiono odtwarzanie pełnych sesji na rozpakowanych plikach APK i wspólnym lokalnym wyjściu PulseAudio o częstotliwości 48 kHz. Próba jazdy nadal wymaga dotarcia do celu i poprawnego salda w ciągu 49 sekund od startu procesu. Próba obciążeniowa na stanowisku z ALSA pozostaje niestabilna. Szczegóły są w raporcie RC4.

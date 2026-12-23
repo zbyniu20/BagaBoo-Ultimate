@@ -131,14 +131,7 @@ func _process(_dt):
 		13:
 				print("synced port, ride, modes, spectral passenger, 1:0 convoy ",room.guest)
 				exiting=true
-				await create_timer(.5).timeout
-				DirAccess.remove_absolute(room.account_path())
-				room.leave()
-				app.queue_free()
-				await create_timer(.25).timeout
-				for ext in ["",".bak",".cfg"]:
-					if FileAccess.file_exists(base+ext): DirAccess.remove_absolute(base+ext)
-				quit()
+				call_deferred("finish")
 	return false
 
 
@@ -147,3 +140,15 @@ func key(code:Key,pressed:bool):
 	event.keycode=code
 	event.pressed=pressed
 	Input.parse_input_event(event)
+
+func finish():
+	var room=app.room
+	await create_timer(.5).timeout
+	DirAccess.remove_absolute(room.account_path())
+	room.leave()
+	app.queue_free()
+	await create_timer(.25).timeout
+	for ext in ["",".bak",".cfg"]:
+		if FileAccess.file_exists(base+ext): DirAccess.remove_absolute(base+ext)
+	print("cleanup complete")
+	quit()

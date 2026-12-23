@@ -74,23 +74,28 @@ func _process(_dt):
 	if room.won==1 and zone_size==expected and app.journal.has("choir") and together("won"):
 		exited = true
 		print("synced ",expected," ",room.guest)
-		await create_timer(1.7).timeout
-		app.voice.listen(false)
-		DirAccess.remove_absolute(room.account_path())
-		room.leave()
-		await physics_frame
-		await physics_frame
-		if not app.crew.actors.is_empty() or not app.voice.voices.is_empty():
-			printerr("ghosts")
-			quit(3)
-		else:
-			app.queue_free()
-			await create_timer(2.5).timeout
-			for ext in ["",".bak"]:
-				if FileAccess.file_exists(token+ext): DirAccess.remove_absolute(token+ext)
-			quit()
+		call_deferred("finish")
 	elif Time.get_ticks_msec()-initial>48000:
 		print("timeout ",room.status," ",room.count," ",zone_size," ",room.notes," ",room.won, " ",app.panel," ",heard)
 		quit(2)
 	OS.delay_msec(8)
 	return false
+
+func finish():
+	var room=app.room
+	await create_timer(1.7).timeout
+	app.voice.listen(false)
+	DirAccess.remove_absolute(room.account_path())
+	room.leave()
+	await physics_frame
+	await physics_frame
+	if not app.crew.actors.is_empty() or not app.voice.voices.is_empty():
+		printerr("ghosts")
+		quit(3)
+	else:
+		app.queue_free()
+		await create_timer(2.5).timeout
+		for ext in ["",".bak"]:
+			if FileAccess.file_exists(token+ext): DirAccess.remove_absolute(token+ext)
+		print("cleanup complete")
+		quit()

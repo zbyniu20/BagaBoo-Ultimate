@@ -1,8 +1,19 @@
-# Stacja 59 · BagaBoo Ultimate 1.0.0-rc.2
+# Stacja 59 · BagaBoo Ultimate 1.0.0-rc.4
 
-23 grudnia 2026 · [Raport zmian i testów](RAPORT_1_0_RC2.md) · [Historia RC1](RAPORT_1_0_RC1.md) · [Historia usterek](BUGFIX_LOG.md) · [Stan 0.2.0](PROTOTYPE_0_2.md)
+23 grudnia 2026 · [Raport zmian i testów](RAPORT_1_0_RC4.md) · [USB](QUEST_USB.md) · [Historia RC2](RAPORT_1_0_RC2.md) · [Historia RC1](RAPORT_1_0_RC1.md) · [Historia usterek](BUGFIX_LOG.md) · [Stan 0.2.0](PROTOTYPE_0_2.md)
 
 **Kandydat do pierwszej próby na Quest 3S.** Przygotowano prywatny pakiet ARM64 podpisany kluczem testowym. Żadna próba nie odbyła się na goglach. Publiczny serwer nie działa. Zasady kompilacji, sterowanie i uruchomienie własnego pokoju są w [README](../README.md).
+
+## Nowości w RC4
+
+- Domyślny angielski oraz polski, niemiecki, hiszpański, francuski, niderlandzki, włoski i portugalski. Na ekranie startowym X zmienia język. W bazie można go wybrać z listy **Language**. Zapisany wcześniej wybór pozostaje bez zmian.
+- Pomiar szerokości napisów w menu. Dźwięki są generowane przy budowie APK, a powtarzające się modele są współdzielone w ramach procesu.
+
+## Nowości w RC3
+
+- Zapraszanie na poziom w tym samym pokoju z akceptacją, odmową i odliczaniem 10 sekund. Trzy nieprzyjęte próby na osobę. Serwer sprawdza prawo wejścia do ukrytej strefy.
+- Osobne grupy dla kodów tras. Trwałe wyciszanie profili. Równoległe wysyłanie stanu do klientów. Prywatny zestaw z serwerem i APK.
+- Dokładniejsze kolizje sześciu pojazdów, kalibracja kierunku, obrót wokół głowy w bazie. Rozbudowane modele przeciwników, graczy i aut. Przestrzenne odgłosy. 105 punktów do odnalezienia w 35 opcjonalnych zadaniach.
 
 ## Nowości w RC2
 

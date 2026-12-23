@@ -89,12 +89,34 @@ func _process(_dt):
 			if app.city.load_mask==0 and ((app.city.mode==1 and app.city.banked==4 and app.city.coins==0) or (app.city.mode==2 and app.city.coins==240)):
 				print("synced mixed traffic ",room.guest," ",app.city.coins," setup_ms ",driving_since-initial," drive_ms ",Time.get_ticks_msec()-driving_since)
 				exiting=true
-				await create_timer(2).timeout
-				DirAccess.remove_absolute(room.account_path())
-				room.leave()
-				app.queue_free()
-				await create_timer(.3).timeout
-				for ext in ["",".bak",".cfg"]:
-					if FileAccess.file_exists(base+ext): DirAccess.remove_absolute(base+ext)
-				quit()
+				call_deferred("finish")
 	return false
+
+# SceneTree._process returns a boolean. An await inside it can return a
+# truthy coroutine state and terminate the application before cleanup.
+func finish():
+	await create_timer(2).timeout
+	app.halt_motion()
+	app.enter(-1)
+	await create_timer(.5).timeout
+	DirAccess.remove_absolute(app.room.account_path())
+	app.room.leave()
+	var refs=audio_refs()
+	app.queue_free()
+	var released_at:=Time.get_ticks_msec()
+	while refs.any(func(ref): return ref.get_ref()!=null):
+		await create_timer(.1).timeout
+		if Time.get_ticks_msec()-released_at>11000:
+			print("timeout audio ",refs.filter(func(ref): return ref.get_ref()!=null).size())
+			quit(3)
+			return
+	print("released WAV after ",Time.get_ticks_msec()-released_at)
+	for ext in ["",".bak",".cfg"]:
+		if FileAccess.file_exists(base+ext): DirAccess.remove_absolute(base+ext)
+	quit()
+
+func audio_refs():
+	var refs: Array[WeakRef]=[]
+	for wav in app.sound.clips+app.sound.effects+[app.sound.wind]:
+		refs.append(weakref(wav))
+	return refs

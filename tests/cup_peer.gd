@@ -61,9 +61,14 @@ func _process(_dt):
 						return false
 				print("synced cup ",room.guest)
 				exiting=true
-				await create_timer(.8).timeout
-				room.leave()
-				app.queue_free()
-				await create_timer(.4).timeout
-				quit()
+				call_deferred("finish")
 	return false
+
+func finish():
+	var room=app.room
+	await create_timer(.8).timeout
+	room.leave()
+	app.queue_free()
+	await create_timer(.4).timeout
+	print("cleanup complete")
+	quit()

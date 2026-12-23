@@ -104,12 +104,17 @@ func _process(_dt):
 			return true
 		exited=true
 		print("synced multilingual level 8 with decline, real 10 s expiry and accept on third try ",room.guest)
-		await create_timer(.35).timeout
-		room.leave()
-		app.queue_free()
-		await create_timer(.6).timeout
-		quit()
+		call_deferred("finish")
 	if Time.get_ticks_msec()-initial>24000:
 		print("timeout ",room.status," ",app.panel," ",room.roster," ",stage," ",room.outcome," ",room.offer," ",app.zone)
 		quit(2)
 	return false
+
+func finish():
+	var room=app.room
+	await create_timer(.35).timeout
+	room.leave()
+	app.queue_free()
+	await create_timer(.6).timeout
+	print("cleanup complete")
+	quit()

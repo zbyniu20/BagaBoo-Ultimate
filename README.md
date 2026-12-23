@@ -4,23 +4,35 @@
 
 W Dzwonnicy nad chmurami możesz zagrać w duecie z własnym echem. Dotknij lewego stroika. Po czterech uderzeniach dłoń z przeszłości powtórzy twój gest. W tym samym momencie uderz prawy stroik. Most rozwinie się w stronę Strażnika. Kto zagrał trzeci dźwięk?
 
-**1.0.0-rc.2** to kandydat do prób na Quest 3 i 3S. Zawiera 36 tras w sześciu światach, ukryte miasto, 16 prób w salonie, puchar, Montażownię i prywatne pokoje do 30 uczestników. Na Quest 3S pozostaje potwierdzić uruchomienie, sterowanie, płynność i głos. [Zmiany, zakres testów i ryzyka RC2](docs/RAPORT_1_0_RC2.md) · [Raport RC1](docs/RAPORT_1_0_RC1.md).
+**1.0.0-rc.4** to kandydat do prób na Quest 3 i 3S. Zawiera 36 tras w sześciu światach, ukryte miasto, 16 prób w salonie, puchar, Montażownię i prywatne pokoje do 30 uczestników. Na Quest 3S pozostaje potwierdzić uruchomienie, sterowanie, płynność i głos. [Zmiany, zakres testów i ryzyka RC4](docs/RAPORT_1_0_RC4.md) · [Raport RC2](docs/RAPORT_1_0_RC2.md) · [Raport RC1](docs/RAPORT_1_0_RC1.md).
 
 Solo działa lokalnie. Nie ma uruchomionej usługi online. Otwórz [stan projektu i wyniki testów](docs/PROJECT_STATE.md). [Historia napraw](docs/BUGFIX_LOG.md) opisuje odtworzone usterki.
 
 ## Pierwsze uruchomienie na goglach
 
-Prywatną paczkę RC2 można zainstalować samodzielnie lub jako aktualizację RC1 podpisanego tym samym kluczem. Wersja Android ma numer 101. Po uruchomieniu skieruj kontrolery przed siebie, puść gałki i przyciski, poczekaj na podpowiedź i naciśnij A. X zmienia język. B przed startem przełącza łagodniejsze efekty i spokojniejszą jazdę. Po utracie śledzenia obu rąk albo zasłonięciu sesji VR gra wymaga ponownego potwierdzenia. W pokoju online czas nadal płynie.
+Prywatną paczkę RC4 można zainstalować samodzielnie lub jako aktualizację RC1, RC2 lub RC3 podpisanych tym samym kluczem. Wersja Android ma numer 103. Po uruchomieniu skieruj kontrolery przed siebie, puść gałki i przyciski, poczekaj na podpowiedź i naciśnij A. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Language**. Gra zapamiętuje wybór na urządzeniu. B przed startem przełącza łagodniejsze efekty i spokojniejszą jazdę. Po utracie śledzenia obu rąk albo zasłonięciu sesji VR gra wymaga ponownego potwierdzenia. W pokoju online czas nadal płynie.
 
 Przydatne są trzy opcje na końcu menu stacji. **Jak grać** zawiera dziewięć porad. **Stan gry** pokazuje statystyki czasu klatki w trakcie rozgrywki, wykrycie obu rąk oraz stan pokoju. **Fonoteka** przechowuje 40 krótkich historii z dźwiękowymi sygnałami. Przy wpisywaniu numeru pokoju po szóstej cyfrze zaznaczy się OK.
 
+## Języki
+
+W menu dostępne są English, Polski, Deutsch, Español, Français, Nederlands, Italiano i Português. Na komputerze klawisz L zmienia język. Każda osoba w pokoju może grać w swoim języku. Tłumaczenia tekstu są częścią APK. Czat głosowy przekazuje dźwięk bez tłumaczenia.
+
+## Wspólna gra i zaproszenia
+
+Wszyscy dołączają do tego samego prywatnego pokoju RC4. Na wybranym poziomie naciśnij Y i wybierz **Crew & voice → Invite to this level** (po polsku **Ekipa i głos → Zaproś na ten poziom**), a potem numer gracza. Odbiorca przytrzymuje X i naciska A, żeby dołączyć, albo B, żeby odmówić. Odpowiedniki na komputerze to J i N. Po 10 sekundach serwer odrzuca zaproszenie. Limit wynosi trzy nieprzyjęte próby dla danego nadawcy i odbiorcy w ramach sesji serwera. Przyjęcie zeruje licznik. Ukryty poziom wymaga rozwiązania własnej zagadki. Zaproszenie na poziom i zaproszenie pasażera do auta to dwie osobne funkcje.
+
+Na 35 trasach spróbuj ocalić po trzy światła. Podchodź do turkusowego światła i dotknij go dłonią wskazaną w podpowiedzi. Światła z różnych krain poruszają się inaczej. Tryb łagodny zatrzymuje ruch celu. Licznik jest w Dzienniku, a nagrody pojawiają się nad środkowym stanowiskiem w bazie.
+
 ## USB na komputerze
 
-Skrypt wymaga Pythona 3.11+ i ADB z Android Platform Tools. Szuka ADB w ANDROID_HOME, ANDROID_SDK_ROOT oraz PATH. Używa sumy kontrolnej tego prywatnego wydania RC2. Dla własnej kompilacji użyj bezpośrednio ADB. Z katalogu głównego projektu wykonaj kolejno poniższe polecenia, podając właściwą ścieżkę do APK. Pierwsze sprawdza sam plik. Drugie instaluje go na autoryzowanych goglach i uruchamia grę.
+[Instrukcja prywatnego zestawu USB](docs/QUEST_USB.md). Zestaw zawiera zweryfikowany APK, skrypty dla Windows i Linuksa oraz serwer w Pythonie wraz z zależnością. W repozytorium pozostają źródła i narzędzia. Do odtworzenia zestawu użyj `python3 tools/quest_bundle.py PLIK.apk PAKIET.zip` na oryginalnym APK RC4 i `python3 tests/bundle.py PAKIET.zip` na Linuksie.
+
+Skrypt wymaga Pythona 3.11+ i ADB z Android Platform Tools. Szuka ADB w ANDROID_HOME, ANDROID_SDK_ROOT oraz PATH. Używa sumy kontrolnej tego prywatnego wydania RC4. Dla własnej kompilacji użyj bezpośrednio ADB. Z katalogu głównego projektu wykonaj kolejno poniższe polecenia, podając właściwą ścieżkę do APK. Pierwsze sprawdza sam plik. Drugie instaluje go na autoryzowanych goglach i uruchamia grę.
 
 ```sh
-python3 tools/quest_usb.py --verify BagaBoo-Ultimate-Quest-1.0.0-rc.2.apk
-python3 tools/quest_usb.py --install BagaBoo-Ultimate-Quest-1.0.0-rc.2.apk --launch
+python3 tools/quest_usb.py --verify BagaBoo-Ultimate-Quest-1.0.0-rc.4.apk
+python3 tools/quest_usb.py --install BagaBoo-Ultimate-Quest-1.0.0-rc.4.apk --launch
 ```
 
 Skrypt nie odinstalowuje gry, nie usuwa zapisu i nie przyznaje uprawnień mikrofonu. Pozostawienie procesu przez sześć sekund nie potwierdza jeszcze poprawnego obrazu VR. Przy kilku urządzeniach wskaż każde przez osobne `--serial NUMER`. Na Windows możesz użyć `py -3` zamiast `python3`.
@@ -43,7 +55,7 @@ godot --xr-mode off --path game
 | Pauza | P | X |
 | Menu i powrót | Tab lub Esc | Y, także B poza Dzwonnicą |
 | Wybór i zatwierdzenie | Strzałki i Enter | Prawa gałka i A |
-| Baza i ustawienia języka | Tab → Baza → PL / EN | Y → Baza → PL / EN |
+| Baza i ustawienia języka | Tab → Baza → Language | Y → Baza → Language |
 | Trasy poza Dzwonnicą | WASD, strzałki w bok, spacja | Chwyt i ruch rąk lub lewa gałka, obrót prawą, A uruchamia wabik |
 | Prowadzenie i hamowanie | WASD i spacja | Lewa gałka i A |
 
@@ -63,7 +75,7 @@ python3 -m venv .venv
 
 Wybierz w bazie **Ekipa i głos → Dołącz do pokoju**. Wpisz 127.0.0.1, potem sześć cyfr z konsoli. Pod tym adresem dwa procesy gry muszą działać na tym samym komputerze. Każdy klient testowy powinien mieć osobny profil.
 
-**Wariant USB** działa przez lokalną pętlę zwrotną. Po zainstalowaniu zależności serwera, zamiast osobno uruchamiać station.py, wykonaj `.venv/bin/python tools/quest_usb.py --room`. Na stacji wybierz **Ekipa i głos → Pokój przez USB**, a potem sześć cyfr z konsoli. Komputer musi pozostać połączony. Ctrl+C zatrzymuje proces i usuwa tunele utworzone przez ten skrypt. Serwer nasłuchuje na 127.0.0.1. Przy teście z dwoma goglami użyj dwóch parametrów --serial. Jedna osoba może sprawdzić połączenie z hostem, do sprawdzenia rozmowy potrzebny jest drugi uczestnik.
+**Wariant USB** działa przez lokalną pętlę zwrotną. Po zainstalowaniu zależności serwera, zamiast osobno uruchamiać station.py, wykonaj `.venv/bin/python tools/quest_usb.py --room`. Na stacji wybierz **Crew & voice → Room over USB** (po polsku **Ekipa i głos → Pokój przez USB**), a potem sześć cyfr z konsoli. Komputer musi pozostać połączony. Ctrl+C zatrzymuje proces i usuwa tunele utworzone przez ten skrypt. Serwer nasłuchuje na 127.0.0.1. Przy teście z dwoma goglami użyj dwóch parametrów --serial. Jedna osoba może sprawdzić połączenie z hostem, do sprawdzenia rozmowy potrzebny jest drugi uczestnik.
 
 Dla niezależnych urządzeń bez tunelu USB potrzebny jest osiągalny host WSS i zaufany certyfikat dla jego nazwy. Operator ustawia parametry --bind, --cert i --key poza repozytorium. Klient przyjmuje samą nazwę hosta i używa portu 18559. Nikt nie musi otwierać portów do gry solo. Ten serwer jest przeznaczony dla zaufanej grupy. Zasady dostępu i ograniczenia wersji są w [stanie projektu](docs/PROJECT_STATE.md).
 
@@ -106,4 +118,6 @@ Uruchom z katalogu repozytorium `bash tools/quest.sh`. Wynikiem jest podpisany p
 
 ## Powtórzenie walidacji kandydata
 
-Po imporcie projektu, aktywacji środowiska Pythona i kompilacji uruchom `bash tools/validate_candidate.sh ścieżka/do/podpisanego.apk` na Linuksie. Potrzebne są także OpenSSL, unzip, timeout, obsługa ALSA, wolny lokalny port 18559 i zasoby na 30 procesów Godota. Uruchamiaj testy po kolei. Pierwsza część korzysta z zasobów APK w edytorze na Linuksie, druga z projektu i serwera w repozytorium. Próby na sprzęcie są osobnym etapem. Test logiki instalatora bez dostępu do urządzeń uruchamia się poleceniem `python3 tests/usb.py`.
+Skrypt budowy generuje także bank dźwięków przez `tools/mix.gd`. Po imporcie projektu, aktywacji środowiska Pythona i kompilacji uruchom `bash tools/validate_candidate.sh ścieżka/do/podpisanego.apk` na Linuksie. Potrzebne są także OpenSSL, unzip, timeout, obsługa ALSA, wolny lokalny port 18559 i zasoby na 30 procesów Godota. Uruchamiaj testy po kolei. Pierwsza część korzysta z zasobów APK w edytorze na Linuksie, druga z projektu i serwera w repozytorium. Próby na sprzęcie są osobnym etapem. Test logiki instalatora bez dostępu do urządzeń uruchamia się poleceniem `python3 tests/usb.py`.
+
+Pełne sceny sieciowe również korzystają z plików APK. Do symulacji 30 procesów zalecane są PulseAudio i pactl. Narzędzie uruchamia tymczasowe wyjście dźwięku na lokalnym interfejsie zwrotnym i wyłącza je po próbie. Wariant ALSA na komputerze bez urządzenia dźwiękowego jest wrażliwy na obciążenie i przekraczał limit czasu. Aby osobno powtórzyć test ruchu miejskiego, uruchom `bash tools/quest_traffic.sh KATALOG_WALIDACJI/assets traffic.gd` z katalogu głównego projektu. Użyj ścieżki wypisanej przez skrypt walidacji.
