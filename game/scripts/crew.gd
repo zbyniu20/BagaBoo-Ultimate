@@ -195,6 +195,9 @@ func update(room, zone: int, local: Vector3, dt: float):
 		a.head.position = a.head.position.lerp(Vector3(q[0],q[1],q[2]),f)
 		a.head.rotation.y = lerp_angle(a.head.rotation.y,q[9],f)
 		a.chest.rotation.y = a.head.rotation.y
+		var lift_diff:=clampf(float(q[4])-float(q[7]),-.9,.9)
+		a.chest.rotation.z=lerpf(a.chest.rotation.z,-.12*lift_diff,f)
+		a.head.rotation.z=lerpf(a.head.rotation.z,-.045*lift_diff,f)
 		a.chest.position = a.head.position-Vector3.UP*.38
 		a.root.scale = Vector3.ONE*(1.7 if row[5] else 1.0)
 		for hand in 2:

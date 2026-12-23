@@ -17,12 +17,19 @@ var right:=false
 
 func reset_stats():
 	frames=0
+	over72=0
+	over90=0
+	histogram.fill(0)
 	slow=0
 	peak=0
 	elapsed=0
 
 func sample(seconds:float):
-	if seconds<=0: return
+	if seconds<=0 or not is_finite(seconds): return
+	if histogram.is_empty(): histogram.resize(251)
+	histogram[mini(250,ceili(seconds*1000))]+=1
+	if seconds>1./72: over72+=1
+	if seconds>1./90: over90+=1
 	elapsed+=seconds
 	frames+=1
 	peak=maxf(peak,seconds)
@@ -76,3 +83,29 @@ const GUIDE:=[
 	["Za kierownicą","Driving","Lewa gałka prowadzi. A hamuje. B otwiera misje.\nWróć pod turkusowy dach, zanim woda odetnie drogę.","Drive with the left stick. A brakes. B opens missions.\nReturn to the teal roof before the road floods."],
 	["Komfort","Comfort","W menu wybierz kalibrację i ustawienia komfortu.\nZrób przerwę, jeśli poczujesz dyskomfort.","Use calibration and comfort in the menu.\nTake a break if you feel uncomfortable."],
 	["Wróć","Back","",""]]
+
+# Gameplay frame intervals. No player, sensor, peer, or device identifiers.
+var histogram:=PackedInt32Array()
+var over72:=0
+var over90:=0
+
+func percentile(percent:int)->int:
+	if frames==0: return 0
+	var left_to_count:=ceili(frames*percent/100.)
+	for i in histogram.size():
+		left_to_count-=histogram[i]
+		if left_to_count<=0: return i
+	return 250
+
+func snapshot()->Dictionary:
+	return {"frames":frames,"seconds":elapsed,"p95_ms":percentile(95),"p99_ms":percentile(99),
+		"peak_ms":peak*1000,"over_72_hz":over72,"over_90_hz":over90,"interruptions":losses}
+
+func export_local()->bool:
+	var file:=FileAccess.open("user://frame-times.json",FileAccess.WRITE)
+	if not file: return false
+	file.store_string(JSON.stringify(snapshot()))
+	file.flush()
+	var ok:=file.get_error()==OK
+	file.close()
+	return ok

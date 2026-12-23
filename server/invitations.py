@@ -35,7 +35,7 @@ class Invitations:
             dst=players.get(offer.target)
             if now>=offer.expires:
                 self.close(offer,"timeout")
-            elif (not src or not dst or not src.active or not dst.active or src.hidden or dst.hidden
+            elif (not src or not dst or not src.active or not dst.active or src.hidden or dst.hidden or src.quiet or dst.quiet
                     or (src.zone,src.route)!=(offer.zone,offer.route)
                     or src.number in dst.silenced or dst.number in src.silenced):
                 self.close(offer,"cancelled")
@@ -44,7 +44,7 @@ class Invitations:
         self.expire(players,now)
         if len(args)!=2 or any(type(v) is not int for v in args): return
         dst=players.get(args[0])
-        if (not dst or dst is src or src.hidden or dst.hidden or not dst.active
+        if (not dst or dst is src or src.hidden or dst.hidden or src.quiet or dst.quiet or not dst.active
                 or src.zone!=args[1] or src.number in dst.silenced or dst.number in src.silenced
                 or not src.pose or now-src.seen>2):
             return ["offer_error","unavailable"]

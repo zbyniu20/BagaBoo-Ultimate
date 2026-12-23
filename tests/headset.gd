@@ -17,7 +17,7 @@ func pulse(frames:=1):
 
 func select(i):
 	app.cursor=i
-	app.select()
+	preload("station_nav.gd").choose(app)
 	app.redraw()
 
 func run():

@@ -33,6 +33,9 @@ func read_file(filename: String) -> Dictionary:
 		if typeof(parsed.get(key,0)) not in [TYPE_INT,TYPE_FLOAT] or parsed.get(key,0)<0 or parsed.get(key,0)>1000000000: return {}
 	if not parsed.get("garage",[]) is Array: return {}
 	if typeof(parsed.get("story",0)) not in [TYPE_FLOAT,TYPE_INT]: parsed.erase("story")
+	for k in parsed:
+		if k in ["last_trail","gloves"] or k.begins_with("visits"):
+			if typeof(parsed[k]) not in [TYPE_INT,TYPE_FLOAT] or parsed[k]<0 or parsed[k]>1000000000: return {}
 	for k in parsed.marks:
 		if not parsed.marks[k] is bool: return {}
 	for value in parsed.best.values():
@@ -59,6 +62,14 @@ func mark(id: String) -> bool:
 	data.marks[id] = true
 	save()
 	return true
+
+func complete(category:int,id:String,seconds:float,clean:bool,found:bool)->Array:
+	var before:=xp()
+	var count:=stars()
+	var record:bool=not data.best.has(id) or roundi(seconds*1000)<int(data.best[id])
+	award(category,id,-1,false)
+	finish(id,seconds,clean,found)
+	return [xp()-before,stars()-count,record]
 
 func finish(id: String, seconds: float, clean: bool, found: bool) -> void:
 	var ms := maxi(1,roundi(seconds*1000))
@@ -91,7 +102,7 @@ func rotate(day:=-1):
 func daily()->int:
 	return (int(data.cycles.day)+int(data.seed))%3
 
-func award(category:int, key:String, day:=-1):
+func award(category:int, key:String, day:=-1, persist:=true):
 	rotate(day)
 	var bonus:=0
 	var fresh:bool=not key in data.cycles.played
@@ -106,7 +117,7 @@ func award(category:int, key:String, day:=-1):
 			bonus+=280
 			data.badges=int(data.get("badges",0))+3
 	data.xp=int(data.get("xp",0))+[35,20,45][category]+bonus
-	save()
+	if persist: save()
 
 func xp()->int:
 	return int(data.get("xp",0))+stars()*10

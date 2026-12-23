@@ -24,7 +24,22 @@ func ring(index: int, point: Vector3) -> void:
 	voice.stream = clips[index]
 	voice.play()
 
+var player:AudioStreamPlayer3D
+func melody(index:int,at:Vector3,quiet:bool):
+	if not player:
+		player=AudioStreamPlayer3D.new()
+		player.max_distance=12.
+		player.unit_size=3.
+		add_child(player)
+	player.stream=clips[index]
+	player.global_position=at
+	player.volume_db=-27. if quiet else -17.
+	player.play()
+
 func _exit_tree():
+	if player:
+		player.stop()
+		player.stream=null
 	if motor:
 		motor.stop()
 		motor.stream=null
@@ -39,6 +54,7 @@ func _exit_tree():
 # Generate one seamless wind loop. Retune it between worlds without file I/O.
 var drone:AudioStreamPlayer
 func ambience(sector:int):
+	if player: player.stop()
 	if motor: motor.stop()
 	stride=0.
 	breath_at=0.

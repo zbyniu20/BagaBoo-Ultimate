@@ -30,6 +30,7 @@ var friend: Node3D
 var dials := []
 var station
 var cast_shadows:=true
+var horizon
 var compass
 var lantern: OmniLight3D
 var glow:=Color.WHITE
@@ -69,6 +70,7 @@ func bake():
 		mm.instance_count = batches[key].size()
 		for i in mm.instance_count: mm.set_instance_transform(i,batches[key][i])
 		inst.multimesh = mm
+		if mm.instance_count>50: inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(inst)
 	batches.clear()
 
@@ -137,6 +139,7 @@ func stalker() -> Node3D:
 
 func trail(walk, world: int):
 	preload("res://scripts/scenery.gd").build(self,walk)
+	preload("res://scripts/horizon.gd").landmark(self,walk)
 	moon(world,walk)
 	light(["87dcff","80fce0","ffb084","6dceff","ff7889","ffd186"][world])
 	var tone: String = PALETTE[world]

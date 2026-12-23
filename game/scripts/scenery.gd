@@ -28,7 +28,7 @@ static func build(w,walk):
 				w.block(foot+d*k*.78+Vector3.UP*.154,Vector3(.076,.03,.076),PAPER,"pole")
 				beam(w,foot-Vector3.UP*.24,foot+d*k*1.63-Vector3.UP*1.51,.115,DARK)
 			beam(w,p+side*s*.21-d*.98+Vector3.UP*.013,p-d*.78+Vector3.UP*.013,.025,hue)
-		if i%3!=1 and i!=2: continue
+		if (i+walk.stage_id)%[5,7,5,6,4,6][world]!=1: continue
 		var crown:=p+Vector3.UP*(4.4+rng.randf_range(0,.65))
 		for s in [-1,1]:
 			var edge:Vector3=p+side*s*1.67

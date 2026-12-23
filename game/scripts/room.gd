@@ -53,6 +53,7 @@ var last_actor := 0
 var tide := -1.0
 var ticket := {}
 var seat := 0
+var quiet:=false
 var invites := []
 var roster:=[]
 var offer:=[]
@@ -165,7 +166,7 @@ func poll() -> void:
 		var raw := wire.get_packet()
 		last_seen=Time.get_ticks_msec()
 		if not wire.was_string_packet():
-			if raw.size()==484: voice.emit(raw.decode_u32(0),raw.slice(4))
+			if not quiet and raw.size()==484: voice.emit(raw.decode_u32(0),raw.slice(4))
 			continue
 		var p = JSON.parse_string(raw.get_string_from_utf8())
 		if not p is Array or p.is_empty(): continue
@@ -194,7 +195,7 @@ func poll() -> void:
 				if p.size()>=13: mutes.emit(p[12])
 				if p.size()>=15:
 					roster=p[14]
-					receive_offers(p[13])
+					if not quiet: receive_offers(p[13])
 				if p.size()>=11:
 					hunts=p[9]
 					relays=p[10]
@@ -202,7 +203,7 @@ func poll() -> void:
 				invites.clear()
 				for row in team:
 					if int(row[0])==guest: seat = int(row[6])
-					if int(row[7])==guest: invites.append(int(row[0]))
+					if not quiet and int(row[7])==guest: invites.append(int(row[0]))
 				if int(p[5])>won:
 					won = int(p[5])
 					event.emit(["concert",won])

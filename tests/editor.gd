@@ -10,7 +10,7 @@ func _initialize():
 	call_deferred("run")
 func choose(n):
 	app.cursor=n
-	app.select()
+	preload("station_nav.gd").choose(app)
 func run():
 	var filename:="user://editor-test-%d"%OS.get_process_id()
 	app=preload("res://scenes/station.tscn").instantiate()

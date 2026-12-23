@@ -12,7 +12,7 @@ func check(v,label):
 		failed+=1
 func choice(i):
 	app.cursor=i
-	app.select()
+	preload("station_nav.gd").choose(app)
 	app.redraw()
 func shot(key):
 	if dest.is_empty(): return

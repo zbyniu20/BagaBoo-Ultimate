@@ -208,3 +208,27 @@ Menu & base|Menü und Basis|Menú y base|Menu et base|Menu en basis|Menu e base|
 A • open|A • öffnen|A • abrir|A • ouvrir|A • open|A • apri|A • abrir
 Walk to a booth|Geh zu einem Stand|Acércate a un puesto|Approche d’un stand|Loop naar een kraam|Vai a uno stand|Vá a uma cabine
 High tide|Flut|Pleamar|Marée haute|Vloed|Alta marea|Maré alta
+Passage open|Durchgang offen|Paso abierto|Passage ouvert|Doorgang open|Passaggio aperto|Passagem aberta
+Trace recovered|Spur gefunden|Rastro recuperado|Trace retrouvée|Spoor gevonden|Traccia recuperata|Rasto recuperado
+Echo trapped the hunter|Das Echo fing den Jäger|El eco atrapó al cazador|L’écho a piégé le chasseur|De echo ving de jager|L’eco ha intrappolato il cacciatore|O eco prendeu o caçador
+Left on blue. At the echo, right on gold|Links auf Blau. Beim Echo rechts auf Gold|Izquierda en azul. Al eco, derecha en dorado|Gauche sur bleu. À l’écho, droite sur or|Links op blauw. Bij de echo rechts op goud|Sinistra sul blu. All’eco destra sull’oro|Esquerda no azul. Ao eco, direita no dourado
+Touch the case at the checkpoint|Berühre die Kiste am Kontrollpunkt|Toca la caja en el punto de control|Touche la caisse au point de contrôle|Raak de kist aan bij het controlepunt|Tocca la cassa al punto di controllo|Toca na caixa no ponto de controlo
+Resume trail|Route fortsetzen|Retomar ruta|Reprendre le parcours|Route hervatten|Riprendi percorso|Retomar percurso
+Gloves|Handschuhe|Guantes|Gants|Handschoenen|Guanti|Luvas
+Motion arena|Bewegungsarena|Arena de movimiento|Arène de mouvement|Bewegingsarena|Arena di movimento|Arena de movimento
+Rare passage trace|Spur im seltenen Durchgang|Rastro del paso raro|Trace du passage rare|Spoor in de zeldzame doorgang|Traccia del passaggio raro|Rasto da passagem rara
+Gate toss|Torwurf|Tiro al aro|Lancer dans le cercle|Ringworp|Tiro nel cerchio|Lançamento ao aro
+Catcher|Fänger|Atrapa la bola|Réception|Vanger|Presa|Apanha
+Dodge|Ausweichen|Esquiva|Esquive|Ontwijken|Schivata|Desvio
+Climb|Klettern|Escalada|Escalade|Klimmen|Arrampicata|Escalada
+Two hands|Zwei Hände|Dos manos|Deux mains|Twee handen|Due mani|Duas mãos
+Grip the ball. Throw through the ring.|Ball greifen und durch den Ring werfen.|Agarra la bola y lánzala por el aro.|Saisis la balle et lance-la dans le cercle.|Pak de bal en gooi hem door de ring.|Prendi la palla e lanciala nel cerchio.|Agarra a bola e lança-a pelo aro.
+Squeeze to catch the ball.|Zudrücken, um den Ball zu fangen.|Aprieta para atrapar la bola.|Serre pour attraper la balle.|Knijp om de bal te vangen.|Stringi per prendere la palla.|Aperta para apanhar a bola.
+Keep both hands on the green side.|Beide Hände auf die grüne Seite.|Ambas manos en el lado verde.|Garde les deux mains du côté vert.|Houd beide handen aan de groene kant.|Entrambe le mani sul lato verde.|Mantém as duas mãos do lado verde.
+Grip high and pull down. Alternate hands.|Oben greifen und abwechselnd ziehen.|Agarra arriba y tira. Alterna las manos.|Saisis en haut et tire. Alterne les mains.|Grijp hoog en trek omlaag. Wissel van hand.|Afferra in alto e tira. Alterna le mani.|Agarra em cima e puxa. Alterna as mãos.
+Grip both ends. Move them to the rings.|Beide Enden greifen und zu den Ringen führen.|Sujeta los extremos y llévalos a los aros.|Saisis les extrémités et vise les cercles.|Pak beide uiteinden en breng ze naar de ringen.|Afferra le estremità e portale agli anelli.|Agarra as pontas e leva-as aos aros.
+Violet dot • stop for 1.2 s|Violetter Punkt • 1,2 s halten|Punto violeta • para 1,2 s|Point violet • arrêt de 1,2 s|Paarse stip • stop 1,2 s|Punto viola • fermati per 1,2 s|Ponto violeta • para 1,2 s
+Saved on device|Auf dem Gerät gespeichert|Guardado en el dispositivo|Enregistré sur l’appareil|Op apparaat opgeslagen|Salvato sul dispositivo|Guardado no dispositivo
+No voice or invites|Ohne Sprache und Einladungen|Sin voz ni invitaciones|Sans voix ni invitations|Geen spraak of uitnodigingen|Niente voce o inviti|Sem voz nem convites
+Hideout • wait|Versteck • warten|Escondite • espera|Cachette • attends|Schuilplaats • wacht|Rifugio • aspetta|Esconderijo • espera
+Scout • distract with echo|Späher • mit Echo ablenken|Explorador • distrae con el eco|Éclaireur • détourne-le avec l’écho|Verkenner • leid af met echo|Esploratore • distrailo con l’eco|Batedor • distrai com o eco

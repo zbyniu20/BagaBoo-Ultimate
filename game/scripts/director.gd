@@ -57,6 +57,54 @@ var stamp := 0.0
 var prize := ""
 var next_door := 0
 var current_id := ""
+var case_model:Node3D
+var last_result:=[]
+var visits:=0
+
+func trail_mark(kind:String)->String:
+	return current_id+"/"+kind if current_id.begins_with("card") else kind+str(zone)
+
+func init_trail(id:int):
+	var visits_key:="visits"+str(id)
+	visits=int(journal.data.get(visits_key,0))+1
+	journal.data[visits_key]=visits
+	journal.data.last_trail=id
+	journal.save()
+	walk.replay=preload("res://scripts/afterimage.gd").new(walk)
+	walk.replay.build(world,walk,visits)
+	if id<30 and id%5==4:
+		walk.boss=preload("res://scripts/conductor.gd").new(walk.sector)
+		walk.boss.build(world,walk)
+	if walk.mode==3:
+		case_model=Node3D.new()
+		world.add_child(case_model)
+		island.shape(case_model,Vector3.ZERO,Vector3(.22,.15,.17),"c57947")
+		for i in [-1,1]:
+			island.shape(case_model,Vector3(.064*i,0,0),Vector3(.025,.16,.18),"37eed1")
+		case_model.position=Vector3.UP*1.1
+
+func loop_tick(dt:float,contact:Array):
+	if not walk.replay: return
+	if walk.boss:
+		walk.boss.animate(stamp,setting("quiet_effects"))
+		if walk.boss.active:
+			walk.replay.scout.hide()
+			return
+	if walk.mode==3:
+		var hand:int=walk.cargo_hand
+		case_model.position=walk.pos+contact[hand]+Vector3.UP*.1 if hand>=0 and contact[hand]!=null else walk.last_safe+Vector3.UP*1.1
+	if walk.scene_lock.active: return
+	var event:String=walk.replay.step(walk,dt,contact,setting("quiet_effects"))
+	if event=="": return
+	sound.ring(5,walk.pos)
+	match event:
+		"bridge": notice("Przejście otwarte","Passage open")
+		"rare","passage":
+			journal.mark(trail_mark("bridge"))
+			if event=="rare": journal.mark(trail_mark("aurora"))
+			notice("Odnaleziono ślad","Trace recovered")
+		"trap": notice("Echo zatrzymało łowcę","Echo trapped the hunter")
+
 var last_echo := -5.0
 var mini
 var circles := []
@@ -104,6 +152,7 @@ func _ready():
 	crew.ink = island
 	crew.voice = voice
 	room.identity_path=journal.path
+	room.quiet=setting("private_play")
 	room.event.connect(network_event)
 	room.voice.connect(crew.receive)
 	room.mutes.connect(voice.sync_mutes)
@@ -145,6 +194,15 @@ func round_tick(dt: float, palms: Array, tracked: Array):
 	for i in 2:
 		var pad: Node3D = circles[i]
 		pad.position.y = 1.08-offset
+		# Sixteen existing trials retain their scoring and cup seeds.
+		pad.position.x=(2*i-1)*.31
+		pad.position.z=-.42
+		if not tournament and not setting("quiet_effects"):
+			match game_id:
+				7,8: pad.position.y+=.135*sin(mini.age*2+i*PI)
+				9,10: pad.position.z+=.105*cos(mini.age*1.6+i*PI)
+				3,11: pad.position.y+=.16*(1-i*2)*cos(mini.age)
+				5,14: pad.position.x+=.084*sin(mini.age*1.9)
 		var distance := 5.0
 		for k in 2:
 			if tracked[k]: distance = minf(distance,palms[k].distance_to(pad.position+Vector3.UP*offset))
@@ -155,8 +213,7 @@ func round_tick(dt: float, palms: Array, tracked: Array):
 		circles[i].material_override = island.paint(Island.CORAL if mini.pulse==i else (Island.MINT if pads_down[i] else Island.BRASS))
 	if mini.closed:
 		if mini.victory:
-			journal.award(1,"arcade"+str(game_id))
-			journal.finish("arcade"+str(game_id),mini.age,mini.missed==0,false)
+			last_result=journal.complete(1,"arcade"+str(game_id),mini.age,mini.missed==0,false)
 			sound.ring(3,rig.position)
 		if tournament:
 			room.send(["cup",tournament,mini(mini.hits,mini.target),int(mini.victory)])
@@ -165,13 +222,20 @@ func round_tick(dt: float, palms: Array, tracked: Array):
 
 func go(menu: String, at := 0):
 	flash_time = 0.0
+	if panel=="mirror" and gallery: gallery.close()
+	if zone==-1 and world and world.friend: world.friend.visible=menu not in ["court","mirror"]
+	if court and menu!="court":
+		court.root.free()
+		court=null
 	panel = menu
 	if is_instance_valid(preview): preview.free()
 	preview=null
 	for p in circles: p.visible = menu=="round"
 	cursor = at
 	release_hands()
-	if walk: walk.release()
+	if walk:
+		walk.release()
+		if walk.replay: walk.replay.clear_history()
 	if city and menu!="":
 		city.speed=0
 		sound.motor.stop()
@@ -184,6 +248,9 @@ func notice(pl: String, en: String):
 
 func enter(id: int, custom := ""):
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
+	if gallery:
+		gallery.close()
+		gallery=null
 	if world: world.free()
 	world = null
 	if dash: dash.free()
@@ -220,6 +287,9 @@ func enter(id: int, custom := ""):
 	add_child(world)
 	if id==-1:
 		world.hub(journal.data.home,int(english),journal)
+		gallery=preload("res://scripts/gallery.gd").new()
+		gallery.build(world,journal)
+		gloves(clampi(int(journal.data.get("gloves",0)),0,7))
 		world.furnish(int(journal.data.get("shelter",0)),journal.total("vault"))
 		if journal.has("bike"): add_bike()
 		go("top")
@@ -230,6 +300,8 @@ func enter(id: int, custom := ""):
 		city.online = room.guest!=0
 		city.mode = 0 if city.online else 2
 		world.city()
+		world.horizon=preload("res://scripts/horizon.gd").new()
+		world.horizon.build(world,null,sound)
 		world.cruiser=crew.vehicle(world,false,1)
 		world.siren=island.shape(world.cruiser,Vector3(0,1.34,0),Vector3(1.2,.26,.4),Island.CORAL)
 		world.cruiser.hide()
@@ -237,6 +309,7 @@ func enter(id: int, custom := ""):
 		dash = Node3D.new()
 		rig.add_child(dash)
 		world.port_view.dashboard(dash)
+		if journal.has("lighthouse"): world.port_view.radio_step=4
 		island.shape(dash,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
 		island.shape(dash,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
 		for s in [-1,1]:
@@ -248,7 +321,10 @@ func enter(id: int, custom := ""):
 	walk.kit=kit.duplicate()
 	walk.scene_lock.boosted=6 in kit
 	world.trail(walk,Atlas.world(id))
+	world.horizon=preload("res://scripts/horizon.gd").new()
+	world.horizon.build(world,walk,sound)
 	if custom.is_empty():
+		init_trail(id)
 		world.compass=Lanterns.new()
 		world.compass.build(world,walk,journal.data.seed,setting("quiet_effects"),journal.has("light"+str(id)))
 	if 4 in kit: world.lantern.omni_range=9
@@ -320,7 +396,7 @@ func network_event(p: Array):
 			var info:=" #%d • %d/3"%[p[3],p[4]]
 			notice(state[0]+info,Lang.word(state[1])+info)
 		"join_level":
-			if not room.awaiting or int(p[1])!=room.awaiting: return
+			if room.quiet or not room.awaiting or int(p[1])!=room.awaiting: return
 			room.awaiting=0
 			var where:=int(p[2])
 			if where< -1 or where>37: return
@@ -402,6 +478,7 @@ func network_event(p: Array):
 		"lit": notice("Latarnia chroni ekipę","Beacon shields the team")
 		"welcome":
 			room.send(["look",worn])
+			if room.quiet: room.send(["quiet",true])
 			for id in room.ticket: journal.mark("lock"+str(id))
 			if zone>=30: enter(-1)
 			go("network")
@@ -435,6 +512,7 @@ func snap_angle()->float:
 	return PI/4 if setting("wide_turn") else PI/6
 
 func apply_language(idx:int):
+	cached_labels.clear()
 	Lang.select(Lang.CODES[idx])
 	english=Lang.index!=1
 	journal.data.language=Lang.CODES[Lang.index]
@@ -454,10 +532,60 @@ func network_choices()->Array:
 	choices.append(line("Pokój przez USB","Room over USB"))
 	return choices
 
+const GROUPS:=[[20,0,1,5,8],[9,14,3,23],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const GROUP_TITLES:=[0,9,2,4,12,16]
+var group:=0
+var gallery
+const Arena=preload("res://scripts/arena.gd")
+var court
+var sport:=0
+func court_tick(dt:float,palms:Array,grips:Array,tracked:Array):
+	court.root.position.y=-offset
+	var change:int=court.step(dt,palms,grips,tracked)
+	if change!=0:
+		sound.ring(3 if change>0 else 4,rig.position)
+		for i in 2:
+			if xr and tracked[i] and not setting("quiet_effects"): controllers[i].trigger_haptic_pulse("haptic",0,.17,.05,0)
+	if court.finished:
+		var won:bool=court.hits==5
+		if won: last_result=journal.complete(1,"motion"+str(sport),court.age,court.misses==0,false)
+		go("motion",sport)
+		if won: notice("Wygrana","Success")
+		else: notice("Spróbuj ponownie","Try again")
+var glove_id:=0
+var cached_labels:=[]
+func destination(id:int)->String:
+	if cached_labels.is_empty(): cached_labels=[line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),line("Język","Language")+" • "+Lang.NAMES[Lang.index],line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status"),line("Fonoteka • 40","Tape library • 40")]
+	if id<20: return cached_labels[id]
+	match id:
+		20: return line("Wznów trasę","Resume trail")
+		21: return line("Lustro","Mirror")
+		22: return line("Rękawice","Gloves")
+	return line("Arena ruchu","Motion arena")
+
+func glove_unlocked(i:int)->bool:
+	if i==0: return true
+	if i==7: return journal.total("aurora")>0
+	return journal.has("boss"+str(i*5-1))
+
+func gloves(i:int):
+	glove_id=i if glove_unlocked(i) else 0
+	for palm in hands:
+		for j in 5: palm.get_child(j).material_override=island.paint(gallery.DYES[glove_id] if glove_id else Island.DARK)
+		palm.get_child(6).material_override=island.paint(gallery.DYES[glove_id] if glove_id else Island.TEAL)
+
 func menu_list() -> Array:
 	match panel:
 		"languages": return Lang.NAMES
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),line("Język","Language")+" • "+Lang.NAMES[Lang.index],line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status"),line("Fonoteka • 40","Tape library • 40")]
+		"top": return GROUP_TITLES.map(destination)
+		"section": return GROUPS[group].map(destination)
+		"motion": return Arena.NAMES.map(func(row): return Lang.word(row[int(english)]))
+		"mirror": return [line("Garderoba","Wardrobe")]
+		"gloves":
+			var names:=[line("Zdejmij","Remove")]
+			for i in 6: names.append(Lang.word(Atlas.WORLD[i][int(english)]))
+			names.append("Aurora")
+			return names
 		"tapes":
 			var names:=[]
 			for i in Reels.LINES.size():
@@ -466,7 +594,7 @@ func menu_list() -> Array:
 				names.append(("★ " if journal.has(Reels.key(i)) else "")+title)
 			return names
 		"guide": return checkin.GUIDE.map(func(row): return Lang.word(row[int(english)]))
-		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back")]
+		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back"),"P95 / P99","72 Hz / 90 Hz","JSON  ↓"]
 		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows")),line("Wróć","Back")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return Lang.word(row[int(english)]))
 		"dye":
@@ -503,7 +631,7 @@ func menu_list() -> Array:
 		"music": return ["DO","RE","MI","FA","SOL","LA"]
 		"network":
 			if not room.guest: return network_choices()
-			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player"),line("Zgłoś i wycisz","Report and mute"),line("Zaproś na ten poziom","Invite to this level")]
+			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player"),line("Zgłoś i wycisz","Report and mute"),line("Zaproś na ten poziom","Invite to this level"),line("Bez głosu i zaproszeń","No voice or invites")+" "+on_off(room.quiet)]
 		"invite": return invite_people
 		"reset_profile": return [line("Anuluj","Cancel"),line("Usuń dostęp do konta","Forget account access")]
 		"admin": return [line("Olbrzym","Giant"),line("Niewidzialność","Invisible"),line("Szybkość ×2","Speed ×2"),line("Młotek • usuń","Hammer • kick"),line("Blokada głosu","Restrict voice"),line("Zgłoszenia","Reports")]
@@ -574,7 +702,11 @@ func parent_menu():
 	input = ""
 	match panel:
 		"top","break": go("")
-		"languages": go("top",7)
+		"section": go("top",group)
+		"mirror","gloves": go("top",3)
+		"court": go("motion",sport)
+		"motion": go("top",1)
+		"languages": go("top",5)
 		"edit": go("post",2)
 		"dye": go("caps",cap_type+1)
 		"level": go("world",next_door)
@@ -599,9 +731,34 @@ func select():
 	match panel:
 		"languages":
 			apply_language(cursor)
-			go("top",7)
+			go("top",5)
 		"top":
-			match cursor:
+			group=cursor
+			if group==2: go("network")
+			else: go("section")
+		"motion":
+			sport=cursor
+			court=Arena.new()
+			court.build(rig,island,sport,offset)
+			go("court")
+		"mirror": go("caps")
+		"gloves":
+			if glove_unlocked(cursor):
+				gloves(cursor)
+				journal.data.gloves=cursor
+				journal.save()
+				sound.ring(3,rig.position)
+		"section":
+			match GROUPS[group][cursor]:
+				20:
+					var last:=clampi(int(journal.data.get("last_trail",1)),1,35)
+					if last>=30: begin_gate(last-30)
+					else: enter(last)
+				21:
+					gallery.open(world,crew,rig)
+					go("mirror")
+				22: go("gloves",glove_id)
+				23: go("motion")
 				0: go("world")
 				1: go("rumors")
 				2: go("network")
@@ -729,7 +886,10 @@ func select():
 				journal.mark("bike")
 				add_bike()
 		"network":
-			if room.guest==0:
+			if room.guest and room.quiet and cursor in [0,1,7]:
+				notice("Bez głosu i zaproszeń","No voice or invites")
+				return
+			if not room.guest:
 				if cursor==items.size()-1:
 					host="127.0.0.1"
 					typing("room")
@@ -739,6 +899,16 @@ func select():
 				else: parent_menu()
 			else:
 				match cursor:
+					8:
+						room.quiet=not room.quiet
+						if room.quiet:
+							voice.listen(false)
+							room.offer=[]
+							room.awaiting=0
+							room.invites.clear()
+						journal.data.private_play=room.quiet
+						journal.save()
+						room.send(["quiet",room.quiet])
 					0: voice.listen(not voice.hear)
 					1: voice.toggle_mic()
 					2: go("mute")
@@ -834,6 +1004,9 @@ func select():
 				checkin.reset_stats()
 				cursor=0
 			elif cursor==4: parent_menu()
+			elif cursor==7:
+				if checkin.export_local(): notice("Zapisano na urządzeniu","Saved on device")
+				else: notice("Błąd zapisu","Save error")
 			else: cursor+=1
 		"break":
 			if cursor>=items.size()-3:
@@ -998,6 +1171,7 @@ func redraw():
 			"score":
 				sub = line("Wygrana","Success") if mini.victory else line("Spróbuj ponownie","Try again")
 				extra = "%d / %d    •    %.2f s"%[mini.hits,mini.target,mini.age]
+				if mini.victory and last_result: extra+="    +%d XP"%last_result[0]
 			"tapes":
 				sub="%02d / 40   •   %d ★"%[cursor+1,Reels.count(journal)]
 				if journal.has(Reels.key(cursor)):
@@ -1012,6 +1186,9 @@ func redraw():
 						sub="%.1f FPS    •    %.1f s"%[checkin.frames/maxf(.001,checkin.elapsed),checkin.elapsed]
 						extra=line("Najdłuższa klatka %.1f ms • ponad 20 ms × %d","Longest frame %.1f ms • over 20 ms × %d")%[checkin.peak*1000,checkin.slow]
 					1: extra="OpenXR %s   •   L %s   R %s   •   %d"%[on_off(xr),on_off(checkin.left),on_off(checkin.right),checkin.losses]
+					5: extra="%d ms   /   %d ms    •    n = %d"%[checkin.percentile(95),checkin.percentile(99),checkin.frames]
+					6: extra=">13.89 ms × %d   /   >11.11 ms × %d"%[checkin.over72,checkin.over90]
+					7: extra="user://frame-times.json"
 					2: extra="%s   •   %d/30   •   MIC %s"%[room.status if room.guest else line("BRAK SIECI","OFFLINE"),room.count,on_off(voice.live)]
 			"comfort":
 				extra="%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
@@ -1019,8 +1196,34 @@ func redraw():
 				extra = line("Chwytaj i pociągaj. Prawa gałka obraca.","Grip and pull. Right stick turns.")
 			"top":
 				extra = line("Ślady","Traces")+"   %d    •    "%journal.stars()+line("Mikrofon domyślnie wyłączony","Microphone off by default")
-				if cursor==1: extra = Lang.word(Locks.RUMORS[6][en])
-				if cursor==14: extra=line("Turniej na żywo • 2–30 osób","Live cup • 2–30 people")
+				extra=""
+				sub="%02d / 06     •     LV %d    •    %d XP"%[cursor+1,journal.rank(),journal.xp()]
+			"section":
+				var chosen:int=GROUPS[group][cursor]
+				sub=destination(GROUP_TITLES[group])+"   •   "+sub
+				if chosen==20: extra=Lang.word(Atlas.PATHS[clampi(int(journal.data.get("last_trail",1)),1,35)][en])
+				elif chosen==1: extra=Lang.word(Locks.RUMORS[6][en])
+				elif chosen==14: extra=line("Turniej na żywo • 2–30 osób","Live cup • 2–30 people")
+				elif chosen==19: extra=line("Odkrycia","Discoveries")+"   %d / 40"%Reels.count(journal)
+				elif chosen==17: extra=line("Ruch, zagadki, głos i sterowanie • 9 porad","Movement, puzzles, voice and controls • 9 tips")
+				elif chosen==18: extra=line("Klatki w trakcie gry • kontrolery • pokój","Gameplay frame times • controllers • room")
+				else: extra="  •  ".join(items.slice(maxi(0,cursor-1),cursor+2))
+			"gloves":
+				sub=("✓  " if glove_unlocked(cursor) else "×  ")+sub
+				if cursor in range(1,7): extra=Lang.word(Atlas.PATHS[cursor*5-1][en])
+				if cursor==7: extra=line("Ślad z rzadkiego przejścia","Rare passage trace")
+			"motion":
+				extra=Lang.word(Arena.RULES[cursor][en])+"\n"+line("Rekord   ","Best   ")+journal.best("motion"+str(cursor))
+			"court":
+				title=Lang.word(Arena.NAMES[sport][en])
+				sub="%d / 5    •    %d / 3    •    %.1f s"%[court.hits,court.misses,60.-court.age]
+				extra=Lang.word(Arena.RULES[sport][en]) if court.ready else Lang.word(["Puść drążki, chwyty i przyciski","Release sticks, grips and buttons"][en])
+				hints=line("B • wyjdź","B • leave")
+			"mirror":
+				title=""
+				sub=""
+				extra=""
+				hints="A  •  "+destination(11)+"     B  •  "+line("Wróć","Back")
 			"world":
 				var n := 0
 				for i in 5:
@@ -1112,6 +1315,10 @@ func redraw():
 		if not city.job and city.last_score.size()==3 and not city.load_mask:
 			var side:=int(city.last_score[0])
 			extra=line("Konwoje • wynik  ","Convoys • result  ")+"%d : %d"%[city.last_score[1+side],city.last_score[2-side]]
+		if not city.job and not city.load_mask and world.port_view.radio_step<4 and not room.seat:
+			var port=world.port_view
+			var distance:float=city.pos.distance_to(port.STATIONS[port.radio_step])
+			extra="◈  %d/4   •   %dm    "%[port.radio_step,roundi(distance)]+line("Fioletowy punkt • postój 1,2 s","Violet dot • stop for 1.2 s")
 		if city.foot: extra=line("Pieszo • wróć do auta","On foot • return to the car")
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
@@ -1132,21 +1339,35 @@ func redraw():
 		if not walk.hunter.hunting and walk.callout()>=0 and not walk.trap and not walk.warning() and walk.mode not in [4,5]:
 			extra = line("A odwraca uwagę   •   ładunek co 4 s","A distracts   •   recharge 4 s")
 		if world.compass and not walk.trap and world.compass.prompt(walk,en)!="": extra=world.compass.prompt(walk,en)
+		if walk.hunter.cover: extra=line("Kryjówka • zaczekaj","Hideout • wait")
+		if walk.hunter.alarm>0: extra=line("Zwiadowca • odciągnij go echem","Scout • distract with echo")
 		if walk.warning(): extra = line("STÓJ • nasłuchuje","STOP • listening")
 		hints = line("Chwyć i ciągnij   •   A  echo   •   B  pauza","Grip and pull   •   A  echo   •   B  pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
 		if walk.mode==6 and walk.goal==walk.points.size()-1:
 			extra=line("Zatrzymaj się na 3 sekundy","Stop moving for 3 seconds")
 			sub="▰".repeat(int(walk.quiet*4))
+		if walk.replay and walk.replay.opened and not walk.branch_taken and walk.pos.distance_to(Vector3(0,0,-4))<2.: extra=("←" if walk.replay.side<0 else "→")+"   "+line("Przejście otwarte","Passage open")
+		if walk.replay and not walk.replay.opened and walk.pos.distance_to(Vector3(0,0,-2))<1.38:
+			extra=line("Lewa na niebieski. Gdy wróci echo, prawa na złoty","Left on blue. At the echo, right on gold")
+		if walk.mode==3:
+			if walk.cargo_hand<0:
+				d=rig.basis.inverse()*(walk.last_safe-walk.pos)
+				sub="◈  %.1f m"%d.length()
+				extra=line("Dotknij skrzyni przy punkcie zapisu","Touch the case at the checkpoint")
+			else: sub+=("    ◈ L" if walk.cargo_hand==0 else "    ◈ R")
+		if walk.boss and walk.boss.active:
+			top=walk.boss.prompt(en)
+			title=""
+			sub="▰".repeat(int(walk.boss.strength*8))
+			extra=line("Zatrzymaj gest • obie dłonie widoczne","Hold the pose • both hands tracked")
+			hints=line("Podnoś dłonie na wysokość klatki","Raise hands to chest height") if xr else line("Q/E • trzymaj, aby opuścić lewą/prawą","Hold Q/E to lower left/right")
 		if walk.scene_lock.active:
 			title=walk.scene_lock.prompt(en)
 			sub="▰".repeat(walk.scene_lock.index)+"▱".repeat(3-walk.scene_lock.index)
 			extra=line("Zatrzymaj gest • obie dłonie widoczne","Hold the pose • both hands tracked")
 			hints=line("Podnoś dłonie na wysokość klatki","Raise hands to chest height") if xr else line("Q/E • trzymaj, aby opuścić lewą/prawą","Hold Q/E to lower left/right")
 	if room.invites and city and panel=="": extra = line("B • wsiądź do auta #","B • ride with #")+str(room.invites[0])
-	if flash_time>0 and panel!="key" and not (walk and walk.scene_lock.active): extra = flash
-	if panel=="top" and cursor==19: extra=line("Odkrycia","Discoveries")+"   %d / 40"%Reels.count(journal)
-	if panel=="top" and cursor==17: extra=line("Ruch, zagadki, głos i sterowanie • 9 porad","Movement, puzzles, voice and controls • 9 tips")
-	if panel=="top" and cursor==18: extra=line("Klatki w trakcie gry • kontrolery • pokój","Gameplay frame times • controllers • room")
+	if flash_time>0 and panel!="key" and not (walk and (walk.scene_lock.active or (walk.boss and walk.boss.active))): extra = flash
 	if panel=="network" and room.profile: sub+="    •    ID %d"%room.profile
 	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
 	if room.can_answer():
@@ -1155,7 +1376,8 @@ func redraw():
 		top="#%d  •  %s  •  %d s  •  %d/3"%[room.offer[1],name_level,room.seconds_left(),room.offer[4]]
 		hints=line("Przytrzymaj X  •  A dołącz   B odrzuć","Hold X  •  A join   B decline") if xr else line("J dołącz • N odrzuć","J join • N decline")
 	if journal.failed: extra = line("Błąd zapisu","Save error")
-	hud.show_text([top,title,sub,extra,hints],panel!="" and panel!="round")
+	hud.categories(menu_list() if panel=="top" else [],cursor)
+	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"])
 
 func _unhandled_key_input(e: InputEvent):
 	if not sim or not e is InputEventKey or not e.pressed or e.echo: return
@@ -1222,16 +1444,19 @@ func turn_station(signum:int):
 func decoy():
 	if walk and walk.decoy<=0 and stamp-last_echo>=(3 if 15 in walk.kit and not room.guest else 4):
 		last_echo = stamp
+		if walk.replay: walk.replay.cast()
 		if room.guest and not current_id.begins_with("card"): room.send(["echo"])
 		walk.trap = false
 		walk.decoy = 2.8 if 12 in walk.kit else 2.0
 		sound.ring(4,walk.target())
 
 func _process(dt:float):
-	if not blocked and (not xr or not checkin.locked) and panel in ["","round"]:
+	if not blocked and (not xr or not checkin.locked) and panel in ["","round","court"]:
 		checkin.sample(dt)
 
 func halt_motion():
+	if court: court.interrupt()
+	if walk and walk.replay: walk.replay.clear_history()
 	release_hands()
 	if voice: voice.stop()
 	if city:
@@ -1263,6 +1488,7 @@ func check_controllers(dt:float,tracked:Array)->bool:
 	var x:=controllers[0].is_button_pressed("ax_button")
 	var y:=controllers[0].is_button_pressed("by_button")
 	if not xr_focused: return false
+	if checkin.locked: hud.categories([],0)
 	if checkin.poll(dt,tracked,centered and not (b or x or y),a):
 		if not was_locked: return true
 		halt_motion()
@@ -1399,7 +1625,10 @@ func _physics_process(dt: float):
 		accept = Input.is_key_pressed(KEY_SPACE)
 		for i in 2:
 			if not Input.is_key_pressed(KEY_Q if i==0 else KEY_E): palms[i].y = 1.94
-	for i in 2: island.flex(hands[i],grips[i])
+	for i in 2:
+		island.flex(hands[i],grips[i])
+		if glove_id and not setting("quiet_effects"):
+			for j in 3: hands[i].get_child(7+j).scale.z=.038+.012*sin(stamp*4.+j)
 	if zone==0 and panel=="":
 		if xr:
 			rig.position.y = offset
@@ -1424,13 +1653,16 @@ func _physics_process(dt: float):
 			notice("Odznaka Dzwonnicy!","Bell Tower badge!")
 	else:
 		for i in 2:
-			hands[i].visible = tracked[i] and panel in ["","round"]
+			hands[i].visible = tracked[i] and panel in ["","round","court"]
 			hands[i].position = palms[i]-Vector3.UP*offset
 		if zone==0:
 			hint.hide()
 			status.hide()
 		elif zone==-1:
+			gallery.animate(stamp,setting("quiet_effects"))
+			if panel=="mirror": gallery.reflect(crew,cam,[palms[0]-Vector3.UP*offset,palms[1]-Vector3.UP*offset],tracked,worn)
 			if panel=="round": round_tick(dt,palms,tracked)
+			if panel=="court": court_tick(dt,palms,grips,tracked)
 			if panel=="": world.station.step(rig,palms,grips,tracked,move_axis,dt,offset)
 			world.shadow.visible = not setting("quiet_effects") and fmod(stamp,17)>14.2
 			if world.shadow.visible and panel=="" and cam.global_basis.z.dot((cam.global_position-world.shadow.global_position).normalized())>.89:
@@ -1449,6 +1681,9 @@ func _physics_process(dt: float):
 		hint.show()
 		status.show()
 	if world: world.animate(stamp,rig.position)
+	if world and world.horizon and panel=="":
+		var danger:bool=walk.hunter.hunting if walk else city.chasing
+		world.horizon.tick(stamp,rig.position,env,danger,setting("quiet_effects"))
 	var channel:=37 if walk and current_id.begins_with("card") else zone
 	room.pose(dt,channel,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y,rig.rotation.y,post)
 	crew.update(room,channel,rig.position,dt)
@@ -1459,6 +1694,7 @@ func _physics_process(dt: float):
 func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked: Array):
 	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt,rig.basis)
 	if axis.length()>.2 and not walk.gear.hanging:
+		axis=axis.limit_length()
 		walk.pace=Vector3.ZERO
 		delta = Vector3(axis.x,0,-axis.y)*dt*2.7
 	walk.shared_clock = room.guest!=0 and not current_id.begins_with("card")
@@ -1488,6 +1724,8 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
 	sound.footsteps(walk,previous.distance_to(walk.pos),setting("quiet_effects"))
 	world.tune(walk.scene_lock,contact)
+	if result=="caught" and walk.replay: walk.replay.clear_history()
+	else: loop_tick(dt,contact)
 	if world.compass and result!="caught":
 		var compass=world.compass
 		compass.quiet=setting("quiet_effects")
@@ -1515,7 +1753,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			world.lens.set_meta("fired",true)
 			room.send(["relay"])
 		world.lens.position=gear.SOCKET+Vector3.UP*.14
-		if journal.mark("lens"+str(zone)):
+		if journal.mark(trail_mark("lens")):
 			sound.ring(5,world.lens.position)
 			notice("Odzyskano soczewkę","Lens restored")
 	elif gear.carrying>=0: world.lens.position=walk.pos+contact[gear.carrying]
@@ -1524,7 +1762,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	world.token.rotation.y = stamp*1.4
 	world.token.material_override = island.paint(Island.BRASS if walk.lit() else Island.DARK)
 	world.monster.position = walk.target() if walk.trap else walk.sentry()
-	world.monster.visible = walk.decoy<=0
+	world.monster.visible = walk.decoy<=0 and not (walk.boss and walk.boss.active)
 	if world.monster.visible: world.apparition.animate(stamp,walk.hunter.hunting,setting("quiet_effects"))
 	world.monster.rotation.y = atan2(walk.pos.x-world.monster.position.x,walk.pos.z-world.monster.position.z)
 	world.gem.visible = not walk.found
@@ -1533,14 +1771,19 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	if close and not was_close: sound.ring(4,walk.sentry())
 	was_close = close
 	match result:
-		"tune","note": sound.ring(1+walk.scene_lock.index,walk.target())
+		"tune","note","duel","pickup": sound.ring(1+walk.scene_lock.index,walk.target())
+		"vanquished":
+			journal.mark(trail_mark("boss"))
+			sound.ring(5,walk.pos)
+			var ending=walk.boss.messages()[walk.sector]
+			notice(ending[0],ending[1])
 		"decoded":
-			journal.mark("radio"+str(zone))
+			journal.mark(trail_mark("radio"))
 			sound.ring(5,walk.pos)
 			notice(walk.scene_lock.LINES[walk.sector][1][0],walk.scene_lock.LINES[walk.sector][1][1])
 		"seal": sound.ring(1+walk.pieces,walk.seal())
 		"chamber":
-			journal.mark("vault"+str(zone))
+			journal.mark(trail_mark("vault"))
 			sound.ring(5,walk.pos)
 			notice("Odkryto tajną audycję","Secret broadcast discovered")
 		"core":
@@ -1562,9 +1805,8 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			notice("Złapany • A odciąga Słuchacza","Caught • A sends a decoy")
 		"win":
 			sound.ambience(-1)
-			journal.award(0,current_id)
-			journal.finish(current_id,walk.time,walk.falls==0,walk.found)
-			prize = "+1"+("   ★" if walk.falls==0 else "")+("   ◆" if walk.found else "")
+			last_result=journal.complete(0,current_id,walk.time,walk.falls==0,walk.found)
+			prize = "%.2f s    +%d XP   +%d ★"%[walk.time,last_result[0],last_result[1]]+("   ◆" if walk.found else "")+("   ↑" if last_result[2] else "")
 			sound.ring(3,rig.position)
 			go("win")
 
@@ -1589,6 +1831,12 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 			if xr and not setting("quiet_effects"):
 				for control in controllers:
 					if control.get_has_tracking_data(): control.trigger_haptic_pulse("haptic",0.,minf(.42,.055*city.impact),.07,0.)
+	if world.port_view.radio(city,dt,room.seat!=0):
+		sound.ring(world.port_view.radio_step,city.pos)
+		if world.port_view.radio_step==4:
+			journal.mark("lighthouse")
+			notice("Ostatni prom","The last ferry")
+		else: notice("Nadajnik","Transmitter")
 	rig.position = city.pos+Vector3.UP*offset
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask

@@ -29,7 +29,7 @@ func start():
 
 func choose(i):
 	app.cursor = i
-	app.select()
+	preload("station_nav.gd").choose(app)
 
 func key(code: Key, pressed: bool):
 	var action := InputEventKey.new()

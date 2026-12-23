@@ -86,3 +86,33 @@ func fit(label:Label3D,text:String,paragraph:bool):
 	for row in rows: width=maxf(width,measure(row,size))
 	label.text="\n".join(rows)
 	label.pixel_size=minf(.00158,SAFE_WIDTH/width)
+
+# A compact destination board, updated only when focus or language changes.
+var entries:=[]
+var selected:=-1
+var previous:=[]
+func categories(items:Array,focus:int):
+	if items.is_empty():
+		if selected>=0:
+			for tag in entries: tag.hide()
+			selected=-1
+		return
+	if selected==focus and previous==items: return
+	if entries.is_empty():
+		for i in 6:
+			var tag:=Label3D.new()
+			tag.no_depth_test=true
+			tag.render_priority=8
+			tag.font_size=42
+			tag.outline_size=5
+			tag.position=Vector3((i%2-.5)*1.1,-.078-.167*(i/2),-1.785)
+			add_child(tag)
+			entries.append(tag)
+	previous=items
+	selected=focus
+	for i in 6:
+		var tag=entries[i]
+		tag.show()
+		tag.text=("◆  " if i==focus else "%02d  "%(i+1))+items[i]
+		tag.modulate=Color("37eed1" if i==focus else "cedbeb")
+		tag.pixel_size=minf(.00158,1.01/maxf(1.,measure(tag.text,42)))

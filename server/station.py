@@ -42,6 +42,7 @@ class Guest:
     active: bool = True
     pose: list = field(default_factory=list)
     listening: bool = False
+    quiet: bool = False
     route: str = ""
     blocked_profiles: set = field(default_factory=set)
     silenced: set = field(default_factory=set)
@@ -307,6 +308,11 @@ class Station:
 
     def mute(self, g, other, value):
         if not other or other is g: return
+        if value:
+            if other.invite==g.number: other.invite=0
+            if g.invite==other.number: g.invite=0
+            if other.riding==g.number: other.riding=0
+            if g.riding==other.number: g.riding=0
         if g.profile and other.profile:
             if value != (other.profile in g.blocked_profiles):
                 self.store.mute(g.profile,other.profile,value)
@@ -325,6 +331,13 @@ class Station:
         if not isinstance(packet, list) or not packet or not isinstance(packet[0],str):
             return
         op, *args = packet
+        if op=="quiet" and len(args)==1 and type(args[0]) is bool:
+            g.quiet=args[0]
+            if g.quiet:
+                g.listening=False
+                self.disembark(g)
+                self.invitations.expire(self.guests,now)
+            return
         if op=="invite_level": return self.invitations.send(self.guests,g,args,now)
         if op=="answer_level": return self.invitations.answer(self.guests,g,args,now)
         if op=="cup": return self.relay.handle(g,args)
@@ -383,7 +396,7 @@ class Station:
                         g.solved.add(door)
                 return ["step", door, g.step]
         if op == "listen" and len(args)==1 and type(args[0]) is bool:
-            g.listening = args[0]
+            g.listening = args[0] and not g.quiet
             return
         if op == "mute" and len(args)==2 and type(args[0]) is int and type(args[1]) is bool:
             self.mute(g,self.guests.get(args[0]),args[1])
@@ -404,7 +417,8 @@ class Station:
             other = self.guests.get(args[0])
             if not other or other is g or other.zone!=36 or g.hidden or other.hidden:
                 return ["seat",-1]
-            if (other.job==6 or g.job==6 or other.foot or g.foot or other.riding or g.riding or (other.invite==g.number and g.freight) or math.dist(g.position,other.position)>4 or
+            if (g.quiet or other.quiet or other.number in g.silenced or g.number in other.silenced or
+                    other.job==6 or g.job==6 or other.foot or g.foot or other.riding or g.riding or (other.invite==g.number and g.freight) or math.dist(g.position,other.position)>4 or
                     any(p.riding in (g.number,other.number) for p in self.guests.values())):
                 return ["seat",-1]
             if other.invite==g.number:
@@ -508,7 +522,7 @@ class Station:
 
     async def voice(self, speaker, data):
         now = time.monotonic()
-        if (len(data)!=480 or speaker.gagged or not speaker.active or speaker.hidden or not speaker.pose
+        if (len(data)!=480 or speaker.gagged or speaker.quiet or not speaker.active or speaker.hidden or not speaker.pose
                 or now-speaker.sent<.024 or now-speaker.seen>2):
             return
         speaker.sent = now
@@ -516,11 +530,11 @@ class Station:
         frame = speaker.number.to_bytes(4,"little") + data
         for g in list(self.guests.values()):
             if (not g.listening or g is speaker or speaker.zone != g.zone or speaker.route != g.route or
-                    speaker.number in g.silenced or not g.pose or now-g.seen>2):
+                    g.quiet or g.number in speaker.silenced or speaker.number in g.silenced or not g.pose or now-g.seen>2):
                 continue
             nearby = sorted((math.dist(g.position,p.position),p.number)
                 for p in self.guests.values() if p is not g and p.zone==g.zone and p.route==g.route
-                and now-p.spoken<.25 and not p.hidden and p.number not in g.silenced)
+                and now-p.spoken<.25 and not p.hidden and not p.quiet and g.number not in p.silenced and p.number not in g.silenced)
             if (speaker.number in [number for dist,number in nearby[:4] if dist < 14]
                     and g.link.transport.get_write_buffer_size()<16384):
                 try:

@@ -24,7 +24,7 @@ func snap(label: String):
 
 func choose(n: int):
 	app.cursor = n
-	app.select()
+	preload("station_nav.gd").choose(app)
 	app.redraw()
 
 func run():

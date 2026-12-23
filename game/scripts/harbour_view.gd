@@ -17,6 +17,7 @@ var ticker:=0.
 
 func build(w):
 	ink=w.ink
+	radio_build(w)
 	# The elevated line sits above the second crossing. Its pylons are off the road.
 	for j in [-1,1]:
 		w.block(Vector3(0,5.92,-18+j*1.14),Vector3(76,.27,.25),NAVY)
@@ -97,6 +98,7 @@ func dashboard(dash):
 	for i in 6: ink.shape(panel,Vector3(0,(i-2.5)*.048,.011),Vector3(.20,.005,.002),"557298")
 	ink.combine(panel,"city_plan")
 	ink.shape(root,chart(Vector3.ZERO),Vector3(.024,.024,.004),LIME)
+	radio_dot=ink.shape(root,Vector3.ZERO,Vector3.ONE*.021,"ce9bff","gem")
 	pointer=ink.shape(root,Vector3.ZERO,Vector3(.021,.032,.006),"fff6ac","roof")
 	cop=ink.shape(root,Vector3.ZERO,Vector3.ONE*.016,RED,"gem")
 	for i in 3: dots.append(ink.shape(root,Vector3.ZERO,Vector3.ONE*.015,GOLD,"gem"))
@@ -113,6 +115,13 @@ func chart(at:Vector3)->Vector3:
 func update(city,stamp:float):
 	if stamp<ticker: return
 	ticker=stamp+.04
+	radio_dot.visible=radio_step<4 and not city.job and not city.load_mask
+	if radio_dot.visible: radio_dot.position=chart(STATIONS[radio_step])+Vector3.BACK*.012
+	for i in 4:
+		flags[i].visible=i==radio_step and radio_dot.visible
+		flags[i].position.y=2.7+.12*sin(stamp*2.)
+	ferry.position=Vector3(sin(city.time*TAU/90.)*27.,.31+.14*sin(city.time),-65.)
+	if radio_step==4: lamp.rotation.z=.35
 	carriage.position=Vector3(fposmod(city.time*5.2,90.)-45,7.36,-18)
 	lamp.rotation.y=city.time*.82
 	for i in blades.size(): blades[i].rotation.z=i+city.time*.8
@@ -133,3 +142,38 @@ func update(city,stamp:float):
 		if city.job==5 and city.deciphered: dot.visible=i==city.actual
 		dot.position=chart(point)
 		dot.scale=Vector3.ONE*(.010+i*.006 if city.job==6 else .017)
+
+# Optional local lighthouse restoration. This never changes the server wallet.
+const STATIONS:=[Vector3(-12,0,0),Vector3(-24,0,-48),Vector3(24,0,-36),Vector3(12,0,0)]
+var radio_step:=0
+var tuning:=0.
+var flags:=[]
+var radio_dot:Node3D
+var ferry:Node3D
+func radio_build(w):
+	for pt in STATIONS:
+		var pole:Vector3=pt+Vector3.RIGHT*3.25
+		w.block(pole+Vector3.UP*2.,Vector3(.1,4.,.1),GOLD,"pole")
+		w.block(pole+Vector3.UP*3.84,Vector3(.77,.15,.77),LIME,"pole")
+		var flag=ink.shape(w,pt+Vector3.UP*2.7,Vector3(.42,.52,.42),"ce9bff","roof")
+		flag.rotation.x=PI
+		flags.append(flag)
+	ferry=Node3D.new()
+	w.add_child(ferry)
+	ink.shape(ferry,Vector3.ZERO,Vector3(6,1.08,2.4),RED)
+	ink.shape(ferry,Vector3(0,.95,0),Vector3(4.,1.16,1.9),"fff0cf")
+	for i in 6:
+		ink.shape(ferry,Vector3((i-2.5)*.57,1.04,.965),Vector3(.39,.42,.09),NAVY)
+	ink.combine(ferry,"last_ferry")
+
+func radio(city,dt:float,passenger:bool)->bool:
+	if radio_step>=4 or city.job or passenger or city.load_mask:
+		tuning=0.
+		return false
+	var distance:float=city.pos.distance_to(STATIONS[radio_step])
+	if distance<2.1 and absf(city.speed)<.65: tuning+=dt
+	else: tuning=0.
+	if tuning<1.2: return false
+	tuning=0.
+	radio_step+=1
+	return true

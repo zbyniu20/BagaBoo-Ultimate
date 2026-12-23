@@ -58,7 +58,7 @@ func _process(_dt):
 		app.select()
 		app.parent_menu()
 		app.cursor = 3
-		app.select()
+		preload("station_nav.gd").choose(app)
 	if room.guest==1 and Time.get_ticks_msec()>next_frame:
 		var frames := PackedVector2Array()
 		for i in 480: frames.append(Vector2.ONE*.35*sin(TAU*i/20.))

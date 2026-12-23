@@ -124,7 +124,14 @@ func animate(stamp:float,chase:bool,calm:bool):
 	if stamp<next: return
 	next=stamp+1./40
 	var phase:=stamp*(5. if chase else 1.65)+kind*.81
+	var beat:=sin(phase*(1.+.037*kind))
+	var amount:=.25 if calm else 1.
+	torso.rotation.z=amount*beat*(.045 if chase else .085)
+	torso.rotation.x=amount*(.19 if chase else .032*cos(phase))
+	torso.rotation.y=.17*amount*cos(phase)
 	torso.position.y=.95+.074*sin(phase)
+	torso.position.x=amount*.068*beat
+	face.rotation.x=amount*(.054*sin(phase*1.8)-(.15 if chase else 0.))
 	face.rotation.z=sin(phase*.47)*(.13 if calm else .31)
 	face.rotation.y=.27*sin(phase*.73)
 	jaw.position.y=-.19-(.065 if chase else .016)*(.5+.5*sin(phase*1.82))

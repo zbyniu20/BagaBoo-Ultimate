@@ -35,6 +35,11 @@ var last_hand := -1
 var flight := 0.0
 var lift := 0.0
 var motor := 0.0
+var cargo_hand:=-1
+var delivered:=false
+var branch_taken:=false
+var replay
+var boss
 var stage_id := 0
 var hidden := false
 
@@ -50,7 +55,7 @@ func _init(path: String, kind: int, id := 0):
 	hunter.position=hunter.patrol(self)
 
 func pull(hands: Array, grips: Array, valid: Array, dt: float, basis := Basis.IDENTITY) -> Vector3:
-	if scene_lock.active: return Vector3.ZERO
+	if scene_lock.active or (boss and boss.active): return Vector3.ZERO
 	gear.update(self,hands,grips,valid,basis,dt)
 	var d := Vector3.ZERO
 	var n := 0
@@ -109,6 +114,7 @@ func callout() -> int:
 
 func allowed(at: Vector3) -> bool:
 	if at.z>=0 and at.z<=6.65 and (absf(at.x)<.94 or (at.z>3.32 and absf(at.x)<2.12)): return true
+	if replay and replay.opened and absf(at.z+4.)<1. and at.x*replay.side>0 and at.x*replay.side<3.5: return true
 	return near_path(at,sqrt(1.50))
 
 func near_path(at:Vector3,radius:float)->bool:
@@ -137,6 +143,8 @@ func target() -> Vector3:
 
 func fail():
 	falls += 1
+	cargo_hand=-1
+	if replay: replay.clear_history()
 	pos = last_safe
 	goal = checkpoint[0]
 	returning = checkpoint[1]
@@ -153,6 +161,12 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	if completed: return ""
 	time += dt
 	if not shared_clock: beat_clock=time
+	if boss and boss.active:
+		var before:int=boss.index
+		if boss.step(dt,palms):
+			shield=4.
+			return "vanquished"
+		return "note" if before!=boss.index else ""
 	if scene_lock.active:
 		var old:int=scene_lock.index
 		if scene_lock.step(dt,palms):
@@ -165,6 +179,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	if lift<=0: flight=0
 	shield -= dt
 	decoy -= dt
+	if mode==3 and cargo_hand<0 and pos.distance_to(last_safe)<.24: delta=Vector3.ZERO
 	delta = delta.limit_length(3.0*speed*dt)
 	delta.y = 0
 	gear.slide(self,delta,dt)
@@ -198,6 +213,24 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 		flight=0.
 		scene_lock.active=true
 		return "tune"
+	if boss and not boss.done and goal==points.size()-2 and pos.distance_to(target())<1.2:
+		release()
+		lift=0.
+		flight=0.
+		boss.active=true
+		return "duel"
+	# A magnetic case clips to a wrist by touch at departure or a checkpoint.
+	# Another hand can take it if tracking disappears.
+	if mode==3:
+		if cargo_hand<0:
+			for i in 2:
+				if palms[i]!=null and (pos+palms[i]).distance_to(last_safe+Vector3.UP*1.1)<.72:
+					cargo_hand=i
+					return "pickup"
+			return ""
+		if palms[cargo_hand]==null:
+			if palms[1-cargo_hand]==null: return ""
+			cargo_hand=1-cargo_hand
 	if not lit(): return ""
 	if mode==6 and goal==points.size()-1:
 		if pos.distance_to(target())<.85 and delta.length()<.12*dt:
@@ -208,6 +241,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	var which := -1
 	for i in 2:
 		if not palms[i] is Vector3: continue
+		if mode==3 and goal==points.size()-1 and i!=cargo_hand: continue
 		if mode==5 and i!=(goal-1)%2: continue
 		if (pos+palms[i]).distance_to(target()+Vector3.UP*1.1)<(.96 if 16 in kit else .70) and pos.distance_to(target())<1.3:
 			which = i
@@ -224,6 +258,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	if trap: echo.clear()
 	if goal==points.size()-1 or returning:
 		if goal==0 or mode!=1:
+			if mode==3: delivered=true
 			completed = true
 			return "win"
 		returning = true

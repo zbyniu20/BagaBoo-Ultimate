@@ -30,7 +30,7 @@ func start():
 
 func choose(i):
 	app.cursor = i
-	app.select()
+	preload("station_nav.gd").choose(app)
 
 func _process(_dt):
 	OS.delay_msec(8)

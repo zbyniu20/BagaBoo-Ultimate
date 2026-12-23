@@ -16,7 +16,7 @@ func check(ok: bool, label: String):
 
 func choose(i):
 	app.cursor = i
-	app.select()
+	preload("station_nav.gd").choose(app)
 
 func run():
 	for hz in [72,90]:
@@ -80,12 +80,16 @@ func voyage(hz: int):
 			palms[1-hand]=Vector3.UP*1.1
 			palms[hand]-=d*dt*1.2
 			var lock=app.walk.scene_lock
+			if app.walk.boss and app.walk.boss.active: lock=app.walk.boss
 			if lock.active:
 				var requested:int=lock.pattern[lock.index]
+				if lock==app.walk.boss and lock.release: requested=3
 				for i in 2: palms[i]=Vector3.UP*(1.55 if requested in [i,2] else .95)
 			app.trail_tick(dt,Vector2.ZERO,palms,grip,ok)
 			if app.panel=="win": break
 		check(app.panel=="win" and app.journal.has("level"+str(id)),"route %d at %d"%( [id,hz] ))
+		if app.walk.boss: check(app.walk.boss.done and app.journal.has("boss"+str(id)),"duel cleared")
+		if app.walk.mode==3: check(app.walk.delivered,"delivered in campaign")
 		if app.panel!="win": break
 		choose(2)
 		await process_frame

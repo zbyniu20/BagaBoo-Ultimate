@@ -28,7 +28,9 @@ func run():
 	app.enter(-1)
 	var titles:=["Expeditions","Wyprawy","Expeditionen","Expediciones","Expéditions","Expedities","Spedizioni","Expedições"]
 	for idx in 8:
-		app.go("top",7)
+		app.go("top",5)
+		app.select()
+		app.cursor=2
 		app.select()
 		check(app.panel=="languages" and app.menu_list().size()==8,"language picker")
 		app.cursor=idx
@@ -40,9 +42,11 @@ func run():
 			check(Lang.words.size()>=614,"offline catalog")
 			for key in Lang.words:
 				check(not Lang.word(key).is_empty(),"empty label")
-		for page in ["top","guide","stats","comfort","caps","log","finale","languages","network","break","post","edit","kit","world","rumors","tapes","arcade","home"]:
+		for page in ["motion","gloves","top","guide","stats","comfort","caps","log","finale","languages","network","break","post","edit","kit","world","rumors","tapes","arcade","home"]:
 			visit(page)
 		for w in 6:
+			app.group=w
+			visit("section")
 			app.next_door=w
 			visit("level")
 		for i in 7:

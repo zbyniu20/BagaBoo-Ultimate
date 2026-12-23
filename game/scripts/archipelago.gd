@@ -21,7 +21,13 @@ func paint(hex: String) -> StandardMaterial3D:
 	if not paints.has(hex):
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(hex)
-		mat.roughness = 0.88
+		mat.roughness = .86
+		if hex in [BRASS,"cc823b","c57947","ffbf57"]:
+			mat.metallic=.55
+			mat.roughness=.38
+		elif hex in ["32557c","20747b","244539"]:
+			mat.metallic=.16
+			mat.roughness=.49
 		if hex in [MINT, CORAL, "fff6ac","72bdff","fb90c4","ffbf57","ce9bff"]:
 			mat.emission_enabled = true
 			mat.emission = Color(hex)
