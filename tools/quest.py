@@ -1,0 +1,100 @@
+"""Assemble an unsigned Quest APK from Godot 4.8 and the Khronos ARM64 loader.
+Run after Godot export, before zipalign and apksigner. Never edits the input.
+"""
+from pathlib import Path
+import hashlib
+import os
+import subprocess as sp
+import sys
+import tempfile
+from xml.etree import ElementTree as ET
+from zipfile import ZipFile, ZIP_STORED, ZIP_DEFLATED
+
+A = '{http://schemas.android.com/apk/res/android}'
+ET.register_namespace('android', A[1:-1])
+SDK = Path(os.environ['ANDROID_HOME'])
+AAPT = SDK/'build-tools/36.1.0/aapt2'
+ANALYZER = SDK/'cmdline-tools/latest/bin/apkanalyzer'
+XR_SHA = 'a298c326085b09181c85235fb04d37510939bd30938ed4322c093c09780e8643'
+LOADER = 'arm64-v8a/libopenxr_loader.so'
+
+def quest_manifest(base, loader):
+    root = ET.fromstring(sp.check_output([ANALYZER,'manifest','print',base]))
+    if root.get('package') != 'com.zbyniu20.bagabooultimate':
+        raise ValueError('Wrong application')
+    root.set(A+'installLocation','auto')
+    root.find('uses-sdk').set(A+'minSdkVersion','29')
+    app = root.find('application')
+    app.set(A+'label','BagaBoo Ultimate')
+    app.set(A+'icon','@*com.godot.game:mipmap/icon')
+    app.set(A+'appCategory','game')
+    for child in list(app.findall('profileable')):
+        app.remove(child)
+    for entry in loader:
+        if entry.tag in ('uses-permission','queries'):
+            root.insert(list(root).index(app),entry)
+    root.insert(list(root).index(app),ET.Element('uses-feature',{
+        A+'name':'android.hardware.vr.headtracking',A+'required':'true',A+'version':'1'}))
+    ET.SubElement(app,'meta-data',{A+'name':'com.oculus.supportedDevices',A+'value':'quest3|quest3s'})
+    main = app.find("activity[@%s='com.godot.game.GodotApp']" % (A+'name'))
+    main.attrib.update({A+'theme':'@android:style/Theme.Black.NoTitleBar.Fullscreen',
+        A+'exported':'true',A+'screenOrientation':'landscape',A+'launchMode':'singleTask',
+        A+'configChanges':'locale|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|fontScale|layoutDirection|colorMode',
+        A+'windowSoftInputMode':'adjustResize',A+'resizeableActivity':'false',A+'supportsPictureInPicture':'false'})
+    alias = app.find('activity-alias')
+    if alias.get(A+'targetActivity') != main.get(A+'name'):
+        raise ValueError('Unexpected launcher alias')
+    launch = alias.find('intent-filter')
+    ET.SubElement(launch,'category',{A+'name':'com.oculus.intent.category.VR'})
+    app.remove(alias)
+    main.append(launch)
+    for activity in app.findall('activity'):
+        if activity.get(A+'theme') == '@ref/0x1030010':
+            activity.set(A+'theme','@android:style/Theme.Translucent.NoTitleBar')
+    for provider in app.findall('provider'):
+        if provider.get(A+'name') == 'androidx.startup.InitializationProvider':
+            provider.set(A+'authorities',root.get('package')+'.androidx-startup')
+        if provider.get(A+'name') == 'androidx.core.content.FileProvider':
+            provider.find('meta-data').set(A+'resource','@*com.godot.game:xml/godot_provider_paths')
+    data = ET.tostring(root, encoding='utf-8', xml_declaration=True)
+    if b'@ref/' in data:
+        raise ValueError('Template changed, check Android resources')
+    return data
+
+def assemble(base, aar, template, out):
+    if hashlib.sha256(template.read_bytes()).hexdigest() != '6318a9e7dc145a42da13f5223402efc3012dac2bafab33844ffcf4b876e34e48':
+        raise ValueError('Use the official Godot 4.8 stable android_release.apk')
+    if hashlib.sha256(aar.read_bytes()).hexdigest() != XR_SHA:
+        raise ValueError('Use the pinned Khronos 1.1.65 AAR')
+    with tempfile.TemporaryDirectory() as work, ZipFile(base) as src, ZipFile(aar) as xr:
+        work = Path(work)
+        if b'--xr_mode_openxr' not in src.read('assets/_cl_'):
+            raise ValueError('OpenXR not enabled')
+        manifest = work/'AndroidManifest.xml'
+        manifest.write_bytes(quest_manifest(base, ET.fromstring(xr.read('AndroidManifest.xml'))))
+        sp.run([AAPT,'link','-I',SDK/'platforms/android-36/android.jar','-I',base,
+                '--manifest',manifest,'-o',work/'manifest.apk'],check=True)
+        notices = work/'notices.txt'
+        sp.run(['godot','--headless','--xr-mode','off','--script',
+                Path(__file__).with_name('notices.gd').resolve(),'--',notices],check=True)
+        with ZipFile(work/'manifest.apk') as compiled, ZipFile(out,'x') as dest:
+            for info in src.infolist():
+                name = info.filename
+                if name.startswith('META-INF/') and name.endswith(('.RSA','.SF','.DSA','.EC')):
+                    raise ValueError('Use an unsigned export')
+                if name == 'AndroidManifest.xml':
+                    continue
+                dest.writestr(name,src.read(info),compress_type=info.compress_type)
+            # Godot removes the optional themed XML from the non-Gradle export
+            # while resources.arsc still references it. Preserve its original ID.
+            themed = 'res/mipmap-anydpi-v26/themed_icon.xml'
+            if themed not in src.namelist():
+                with ZipFile(template) as stock:
+                    dest.writestr(themed,stock.read(themed),ZIP_DEFLATED)
+            dest.writestr('AndroidManifest.xml',compiled.read('AndroidManifest.xml'),ZIP_DEFLATED)
+            dest.writestr('lib/'+LOADER,xr.read('jni/'+LOADER),ZIP_STORED)
+            dest.writestr('assets/licenses/Khronos.txt',xr.read('META-INF/LICENSE'),ZIP_DEFLATED)
+            dest.writestr('assets/licenses/Godot.txt',notices.read_bytes(),ZIP_DEFLATED)
+
+if __name__ == '__main__':
+    assemble(*map(Path,sys.argv[1:]))
