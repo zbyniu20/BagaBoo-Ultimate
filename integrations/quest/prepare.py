@@ -102,9 +102,28 @@ def arm64(blob):
             if struct.unpack_from("<I",blob,i)[0]==1]
     return bool(aligns) and min(aligns)>=16384
 
-def java_class(aar):
+def java_class(aar, output=None):
+    # The stock Android archive may carry two ABIs. CMake imports the
+    # ARM64 library separately. Check identity before staging a Java-only
+    # copy. Keep the original archive intact outside the repository.
     with zipfile.ZipFile(aar) as z:
-        require("classes.jar" in z.namelist() and not any(n.endswith(".so") for n in z.namelist()),"review AAR contents and duplicate native libraries")
+        entries=z.namelist()
+        require("classes.jar" in entries and len(entries)==len(set(entries)), "ambiguous AAR")
+        native={n for n in entries if n.endswith(".so")}
+        if native:
+            arm="jni/arm64-v8a/libEOSSDK.so"
+            require(arm in native and native <= {arm,"jni/x86_64/libEOSSDK.so"}, "unreviewed AAR native libraries")
+            source=Path(aar).parent/"arm64-v8a/libEOSSDK.so"
+            require(source.is_file() and source.read_bytes()==z.read(arm), "EOS AAR and ARM64 library differ")
+            require(not any(re.search(r'^META-INF/[^/]+\.(SF|RSA|DSA|EC)$',n,re.I) for n in entries),"signed AAR requires vendor packaging review")
+        if output:
+            if not native:
+                shutil.copy(aar,output)
+            else:
+                with zipfile.ZipFile(output,"x") as dest:
+                    for part in z.infolist():
+                        if part.filename not in native:
+                            dest.writestr(part,z.read(part))
         with zipfile.ZipFile(io.BytesIO(z.read("classes.jar"))) as classes:
             names=[n[:-6].replace("/",".") for n in classes.namelist() if n.endswith("/EOSSDK.class")]
     require(len(names)==1 and re.fullmatch(r"[a-zA-Z0-9_$.]+",names[0]),"EOSSDK Java entry point")
@@ -217,8 +236,7 @@ def stage(dest,sdk,data,voice,diagnostic=False):
             gradle=gradle.split("dependencies {")[0]
             (build/"config/probe.txt").write_text(data["META_APP_ID"])
         else:
-            shutil.copy(sdk/"eos-sdk.aar",build/"vendor")
-            cfg={**data,"VOICE":voice,"EOS_JAVA_CLASS":java_class(sdk/"eos-sdk.aar")}
+            cfg={**data,"VOICE":voice,"EOS_JAVA_CLASS":java_class(sdk/"eos-sdk.aar",build/"vendor/eos-sdk.aar")}
             (build/"config/quest.json").write_text(json.dumps(cfg,separators=(',',':')))
         with (build/"build.gradle").open("a") as out:
             out.write("\n"+gradle)

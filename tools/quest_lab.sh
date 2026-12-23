@@ -21,6 +21,7 @@ check_game_language() {
     done
 }
 check_game_language
+run_test --script "$PWD/tests/quest/relay22.gd"
 run_test --script "$PWD/tests/quest/ab.gd"
 grep -q '^PASS A/B' "$work/log"
 for suite in "$@"; do run_test --script "$PWD/tests/$suite.gd"; done

@@ -1,8 +1,8 @@
 extends RefCounted
 # Channel 0 is lossy. Channel 1 carries reliable commands and coordinator snapshots.
 const SIZE:=69
-const VERSION:=3
-const CITY_SIZE:=SIZE+7
+const VERSION:=4
+const CITY_SIZE:=SIZE+13
 const HZ:=15
 const MAX_BYTES:=24000
 var peers:={}
@@ -34,7 +34,12 @@ static func encode(gen:int,seq:int,stamp:int,zone:int,points:Array,axes:Array,si
 		if not v is Vector3 or not v.is_finite() or v.length()>600: return b
 	b.resize(CITY_SIZE if zone==36 else SIZE)
 	if zone==36:
-		if car.size()!=5 or not is_finite(car[0]) or car[1] not in range(8) or car[2] not in range(16) or car[3] not in range(5) or not is_finite(car[4]): return PackedByteArray()
+		if car.size()!=9 or not is_finite(car[0]) or car[1] not in range(8) or car[2] not in range(16) or car[3] not in range(5) or not is_finite(car[4]): return PackedByteArray()
+		if not is_finite(car[5]) or car[5]<0 or car[5]>32 or car[6]<1 or car[6]>65535 or car[7] not in range(10) or car[8] not in range(16): return PackedByteArray()
+		b.encode_u16(SIZE+7,roundi(car[5]*100.))
+		b.encode_u16(SIZE+9,car[6])
+		b[SIZE+11]=car[7]
+		b[SIZE+12]=car[8]
 		b.encode_s16(SIZE,roundi(wrapf(car[0],-PI,PI)*10000.))
 		b[SIZE+2]=car[1]
 		b[SIZE+3]=car[2]
@@ -70,7 +75,8 @@ func receive(s,peer:int,b:PackedByteArray,now:int)->bool:
 	if s.zone==36:
 		var yaw:=b.decode_s16(SIZE)
 		if absf(p.x)>360. or p.z < -432. or p.z>48. or absf(p.y)>4. or absi(yaw)>31416 or b[SIZE+2]>7 or b[SIZE+3]>15 or b[SIZE+4]>4 or b.decode_u16(SIZE+5)>=9000: return false
-		car=[yaw*.0001,b[SIZE+2],b[SIZE+3],b[SIZE+4],b.decode_u16(SIZE+5)*.01]
+		if b.decode_u16(SIZE+7)>3200 or b.decode_u16(SIZE+9)==0 or b[SIZE+11]>=10 or b[SIZE+12]>=16: return false
+		car=[yaw*.0001,b[SIZE+2],b[SIZE+3],b[SIZE+4],b.decode_u16(SIZE+5)*.01,b.decode_u16(SIZE+7)*.01,b.decode_u16(SIZE+9),b[SIZE+11],b[SIZE+12]]
 	var hands:=[]
 	for i in 9:
 		var number:=b.decode_s16(27+i*2)

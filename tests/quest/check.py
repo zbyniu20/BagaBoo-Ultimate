@@ -150,7 +150,7 @@ class Checks(unittest.TestCase):
             p.stage(out,sdk,self.meta if diag else self.client,voice,diag)
             build=out/"game/android/build"
             preset=(out/"game/export_presets.cfg").read_text()
-            self.assertIn("version/code="+("112" if diag else "115"),preset)
+            self.assertIn("version/code="+("112" if diag else "116"),preset)
             self.assertIn("permissions/record_audio="+str(voice).lower(),preset)
             self.assertTrue((out/"game/quest/entry.gd").is_file())
             self.assertFalse((build/"vendor/arm64-v8a/libother.so").exists())
@@ -162,6 +162,19 @@ class Checks(unittest.TestCase):
             self.assertEqual((build/"native/probe.cpp").exists(),diag)
             self.assertFalse((out/"game/quest/session.gd").exists()==diag)
             self.assertRaises(p.Blocked,p.stage,out,sdk,self.client,False)
+        aar=sdk/"eos-sdk.aar"
+        with zipfile.ZipFile(aar,"a") as z:
+            z.writestr("jni/arm64-v8a/libEOSSDK.so",b"fixture")
+            z.writestr("jni/x86_64/libEOSSDK.so",b"other")
+        self.assertRaises(p.Blocked,p.java_class,aar)
+        (sdk/"arm64-v8a/libEOSSDK.so").write_bytes(b"fixture")
+        original=aar.read_bytes()
+        staged=self.dir/"java.aar"
+        self.assertEqual(p.java_class(aar,staged),"test.api.EOSSDK")
+        with zipfile.ZipFile(staged) as z: self.assertEqual(z.namelist(),["classes.jar"])
+        self.assertEqual(original,aar.read_bytes())
+        with zipfile.ZipFile(aar,"a") as z: z.writestr("jni/arm64-v8a/libunknown.so",b"")
+        self.assertRaises(p.Blocked,p.java_class,aar)
         self.assertFalse(p.arm64(b""))
         self.assertRaises(p.Blocked,p.preset,True,True)
         self.assertRaises(p.Blocked,p.sdk_check,sdk,False,True)

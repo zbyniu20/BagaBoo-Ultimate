@@ -11,6 +11,31 @@ var step:=0
 var relay:=false
 var arrival:=0.
 var together:=false
+var run_id:=1
+var last_packet:=-1
+var last_local:=-1
+var last_at:=Vector3.ZERO
+var stopped_ms:=0
+var waiting:=false
+var expired:=false
+var case_state:=0
+var case_call:=0
+
+func reset_stop():
+	last_packet=-1
+	last_local=-1
+	stopped_ms=0
+	arrival=0.
+	together=false
+
+func toggle(host:bool):
+	reset_stop()
+	if step==ROUTE.size() and host and run_id<65535:
+		run_id+=1
+		step=0
+		relay=true
+	else: relay=not relay
+
 
 func release():
 	offered=false
@@ -19,11 +44,12 @@ func release():
 	expires=0
 
 func open(t:int):
+	expired=false
 	offered=true
 	expires=t+10000
 
 func state(c)->Array:
-	return [c.yaw,c.vehicle,int(c.foot)+2*int(offered)+4*int(accepted)+8*int(relay),step,fposmod(c.time,90.)]
+	return [c.yaw,c.vehicle,int(c.foot)+2*int(offered)+4*int(accepted)+8*int(relay),step,fposmod(c.time,90.),absf(c.speed),run_id,case_state,case_call]
 
 func follow(c,remote:Dictionary,dt:float,t:int,host:bool)->bool:
 	if remote.is_empty() or remote.until<=t or c.foot or c.job or c.load_mask:
@@ -54,30 +80,64 @@ func follow(c,remote:Dictionary,dt:float,t:int,host:bool)->bool:
 	c.speed=0.
 	return true
 
-func checkpoint(c,remote:Dictionary,dt:float,t:int,host:bool)->bool:
-	together=false
-	if step==ROUTE.size() or not relay or remote.is_empty() or remote.until<=t or not (int(remote.car[2])&8):
-		arrival=0.
+# Only the coordinator advances a stop. A fresh snapshot repeatedly carries
+# the committed (run, step) so an acknowledgment survives loss and movement.
+func checkpoint(c,remote:Dictionary,_dt:float,t:int,host:bool)->bool:
+	waiting=true
+	if remote.is_empty() or remote.until<=t or remote.car.size()<9:
+		reset_stop()
 		return false
-	var peer_step:int=remote.car[3]
+	var fields:Array=remote.car
+	var serial:int=fields[6]
+	var done:int=fields[3]
+	if not host and serial==run_id+1 and step>=ROUTE.size()-1 and done==0 and relay:
+		run_id=serial
+		step=0
+		reset_stop()
+	if serial!=run_id or not relay:
+		reset_stop()
+		return false
+	if not host and done==step+1:
+		step=done
+		reset_stop()
+		return true
+	if step==ROUTE.size() or not (int(fields[2])&8) or done!=step:
+		reset_stop()
+		return false
+	var sent:int=remote.sent
+	if last_local>=0 and t-last_local>240: reset_stop()
+	if sent<=last_packet:
+		if absf(c.speed)>=.5 or c.pos.distance_to(ROUTE[step])>=5.: reset_stop()
+		return false
+	var now_at:Vector3=remote.at*Vector3(1.,0.,1.)
 	var point:Vector3=ROUTE[step]
-	var p:Vector3=remote.at*Vector3(1.,0.,1.)
-	var close:bool=c.pos.distance_to(point)<5. and p.distance_to(point)<5.
-	together=close and absf(c.speed)<.5
-	if host:
-		arrival=arrival+minf(.08,dt) if together and peer_step==step else 0.
-		if arrival<1.: return false
-	elif peer_step!=step+1 or c.pos.distance_to(point)>6.:
+	var span:=sent-last_packet
+	var elapsed:=t-last_local
+	var slow:bool=absf(c.speed)<.5 and fields[5]<.5
+	var near:bool=c.pos.distance_to(point)<5. and now_at.distance_to(point)<5.
+	var stable:bool=last_packet>=0 and span>0 and span<=240 and elapsed>=0 and elapsed<=240 and now_at.distance_to(last_at)<=.025+.0005*span
+	if not near or not slow:
+		reset_stop()
 		return false
+	waiting=false
+	together=true
+	if stable: stopped_ms+=mini(span,elapsed+8)
+	else: stopped_ms=0
+	last_packet=sent
+	last_local=t
+	last_at=now_at
+	arrival=stopped_ms*.001
+	if not host or stopped_ms<1000: return false
 	step+=1
-	arrival=0.
+	reset_stop()
 	return true
 
 func hud(c,host:bool,t:int)->String:
 	var role:="Driver" if host else ("Passenger" if rider else "Scout")
+	if expired: role+="   0s ×"
 	if offered and not rider: role+="   %ds"%maxi(0,ceili((expires-t)*.001))
 	if step==ROUTE.size(): return role+"   ✓   4/4"
 	if not relay: return role+"   •   Crew & voice"
 	var d:Vector3=(ROUTE[step]-c.pos).rotated(Vector3.UP,-c.yaw)
 	var arrow:=("←" if d.x<0 else "→") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓")
-	return "%s   %d/4   %s   %s %dm"%[role,step,NAMES[step],"STOP" if d.length()<5. else arrow,ceili(d.length())]
+	return "%s   %d/4   %s   %s %dm"%[role,step,NAMES[step],(("STOP" if absf(c.speed)>=.5 else "WAIT • 2") if waiting else "STOP ✓") if d.length()<5. else arrow,ceili(d.length())]

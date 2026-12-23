@@ -1,7 +1,7 @@
 extends RefCounted
 # Opaque per-session peer handles. Only a platform adapter may assert membership.
 enum Phase { SOLO, META, PROOF, LOGIN, CREATE, READY, LOBBY, PLAY }
-const PROTOCOL:=3
+const PROTOCOL:=4
 const MAX_USERS:=30
 const TTL:=10000
 const RULES:={"switch":1,"door":1,"item":16,"puzzle":35,"enemy":64,"mission":8,"game":64,"car":8,"secret":7}

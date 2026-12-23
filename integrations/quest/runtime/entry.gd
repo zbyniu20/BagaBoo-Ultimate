@@ -98,7 +98,7 @@ func network_choices()->Array:
 	if port_ab():
 		options[1]="Resume"
 		options.append("End ride" if link_ab.trip.offered else ("Offer ride   /   10s" if s.self_id==1 else "Request ride   /   10s"))
-		options.append("Night relay   "+on_off(link_ab.trip.relay))
+		options.append("Restart relay" if s.self_id==1 and link_ab.trip.step==4 else "Night relay   "+on_off(link_ab.trip.relay))
 	elif journal.has("lock6"):
 		options.append("Waiting for partner" if link_ab.ready else "Enter Port together")
 	return options
@@ -238,7 +238,7 @@ func select():
 					cmd_ab(6,link_ab.event(5,36))
 			11:
 				if port_ab():
-					link_ab.trip.relay=not link_ab.trip.relay
+					link_ab.trip.toggle(s.self_id==1)
 					go("")
 					return
 			9:
@@ -363,13 +363,20 @@ func _physics_process(dt:float):
 	var port:=port_ab()
 	if port:
 		var trip=link_ab.trip
-		if trip.offered and not trip.rider and t>=trip.expires: trip.release()
+		if trip.offered and not trip.rider and t>=trip.expires:
+			trip.expired=true
+			trip.release()
+		if panel!="": trip.reset_stop()
+		if remote_ab().is_empty(): trip.release()
 		var tx:="MIC" if s.transmitting else "PTT" if s.armed else "MIC OFF"
 		street.night.team_status=tx+"   /   "+trip.hud(city,s.self_id==1,t)
 	if link_ab.poses.allow(peer,t,0,link_ab.Packet.CITY_SIZE if port else link_ab.Packet.SIZE):
 		link_ab.seq+=1
 		var pose_ab:=link_ab.Packet.encode(s.generation,link_ab.seq,t,s.zone,[rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position],[cam.global_basis,hands[0].global_basis,hands[1].global_basis],-1,link_ab.trip.state(city) if port else [])
-		if pose_ab.size(): cmd_ab(5,pose_ab)
+		if pose_ab.size():
+			# A paused partner cannot satisfy a stop or drive the other seat.
+			if port and panel!="": pose_ab[link_ab.Packet.SIZE+3]&=1
+			cmd_ab(5,pose_ab)
 	party_ab.guest=s.self_id
 	party_ab.personal=s.personal
 	party_ab.seat=peer if port and link_ab.trip.rider else 0

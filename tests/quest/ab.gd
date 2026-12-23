@@ -200,7 +200,7 @@ func scale(n:int,port:=false):
 		var t:=roundi(tick*1000./15.)
 		for i in n:
 			var p:=Vector3(2.*i,0,sin(.1*tick))
-			var b=Packet.encode(players[i].generation,tick+1,t,zone,[p,Vector3.UP*1.6,Vector3(-.2,.7,0),Vector3(.3,1.,0)],[Basis(Vector3.UP,.05*tick),Basis.IDENTITY,Basis.IDENTITY],2,[.13*i,i%8,8+int(i%3==0),int(tick/40),t*.001] if port else [])
+			var b=Packet.encode(players[i].generation,tick+1,t,zone,[p,Vector3.UP*1.6,Vector3(-.2,.7,0),Vector3(.3,1.,0)],[Basis(Vector3.UP,.05*tick),Basis.IDENTITY,Basis.IDENTITY],2,[.13*i,i%8,8+int(i%3==0),int(tick/40),t*.001,3.,1,0,0] if port else [])
 			if i:
 				queue.append([t+rng.randi_range(35,160),i,0,b,t,false])
 			else:
@@ -364,8 +364,8 @@ func port_packets(app,a,b):
 	b.ready=true
 	b.receive(1,1,a.event(5,36),t)
 	check(not b.embark(false) and b.embark(true),"mutual unlock")
-	var frame:=Packet.encode(19,1,t,36,pos,axes,-1,[.7,5,8,0,44.])
-	check(frame.size()==76 and a.poses.receive(a.session,2,frame,t),"vehicle packet")
+	var frame:=Packet.encode(19,1,t,36,pos,axes,-1,[.7,5,8,0,44.,0.,1,0,0])
+	check(frame.size()==82 and a.poses.receive(a.session,2,frame,t),"vehicle packet")
 	check(a.poses.rows(a.session,t).is_empty(),"hide persists in port")
 	app.go("network",6)
 	app.select()
@@ -373,8 +373,8 @@ func port_packets(app,a,b):
 	var rows=a.poses.rows(a.session,t)
 	check(rows.size()==1 and absf(rows[0][9]-.7)<.001 and rows[0][12]==5 and not rows[0][13],"vehicle pose")
 	check(not a.poses.receive(a.session,2,frame,t),"drop duplicate")
-	var bad=Packet.encode(19,2,t,36,pos,axes,-1,[.7,5,8,0,44.])
-	for k in [71,72,73,75]:
+	var bad=Packet.encode(19,2,t,36,pos,axes,-1,[.7,5,8,0,44.,0.,1,0,0])
+	for k in [71,72,73,75,77,80,81]:
 		var broken=bad.duplicate()
 		broken[k]=255
 		check(not a.poses.receive(a.session,2,broken,t),"bad car field")
@@ -399,10 +399,18 @@ func port_packets(app,a,b):
 		car.pos=trip.ROUTE[i]
 		peer.at=Vector3.ZERO
 		peer.car[3]=i
-		for j in 17: trip.checkpoint(car,peer,.075,t,true)
+		for j in 17:
+			t+=75
+			peer.sent=t
+			peer.until=t+1250
+			trip.checkpoint(car,peer,.075,t,true)
 		check(trip.step==i,"both must arrive")
 		peer.at=car.pos
-		for j in 17: trip.checkpoint(car,peer,.075,t,true)
+		for j in 17:
+			t+=75
+			peer.sent=t
+			peer.until=t+1250
+			trip.checkpoint(car,peer,.075,t,true)
 		check(trip.step==i+1,"driver checkpoint")
 		peer.car[3]=trip.step
 		check(guest.checkpoint(car,peer,.05,t,false) and guest.step==trip.step,"scout ack")
