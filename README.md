@@ -1,7 +1,13 @@
 # BagaBoo Ultimate
 
-**7.0.0-alpha.1 · Android 108 · Quest 3 i 3S**
-[Raport etapów 4.0–7.0](docs/MULTI_STAGE_4_7.md) · [Instalacja USB](docs/QUEST_USB.md) · [Zatwierdzony goryl B](docs/AVATAR_B.md)
+**7.1.0-alpha.1 · Android 109 · Quest 3 i 3S**
+[Raport 7.1 i wyniki prób](docs/MULTI_STAGE_7_1.md) · [Raport etapów 4.0–7.0](docs/MULTI_STAGE_4_7.md) · [Instalacja USB](docs/QUEST_USB.md) · [Zatwierdzony goryl B](docs/AVATAR_B.md)
+
+**Skarbiec mgły** znajdziesz po odblokowaniu miasta, pod **Pauza → Misje**. Zatrzymuj się w turkusowym kręgu przy karcie, skarbcu i alarmie. Krąg kurczy się w trakcie postoju. W pojedynkę dostaniesz 1800 monet za powrót z łupem. W grze zespołowej możecie rozstawić samochody w różnych punktach i podzielić się zadaniami.
+
+![Karta, tarcza skarbca i alarm w porcie. Ujęcia z komputera.](docs/alpha71/vault.jpg)
+
+Zestaw USB ma nowy skrót **3b-Budowa**. Uruchamia prywatny pokój zapisujący planszę na komputerze gospodarza. Do jednorazowej zabawy służy zwykły skrót **3-Pokoj**.
 
 Wybierz **Salon → Wspólna budowa**, żeby ułożyć własny tor, lub **Piłkę portową**, żeby poćwiczyć strzały. Z drugą osobą w tym samym pokoju wejdź do **Infekcji**, **Chowanego** albo **Kontroli stref**. Do nowych trybów użyj serwera z tej wersji.
 
@@ -25,7 +31,7 @@ Solo działa lokalnie. Nie ma uruchomionej usługi online. Otwórz [stan projekt
 
 ## Pierwsze uruchomienie na goglach
 
-Prywatną paczkę 7.0 można zainstalować samodzielnie lub jako aktualizację RC1, RC2, RC3, RC4, 2.0, 2.1, 3.0 lub 3.1 podpisanych tym samym kluczem. Wersja Android ma numer 108. Po uruchomieniu skieruj kontrolery przed siebie, puść gałki i przyciski, poczekaj na podpowiedź i naciśnij A. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Comfort → Language**. Gra zapamiętuje wybór na urządzeniu. B przed startem przełącza łagodniejsze efekty i spokojniejszą jazdę. Po utracie śledzenia obu rąk albo zasłonięciu sesji VR gra wymaga ponownego potwierdzenia. W pokoju online czas nadal płynie.
+Prywatną paczkę 7.1 można zainstalować samodzielnie lub jako aktualizację RC1, RC2, RC3, RC4, 2.0, 2.1, 3.0, 3.1 lub 7.0 podpisanych tym samym kluczem. Wersja Android ma numer 109. Po uruchomieniu skieruj kontrolery przed siebie, puść gałki i przyciski, poczekaj na podpowiedź i naciśnij A. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Comfort → Language**. Gra zapamiętuje wybór na urządzeniu. B przed startem przełącza łagodniejsze efekty i spokojniejszą jazdę. Po utracie śledzenia obu rąk albo zasłonięciu sesji VR gra wymaga ponownego potwierdzenia. W pokoju online czas nadal płynie.
 
 W menu stacji dostępne są kategorie **Wyprawy**, **Salon**, **Ekipa i głos**, **Mój schron**, **Dziennik** oraz **Komfort**. Dwie pierwsze z poniższych funkcji znajdziesz w kategorii Komfort, ostatnią w Dzienniku. **Jak grać** zawiera dziewięć porad. **Stan gry** pokazuje statystyki czasu klatki w trakcie rozgrywki, wykrycie obu rąk oraz stan pokoju. **Fonoteka** przechowuje 40 krótkich historii z dźwiękowymi sygnałami. Przy wpisywaniu numeru pokoju po szóstej cyfrze zaznaczy się OK.
 
@@ -60,7 +66,7 @@ W menu dostępne są English, Polski, Deutsch, Español, Français, Nederlands, 
 
 ## Wspólna gra i zaproszenia
 
-Wszyscy dołączają do tego samego prywatnego pokoju 7.0. Na wybranym poziomie naciśnij Y i wybierz **Crew & voice → Invite to this level** (po polsku **Ekipa i głos → Zaproś na ten poziom**), a potem numer gracza. Odbiorca przytrzymuje X i naciska A, żeby dołączyć, albo B, żeby odmówić. Odpowiedniki na komputerze to J i N. Po 10 sekundach serwer odrzuca zaproszenie. Limit wynosi trzy nieprzyjęte próby dla danego nadawcy i odbiorcy w ramach sesji serwera. Przyjęcie zeruje licznik. Ukryty poziom wymaga rozwiązania własnej zagadki. Zaproszenie na poziom i zaproszenie pasażera do auta to dwie osobne funkcje.
+Wszyscy dołączają do tego samego prywatnego pokoju 7.1. Na wybranym poziomie naciśnij Y i wybierz **Crew & voice → Invite to this level** (po polsku **Ekipa i głos → Zaproś na ten poziom**), a potem numer gracza. Odbiorca przytrzymuje X i naciska A, żeby dołączyć, albo B, żeby odmówić. Odpowiedniki na komputerze to J i N. Po 10 sekundach serwer odrzuca zaproszenie. Limit wynosi trzy nieprzyjęte próby dla danego nadawcy i odbiorcy w ramach sesji serwera. Przyjęcie zeruje licznik. Ukryty poziom wymaga rozwiązania własnej zagadki. Zaproszenie na poziom i zaproszenie pasażera do auta to dwie osobne funkcje.
 
 Na 35 trasach spróbuj ocalić po trzy światła. Podchodź do turkusowego światła i dotknij go dłonią wskazaną w podpowiedzi. Światła z różnych krain poruszają się inaczej. Tryb łagodny zatrzymuje ruch celu. Licznik jest w Dzienniku, a nagrody pojawiają się nad środkowym stanowiskiem w bazie.
 
@@ -68,12 +74,12 @@ Na 35 trasach spróbuj ocalić po trzy światła. Podchodź do turkusowego świa
 
 [Instrukcja prywatnego zestawu USB](docs/QUEST_USB.md). Zestaw zawiera zweryfikowany APK, skrypty dla Windows i Linuksa oraz serwer w Pythonie wraz z zależnością. W repozytorium pozostają źródła i narzędzia. Do odtworzenia zestawu użyj `python3 tools/quest_bundle.py PLIK.apk PAKIET.zip` na oryginalnym APK 2.1 i `python3 tests/bundle.py PAKIET.zip` na Linuksie.
 
-Skrypt wymaga Pythona 3.11+ i ADB z Android Platform Tools. Szuka ADB w ANDROID_HOME, ANDROID_SDK_ROOT oraz PATH. Używa sumy kontrolnej tego prywatnego wydania 7.0. Dla własnej kompilacji użyj bezpośrednio ADB. Z katalogu głównego projektu wykonaj kolejno poniższe polecenia, podając właściwą ścieżkę do APK. Pierwsze sprawdza sam plik. Drugie instaluje go na autoryzowanych goglach i uruchamia grę.
+Skrypt wymaga Pythona 3.11+ i ADB z Android Platform Tools. Szuka ADB w ANDROID_HOME, ANDROID_SDK_ROOT oraz PATH. Używa sumy kontrolnej tego prywatnego wydania 7.1. Dla własnej kompilacji użyj bezpośrednio ADB. Z katalogu głównego projektu wykonaj kolejno poniższe polecenia, podając właściwą ścieżkę do APK. Pierwsze sprawdza sam plik. Drugie kontroluje urządzenie, trzecie instaluje aplikację i uruchamia grę, a czwarte sprawdza sygnały startowe.
 
 ```sh
-python3 tools/quest_usb.py --verify BagaBoo-Ultimate-Quest-7.0.0-alpha.1.apk
-python3 tools/quest_usb.py --preflight BagaBoo-Ultimate-Quest-7.0.0-alpha.1.apk
-python3 tools/quest_usb.py --install BagaBoo-Ultimate-Quest-7.0.0-alpha.1.apk --launch
+python3 tools/quest_usb.py --verify BagaBoo-Ultimate-Quest-7.1.0-alpha.1.apk
+python3 tools/quest_usb.py --preflight BagaBoo-Ultimate-Quest-7.1.0-alpha.1.apk
+python3 tools/quest_usb.py --install BagaBoo-Ultimate-Quest-7.1.0-alpha.1.apk --launch
 # Po naciśnięciu A w goglach
 python3 tools/quest_usb.py --startup
 ```

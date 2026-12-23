@@ -15,7 +15,7 @@ for test in vault playground pocket whisper gorilla first_install expansion coas
 done
 python3 tests/languages.py
 python3 tests/usb.py
-for test in vault shelter workshop stream social blackout coast privacy isolation invites port raid night reconnect tls cup network; do
+for test in vault vault_recovery shelter workshop stream social blackout coast privacy isolation invites port raid night reconnect tls cup network; do
   echo "Server / $test"
   timeout 180 python3 "tests/$test.py" 2>&1 | tee "$work/$test.log"
 done

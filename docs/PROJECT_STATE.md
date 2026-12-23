@@ -1,4 +1,10 @@
-# BagaBoo Ultimate 7.0.0-alpha.1
+# BagaBoo Ultimate 7.1.0-alpha.1
+
+23 grudnia 2026 · Android 109 · [Raport 7.1](MULTI_STAGE_7_1.md) · [Instalacja](QUEST_USB.md) · [Sterowanie](../README.md)
+
+Zaawansowana alfa do pierwszej próby na Quest 3 i 3S. Około 93% według oceny zakresu prac. Wersja dodaje napad dla jednego kierowcy lub ekipy, ucieczkę przed patrolem, zapisywanie wspólnej budowli u gospodarza oraz raport wydajności po polsku. Zaktualizuj klientów i serwer razem. Pozostają próby sprzętowe, niezależne połączenia internetowe, usługi publicznych pokoi i głosu, trwałość po utracie gospodarza i ocena długich sesji.
+
+## Archiwum 7.0.0-alpha.1
 
 23 grudnia 2026 · Android 108 · [Raport zmian i ograniczeń](MULTI_STAGE_4_7.md) · [Instalacja](QUEST_USB.md) · [Sterowanie](../README.md)
 
