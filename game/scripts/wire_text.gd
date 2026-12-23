@@ -1,6 +1,14 @@
 extends RefCounted
 const Lang=preload("res://scripts/locale_book.gd")
 const BOOK:={
+"guardian":"Frequency keeper|Strażnik częstotliwości|Frequenzwächter|Guardián de frecuencia|Gardien des ondes|Frequentiewachter|Guardiano delle onde|Guardião de frequência",
+"track":"Test track|Sprawdź tor|Strecke testen|Probar pista|Essai de piste|Testbaan|Prova pista|Testar pista",
+"series":"Three races|Trzy wyścigi|Drei Rennen|Tres carreras|Trois courses|Drie races|Tre gare|Três corridas",
+"quick":"Quick play|Szybka gra|Schnellspiel|Partida rápida|Partie rapide|Snel spelen|Partita rapida|Jogo rápido",
+"story":"Adventure|Przygoda|Abenteuer|Aventura|Aventure|Avontuur|Avventura|Aventura",
+"team":"Crew|Ekipa|Team|Equipo|Équipe|Team|Squadra|Equipe",
+"hand":"Right stick click|Klik prawej gałki|Rechten Stick drücken|Pulsa stick derecho|Clic stick droit|Klik rechterstick|Premi stick destro|Clique no analógico direito",
+"blocked":"No path|Brak przejścia|Kein Weg|Sin paso|Passage bloqué|Geen route|Nessun percorso|Sem caminho",
 "body":"Body|Ciało|Körper|Cuerpo|Corps|Lichaam|Corpo|Corpo",
 "pace":"Pace|Tempo|Tempo|Ritmo|Allure|Tempo|Ritmo|Ritmo",
 "sense":"Sense|Zmysł|Sinn|Sentido|Sens|Zintuig|Senso|Sentido",

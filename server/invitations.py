@@ -26,8 +26,9 @@ class Invitations:
 
     def close(self,offer,reason):
         del self.pending[offer.target]
-        if reason=="accepted":
+        if reason=="accepted" or (reason=="timeout" and offer.attempt>=3):
             self.attempts.pop(offer.pair,None)
+            self.retry.pop(offer.pair,None)
         self.outcomes[offer.sender]=[offer.number,reason,offer.target,offer.attempt]
 
     def expire(self,players,now):
@@ -90,3 +91,4 @@ class Invitations:
             if number in (offer.sender,offer.target): self.close(offer,"cancelled")
         self.outcomes.pop(number,None)
         self.attempts={pair:n for pair,n in self.attempts.items() if -number not in pair}
+        self.retry={pair:t for pair,t in self.retry.items() if -number not in pair}

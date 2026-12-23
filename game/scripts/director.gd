@@ -663,7 +663,7 @@ var training22:=false
 var undertow_site:=0
 const Run22=preload("res://scripts/last_run.gd")
 const Copy22=preload("res://scripts/wire_text.gd")
-const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42,46],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -704,6 +704,7 @@ func destination(id:int)->String:
 		43: return "Undertow   /   10"
 		44: return Run22.chapter(journal)
 		45: return Copy22.t("clue")
+		46: return Copy22.t("guardian")
 		40,41,42: return Txt.t(109+id-40)
 		29: return line("Piłka portowa","Harbour ball")
 	return line("Arena ruchu","Motion arena")
@@ -716,8 +717,8 @@ func glove_unlocked(i:int)->bool:
 func gloves(i:int):
 	glove_id=i if glove_unlocked(i) else 0
 	for palm in hands:
-		for j in 5: palm.get_child(j).material_override=island.paint(gallery.DYES[glove_id] if glove_id else Island.DARK)
-		palm.get_child(6).material_override=island.paint(gallery.DYES[glove_id] if glove_id else Island.TEAL)
+		for j in 5: palm.get_child(j).material_override=island.paint(preload("res://scripts/gallery.gd").DYES[glove_id] if glove_id else Island.DARK)
+		palm.get_child(6).material_override=island.paint(preload("res://scripts/gallery.gd").DYES[glove_id] if glove_id else Island.TEAL)
 
 func menu_list() -> Array:
 	match panel:
@@ -764,6 +765,7 @@ func menu_list() -> Array:
 			var rows:=[line("Sieć latarni","Beacon network")+"  %d/9"%world.tour.count]
 			for entry in world.tour.CUPS: rows.append(Lang.word(entry[int(english)]))
 			rows.append(line("Zakończ próbę","Stop activity"))
+			rows.append(Copy22.t("series")+"   "+journal.best("series22"))
 			return rows
 		"garage": return Tide.FLEET.map(func(row): return Lang.word(row[int(english)]))
 		"tune": return Tide.MODS.map(func(row): return Lang.word(row[int(english)]))
@@ -812,7 +814,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62)] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -955,6 +957,13 @@ func select():
 				22: go("gloves",glove_id)
 				23: go("motion")
 				24: enter(38)
+				46:
+					enter(38)
+					hunt.keeper=true
+					if not hunt.online:
+						hunt.pursuit=true
+						hunt.pos=Vector3(-3,0,-17)
+						hunt.enemy=Vector3.ZERO
 				36,37,38,40,41,42:
 					if room.active: notice("Rozłącz","Disconnect")
 					else: enter(GROUPS[group][cursor]+14)
@@ -1268,7 +1277,10 @@ func select():
 				enter(36)
 				return
 			if cursor>=4 and zone==42 and not room.guest:
-				if not hunt.transform_board(self,cursor-4): notice(Txt.t(63),Txt.t(63))
+				if cursor==7:
+					if hunt.test_track(): go("")
+					else: notice(Copy22.t("blocked"),Copy22.t("blocked"))
+				elif not hunt.transform_board(self,cursor-4): notice(Txt.t(63),Txt.t(63))
 				else: go("")
 				return
 			var first:=7 if room.guest else 4
@@ -1508,7 +1520,7 @@ func redraw():
 				elif city: extra=line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause")
 			"top":
 				extra = line("Ślady","Traces")+"   %d    •    "%journal.stars()+line("Mikrofon domyślnie wyłączony","Microphone off by default")
-				extra=""
+				extra=Copy22.t(["story","quick","team"][cursor]) if cursor<3 else ""
 				sub="%02d / 06     •     LV %d    •    %d XP"%[cursor+1,journal.rank(),journal.xp()]
 			"section":
 				var chosen:int=GROUPS[group][cursor]
@@ -1662,6 +1674,11 @@ func redraw():
 			title="%d / 80    •    20 × 20"%hunt.tiles.size()
 			sub=line("A • buduj lub usuń czwartym kliknięciem","A • build or remove on fourth press") if xr else "SPACE    •    +1 / +2 / +3 / ×"
 			extra=line("Wyceluj wzrokiem w pole","Look towards a tile")
+			if hunt.lap>0:
+				title=Copy22.t("track")+"   %.2f s"%hunt.lap
+				if hunt.trial:
+					sub="◈    %dm    /    %d / 2"%[ceili(hunt.pos.distance_to(hunt.finish22)),1+int(hunt.split)]
+					extra="↑" if not hunt.split else "↓"
 		elif zone==43:
 			if not hunt.online:
 				title=line("Trening","Practice")
@@ -1675,7 +1692,7 @@ func redraw():
 				extra=line("Kolejna runda za chwilę","Next round shortly")
 			elif hunt.team<0: extra=line("Obserwujesz do następnej rundy","Spectating until the next round")
 	elif hunt:
-		top=destination(24)+"   •   "+("SOLO" if not hunt.online else "#%d"%room.guest)
+		top=destination(46 if hunt.keeper else 24)+"   •   "+("SOLO" if not hunt.online else "#%d"%room.guest)
 		title=line("Łowca","Hunter") if hunt.pursuit else line("Ekipa","Crew")
 		sub="%ds    •    %d/3    •    %d%%"%[hunt.seconds,hunt.step,hunt.charge]
 		extra=line("Zatrzymaj się na złotym polu","Stay on the gold pad")
@@ -2163,6 +2180,8 @@ func _physics_process(dt: float):
 			back=false
 			menu=false
 		var shortcut:bool=street!=null and not hunt and not answering and not room.can_answer() and tracked[0] and controllers[0].is_button_pressed("ax_button")
+		if street and not hunt and not answering and not room.can_answer() and panel in ["","phone","handset"] and tracked[1]:
+			shortcut=shortcut or controllers[1].is_button_pressed("primary_click")
 		var current := accept or back or menu or shortcut
 		var closing := panel!=""
 		if not down:
@@ -2200,6 +2219,9 @@ func _physics_process(dt: float):
 			if not Input.is_key_pressed(KEY_Q if i==0 else KEY_E): palms[i].y = 1.94
 	for i in 2:
 		island.flex(hands[i],grips[i])
+		if street and not hunt and panel=="" and city.foot and tracked[i]:
+			var available22:bool=street.night.focus>=0 or street.night.venue>=0 or street.near
+			hands[i].get_child(6).material_override=island.paint(Island.MINT if available22 else (preload("res://scripts/gallery.gd").DYES[glove_id] if glove_id else Island.TEAL))
 		if glove_id and not setting("quiet_effects"):
 			for j in 3: hands[i].get_child(7+j).scale.z=.038+.012*sin(stamp*4.+j)
 	if zone==0 and panel=="":
@@ -2473,6 +2495,8 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 		world.parked.queue_free()
 		world.parked=null
 	if world.parked:
+		world.parked.position=city.parking
+		world.parked.rotation.y=city.parked_yaw
 		# Do not put the driver's head inside the parked roof after exiting.
 		world.parked.visible=city.parking.distance_to(city.pos)>1.95
 	world.cruiser.visible=city.chasing

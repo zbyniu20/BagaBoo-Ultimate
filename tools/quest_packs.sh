@@ -5,13 +5,14 @@ umask 077
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 export XDG_DATA_HOME="$work/data"
-for name in "Quest ID" "Quest Online"; do
+for name in "Meta Quest" "Quest ID" "Quest Online"; do
   dir="$work/$name"
   mkdir "$dir"
   cp -a game "$dir/game"
   PYTHONPATH=integrations/quest python3 - "$dir/game" "$name" <<'PY'
 from prepare import *
 game=Path(sys.argv[1])
+if sys.argv[2]=="Meta Quest": sys.exit(0)
 diag=sys.argv[2]==DIAG["profile"]
 wire(game,diag)
 (game/"export_presets.cfg").write_text(preset(False,diag))
@@ -27,7 +28,8 @@ import sys,zipfile
 with zipfile.ZipFile(sys.argv[1]) as z:
     names=set(z.namelist())
     assert z.testzip() is None
-    assert "quest/entry.gdc" in names and "scripts/director.gdc" in names
+    assert ("quest/entry.gdc" in names)==(sys.argv[2]!="Meta Quest")
+    assert {"scripts/director.gdc","scripts/harbor_map.gdc","scripts/wire_apps.gdc","scripts/frequency_lock.gdc","scripts/monster_lab.gdc","scripts/ghost_lap.gdc","scripts/last_run.gdc"} <= names
     assert {"scripts/night_wire.gdc","scripts/night_screen.gdc","scripts/undertow.gdc"} <= names
     assert ("quest/convoy.gdc" in names)==(sys.argv[2]=="Quest Online")
     assert ("quest/link.gdc" in names)==(sys.argv[2]=="Quest Online")

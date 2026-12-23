@@ -8,6 +8,7 @@ const LAPS:=[
 	[Vector3(96,0,0),Vector3(96,0,36),Vector3(-96,0,36),Vector3(-96,0,0),Vector3.ZERO],
 	[Vector3(-180,0,0),Vector3(-180,0,-180),Vector3(180,0,-180),Vector3(180,0,0),Vector3.ZERO],
 	[Vector3(-336,0,0),Vector3(-336,0,-408),Vector3(0,0,-408),Vector3(336,0,-408),Vector3(336,0,0),Vector3.ZERO]]
+var pace=preload("res://scripts/ghost_lap.gd").new()
 var mode:=-1
 var next:=0
 var count:=0
@@ -20,6 +21,7 @@ var guide:=Vector3.ZERO
 var last:=Vector3.ZERO
 
 func build(w,j):
+	pace.build(w)
 	while count<9 and j.has("wave"+str(ORDER[count])): count+=1
 	for i in 9:
 		if j.has("wave"+str(i)): light(w,i)
@@ -37,6 +39,7 @@ func light(w,id:int):
 	w.coast.markers[id].material_override=w.ink.paint("37eed1")
 
 func end():
+	pace.clear()
 	mode=-1
 	flag.hide()
 	dot.hide()
@@ -44,13 +47,16 @@ func end():
 	in_range=false
 
 func start(id:int,c)->bool:
-	if id==4 or id==mode:
+	var series:=id==5
+	if series: id=1
+	if id==4 or (id==mode and not series):
 		end()
 		return true
 	if id<0 or id>3 or c.job or (id==0 and count>=9): return false
 	if id>0 and (c.foot or c.pos.length()>2. or absf(c.speed)>.3 or c.load_mask): return false
 	end()
 	mode=id
+	pace.cup=series
 	next=0
 	time=0.
 	last=c.pos
@@ -72,6 +78,7 @@ func tick(w,j,c,passenger:bool,dt:float,palms:Array,valid:Array)->String:
 	guide=p
 	dot.show()
 	if mode>0:
+		pace.frame(j,mode,c,time)
 		flag.visible=c.pos.distance_to(p)<87.
 		flag.position=p
 		var d:Vector3=p-(Vector3.ZERO if next==0 else LAPS[mode-1][next-1])
@@ -79,8 +86,15 @@ func tick(w,j,c,passenger:bool,dt:float,palms:Array,valid:Array)->String:
 		if c.pos.distance_to(p)<2.95:
 			next+=1
 			if next==LAPS[mode-1].size():
-				var key:="circuit"+str(mode)
-				j.finish(key,time,false,false)
+				if not pace.finish(j,mode,time):
+					next-=1
+					return "cancel"
+				if pace.cup and mode<3:
+					mode+=1
+					next=0
+					time=0.
+					return "gate"
+				if pace.cup: time=pace.series
 				end()
 				return "finish"
 			return "gate"

@@ -78,6 +78,7 @@ func display(app,os,items:Array):
 	var fields:=["%s    /    $%d    /    %02d:%02d"%["AURORA" if os.total==45 else "NW",app.city.coins,int(app.phone.clock/60.)%24,int(app.phone.clock)%60],
 		title+"    %02d / %02d"%[i+1,items.size()],items[(i-1+items.size())%items.size()],items[i],items[(i+1)%items.size()],items[i] if geo else "",caption,
 		"↑ ↓   /   A   •   B   /   X" if app.xr else "↑ ↓    ENTER    ESC    P"]
+	if app.xr and os.page<0: fields[5]=os.T.t("hand")
 	if os.page==9: fields[5]="Local   /   No real calls"
 	if app.flash_time>0: fields[6]=app.flash
 	if app.journal.failed: fields[6]=os.T.t("again")

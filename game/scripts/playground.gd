@@ -101,7 +101,7 @@ func turn(rig,cam,angle:float):
 	palms=[null,null]
 
 func action(app):
-	if not ready or frozen: return
+	if not ready or frozen or trial: return
 	if mode==42 and focus>=0:
 		if cell(focus).distance_to(pos)>2.65: return
 		if online:
@@ -211,6 +211,9 @@ func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 			if clear(pos+move*v): pos+=move*v
 	app.rig.position=pos+Vector3.UP*app.offset
 	if mode==42:
+		if trial:
+			test_tick(dt)
+			return
 		var p:=pos+Vector3.FORWARD.rotated(Vector3.UP,app.cam.global_rotation.y)*2.10
 		focus=floori(p.x+10)+floori(p.z+18)*20 if absf(p.x)<10 and absf(p.z+8)<10 else -1
 		cursor.visible=focus>=0
@@ -238,7 +241,7 @@ func remember_board():
 	if history.size()>24: history.pop_front()
 
 func transform_board(app,kind:int)->bool:
-	if mode!=42 or online or kind not in [0,1,2]: return false
+	if mode!=42 or online or trial or kind not in [0,1,2]: return false
 	var next:={}
 	if kind==0:
 		if history.is_empty(): return false
@@ -254,3 +257,40 @@ func transform_board(app,kind:int)->bool:
 	apply_blocks(app.world,next,revision+1)
 	app.journal.data.blocks=tiles.duplicate()
 	return app.journal.save()
+
+# Only the local workshop can start a time trial. Server edits never move
+# the finish of a running test.
+var trial:=false
+var lap:=0.
+var split:=false
+var finish22:=Vector3.ZERO
+func test_track()->bool:
+	if online or mode!=42: return false
+	if trial:
+		trial=false
+		return true
+	var path:=AStarGrid2D.new()
+	path.region=Rect2i(0,0,20,20)
+	path.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
+	path.update()
+	for id in tiles: path.set_point_solid(Vector2i(id%20,id/20))
+	var start:=Vector2i(clampi(floori(pos.x+10),0,19),clampi(floori(pos.z+18),0,19))
+	var goal:=Vector2i(10,0)
+	if path.is_point_solid(start) or path.is_point_solid(goal): return false
+	if path.get_id_path(start,goal).is_empty() or path.get_id_path(goal,Vector2i(10,17)).is_empty(): return false
+	finish22=cell(10)
+	trial=true
+	split=false
+	lap=0.
+	return true
+
+func test_tick(dt:float):
+	lap+=dt
+	cursor.show()
+	cursor.position=finish22+Vector3.UP*.17
+	if pos.distance_to(finish22)>.72: return
+	if split:
+		trial=false
+		return
+	split=true
+	finish22=cell(350)

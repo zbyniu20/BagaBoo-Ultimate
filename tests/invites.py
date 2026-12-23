@@ -33,23 +33,24 @@ def test(clock):
     a,_=s.connect_profile(Link(),ta)
     assert send(a,b)[2]==3
     clock.return_value+=10
-    assert send(a,b)==["offer_error","limit"]
+    assert send(a,b)==["offer_sent",b.number,1]
+    assert reply(b,4,False)==["declined",4]
     assert send(a,c)[2]==1
-    assert reply(c,4,True)==["join_level",4,2,""]
+    assert reply(c,5,True)==["join_level",5,2,""]
     assert reply(c,4,True)==["offer_error","expired"]
     assert send(a,c)[2]==1
     place(a,4)
-    assert reply(c,5,True)==["offer_error","expired"]
+    assert reply(c,6,True)==["offer_error","expired"]
     a.solved.add(6)
     place(a,36)
     assert s.handle(a,["invite_level",c.number,36])==["offer_error","locked"]
     c.solved.add(6)
     assert s.handle(a,["invite_level",c.number,36])[0]=="offer_sent"
-    assert reply(c,6,True)[2]==36
+    assert reply(c,7,True)[2]==36
     s.handle(a,pose("1000016"))
     assert s.handle(a,["invite_level",c.number,37])[0]=="offer_sent"
     assert "1000016" not in s.view(c,s.snapshot())
-    assert reply(c,7,True)[3]=="1000016"
+    assert reply(c,8,True)[3]=="1000016"
     assert send(c,b)[0]=="offer_sent"
     s.handle(b,["mute",c.number,True])
     assert not view(b)[0] and send(c,b)[1]=="unavailable"
@@ -88,3 +89,22 @@ def simultaneous():
     assert not s.invitations.pending
     print("30 private inboxes, one winner for 29 simultaneous requests, 30 accepted OK")
 simultaneous()
+
+def budgets():
+    for size in (2,4,8,16,30):
+        s=Station("921734",True)
+        peers=[s.admit(Link()) for i in range(size)]
+        src=peers[0]
+        with patch("station.time.monotonic",return_value=base) as clock:
+            for cycle in range(5):
+                clock.return_value=base+cycle*10
+                s.handle(src,["pose",1,*pose("")[2:-1]])
+                for i,dst in enumerate(peers[1:]):
+                    reply=s.handle(src,["invite_level",dst.number,1])
+                    assert reply[0]=="offer_sent" if i<3 else reply==["offer_error","busy"]
+                assert len(s.invitations.pending)==min(3,size-1)
+            s.handle(peers[1],["mute",src.number,True])
+            s.invitations.expire(s.guests,clock.return_value)
+            assert peers[1].number not in s.invitations.pending
+    print("2/4/8/16/30, five timeouts, three open slots, block OK")
+budgets()

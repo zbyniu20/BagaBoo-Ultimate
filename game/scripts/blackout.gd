@@ -7,6 +7,7 @@ var pos:=Vector3.ZERO
 var palms:=[null,null]
 var phase:=2
 var round_id:=0
+var keeper:=false
 var hunter:=0
 var step:=0
 var caught:=[]
@@ -139,8 +140,10 @@ func solo(dt:float):
 			step=0
 			winner=0
 			phase=2
-			pos=Vector3.ZERO
-			enemy=Vector3(-3,0,-17)
+			if keeper: pursuit=not pursuit
+			pos=Vector3(-3,0,-17) if pursuit else Vector3.ZERO
+			enemy=Vector3.ZERO if pursuit else Vector3(-3,0,-17)
+			route.clear()
 			elapsed=0.
 			retry=0.
 			progress=0.
@@ -151,7 +154,8 @@ func solo(dt:float):
 	if elapsed>=plan_at:
 		plan_at=elapsed+.27
 		var start:=Vector2i(clampi(roundi(enemy.x),-10,10),clampi(roundi(enemy.z),-18,2))
-		var goal:=Vector2i(clampi(roundi(pos.x),-10,10),clampi(roundi(pos.z),-18,2))
+		var target:Vector3=PADS[step] if pursuit else pos
+		var goal:=Vector2i(clampi(roundi(target.x),-10,10),clampi(roundi(target.z),-18,2))
 		route=nav.get_point_path(start,goal)
 		if route.size()>1: route.remove_at(0)
 	if grace<=0 and route.size():
@@ -163,7 +167,7 @@ func solo(dt:float):
 		phase=3
 		winner=1
 		return
-	progress=progress+dt if pos.distance_to(PADS[step])<1.23 else 0.
+	progress=progress+dt if (enemy if pursuit else pos).distance_to(PADS[step])<1.23 else 0.
 	charge=int(progress/.65*100)
 	if progress>=.65:
 		step+=1
@@ -193,7 +197,7 @@ func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 	if phase==3 and reported!=round_id:
 		reported=round_id
 		if (not online or players.has(float(app.room.guest))) and ((winner==1)==pursuit):
-			app.journal.mark("blackout"+("hunter" if pursuit else ("crew" if online else "solo")))
+			app.journal.mark(("keeper22" if keeper else "blackout")+("hunter" if pursuit else ("crew" if online else "solo")))
 	app.rig.position=pos+Vector3.UP*app.offset
 	if shade.visible:
 		if phase==2 and not grace and not app.setting("quiet_effects") and app.stamp>=cue_at:
