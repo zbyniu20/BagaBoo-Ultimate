@@ -65,6 +65,11 @@ var calibrated := false
 var goal_timer := 0.0
 var contract_pending := 0
 var hud_delay := 0.0
+var checkin:=preload("res://scripts/flight_check.gd").new()
+var xr_focused:=true
+var gate_buttons:=false
+var left_safe:=true
+var right_safe:=true
 
 func _ready():
 	if not journal: journal=Journal.new()
@@ -77,6 +82,13 @@ func _ready():
 	cam = rig.get_child(0)
 	if sim: cam.rotation.x = -.06
 	cam.add_child(hud)
+	if xr:
+		var iface=XRServer.find_interface("OpenXR")
+		if iface.has_signal("session_visible") and (iface.has_signal("session_focussed") or iface.has_signal("session_focused")): iface.connect("session_visible",xr_suspend)
+		if iface.has_signal("session_focussed"): iface.connect("session_focussed",xr_resume)
+		elif iface.has_signal("session_focused"): iface.connect("session_focused",xr_resume)
+		else: xr_focused=true
+		print("STATION59 XR initialized ",ProjectSettings.get_setting("application/config/version"))
 	add_child(voice)
 	voice.room = room
 	add_child(crew)
@@ -341,9 +353,18 @@ func setting(key:String)->bool:
 func snap_angle()->float:
 	return PI/4 if setting("wide_turn") else PI/6
 
+func network_choices()->Array:
+	var choices:=[line("Dołącz do pokoju","Join room"),line("Wróć","Back")]
+	if room.endpoint!="": choices.append(line("Połącz ponownie","Reconnect"))
+	if room.status=="4004": choices.append(line("Nowy profil urządzenia","New device profile"))
+	choices.append(line("Pokój przez USB","Room over USB"))
+	return choices
+
 func menu_list() -> Array:
 	match panel:
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort")]
+		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status")]
+		"guide": return checkin.GUIDE.map(func(row): return row[int(english)])
+		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back")]
 		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows")),line("Wróć","Back")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return row[int(english)])
 		"dye":
@@ -379,7 +400,7 @@ func menu_list() -> Array:
 		"home": return [line("Zmień światło","Change lighting"),line("Nakarm stworka","Feed companion"),line("Motocykl Zbynia","Zbyniu's bike"),line("Rozbuduj schron","Upgrade shelter")]
 		"music": return ["DO","RE","MI","FA","SOL","LA"]
 		"network":
-			if not room.guest: return [line("Dołącz do pokoju","Join room"),line("Wróć","Back")]+([line("Połącz ponownie","Reconnect")] if room.endpoint!="" else [])+([line("Nowy profil urządzenia","New device profile")] if room.status=="4004" else [])
+			if not room.guest: return network_choices()
 			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player"),line("Zgłoś i wycisz","Report and mute")]
 		"reset_profile": return [line("Anuluj","Cancel"),line("Usuń dostęp do konta","Forget account access")]
 		"admin": return [line("Olbrzym","Giant"),line("Niewidzialność","Invisible"),line("Szybkość ×2","Speed ×2"),line("Młotek • usuń","Hammer • kick"),line("Blokada głosu","Restrict voice"),line("Zgłoszenia","Reports")]
@@ -398,7 +419,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage")] if city else [])+[line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage")] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -487,6 +508,8 @@ func select():
 				13: go("finale",maxi(0,journal.ending()-1))
 				15: go("kit")
 				16: go("comfort")
+				17: go("guide")
+				18: go("stats")
 				14:
 					if room.guest: go("cup",int(room.cup[1]) if room.cup else 0)
 					else: go("network")
@@ -579,7 +602,10 @@ func select():
 				add_bike()
 		"network":
 			if room.guest==0:
-				if cursor==0: typing("host")
+				if cursor==items.size()-1:
+					host="127.0.0.1"
+					typing("room")
+				elif cursor==0: typing("host")
 				elif cursor==2: room.reconnect()
 				elif cursor==3: go("reset_profile")
 				else: parent_menu()
@@ -663,9 +689,18 @@ func select():
 			journal.data[key]=not setting(key)
 			if world: world.lantern.shadow_enabled=setting("dynamic_shadows")
 			if not journal.save(): notice("Błąd zapisu","Save failed")
+		"guide":
+			if cursor==items.size()-1: parent_menu()
+			else: cursor+=1
+		"stats":
+			if cursor==3:
+				checkin.reset_stats()
+				cursor=0
+			elif cursor==4: parent_menu()
+			else: cursor+=1
 		"break":
-			if cursor==items.size()-1:
-				go("comfort")
+			if cursor>=items.size()-3:
+				go(["stats","guide","comfort"][cursor-items.size()+3])
 				return
 			var first:=7 if room.guest else 4
 			if city and cursor>=first:
@@ -687,8 +722,9 @@ func select():
 
 func calibrate():
 	if xr:
-		offset = clampf(1.58-cam.position.y,-.5,.75)
-		rig.position.y = offset
+		calibrated=true
+		offset = clampf(1.58-cam.position.y,-.5,1.65)
+		rig.position.y = offset+(walk.lift if walk else 0.)
 		release_hands()
 	notice("Wysokość ustawiona","Height calibrated")
 
@@ -820,6 +856,15 @@ func redraw():
 			"score":
 				sub = line("Wygrana","Success") if mini.victory else line("Spróbuj ponownie","Try again")
 				extra = "%d / %d    •    %.2f s"%[mini.hits,mini.target,mini.age]
+			"guide":
+				extra=checkin.GUIDE[cursor][2+en]
+			"stats":
+				match cursor:
+					0:
+						sub="%.1f FPS    •    %.1f s"%[checkin.frames/maxf(.001,checkin.elapsed),checkin.elapsed]
+						extra=line("Najdłuższa klatka %.1f ms • ponad 20 ms × %d","Longest frame %.1f ms • over 20 ms × %d")%[checkin.peak*1000,checkin.slow]
+					1: extra="OpenXR %s   •   L %s   R %s   •   %d"%[on_off(xr),on_off(checkin.left),on_off(checkin.right),checkin.losses]
+					2: extra="%s   •   %d/30   •   MIC %s"%[room.status if room.guest else "OFFLINE",room.count,on_off(voice.live)]
 			"comfort":
 				extra="%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
 			"break":
@@ -855,6 +900,14 @@ func redraw():
 				sub = line("Zagraj zaznaczoną nutę","Play the bracketed note")
 			"network":
 				extra = line("Prywatny serwer   •   2–30 osób","Private server   •   2–30 players")+"   "+room.status
+				if not room.guest:
+					if cursor==items.size()-1: extra=line("Wymaga połączenia USB z komputerem gospodarza","Requires a USB link to the host computer")
+					elif room.status in ["4001","4002","4003","4004","TIMEOUT","OFFLINE","TLS","-1"]:
+						extra={
+							"4001":line("Sprawdź kod i wersję serwera","Check room code and server version"),
+							"4002":line("Pokój jest pełny","Room is full"),
+							"4003":line("Usunięto z pokoju","Removed from room"),
+							"4004":line("Profil jest zajęty lub niedostępny","Profile in use or unavailable")}.get(room.status,line("Sprawdź adres, serwer i połączenie","Check host address, server and connection"))
 				if room.guest and cursor==1: extra = line("Włączenie wysyła głos do osób w pobliżu","Turning on shares your voice with nearby players")
 			"type":
 				sub = {"host":line("Adres serwera","Server address"),"room":line("Numer pokoju","Room number"),"card":line("Kod trasy","Trail code"),"pair":"BoyIsGamer"}[prompt]
@@ -976,7 +1029,7 @@ func turn(signum: int):
 	var after := cam.global_position
 	var next: Vector3 = walk.pos+before-after
 	if walk.allowed(next): walk.pos = next
-	else: rig.rotate_y(-signum*PI/6)
+	else: rig.rotate_y(-signum*snap_angle())
 	walk.release()
 
 func decoy():
@@ -987,16 +1040,86 @@ func decoy():
 		walk.decoy = 2.8 if 12 in walk.kit else 2.0
 		sound.ring(4,walk.target())
 
+func _process(dt:float):
+	if not blocked and (not xr or not checkin.locked) and panel in ["","round"]:
+		checkin.sample(dt)
+
+func halt_motion():
+	release_hands()
+	if voice: voice.stop()
+	if city: city.speed=0
+	if walk: walk.release()
+	if world and zone==-1: world.station.hands=[null,null]
+	down=true
+	reset_down=true
+	stick=true
+	left_safe=false
+	right_safe=false
+
+func xr_suspend():
+	xr_focused=false
+	checkin.interrupt()
+	halt_motion()
+
+func xr_resume():
+	xr_focused=true
+
+func check_controllers(dt:float,tracked:Array)->bool:
+	var was_locked:=checkin.locked
+	var centered:=true
+	for c in controllers:
+		if c.get_vector2("primary").length()>.24 or c.get_float("grip")>.32: centered=false
+	var a:=controllers[1].is_button_pressed("ax_button")
+	var b:=controllers[1].is_button_pressed("by_button")
+	var x:=controllers[0].is_button_pressed("ax_button")
+	var y:=controllers[0].is_button_pressed("by_button")
+	if not xr_focused: return false
+	if checkin.poll(dt,tracked,centered and not (b or x or y),a):
+		if not was_locked: return true
+		halt_motion()
+		left_safe=true
+		right_safe=true
+		calibrate()
+		flash_time=0
+		hud_delay=0
+		redraw()
+		print("STATION59 controls ready")
+		return false
+	if not was_locked: halt_motion()
+	for hand in hands: hand.hide()
+	if not gate_buttons and checkin.first:
+		if x and tracked[0]:
+			english=not english
+			journal.data.language="en" if english else "pl"
+			if world and zone==-1:
+				for i in 7: world.station.labels[i].text=world.station.STOPS[i][int(english)]
+			journal.save()
+		if b and tracked[1]:
+			var gentle:=not setting("quiet_effects")
+			journal.data.quiet_effects=gentle
+			journal.data.gentle_drive=gentle
+			journal.save()
+	gate_buttons=x or b
+	var tagline:=line("STACJA 59   /   ZAGINIONA SEKUNDA","STATION 59   /   THE LOST SECOND")
+	var info:=line("Zostaw wokół siebie wolne miejsce.
+Graj w miejscu, lewa gałka porusza.","Clear the space around you.
+Stay in place. Move with the left stick.")
+	var controls:="X   PL / EN      B   "+line("Łagodne efekty","Gentle effects")+"  "+on_off(setting("quiet_effects"))
+	if not checkin.first:
+		info=line("Sprawdź otoczenie. Mikrofon jest wyłączony.","Check your surroundings. Microphone is off.")
+		controls=line("Pokój online może nadal działać","Online play may continue")
+	hud.show_text([tagline,"BagaBoo Ultimate",checkin.reason(int(english)),info,controls],true)
+	return false
+
 func _notification(what: int):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
-		if voice: voice.stop()
-		if city: city.speed=0
-		if world and zone==-1: world.station.hands=[null,null]
 		if xr:
-			down=true
-			reset_down=true
-			stick=true
-		if walk: walk.release()
+			checkin.interrupt()
+			halt_motion()
+		else:
+			if voice: voice.stop()
+			if city: city.speed=0
+			if walk: walk.release()
 
 func _physics_process(dt: float):
 	if not (sim or xr): return
@@ -1022,11 +1145,13 @@ func _physics_process(dt: float):
 	var axis := Vector2.ZERO
 	var move_axis := Vector2.ZERO
 	var accept := false
+	var back:=false
+	var menu:=false
 	var grips := [0.0,0.0]
 	var tracked := [true,true]
 	var palms := [Vector3(-.25,1.1,-.28),Vector3(.25,1.1,-.28)]
 	if xr:
-		if not calibrated and cam.position.y>.65:
+		if not calibrated and cam.position.y>.65 and not checkin.locked:
 			goal_timer+=dt
 			if goal_timer>.55:
 				calibrated = true
@@ -1035,13 +1160,20 @@ func _physics_process(dt: float):
 				release_hands()
 		for i in 2:
 			tracked[i] = controllers[i].get_is_active() and controllers[i].get_has_tracking_data()
+		if not check_controllers(dt,tracked): return
+		if not tracked[0]: left_safe=false
+		if not tracked[1]: right_safe=false
+		if tracked[0] and controllers[0].get_vector2("primary").length()<.2 and controllers[0].get_float("grip")<.32: left_safe=true
+		if tracked[1] and controllers[1].get_vector2("primary").length()<.2 and controllers[1].get_float("grip")<.32: right_safe=true
+		tracked[0]=tracked[0] and left_safe
+		tracked[1]=tracked[1] and right_safe
 		axis = controllers[1].get_vector2("primary") if tracked[1] else Vector2.ZERO
 		move_axis = controllers[0].get_vector2("primary") if tracked[0] else Vector2.ZERO
 		if move_axis.length()<.15: move_axis=Vector2.ZERO
 		if city and not tracked[0]: city.speed=0
-		accept = controllers[1].is_button_pressed("ax_button")
-		var back := controllers[1].is_button_pressed("by_button")
-		var menu := controllers[0].is_button_pressed("by_button")
+		accept = tracked[1] and controllers[1].is_button_pressed("ax_button")
+		back = tracked[1] and controllers[1].is_button_pressed("by_button")
+		menu = tracked[0] and controllers[0].is_button_pressed("by_button")
 		var current := accept or back or menu
 		var closing := panel!=""
 		if not down:
@@ -1056,8 +1188,8 @@ func _physics_process(dt: float):
 			stick=true
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if panel!="": cursor+=shift
-			elif walk: turn(-shift)
-			elif zone==-1: rig.rotate_y(-shift*snap_angle())
+			elif walk and absf(axis.x)>.65: turn(-shift)
+			elif zone==-1 and absf(axis.x)>.65: rig.rotate_y(-shift*snap_angle())
 		for i in 2:
 			palms[i] = controllers[i].position+Vector3.UP*offset
 			grips[i] = controllers[i].get_float("grip") if tracked[i] else 0.
@@ -1071,14 +1203,14 @@ func _physics_process(dt: float):
 	if zone==0 and panel=="":
 		if xr:
 			rig.position.y = offset
-			if not paused and not controllers[0].is_button_pressed("by_button"):
+			if not paused and not menu:
 				# Grab operates in calibrated space, render the palms in tracking space.
 				step(dt,palms,grips,tracked,-move_axis.y*dt*1.65)
 				for k in 2: hands[k].position = controllers[k].position
 			if not reset_down:
-				if controllers[1].is_button_pressed("by_button"): restart()
+				if back: restart()
 				elif accept: game.cancel()
-				elif controllers[0].is_button_pressed("ax_button"): toggle_pause()
+				elif tracked[0] and controllers[0].is_button_pressed("ax_button"): toggle_pause()
 			reset_down = down or controllers[0].is_button_pressed("ax_button")
 		else: super._physics_process(dt)
 		if game.phase==Rules.Phase.WON:

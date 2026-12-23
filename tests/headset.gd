@@ -1,0 +1,122 @@
+extends SceneTree
+# Feed the shipping input branch XR controller data, with a desktop camera.
+var app
+var trackers:=[]
+var passed:=0
+var failed:=0
+func _initialize(): call_deferred("run")
+func check(ok,label):
+	if not ok:
+		failed+=1
+		printerr("FAIL "+label)
+	else: passed+=1
+
+func pulse(frames:=1):
+	for i in frames: app._physics_process(1./90.)
+	app.redraw()
+
+func select(i):
+	app.cursor=i
+	app.select()
+	app.redraw()
+
+func run():
+	var filename:="user://headset-test-"+str(OS.get_process_id())
+	app=preload("res://scenes/station.tscn").instantiate()
+	app.journal=preload("res://scripts/journal.gd").new(filename)
+	app.medal=preload("res://scripts/medal.gd").new(filename+".cfg")
+	root.add_child(app)
+	app.set_physics_process(false)
+	for i in 2:
+		var t:=XRControllerTracker.new()
+		t.name=&"left_hand" if i==0 else &"right_hand"
+		t.hand=XRPositionalTracker.TRACKER_HAND_LEFT if i==0 else XRPositionalTracker.TRACKER_HAND_RIGHT
+		XRServer.add_tracker(t)
+		trackers.append(t)
+		var c:=XRController3D.new()
+		c.tracker=t.name
+		c.pose=&"grip"
+		app.rig.add_child(c)
+		app.controllers.append(c)
+		t.set_input("primary",Vector2.ZERO)
+		t.set_input("ax_button",false)
+		t.set_input("by_button",false)
+		t.set_input("grip",0.)
+	app.xr=true
+	app.sim=false
+	pulse(50)
+	check(app.checkin.locked and not app.checkin.neutral,"missing controllers")
+	for i in 2:
+		trackers[i].set_pose(&"grip",Transform3D(Basis.IDENTITY,Vector3(.32*(i*2-1),1.1,-.38)),Vector3.ZERO,Vector3.ZERO,XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+	await process_frame
+	trackers[1].set_input("ax_button",true)
+	pulse(40)
+	check(app.checkin.locked and app.checkin.right and app.checkin.left,"held button rejected")
+	trackers[1].set_input("ax_button",false)
+	pulse(36)
+	trackers[1].set_input("ax_button",true)
+	pulse()
+	check(app.calibrated and not app.checkin.locked and is_equal_approx(app.offset,-.04),"start and height")
+	trackers[1].set_input("ax_button",false)
+	trackers[0].set_input("primary",Vector2.UP*-1)
+	pulse(30)
+	check(app.game.z<2,"stick in prologue")
+	trackers[0].set_input("primary",Vector2.ZERO)
+	trackers[0].set_input("by_button",true)
+	pulse()
+	check(app.panel=="break","Y pause")
+	trackers[0].set_input("by_button",false)
+	pulse()
+	select(app.menu_list().size()-2)
+	check(app.panel=="guide","pause help")
+	for i in 10: select(i)
+	check(app.panel=="break","help back")
+	select(3)
+	check(app.zone==-1,"lobby")
+	select(18)
+	check(app.panel=="stats","counters")
+	app.checkin.sample(.045)
+	check(app.checkin.peak>=.045 and app.checkin.slow>0,"frame metrics")
+	select(3)
+	check(app.checkin.frames==0,"reset stats")
+	select(4)
+	select(2)
+	select(app.menu_list().size()-1)
+	check(app.host=="127.0.0.1" and app.prompt=="room","USB shortcut")
+	app.enter(1)
+	app.journal.data.wide_turn=true
+	app.cam.position.z=2.8
+	var yaw:float=app.rig.rotation.y
+	app.turn(-1)
+	check(is_equal_approx(app.rig.rotation.y,yaw),"rejected 45 degree turn")
+	app.cam.position.z=0.
+	app.turn(1)
+	check(is_equal_approx(app.rig.rotation.y,PI/4),"45 degree turn")
+	app.journal.mark("lock6")
+	app.enter(36)
+	trackers[0].set_input("primary",Vector2(0,1))
+	pulse(20)
+	check(app.city.speed>0,"gas")
+	app.xr_suspend()
+	pulse(3)
+	check(app.city.speed==0 and app.checkin.locked,"overlay brake")
+	app.xr_resume()
+	pulse(60)
+	check(app.city.speed==0 and not app.checkin.neutral,"no automatic gas")
+	trackers[0].set_input("primary",Vector2.ZERO)
+	pulse(38)
+	trackers[1].set_input("ax_button",true)
+	pulse()
+	check(not app.checkin.locked,"resume")
+	for t in trackers: t.invalidate_pose(&"grip")
+	await process_frame
+	pulse(55)
+	check(app.checkin.locked and app.checkin.losses==2,"tracking loss")
+	app.queue_free()
+	await process_frame
+	for t in trackers: XRServer.remove_tracker(t)
+	await create_timer(.4).timeout
+	for ext in ["",".cfg",".bak"]:
+		if FileAccess.file_exists(filename+ext): DirAccess.remove_absolute(filename+ext)
+	print("Headset input ",passed,"/",passed+failed)
+	quit(int(failed>0))

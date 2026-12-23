@@ -207,7 +207,7 @@ func update_text() -> void:
 		sub = "X" if xr else "P"
 	elif game.phase == Rules.Phase.RECORD:
 		title = line("Dotknij lewego stroika","Touch the left pad")
-		sub = line("Chwyć poręcz i pociągnij do siebie","Grip the rail and pull towards you") if xr else line("W / S   ruch      Q   lewa dłoń      L   język","W / S   move      Q   left hand      L   language")
+		sub = line("Chwyć i pociągnij poręcz lub użyj lewej gałki","Pull the rail or use the left stick") if xr else line("W / S   ruch      Q   lewa dłoń      L   język","W / S   move      Q   left hand      L   language")
 	elif game.phase == Rules.Phase.REPLAY:
 		title = line("TERAZ!  Prawy stroik","NOW!  Right pad") if game.in_sync() else line("Prawy stroik za ","Right pad in ") + str(4-game.beat()%4)
 		sub = line("Unieś i opuść dłoń w rytmie echa","Lift and tap in time with your echo") if xr else line("E   uderz      C   skasuj echo","E   strike      C   cancel echo")
