@@ -1,11 +1,13 @@
 extends RefCounted
 
 var wire := WebSocketPeer.new()
+var trust: X509Certificate
 var guest := 0
 var identity_path := ""
 var profile := 0
 var hunts := {}
 var relays := []
+var cup:=[]
 var endpoint := ""
 var retry_code := ""
 var last_seen := 0
@@ -68,7 +70,7 @@ func join_room(url: String, pin: String) -> void:
 	wire = WebSocketPeer.new()
 	code = pin
 	requested = false
-	active = wire.connect_to_url(url) == OK
+	active = wire.connect_to_url(url,TLSOptions.client(trust) if trust else null) == OK
 	status = "..." if active else "OFFLINE"
 
 func send(data: Array) -> void:
@@ -82,6 +84,7 @@ func leave() -> void:
 	profile=0
 	hunts.clear()
 	relays.clear()
+	cup.clear()
 	credential=""
 	last_alert=-1.
 	tide = -1
@@ -147,6 +150,7 @@ func poll() -> void:
 				count = int(p[6])
 				team = p[7]
 				tide = float(p[8])
+				if p.size()>=12: cup=p[11]
 				if p.size()>=11:
 					hunts=p[9]
 					relays=p[10]

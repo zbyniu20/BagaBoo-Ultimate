@@ -53,6 +53,8 @@ var mini
 var circles := []
 var pads_down := [false,false]
 var game_id := 0
+var tournament:=0
+var cup_seen:=false
 var was_close := false
 var cuff: Node3D
 var preview: Node3D
@@ -96,9 +98,9 @@ func equip(id: int):
 	cuff.position=Vector3(0,.073,.065)
 	cuff.scale=Vector3.ONE*.066
 
-func arcade(id: int):
+func arcade(id: int,seed_value:=-1):
 	game_id = id
-	mini = Arcade.new(id,randi())
+	mini = Arcade.new(id,randi() if seed_value<0 else seed_value)
 	go("round")
 	if not circles:
 		for i in 2:
@@ -130,7 +132,10 @@ func round_tick(dt: float, palms: Array, tracked: Array):
 			journal.award(1,"arcade"+str(game_id))
 			journal.finish("arcade"+str(game_id),mini.age,mini.missed==0,false)
 			sound.ring(3,rig.position)
-		go("score")
+		if tournament:
+			room.send(["cup",tournament,mini(mini.hits,mini.target),int(mini.victory)])
+			go("standings")
+		else: go("score")
 
 func go(menu: String, at := 0):
 	flash_time = 0.0
@@ -227,6 +232,11 @@ func opened():
 
 func network_event(p: Array):
 	match p[0]:
+		"registered":
+			cup_seen=false
+			tournament=int(p[1])
+			go("lobby")
+		"running": notice("Runda już trwa","Round in progress")
 		"puzzle":
 			if panel!="wait" or int(p[1])!=next_door: return
 			puzzle.setup(next_door,journal.data.seed,{},p[2])
@@ -293,6 +303,9 @@ func network_event(p: Array):
 			if room.saved: notice("Połączono • profil "+str(room.profile),"Connected • profile "+str(room.profile))
 			else: notice("Nie zapisano profilu urządzenia","Unable to save device profile")
 		"offline":
+			if tournament:
+				tournament=0
+				go("top")
 			if city: enter(-1)
 			voice.listen(false)
 			voice.muted.clear()
@@ -309,7 +322,7 @@ func network_event(p: Array):
 
 func menu_list() -> Array:
 	match panel:
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale")]
+		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return row[int(english)])
 		"dye":
 			var choices:=[]
@@ -323,8 +336,9 @@ func menu_list() -> Array:
 		"tune": return Tide.MODS.map(func(row): return row[int(english)])
 		"mission": return Tide.JOBS.map(func(row): return row[int(english)])
 		"contract": return [line("Kooperacja","Co-op"),line("Swobodna gra","Free roam")]
-		"arcade":
+		"arcade","cup":
 			return Arcade.CARDS.map(func(row): return row[int(english)])
+		"lobby","standings": return [line("Opuść turniej","Leave cup")]
 		"score": return [line("Rewanż","Rematch"),line("Inna gra","Change game"),line("Baza","Base")]
 		"world":
 			var all := []
@@ -397,6 +411,11 @@ func submit_text():
 			enter(1,path)
 
 func parent_menu():
+	if tournament:
+		room.send(["cup",-1])
+		tournament=0
+		go("top")
+		return
 	input = ""
 	match panel:
 		"top","break": go("")
@@ -441,6 +460,11 @@ func select():
 				11: go("caps")
 				12: go("log")
 				13: go("finale",maxi(0,journal.ending()-1))
+				14:
+					if room.guest: go("cup",int(room.cup[1]) if room.cup else 0)
+					else: go("network")
+		"cup": room.send(["cup",cursor])
+		"lobby","standings": parent_menu()
 		"caps":
 			if cursor==0: wear(0)
 			else:
@@ -698,6 +722,20 @@ func redraw():
 					if cursor: extra+="   •   150 s   •   %d"%Tide.JOBS[cursor][2]
 			"contract":
 				extra = line("3 wspólne skrzynie. 900 monet do podziału.","3 shared crates. Split a 900 coin pot.") if cursor==0 else line("Własne skrzynie i zarobki. Wspólne miasto.","Personal cargo and pay. Same city.")
+			"cup":
+				extra=line("Zapisz się • minimum 2 osoby","Join • minimum 2 players")
+				if room.cup: extra=line("Otwarta gra • ","Current game • ")+Arcade.CARDS[int(room.cup[1])][en]
+			"lobby","standings":
+				if room.cup:
+					title=Arcade.CARDS[int(room.cup[1])][en]
+					sub=line("Gracze  ","Players  ")+str(room.cup[4].size())
+					if panel=="lobby":
+						extra=line("Czekasz na graczy","Waiting for players") if room.cup[3]>8 else "START  %d"%ceili(room.cup[3])
+					else:
+						extra=""
+						for result in room.cup[5].slice(0,3): extra+="#%d   %d  •  %.2f s     "%[result[0],result[2],result[3]]
+						if extra.is_empty(): extra=line("Wyniki w drodze","Waiting for scores")
+				hints=line("B • wyjdź","B • leave")
 			"arcade":
 				extra = Arcade.CARDS[cursor][2+en]+"\n"+line("Rekord   ","Best   ")+journal.best("arcade"+str(cursor))
 			"round":
@@ -714,6 +752,7 @@ func redraw():
 			"top":
 				extra = line("Ślady","Traces")+"   %d    •    "%journal.stars()+line("Mikrofon domyślnie wyłączony","Microphone off by default")
 				if cursor==1: extra = Locks.RUMORS[6][en]
+				if cursor==14: extra=line("Turniej na żywo • 2–30 osób","Live cup • 2–30 people")
 			"world":
 				var n := 0
 				for i in 5:
@@ -880,6 +919,15 @@ func _notification(what: int):
 func _physics_process(dt: float):
 	if not (sim or xr): return
 	room.poll()
+	if tournament and zone==-1:
+		if room.cup and int(room.cup[0])==tournament:
+			if panel=="lobby" and room.cup[3]<=0 and room.cup[4].has(float(room.guest)):
+				arcade(int(room.cup[1]),int(room.cup[2]))
+		elif (room.cup.is_empty() or int(room.cup[0])!=tournament) and panel in ["lobby","standings","round"] and cup_seen:
+			tournament=0
+			cup_seen=false
+			go("top")
+		if room.cup and int(room.cup[0])==tournament: cup_seen=true
 	if room.guest and room.tide>=0: room.tide=fmod(room.tide+dt,90)
 	if blocked: return
 	stamp+=dt

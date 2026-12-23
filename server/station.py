@@ -1,6 +1,7 @@
 """Private Station 59 session. Run one instance per session. Optional per-device persistence."""
 import argparse
 import harbor
+from relay import Relay
 from pathlib import Path
 from profiles import Profiles
 import asyncio
@@ -82,6 +83,7 @@ class Guest:
 class Station:
     def __init__(self, room, secure=False, database=':memory:'):
         self.room = room
+        self.relay=Relay()
         self.store = Profiles(database)
         self.require_profile=database!=":memory:"
         self.banned = set()
@@ -227,6 +229,7 @@ class Station:
         return g
 
     def leave(self, g):
+        self.relay.leave(g.number)
         if g.profile and g.active:
             self.store.persist(g)
             now=time.monotonic()
@@ -293,6 +296,7 @@ class Station:
         if not isinstance(packet, list) or not packet or not isinstance(packet[0],str):
             return
         op, *args = packet
+        if op=="cup": return self.relay.handle(g,args)
         if op=="look" and len(args)==1 and type(args[0]) is int and 0<=args[0]<=200:
             g.style=args[0]
             return
@@ -415,6 +419,7 @@ class Station:
             g.speed=math.dist(values[:3],g.position)/max(.04,now-g.seen) if zone==g.zone and g.seen else 0
             if zone!=g.zone:
                 g.noise=0
+                self.relay.leave(g.number)
                 if g.zone==36: self.abandon(g)
                 self.disembark(g)
                 g.echo_at = []
@@ -451,7 +456,7 @@ class Station:
                    g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode,g.style,g.vehicle,g.foot,g.heat]
                   for g in self.guests.values() if not g.hidden and g.active]
         return ["room", self.cycle,self.score(),len(self.notes),self.last_member,
-                self.last_win,len(self.guests),actors,round(self.tide(),3),self.common(),[k for k,v in self.relays.items() if v>time.monotonic()]]
+                self.last_win,len(self.guests),actors,round(self.tide(),3),self.common(),[k for k,v in self.relays.items() if v>time.monotonic()],self.relay.snapshot()]
 
     async def voice(self, speaker, data):
         now = time.monotonic()
