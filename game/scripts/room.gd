@@ -55,6 +55,7 @@ var ticket := {}
 var seat := 0
 var invites := []
 signal event(packet: Array)
+signal mutes(ids:Array)
 signal voice(id: int, pcm: PackedByteArray)
 
 func join_room(url: String, pin: String) -> void:
@@ -152,6 +153,7 @@ func poll() -> void:
 				team = p[7]
 				tide = float(p[8])
 				if p.size()>=12: cup=p[11]
+				if p.size()>=13: mutes.emit(p[12])
 				if p.size()>=11:
 					hunts=p[9]
 					relays=p[10]
@@ -166,7 +168,7 @@ func poll() -> void:
 				continue
 		event.emit(p)
 
-func pose(dt: float, zone: int, from: Vector3, head: Vector3, left: Vector3, right: Vector3, yaw := 0.0, wheel := 0.0) -> void:
+func pose(dt: float, zone: int, from: Vector3, head: Vector3, left: Vector3, right: Vector3, yaw := 0.0, wheel := 0.0, route := "") -> void:
 	push -= dt
 	if guest==0 or push > 0: return
 	push = .1
@@ -175,4 +177,5 @@ func pose(dt: float, zone: int, from: Vector3, head: Vector3, left: Vector3, rig
 		for i in 3: msg.append(snappedf(v[i],.01))
 	msg.append(snappedf(wrapf(yaw,-PI,PI),.01))
 	msg.append(snappedf(wrapf(wheel,-PI,PI),.01))
+	if zone==37: msg.append(route)
 	send(msg)

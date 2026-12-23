@@ -14,7 +14,7 @@ for test in check grapple haunt routes arcade session journey tide progression e
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |leaked at exit' "$work/$test.log"; then exit 1; fi
 done
 python3 tests/usb.py
-for test in port raid night reconnect tls cup network; do
+for test in isolation port raid night reconnect tls cup network; do
   echo "Server / $test"
   timeout 180 python3 "tests/$test.py" 2>&1 | tee "$work/$test.log"
 done

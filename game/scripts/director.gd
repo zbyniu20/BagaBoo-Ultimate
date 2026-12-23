@@ -103,6 +103,7 @@ func _ready():
 	room.identity_path=journal.path
 	room.event.connect(network_event)
 	room.voice.connect(crew.receive)
+	room.mutes.connect(voice.sync_mutes)
 	env = island.get_child(0).environment
 	env.sky.sky_material.sky_top_color = Color("101127")
 	env.sky.sky_material.sky_horizon_color = Color("bd6555")
@@ -1098,7 +1099,7 @@ func turn(signum: int):
 func decoy():
 	if walk and walk.decoy<=0 and stamp-last_echo>=(3 if 15 in walk.kit and not room.guest else 4):
 		last_echo = stamp
-		if room.guest: room.send(["echo"])
+		if room.guest and not current_id.begins_with("card"): room.send(["echo"])
 		walk.trap = false
 		walk.decoy = 2.8 if 12 in walk.kit else 2.0
 		sound.ring(4,walk.target())
@@ -1319,8 +1320,9 @@ func _physics_process(dt: float):
 		hint.show()
 		status.show()
 	if world: world.animate(stamp,rig.position)
-	room.pose(dt,zone,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y,rig.rotation.y)
-	crew.update(room,zone,rig.position,dt)
+	var channel:=37 if walk and current_id.begins_with("card") else zone
+	room.pose(dt,channel,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y,rig.rotation.y,post)
+	crew.update(room,channel,rig.position,dt)
 	if hud_delay<=0:
 		hud_delay=.07
 		redraw()
@@ -1343,7 +1345,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	for i in 2:
 		if tracked[i]: contact[i]=rig.basis*hands_in[i]+Vector3.UP*walk.lift
 	for row in room.team:
-		if int(row[0])!=room.guest and int(row[1])==zone and row[8].size()==3:
+		if walk.shared_clock and int(row[0])!=room.guest and int(row[1])==zone and row[8].size()==3:
 			var p = row[8]
 			if walk.pos.distance_to(Vector3(p[0],p[1],p[2]))<=6:
 				walk.decoy = maxf(.16,walk.decoy)
@@ -1369,7 +1371,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 		for i in 2:
 			if tracked[i]: controllers[i].trigger_haptic_pulse("haptic",0,.14,.035,0)
 	if gear.installed:
-		if room.guest and not world.lens.has_meta("fired"):
+		if walk.shared_clock and not world.lens.has_meta("fired"):
 			world.lens.set_meta("fired",true)
 			room.send(["relay"])
 		world.lens.position=gear.SOCKET+Vector3.UP*.14

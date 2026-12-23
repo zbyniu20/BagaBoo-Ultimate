@@ -41,6 +41,8 @@ class Guest:
     active: bool = True
     pose: list = field(default_factory=list)
     listening: bool = False
+    route: str = ""
+    blocked_profiles: set = field(default_factory=set)
     silenced: set = field(default_factory=set)
     spoken: float = 0
     sent: float = 0
@@ -120,6 +122,10 @@ class Station:
         if player in self.banned or any(p.profile==player for p in self.guests.values()): return None
         g=self.admit(link)
         g.profile=player
+        g.blocked_profiles=self.store.mutes(player)
+        for peer in self.guests.values():
+            if peer.profile in g.blocked_profiles: g.silenced.add(peer.number)
+            if player in peer.blocked_profiles: peer.silenced.add(g.number)
         for key in ("coins","contracts","owned","vehicle","tuning","missions","wins"):
             if key in data: setattr(g,key,data[key])
         if self.admin is None and self.store.owner()==player:
@@ -296,6 +302,14 @@ class Station:
             g.gate, g.code, g.step = door, seq, 0
         return ["puzzle", door, g.code, g.step]
 
+    def mute(self, g, other, value):
+        if not other or other is g: return
+        if g.profile and other.profile:
+            if value != (other.profile in g.blocked_profiles):
+                self.store.mute(g.profile,other.profile,value)
+                (g.blocked_profiles.add if value else g.blocked_profiles.discard)(other.profile)
+        (g.silenced.add if value else g.silenced.discard)(other.number)
+
     def handle(self, g, packet):
         if not g.active or self.guests.get(g.number) is not g:
             return
@@ -317,7 +331,7 @@ class Station:
             if other and other is not g:
                 other.reported+=1
                 g.last_report=now
-                g.silenced.add(other.number)
+                self.mute(g,other,True)
                 return ["reported",other.number]
             return
         if op=="gag" and self.admin is g and len(args)==1 and type(args[0]) is int:
@@ -367,8 +381,7 @@ class Station:
             g.listening = args[0]
             return
         if op == "mute" and len(args)==2 and type(args[0]) is int and type(args[1]) is bool:
-            if args[0] in self.guests:
-                (g.silenced.add if args[1] else g.silenced.discard)(args[0])
+            self.mute(g,self.guests.get(args[0]),args[1])
             return
         if op in ("park","vehicle","mission","tune","rescue"):
             return harbor.command(self,g,op,args,now)
@@ -399,11 +412,16 @@ class Station:
             g.decoy = now
             g.echo_at = g.position.copy()
             return ["lure",g.zone]
+        route = ""
+        if op == "pose" and len(args)==16 and args[0]==37:
+            route = args.pop()
+            if not isinstance(route,str) or not 7<=len(route)<=19 or not route.isascii() or not route.isdigit():
+                return
         if op == "pose" and len(args)==15:
             zone, *values = args
-            if type(zone) is not int or not -1<=zone<=36:
+            if type(zone) is not int or not (-1<=zone<=36 or (zone==37 and route)):
                 return
-            if zone>=30 and zone-30 not in g.solved:
+            if 30<=zone<=36 and zone-30 not in g.solved:
                 return
             if not all(type(v) in (float,int) and -90 <= v <= 90 and math.isfinite(v) for v in values):
                 return
@@ -439,7 +457,7 @@ class Station:
                         g.mileage += dist
             interval=min(.4,max(0.,now-g.seen))
             g.speed=math.dist(values[:3],g.position)/max(.04,now-g.seen) if zone==g.zone and g.seen else 0
-            if zone!=g.zone:
+            if zone!=g.zone or route!=g.route:
                 g.noise=0
                 self.relay.leave(g.number)
                 if g.zone==36: self.abandon(g)
@@ -447,10 +465,11 @@ class Station:
                 g.echo_at = []
             if g.riding:
                 values[:3]=self.guests[g.riding].position
-            if not g.riding and zone == g.zone and g.seen and math.dist(g.position,values[:3]) > 1+min(5,now-g.seen)*(12 if zone==36 else (7 if g.sprint else 4)):
+            if not g.riding and zone == g.zone and route == g.route and g.seen and math.dist(g.position,values[:3]) > 1+min(5,now-g.seen)*(12 if zone==36 else (7 if g.sprint else 4)):
                 # Checkpoint respawns must converge instead of leaving frozen ghosts.
                 if now-g.seen<1.5: return
             g.seen, g.zone, g.position, g.pose = now, zone, values[:3], values[3:-1]
+            g.route = route
             g.driver_yaw = values[-1]
             if zone==36: self.drive(g,interval)
         if op == "note" and len(args)==2 and all(type(x) is int for x in args):
@@ -490,11 +509,11 @@ class Station:
         speaker.spoken = now
         frame = speaker.number.to_bytes(4,"little") + data
         for g in list(self.guests.values()):
-            if (not g.listening or g is speaker or speaker.zone != g.zone or
+            if (not g.listening or g is speaker or speaker.zone != g.zone or speaker.route != g.route or
                     speaker.number in g.silenced or not g.pose or now-g.seen>2):
                 continue
             nearby = sorted((math.dist(g.position,p.position),p.number)
-                for p in self.guests.values() if p is not g and p.zone==g.zone
+                for p in self.guests.values() if p is not g and p.zone==g.zone and p.route==g.route
                 and now-p.spoken<.25 and not p.hidden and p.number not in g.silenced)
             if (speaker.number in [number for dist,number in nearby[:4] if dist < 14]
                     and g.link.transport.get_write_buffer_size()<16384):
@@ -539,21 +558,36 @@ class Station:
         except (ValueError,TypeError,TimeoutError,RecursionError,ConnectionClosed):
             return
 
+    def view(self, guest, snapshot):
+        # Never publish a private route number or another profile's mute list.
+        msg=snapshot.copy()
+        msg[7]=[row for row in msg[7] if self.guests[row[0]].route==guest.route]
+        msg.append(sorted(guest.silenced))
+        return json.dumps(msg,separators=(',',':'))
+
+    async def deliver(self, guest, raw):
+        if guest.link.transport.get_write_buffer_size() > 32768: return
+        try:
+            await asyncio.wait_for(guest.link.send(raw), .05)
+            if guest.mode and guest.zone==36 and guest.active:
+                await asyncio.wait_for(guest.link.send(json.dumps(self.account(guest))),.05)
+        except (ConnectionClosed,TimeoutError):
+            return
+
     async def snapshots(self):
         while True:
             await asyncio.sleep(.1)
             if not self.guests:
                 continue
-            raw = json.dumps(self.snapshot(),separators=(',',':'))
+            snapshot=self.snapshot()
+            packets={}
+            outgoing=[]
             for guest in list(self.guests.values()):
-                if guest.link.transport.get_write_buffer_size() > 32768:
-                    continue
-                try:
-                    await asyncio.wait_for(guest.link.send(raw), .05)
-                    if guest.mode and guest.zone==36:
-                        await asyncio.wait_for(guest.link.send(json.dumps(self.account(guest))),.05)
-                except (ConnectionClosed,TimeoutError):
-                    continue
+                key=(guest.route,frozenset(guest.silenced))
+                if key not in packets: packets[key]=self.view(guest,snapshot)
+                outgoing.append(self.deliver(guest,packets[key]))
+            # A stalled socket must not add its delay to every other delivery.
+            await asyncio.gather(*outgoing)
 
 
 async def run(opts):

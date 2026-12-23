@@ -16,6 +16,10 @@ class Profiles:
         CREATE TABLE IF NOT EXISTS profiles (
             id INTEGER PRIMARY KEY, digest TEXT UNIQUE NOT NULL, state TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS muted (
+            listener INTEGER NOT NULL, speaker INTEGER NOT NULL,
+            PRIMARY KEY(listener,speaker)
+        );
         CREATE TABLE IF NOT EXISTS owner (singleton INTEGER PRIMARY KEY CHECK(singleton=1), player INTEGER);
         """)
         if path != ":memory:":
@@ -49,3 +53,11 @@ class Profiles:
         data = {key:getattr(guest,key) for key in ("coins","contracts","owned","vehicle","tuning","missions","wins")}
         self.db.execute("UPDATE profiles SET state=? WHERE id=?", (json.dumps(data),guest.profile))
         if commit: self.db.commit()
+
+    def mutes(self, player):
+        return {r[0] for r in self.db.execute("SELECT speaker FROM muted WHERE listener=?", (player,))}
+
+    def mute(self, player, other, value):
+        with self.db:
+            self.db.execute("INSERT OR IGNORE INTO muted VALUES(?,?)" if value else
+                            "DELETE FROM muted WHERE listener=? AND speaker=?", (player,other))

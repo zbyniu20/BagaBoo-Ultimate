@@ -68,6 +68,14 @@ func stop():
 	AudioServer.remove_bus(bus)
 	bus = -1
 
+func sync_mutes(ids:Array):
+	var next:={}
+	for raw in ids:
+		var id:=int(raw)
+		next[id]=true
+		if voices.has(id): drop(id)
+	muted=next
+
 func mute(id: int):
 	muted[id] = not muted.get(id,false)
 	room.send(["mute",id,muted[id]])
