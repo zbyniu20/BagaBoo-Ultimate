@@ -40,6 +40,17 @@ func run():
 	choose(3)
 	check(app.zone==-1 and app.panel=="top","visit station")
 	await snap("hub")
+	choose(8)
+	app._physics_process(.02)
+	await snap("hall")
+	for i in 7:
+		app.world.station.pos=app.world.station.points[i]*.78
+		app._physics_process(.02)
+		app.visit()
+		check(app.panel==app.world.station.STOPS[i][2],"booth %d"%i)
+		app.go("")
+	app.world.station.pos=Vector3.ZERO
+	app.go("top")
 	choose(4)
 	choose(1)
 	choose(2)

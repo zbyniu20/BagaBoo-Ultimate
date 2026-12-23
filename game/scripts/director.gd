@@ -71,9 +71,9 @@ func _ready():
 	env.sky.sky_material.sky_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_bottom_color = Color("161333")
+	english = journal.data.get("language","pl")=="en"
 	if has_badge: journal.mark("level0")
 	if has_badge or journal.has("level0"): enter(-1)
-	english = journal.data.get("language","pl")=="en"
 	equip(int(journal.data.get("equipped",0)))
 	redraw()
 
@@ -128,6 +128,7 @@ func go(menu: String, at := 0):
 	cursor = at
 	release_hands()
 	if walk: walk.release()
+	if zone==-1 and world: world.station.hands=[null,null]
 	redraw()
 
 func notice(pl: String, en: String):
@@ -163,7 +164,7 @@ func enter(id: int, custom := ""):
 	world.ink = island
 	add_child(world)
 	if id==-1:
-		world.hub(journal.data.home)
+		world.hub(journal.data.home,int(english))
 		go("top")
 		return
 	if id==36:
@@ -376,6 +377,7 @@ func select():
 				6: calibrate()
 				7:
 					english = not english
+					for i in 7: world.station.labels[i].text=world.station.STOPS[i][int(english)]
 					journal.data.language="en" if english else "pl"
 					journal.save()
 				8: go("")
@@ -609,6 +611,11 @@ func redraw():
 		top = ("Y" if xr else "TAB")+"   •   "+line("Menu i baza","Menu & base")
 		hints = ""
 	elif zone==-1:
+		var stop: int = world.station.near
+		if stop>=0:
+			title=world.station.STOPS[stop][en]
+			extra=line("A • otwórz","A • open") if xr else "ENTER"
+		else: extra=line("Podejdź do stanowiska","Walk to a booth")
 		hints = "B" if xr else "ESC"
 	elif city:
 		title = Tide.AREAS[city.district()][en]
@@ -664,12 +671,20 @@ func _unhandled_key_input(e: InputEvent):
 		elif panel=="key" and e.keycode>=KEY_1 and e.keycode<=KEY_8:
 			cursor=e.keycode-KEY_1
 			select()
+	elif zone==-1:
+		if e.keycode==KEY_ENTER: visit()
+		if e.keycode==KEY_LEFT: rig.rotate_y(PI/6)
+		if e.keycode==KEY_RIGHT: rig.rotate_y(-PI/6)
 	elif zone==0: super._unhandled_key_input(e)
 	elif walk:
 		if e.keycode==KEY_LEFT: turn(1)
 		elif e.keycode==KEY_RIGHT: turn(-1)
 		elif e.keycode==KEY_SPACE: decoy()
 	redraw()
+
+func visit():
+	var idx: int=world.station.near
+	if idx>=0: go(world.station.STOPS[idx][2])
 
 func turn(signum: int):
 	var before := cam.global_position
@@ -727,6 +742,7 @@ func _physics_process(dt: float):
 			if menu or (back and (panel!="" or zone!=0)): parent_menu()
 			elif accept and panel!="": select()
 			elif accept and walk: decoy()
+			elif accept and zone==-1: visit()
 		down = current
 		if closing and panel=="": reset_down=current
 		if axis.length()<.32: stick=false
@@ -735,6 +751,7 @@ func _physics_process(dt: float):
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if panel!="": cursor+=shift
 			elif walk: turn(-shift)
+			elif zone==-1: rig.rotate_y(-shift*PI/6)
 		for i in 2:
 			tracked[i] = controllers[i].get_is_active() and controllers[i].get_has_tracking_data()
 			palms[i] = controllers[i].position+Vector3.UP*offset
@@ -745,6 +762,7 @@ func _physics_process(dt: float):
 		accept = Input.is_key_pressed(KEY_SPACE)
 		for i in 2:
 			if not Input.is_key_pressed(KEY_Q if i==0 else KEY_E): palms[i].y = 1.94
+	for i in 2: island.flex(hands[i],grips[i])
 	if zone==0 and panel=="":
 		if xr:
 			rig.position.y = offset
@@ -774,6 +792,7 @@ func _physics_process(dt: float):
 			status.hide()
 		elif zone==-1:
 			if panel=="round": round_tick(dt,palms,tracked)
+			if panel=="": world.station.step(rig,palms,grips,tracked,move_axis,dt,offset)
 			world.shadow.visible = fmod(stamp,17)>14.2
 			if world.shadow.visible and panel=="" and cam.global_basis.z.dot((cam.global_position-world.shadow.global_position).normalized())>.89:
 				if journal.mark("watch"): notice("Ktoś patrzy","Someone is watching")
@@ -788,6 +807,7 @@ func _physics_process(dt: float):
 	if zone==0 and panel=="":
 		hint.show()
 		status.show()
+	if world: world.animate(stamp,rig.position)
 	room.pose(dt,zone,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y,rig.rotation.y)
 	crew.update(room,zone,rig.position,dt)
 	if hud_delay<=0:

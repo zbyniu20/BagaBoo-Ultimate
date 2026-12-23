@@ -17,6 +17,25 @@ var cargo := []
 var shadow: Node3D
 var friend: Node3D
 var dials := []
+var station
+var lantern: OmniLight3D
+func light(tint: String):
+	lantern=OmniLight3D.new()
+	add_child(lantern)
+	lantern.light_color=Color(tint)
+	lantern.light_energy=2.2
+	lantern.omni_range=6.2
+	lantern.position=Vector3(0,2.7,-1.7)
+	lantern.shadow_enabled=true
+	lantern.shadow_normal_bias=.06
+
+func animate(stamp: float, at: Vector3):
+	if not lantern: return
+	lantern.light_energy=1.85+.22*sin(stamp*3)+.04*sin(stamp*13)
+	if station:
+		station.pulse.rotation.z=-stamp
+		station.pulse.position=Vector3(.65*sin(stamp),3.7+.65*cos(stamp),-5.24)
+	else: lantern.position=at+Vector3(0,2.4,.3)
 
 func block(at: Vector3, dims: Vector3, col: String, kind := "box", angles := Vector3.ZERO):
 	var key := col+kind
@@ -51,7 +70,10 @@ func moon(world: int):
 			block(p+Vector3.UP*(h*.5+2),Vector3(.09,4,.09),BLACK)
 			block(p+Vector3.UP*(h*.5+4),Vector3.ONE*.2,RED,"gem")
 
-func hub(style: int):
+func hub(style: int,en:=0):
+	light("ffe099")
+	station=preload("res://scripts/terminal.gd").new()
+	station.build(self,en)
 	moon(style)
 	var tone: String = PALETTE[style]
 	for i in 35:
@@ -73,7 +95,7 @@ func hub(style: int):
 		block(Vector3(x,2.78+.5*cos(i*1.13),-5.7),Vector3(.31,.1,.31),GOLD,"pole")
 	for i in range(32):
 		var angle := TAU*i/32
-		block(Vector3(2.4*sin(angle),2.6+2.4*cos(angle),-5.1),Vector3(.07,.26 if i%4 else .48,.08),RED if i%4 else GOLD,"box",Vector3(0,0,-angle))
+		block(Vector3(2.4*sin(angle),3.7+2.4*cos(angle),-5.1),Vector3(.07,.26 if i%4 else .48,.08),RED if i%4 else GOLD,"box",Vector3(0,0,-angle))
 	for i in 6:
 		dials.append(ink.shape(self,Vector3(.65*(i-2.5),.8,-1.7),Vector3(.55,.28,.8),tone))
 	shadow = stalker()
@@ -98,6 +120,7 @@ func stalker() -> Node3D:
 
 func trail(walk, world: int):
 	moon(world)
+	light(["87dcff","80fce0","ffb084","6dceff","ff7889","ffd186"][world])
 	var tone: String = PALETTE[world]
 	block(Vector3(0,-4,-12),Vector3(100,.22,100),"12243a")
 	for i in walk.points.size():
@@ -182,6 +205,7 @@ func trail(walk, world: int):
 	bake()
 
 func city():
+	light("a2dafa")
 	moon(0)
 	for x in range(-1,2):
 		block(Vector3(12*x,-.23,-18),Vector3(8,.44,45),"233042")

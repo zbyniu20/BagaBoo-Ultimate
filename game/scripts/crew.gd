@@ -19,10 +19,16 @@ func model(id: int, boss: bool) -> Dictionary:
 	ink.shape(head,Vector3(0,-.114,-.244),Vector3(.274,.166,.14),"796876","gem")
 	var palms := []
 	var arms := []
+	var elbows := []
+	ink.shape(chest,Vector3(0,.29,-.45),Vector3(.58,.13,.24),"ffbf57")
+	ink.shape(head,Vector3(0,.17,-.018),Vector3(.49,.117,.46),"18213c","gem")
+	ink.shape(head,Vector3(0,.162,-.247),Vector3(.13,.11,.08),"37eed1","gem")
 	for side in [-1,1]:
 		ink.shape(head,Vector3(side*.081,0,-.258),Vector3(.075,.079,.047),"130f23","gem")
 		ink.shape(head,Vector3(side*.077,.017,-.281),Vector3.ONE*.015,"fff6ac","gem")
 		ink.shape(head,Vector3(side*.035,-.09,-.309),Vector3(.029,.019,.016),"160e18","gem")
+		ink.shape(head,Vector3(side*.22,0,-.018),Vector3(.13,.18,.12),color,"gem")
+		elbows.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.15,color,"gem"))
 		palms.append(ink.shape(body,Vector3.ZERO,Vector3(.18,.15,.19),color,"gem"))
 		arms.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.19,color,"gem"))
 	var tag := Label3D.new()
@@ -31,7 +37,7 @@ func model(id: int, boss: bool) -> Dictionary:
 	tag.pixel_size = .0019
 	tag.position.y = .34
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	return {"root":body,"chest":chest,"head":head,"palms":palms,"arms":arms,"boss":boss,"new":true}
+	return {"root":body,"chest":chest,"head":head,"palms":palms,"arms":arms,"elbows":elbows,"boss":boss,"new":true}
 
 func vehicle(parent: Node3D, team: bool) -> Node3D:
 	var car := Node3D.new()
@@ -114,12 +120,18 @@ func update(room, zone: int, local: Vector3, dt: float):
 			palm.position = palm.position.lerp(Vector3(q[k],q[k+1],q[k+2]),f)
 			var shoulder: Vector3 = a.chest.position+Vector3(.27*(hand*2-1),.1,0).rotated(Vector3.UP,a.head.rotation.y)
 			var arm = a.arms[hand]
-			arm.position = (palm.position+shoulder)*.5
-			var diff: Vector3 = palm.position-shoulder
-			if diff.length()>.005:
-				arm.basis = Basis(Quaternion(Vector3.UP,diff.normalized())).scaled_local(Vector3(.19,diff.length()+.07,.19))
+			var bend:=maxf(0,.28-.22*palm.position.distance_to(shoulder))
+			var elbow: Vector3=(palm.position+shoulder)*.5+Vector3(.4*(hand*2-1),-1,.35)*bend
+			segment(arm,shoulder,elbow,.178)
+			segment(a.elbows[hand],elbow,palm.position,.15)
 	for id in actors.keys():
 		if not seen.has(id): drop(id)
 
 func receive(id: int, pcm: PackedByteArray):
 	if actors.has(id): voice.receive(id,pcm,actors[id].head)
+
+func segment(node: Node3D,x: Vector3,y: Vector3,r: float):
+	var v:=y-x
+	node.position=(x+y)*.5
+	if v.length()>.004:
+		node.basis=Basis(Quaternion(Vector3.UP,v.normalized())).scaled_local(Vector3(r,v.length()+.085,r))

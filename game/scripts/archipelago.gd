@@ -9,6 +9,7 @@ const WOOD := "b76545"
 const CREAM := "fff0cf"
 
 var paints := {}
+var geometry := {}
 var bridge: Array[Node3D] = []
 var beats: Array[Node3D] = []
 var pads: Array[Node3D] = []
@@ -21,7 +22,7 @@ func paint(hex: String) -> StandardMaterial3D:
 		var mat := StandardMaterial3D.new()
 		mat.albedo_color = Color(hex)
 		mat.roughness = 0.88
-		if hex in [MINT, CORAL, "fff6ac"]:
+		if hex in [MINT, CORAL, "fff6ac","72bdff","fb90c4","ffbf57","ce9bff"]:
 			mat.emission_enabled = true
 			mat.emission = Color(hex)
 			mat.emission_energy_multiplier = 0.5
@@ -30,7 +31,9 @@ func paint(hex: String) -> StandardMaterial3D:
 
 func shape(parent: Node3D, at: Vector3, size: Vector3, hex: String, kind := "box") -> MeshInstance3D:
 	var part := MeshInstance3D.new()
-	if kind == "box":
+	if geometry.has(kind):
+		part.mesh=geometry[kind]
+	elif kind == "box":
 		part.mesh = BoxMesh.new()
 	elif kind == "gem":
 		var gem := SphereMesh.new()
@@ -43,6 +46,7 @@ func shape(parent: Node3D, at: Vector3, size: Vector3, hex: String, kind := "box
 		drum.height = 1.0
 		drum.top_radius = 0.02 if kind == "roof" else 0.5
 		part.mesh = drum
+	geometry[kind]=part.mesh
 	part.material_override = paint(hex)
 	parent.add_child(part)
 	part.position = at
@@ -57,7 +61,18 @@ func hand(parent: Node3D, side: float, color: String) -> Node3D:
 		shape(palm,Vector3(.044*i,0,-.083),Vector3(.047,.06,.113-.018*abs(i)),color,"gem")
 	shape(palm,Vector3(-.068*side,.004,-.027),Vector3(.061,.067,.088),color,"gem")
 	shape(palm,Vector3(0,0,.055),Vector3(.14,.04,.113),BRASS,"pole").rotation.x = PI/2
+	shape(palm,Vector3(0,.041,.013),Vector3(.106,.022,.09),TEAL,"gem")
+	for k in 3: shape(palm,Vector3(.035*(k-1),.052,.014),Vector3(.009,.009,.05),MINT)
 	return palm
+
+func flex(palm: Node3D,strength: float):
+	var t:=clampf(strength,0,1)
+	for i in range(1,4):
+		var finger: Node3D=palm.get_child(i)
+		finger.rotation.x=-1.38*t
+		finger.position.y=-.048*t
+		finger.position.z=-.083+.033*t
+	palm.get_child(4).position.y=.004-.054*t
 
 func _ready() -> void:
 	var env := Environment.new()
