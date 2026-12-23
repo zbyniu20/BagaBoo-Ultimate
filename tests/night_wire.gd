@@ -8,13 +8,34 @@ func run():
 	app.medal=preload("res://scripts/medal.gd").new(fn+".cfg")
 	root.add_child(app)
 	app.set_physics_process(false)
+	app.enter(-1)
+	app.go("top",0)
+	app.select()
+	app.cursor=9
+	app.select()
+	check(app.panel=="undertow" and app.menu_list().size()==10,"station doors")
+	for id in 10:
+		app.cursor=id
+		app.select()
+		check(app.zone==53 and not app.city and app.hunt.site==id and app.hunt.shell==app.world,"independent site")
+		app._physics_process(.01)
+		for j in 4:
+			var dive=app.hunt
+			dive.pos=dive.center(dive.order[j])
+			dive.quiet=2.
+			for k in 3:
+				dive.action(app)
+				if app.hunt==null or dive.stage!=j: break
+		check(app.zone==-1 and app.panel=="undertow" and app.journal.has("dive"+str(id)) and not app.journal.has("lock6"),"separate reward")
+	app.parent_menu()
+	check(app.panel=="section" and app.cursor==9,"station return")
 	app.journal.mark("lock6")
 	app.enter(36)
 	var c=app.city
 	var n=app.street.night
 	c.foot=true
 	c.coins=2500
-	for k in 9:
+	for k in Wire.APPS.size():
 		app.go("phone",4+k)
 		app.select()
 		check(n.page==k and app.panel=="handset" and n.screen.visible and not app.hud.visible,"app "+str(k))
@@ -48,6 +69,11 @@ func run():
 	check(not n.memory.seen.has(10),"silent")
 	n.choose(app,0)
 	app.go("")
+	n.page=9
+	n.digits=Wire.DIGITS
+	n.choose(app,10)
+	check(not app.journal.has("wireWhale") and not n.whale.visible,"no sequence bypass")
+	app.go("")
 	var visited:=[]
 	for i in 45:
 		c.pos=Wire.signal_at(i)
@@ -65,6 +91,10 @@ func run():
 		n.tick(app,1.)
 		check(n.focus==-1 and not n.marker.visible,"consumed")
 	check(n.chapter==9 and n.total==45,"case complete")
+	n.page=9
+	for digit in Wire.DIGITS: n.choose(app,Wire.PHONE_KEYS.find(digit))
+	n.choose(app,10)
+	check(app.journal.has("wireWhale") and n.whale.visible and n.digits=="","ghost call")
 	n.page=8
 	n.choose(app,4)
 	check(n.tune==3 and app.journal.has("wireTomorrow"),"final broadcast")
@@ -139,7 +169,7 @@ func run():
 	app.enter(36)
 	check(app.street.night.total==45 and app.street.night.chapter==9 and app.street.night.skin==1,"restore")
 	var fresh=preload("res://scripts/journal.gd").new(fn)
-	check(fresh.has("wire44") and fresh.has("undertow9") and fresh.has("lease0"),"disk")
+	check(fresh.has("wireWhale") and fresh.has("wire44") and fresh.has("undertow9") and fresh.has("lease0"),"disk")
 	app.enter(-1)
 	app.queue_free()
 	await create_timer(.2).timeout

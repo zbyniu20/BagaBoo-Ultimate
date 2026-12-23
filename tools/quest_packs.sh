@@ -28,6 +28,8 @@ with zipfile.ZipFile(sys.argv[1]) as z:
     names=set(z.namelist())
     assert z.testzip() is None
     assert "quest/entry.gdc" in names and "scripts/director.gdc" in names
+    assert {"scripts/night_wire.gdc","scripts/night_screen.gdc","scripts/undertow.gdc"} <= names
+    assert ("quest/convoy.gdc" in names)==(sys.argv[2]=="Quest Online")
     assert ("quest/link.gdc" in names)==(sys.argv[2]=="Quest Online")
     assert not any(n.endswith(("quest.json","probe.txt",".aar",".so",".apk",".jks")) or "lab_access" in n for n in names)
     print("Resource pack PASS",sys.argv[2],len(names))

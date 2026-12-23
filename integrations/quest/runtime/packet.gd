@@ -1,7 +1,8 @@
 extends RefCounted
 # Channel 0 is lossy. Channel 1 carries reliable commands and coordinator snapshots.
 const SIZE:=69
-const VERSION:=2
+const VERSION:=3
+const CITY_SIZE:=SIZE+7
 const HZ:=15
 const MAX_BYTES:=24000
 var peers:={}
@@ -26,12 +27,19 @@ func allow(peer:int,now:int,distance:float,size:int)->bool:
 	credit[peer]=Vector2(available-size,now)
 	return true
 
-static func encode(gen:int,seq:int,stamp:int,zone:int,points:Array,axes:Array,sign_id:int)->PackedByteArray:
+static func encode(gen:int,seq:int,stamp:int,zone:int,points:Array,axes:Array,sign_id:int,car:=[])->PackedByteArray:
 	var b:=PackedByteArray()
 	if zone not in range(-1,57) or gen<1 or seq<1 or points.size()!=4 or sign_id not in range(-1,10) or axes.size()!=3: return b
 	for v in points:
 		if not v is Vector3 or not v.is_finite() or v.length()>600: return b
-	b.resize(SIZE)
+	b.resize(CITY_SIZE if zone==36 else SIZE)
+	if zone==36:
+		if car.size()!=5 or not is_finite(car[0]) or car[1] not in range(8) or car[2] not in range(16) or car[3] not in range(5) or not is_finite(car[4]): return PackedByteArray()
+		b.encode_s16(SIZE,roundi(wrapf(car[0],-PI,PI)*10000.))
+		b[SIZE+2]=car[1]
+		b[SIZE+3]=car[2]
+		b[SIZE+4]=car[3]
+		b.encode_u16(SIZE+5,floori(fposmod(car[4],90.)*100.))
 	b[0]=VERSION
 	b[1]=zone+1
 	b[2]=sign_id+1
@@ -53,11 +61,16 @@ static func encode(gen:int,seq:int,stamp:int,zone:int,points:Array,axes:Array,si
 	return b
 
 func receive(s,peer:int,b:PackedByteArray,now:int)->bool:
-	if b.size()!=SIZE or b[0]!=VERSION or b[1]!=s.zone+1 or b[2]>10 or peer==s.self_id or not s.allows(peer,b.decode_u32(3)): return false
+	if b.size()!=(CITY_SIZE if s.zone==36 else SIZE) or b[0]!=VERSION or b[1]!=s.zone+1 or b[2]>10 or peer==s.self_id or not s.allows(peer,b.decode_u32(3)): return false
 	var seq:=b.decode_u32(7)
 	if not seq or seq<=last.get(Vector2i(peer,s.generation),0): return false
 	var p:=Vector3(b.decode_s32(15),b.decode_s32(19),b.decode_s32(23))*.01
 	if p.length()>600: return false
+	var car:=[]
+	if s.zone==36:
+		var yaw:=b.decode_s16(SIZE)
+		if absf(p.x)>360. or p.z < -432. or p.z>48. or absf(p.y)>4. or absi(yaw)>31416 or b[SIZE+2]>7 or b[SIZE+3]>15 or b[SIZE+4]>4 or b.decode_u16(SIZE+5)>=9000: return false
+		car=[yaw*.0001,b[SIZE+2],b[SIZE+3],b[SIZE+4],b.decode_u16(SIZE+5)*.01]
 	var hands:=[]
 	for i in 9:
 		var number:=b.decode_s16(27+i*2)
@@ -72,7 +85,7 @@ func receive(s,peer:int,b:PackedByteArray,now:int)->bool:
 		rotations.append(rotation.normalized())
 	hands.append(rotations[0].get_euler().y)
 	last[Vector2i(peer,s.generation)]=seq
-	peers[peer]={"gen":s.generation,"at":p,"q":hands,"rotations":rotations,"sign":b[2]-1,"until":now+1250,"sent":b.decode_u32(11)}
+	peers[peer]={"car":car,"gen":s.generation,"at":p,"q":hands,"rotations":rotations,"sign":b[2]-1,"until":now+1250,"sent":b.decode_u32(11)}
 	return true
 
 func rows(s,now:int)->Array:
@@ -85,6 +98,12 @@ func rows(s,now:int)->Array:
 		if s.hidden.has(id): continue
 		var p:Vector3=item.at
 		output.append([id,s.zone,[p.x,p.y,p.z],item.q,false,false,0,0,[],0.,0,0,0,false,0,-1,-1,item.sign])
+		if s.zone==36:
+			var row:Array=output.back()
+			row[9]=item.car[0]
+			row[12]=item.car[1]
+			row[13]=bool(item.car[2]&1)
+			row[10]=int(bool(item.car[2]&8))
 	return output
 
 # In the A/B station each device starts at the origin looking towards -Z.
@@ -102,13 +121,13 @@ func station_rows(s,now:int)->Array:
 		row[3]=q
 	return team
 
-func orient(peer:int,actor:Dictionary,dt:float):
+func orient(peer:int,actor:Dictionary,dt:float,station:=true):
 	var rotations:Array=peers[peer].rotations
 	var parts:=[actor.head,actor.palms[0],actor.palms[1]]
 	var smooth:Array=actor.get("smoothed_rotations",[])
 	var blend:=1.-exp(-18.*clampf(dt,0.,.1))
 	for i in 3:
-		var target:Quaternion=OPPOSITE*rotations[i]
+		var target:Quaternion=OPPOSITE*rotations[i] if station else rotations[i]
 		if i>=smooth.size(): smooth.append(target)
 		else: smooth[i]=smooth[i].slerp(target,blend).normalized()
 		parts[i].quaternion=smooth[i]

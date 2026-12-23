@@ -17,6 +17,44 @@ var joining_audio_ab:=false
 var lamp_ab:Node3D
 var barred_ab:=false
 
+func port_ab()->bool:
+	return zone==36 and link_ab.session.zone==36 and ticket_ab>0 and street!=null and street.night.paired and hunt==null
+
+func remote_ab()->Dictionary:
+	if link_ab.session.hidden.has(link_ab.peer): return {}
+	return link_ab.poses.peers.get(link_ab.peer,{})
+
+func city_tick(dt:float,axis:Vector2,brake:bool,palms:=[Vector3.ZERO,Vector3.ZERO],tracked:=[false,false]):
+	if not port_ab() or not eligible_ab():
+		super.city_tick(dt,axis,brake,palms,tracked)
+		return
+	var trip=link_ab.trip
+	var remote:=remote_ab()
+	var host:bool=link_ab.session.self_id==1
+	var now:=Time.get_ticks_msec()
+	if not street.night.idle(self): trip.release()
+	if not host and not remote.is_empty() and remote.until>now:
+		city.time=remote.car[4]
+	if trip.follow(city,remote,dt,now,host):
+		axis.y=0.
+		brake=true
+		city.yaw=wrapf(city.yaw-axis.x*minf(dt,.08)*1.6,-PI,PI)
+		axis.x=0.
+	super.city_tick(dt,axis,brake,palms,tracked)
+	if trip.checkpoint(city,remote,dt,now,host): sound.ring(trip.step,city.pos)
+	if trip.rider and not host: dash.hide()
+
+func embark_ab():
+	if not link_ab.embark(journal.has("lock6")): return
+	if is_instance_valid(lamp_ab): lamp_ab.queue_free()
+	lamp_ab=null
+	clear_audio_ab()
+	for id in actors_ab.actors.keys(): actors_ab.drop(id)
+	enter(36)
+	street.night.paired=true
+	notice("Duet   •   Port","Pair   •   Port")
+
+
 func _ready():
 	super._ready()
 	add_child(actors_ab)
@@ -39,7 +77,7 @@ func hint_ab()->String:
 func login_ab()->bool:
 	# The build review requires a closed adult test deployment. No age or
 	# social entitlement is inferred from this diagnostic login attempt.
-	return bridge_ab!=null and not barred_ab and not room.access.suspended and room.access.category in ["ADULT","UNKNOWN"] and zone==-1 and not room.guest
+	return bridge_ab!=null and not barred_ab and not room.access.suspended and room.access.category in ["ADULT","UNKNOWN"] and ((zone==-1 and link_ab.session.zone==-1) or port_ab()) and not room.guest
 
 func eligible_ab()->bool:
 	# Only for the isolated, reviewed two-account deployment. The remote service
@@ -56,9 +94,20 @@ func network_choices()->Array:
 	if s.phase==States.READY and not s.deadline: return ["A • "+label_ab(3),"B • EOS ID",label_ab(2)]
 	if s.phase==States.LOBBY: return ["A • "+label_ab(4),label_ab(2)]
 	if s.phase!=States.PLAY: return [label_ab(2)]
-	return [label_ab(2),label_ab(8 if s.ledger.has("door0") else 7),(label_ab(23) if joining_audio_ab else label_ab(9)+on_off(s.listening)),label_ab(10)+on_off(s.armed),label_ab(11)+on_off(s.muted.has(p)),label_ab(19)+" "+str(int(s.levels.get(p,1.)*100))+"%",label_ab(13)+on_off(s.hidden.has(p)),label_ab(14)+on_off(s.personal),label_ab(15),label_ab(12)]
+	var options:=[label_ab(2),label_ab(8 if s.ledger.has("door0") else 7),(label_ab(23) if joining_audio_ab else label_ab(9)+on_off(s.listening)),label_ab(10)+on_off(s.armed),label_ab(11)+on_off(s.muted.has(p)),label_ab(19)+" "+str(int(s.levels.get(p,1.)*100))+"%",label_ab(13)+on_off(s.hidden.has(p)),label_ab(14)+on_off(s.personal),label_ab(15),label_ab(12)]
+	if port_ab():
+		options[1]="Resume"
+		options.append("End ride" if link_ab.trip.offered else ("Offer ride   /   10s" if s.self_id==1 else "Request ride   /   10s"))
+		options.append("Night relay   "+on_off(link_ab.trip.relay))
+	elif journal.has("lock6"):
+		options.append("Waiting for partner" if link_ab.ready else "Enter Port together")
+	return options
 
 func stop_ab(reason_ab:=21):
+	var stayed:=port_ab()
+	if stayed:
+		street.night.paired=false
+		street.night.team_status=""
 	if bridge_ab and ticket_ab>0: bridge_ab.stop_session()
 	ticket_ab=-1
 	joining_audio_ab=false
@@ -73,7 +122,10 @@ func stop_ab(reason_ab:=21):
 	for id in actors_ab.actors.keys(): actors_ab.drop(id)
 	if is_instance_valid(lamp_ab): lamp_ab.queue_free()
 	lamp_ab=null
-	if panel=="network":
+	if stayed:
+		go("break")
+		notice(label_ab(reason_ab),label_ab(reason_ab))
+	elif panel=="network":
 		go("top",2)
 		notice(label_ab(reason_ab),label_ab(reason_ab))
 
@@ -135,6 +187,9 @@ func select():
 				stop_ab()
 				return
 			1:
+				if port_ab():
+					go("")
+					return
 				var b:=link_ab.press()
 				if b.size(): cmd_ab(6,b)
 			2:
@@ -168,6 +223,24 @@ func select():
 			8:
 				s.can_report(peer)
 				clear_audio_ab()
+			10:
+				if port_ab():
+					if link_ab.trip.offered: link_ab.trip.release()
+					elif not city.foot and street.night.idle(self) and not s.hidden.has(peer):
+						link_ab.trip.open(now_ab)
+						go("")
+						return
+					else:
+						notice("Wróć do auta","Return to a free vehicle")
+						return
+				elif journal.has("lock6"):
+					link_ab.ready=true
+					cmd_ab(6,link_ab.event(5,36))
+			11:
+				if port_ab():
+					link_ab.trip.relay=not link_ab.trip.relay
+					go("")
+					return
 			9:
 				s.block(peer)
 				barred_ab=true
@@ -196,6 +269,9 @@ func event_ab(msg:String,t:int):
 		stop_ab(1)
 		return
 	if msg=="renew":
+		if port_ab():
+			stop_ab(1)
+			return
 		s.renew(t)
 		incoming_ab=false
 		confirm_ab=false
@@ -256,18 +332,19 @@ func output_ab(peer:int,t:int):
 		if peak>.018: s.speaking[peer]=t+220
 
 func grip_ab()->bool:
-	return xr and xr_focused and left_safe and not checkin.locked and sample_touch(controllers[0]) and controllers[0].get_float("grip")>=.65
+	return panel in ["","network"] and xr and xr_focused and left_safe and not checkin.locked and sample_touch(controllers[0]) and controllers[0].get_float("grip")>=.65
 
 func _physics_process(dt:float):
 	super._physics_process(dt)
 	if ticket_ab<0: return
-	if not login_ab() or (link_ab.session.phase>=States.LOBBY and not eligible_ab()) or panel!="network" or (xr and not xr_focused):
+	if not login_ab() or (link_ab.session.phase>=States.LOBBY and not eligible_ab()) or (panel!="network" and not port_ab()) or (xr and not xr_focused):
 		stop_ab()
 		return
 	var t:=Time.get_ticks_msec()
 	var s=link_ab.session
 	if (s.listening or joining_audio_ab) and not bridge_ab.allowed(): disconnect_voice_ab()
 	if s.transmitting and not grip_ab(): cmd_ab(8)
+	if panel not in ["","network"]: confirm_ab=false
 	event_ab(bridge_ab.step(ticket_ab),t)
 	if ticket_ab<0: return
 	for pkt in link_ab.tick(t): cmd_ab(6,pkt)
@@ -281,18 +358,27 @@ func _physics_process(dt:float):
 		if b.size()<3: break
 		var reply:=link_ab.receive(b[0],b[1],b.slice(2),t)
 		if reply.size(): cmd_ab(6,reply)
-	if link_ab.poses.allow(peer,t,0,link_ab.Packet.SIZE):
+	if zone==-1 and link_ab.ready and link_ab.partner_ready: embark_ab()
+	if s.hidden.has(peer): link_ab.trip.release()
+	var port:=port_ab()
+	if port:
+		var trip=link_ab.trip
+		if trip.offered and not trip.rider and t>=trip.expires: trip.release()
+		var tx:="MIC" if s.transmitting else "PTT" if s.armed else "MIC OFF"
+		street.night.team_status=tx+"   /   "+trip.hud(city,s.self_id==1,t)
+	if link_ab.poses.allow(peer,t,0,link_ab.Packet.CITY_SIZE if port else link_ab.Packet.SIZE):
 		link_ab.seq+=1
-		var pose_ab:=link_ab.Packet.encode(s.generation,link_ab.seq,t,-1,[rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position],[cam.global_basis,hands[0].global_basis,hands[1].global_basis],-1)
+		var pose_ab:=link_ab.Packet.encode(s.generation,link_ab.seq,t,s.zone,[rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position],[cam.global_basis,hands[0].global_basis,hands[1].global_basis],-1,link_ab.trip.state(city) if port else [])
 		if pose_ab.size(): cmd_ab(5,pose_ab)
 	party_ab.guest=s.self_id
 	party_ab.personal=s.personal
-	party_ab.team=link_ab.poses.station_rows(s,t)
-	actors_ab.update(party_ab,-1,rig.position,dt)
+	party_ab.seat=peer if port and link_ab.trip.rider else 0
+	party_ab.team=link_ab.poses.rows(s,t) if port else link_ab.poses.station_rows(s,t)
+	actors_ab.update(party_ab,s.zone,rig.position,dt)
 	if actors_ab.actors.has(peer) and link_ab.poses.peers.has(peer):
-		link_ab.poses.orient(peer,actors_ab.actors[peer],dt)
+		link_ab.poses.orient(peer,actors_ab.actors[peer],dt,not port)
 	else: clear_audio_ab()
-	if s.ledger.has("door0") and not is_instance_valid(lamp_ab):
+	if not port and s.ledger.has("door0") and not is_instance_valid(lamp_ab):
 		lamp_ab=Node3D.new()
 		add_child(lamp_ab)
 		lamp_ab.position=rig.position+rig.basis*Vector3(0,0,-2.5)
@@ -304,7 +390,7 @@ func _physics_process(dt:float):
 	var old_rx:bool=last_rx_ab
 	if s.armed:
 		var held_ab:=grip_ab()
-		if not held_ab:
+		if not held_ab and panel in ["","network"]:
 			confirm_ab=xr and left_safe and not checkin.locked and sample_touch(controllers[0]) and controllers[0].get_float("grip")<.32
 		if held_ab and confirm_ab and not s.transmitting and not cmd_ab(7): confirm_ab=false
 		s.transmitting=bridge_ab.talking()

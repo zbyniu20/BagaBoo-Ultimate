@@ -354,6 +354,11 @@ func enter(id: int, custom := "", resume_run:=false):
 		if journal.has("bike"): add_bike()
 		go("top")
 		return
+	if id==53:
+		hunt=Undertow.new()
+		hunt.begin(self,undertow_site,randi())
+		go("")
+		return
 	if id in range(54,57):
 		hunt=preload("res://scripts/throws.gd").new()
 		hunt.setup(world,self)
@@ -648,7 +653,9 @@ func network_choices()->Array:
 	choices.append(line("Pokój przez USB","Room over USB"))
 	return choices
 
-const GROUPS:=[[20,0,1,5,8,36,37,38,39],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const Undertow=preload("res://scripts/undertow.gd")
+var undertow_site:=0
+const GROUPS:=[[20,0,1,5,8,36,37,38,39,43],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -686,6 +693,7 @@ func destination(id:int)->String:
 		35: return Txt.t(32)
 		36,37,38: return Txt.t(41+id-36)
 		39: return Txt.t(52)
+		43: return "Undertow   /   10"
 		40,41,42: return Txt.t(109+id-40)
 		29: return line("Piłka portowa","Harbour ball")
 	return line("Arena ruchu","Motion arena")
@@ -703,6 +711,10 @@ func gloves(i:int):
 
 func menu_list() -> Array:
 	match panel:
+		"undertow":
+			var sites:=[]
+			for i in 10: sites.append(("✓  " if journal.has("dive"+str(i)) else "")+Undertow.SITES[i])
+			return sites
 		"district": return street.watch.options(self)
 		"languages": return Lang.NAMES
 		"top": return GROUP_TITLES.map(destination)
@@ -841,6 +853,7 @@ func parent_menu():
 		return
 	input = ""
 	match panel:
+		"undertow": go("section",9)
 		"creature": go("section",8)
 		"top","break": go("")
 		"section": go("top",group)
@@ -896,8 +909,15 @@ func select():
 				var skin=preload("res://scripts/episodes.gd").design(journal)
 				journal.data["mask"+str(cursor)]=(skin[cursor]+1)%3
 				journal.save()
+		"undertow":
+			if room.active or room.guest:
+				notice("Rozłącz","Disconnect")
+				return
+			undertow_site=cursor
+			enter(53)
 		"section":
 			match GROUPS[group][cursor]:
+				43: go("undertow",undertow_site)
 				20:
 					var last:=clampi(int(journal.data.get("last_trail",1)),1,35)
 					if last>=30 and (room.guest or not journal.has("lock"+str(last-30))): begin_gate(last-30)
@@ -1327,6 +1347,9 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"undertow":
+				extra=Undertow.TASKS[cursor]+"   •   "+journal.best("dive"+str(cursor))
+				sub+="   /   "+Txt.t(52)
 			"kit":
 				var wearing:=[]
 				for id in kit: wearing.append(Lang.word(Kit.GEAR[id][en]))
@@ -1472,7 +1495,8 @@ func redraw():
 			"section":
 				var chosen:int=GROUPS[group][cursor]
 				sub=destination(GROUP_TITLES[group])+"   •   "+sub
-				if chosen in [25,26,27]: extra=line("Pokój • 2–30 osób","Room • 2–30 players")
+				if chosen==43: extra="Solo   /   "+Txt.t(52)
+				elif chosen in [25,26,27]: extra=line("Pokój • 2–30 osób","Room • 2–30 players")
 				elif chosen==28: extra=line("A • buduj lub usuń czwartym kliknięciem","A • build or remove on fourth press")
 				elif chosen in [40,41,42]: extra=Txt.t(112)
 				elif chosen==29: extra=line("A lub ruch dłoni do przodu • strzał","A or forward hand motion • shoot")
@@ -1726,6 +1750,7 @@ func redraw():
 		if street:
 			var prompt_street:String=street.label(self)
 			if not prompt_street.is_empty(): extra=prompt_street
+			if street.night.paired: top=street.night.team_status
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 		if street: hints+=("    X" if xr else "    P")+"  "+line("Telefon","Phone")
 	elif walk:
@@ -1826,7 +1851,7 @@ func _unhandled_key_input(e: InputEvent):
 	elif street and e.keycode==KEY_SPACE:
 		if hunt: hunt.action(self)
 		else: street.use(self)
-	elif zone in [42,43,49,50,51,52,54,55,56] and e.keycode==KEY_SPACE: hunt.action(self)
+	elif zone in [42,43,49,50,51,52,53,54,55,56] and e.keycode==KEY_SPACE: hunt.action(self)
 	elif hunt and e.keycode in [KEY_LEFT,KEY_RIGHT]: hunt.turn(rig,cam,snap_angle()*(1 if e.keycode==KEY_LEFT else -1))
 	elif walk:
 		if e.keycode==KEY_LEFT: turn(1)
@@ -2129,7 +2154,7 @@ func _physics_process(dt: float):
 			elif accept and street:
 				if hunt: hunt.action(self)
 				else: street.use(self)
-			elif accept and zone in [42,43,49,50,51,52,54,55,56]: hunt.action(self)
+			elif accept and zone in [42,43,49,50,51,52,53,54,55,56]: hunt.action(self)
 			elif accept and walk: decoy()
 			elif accept and zone==-1: visit()
 		down = current

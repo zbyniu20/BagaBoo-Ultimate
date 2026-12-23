@@ -9,6 +9,17 @@ var seq:=0
 var control:=0
 var seen:=0
 var pending:=false
+var ready:=false
+var partner_ready:=false
+var trip:=preload("convoy.gd").new()
+
+func embark(unlocked:bool)->bool:
+	if not unlocked or not ready or not partner_ready or session.zone!=-1 or not session.allows(peer,session.generation): return false
+	session.zone=36
+	poses.peers.clear()
+	pending=false
+	return true
+
 var sign_id:=-1
 var next_sync:=0
 var last_ping:=-1
@@ -51,10 +62,11 @@ func receive(sender:int,channel:int,b:PackedByteArray,t:int)->PackedByteArray:
 		return none
 	if channel!=1 or b.size()!=9 or b.decode_u32(1)!=session.generation: return none
 	var v:=b.decode_u32(5)
-	if b[0]==1 and sender==2:
+	if b[0]==5 and v==36: partner_ready=true
+	if b[0]==1 and sender==2 and session.zone==-1:
 		session.interact(session.generation,sender,v,"switch",0,1)
 		return status()
-	if b[0]==2 and sender==1 and v in [1,3]:
+	if b[0]==2 and session.zone==-1 and sender==1 and v in [1,3]:
 		pending=false
 		if v==3: session.restore(1,{"gen":session.generation,"zone":session.zone,"rev":1,"values":{"door0":1}})
 	if b[0]==3: return event(4,v)
@@ -74,6 +86,8 @@ func tick(t:int)->Array:
 	next_sync=t+750
 	last_ping=t
 	var out:=[event(3,t)]
+	if ready: out.append(event(5,36))
+	if session.zone==36: return out
 	if session.self_id==1: out.append(status())
 	elif pending: out.append(event(1,control))
 	return out

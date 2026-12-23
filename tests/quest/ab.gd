@@ -20,7 +20,8 @@ func auth(s,id,new_user:=false):
 func run():
 	policy()
 	for n in [2,4,8,16,30]: scale(n)
-	var fn:="user://private-%d"%OS.get_process_id()
+	scale(30,true)
+	var fn:="user://private-%d-%d"%[OS.get_process_id(),randi()]
 	var app=preload("res://scenes/station.tscn").instantiate()
 	app.journal=preload("res://scripts/journal.gd").new(fn)
 	app.medal=preload("res://scripts/medal.gd").new(fn+".cfg")
@@ -74,8 +75,11 @@ func run():
 	b.tick(6000)
 	check(b.session.phase==Session.Phase.SOLO and b.poses.rows(b.session,6001).is_empty(),"disconnect")
 	interface_ab(app)
+	app.enter(-1)
 	app.queue_free()
 	await create_timer(.2).timeout
+	for ext in ["",".cfg",".bak",".new"]:
+		if FileAccess.file_exists(fn+ext): DirAccess.remove_absolute(fn+ext)
 	print("PASS A/B " if not failed else "FAIL A/B ",passed,"/",passed+failed)
 	quit(int(failed>0))
 
@@ -163,7 +167,9 @@ func policy():
 	check(q.clock_offset>0 and q.jitter>0,"clock")
 	check(Packet.encode(g,1,0,1,[Vector3.ZERO,Vector3.ZERO,Vector3.UP*5,Vector3.ZERO],[Basis.IDENTITY,Basis.IDENTITY,Basis.IDENTITY],0).is_empty(),"bad rig")
 
-func scale(n:int):
+func scale(n:int,port:=false):
+	var zone:=36 if port else -1
+	var bytes:=Packet.CITY_SIZE if port else Packet.SIZE
 	var start:=Time.get_ticks_usec()
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=1804+n
@@ -174,7 +180,7 @@ func scale(n:int):
 	for i in n:
 		var s=Session.new()
 		var k=auth(s,i+1)
-		s.lobby(k,1,Session.PROTOCOL,-1,n,true)
+		s.lobby(k,1,Session.PROTOCOL,zone,n,true)
 		for j in range(2,n+1):
 			var offer=s.invite(1,j)
 			if not s.answer(k,j,offer,true,true): check(false,"setup")
@@ -194,18 +200,18 @@ func scale(n:int):
 		var t:=roundi(tick*1000./15.)
 		for i in n:
 			var p:=Vector3(2.*i,0,sin(.1*tick))
-			var b=Packet.encode(players[i].generation,tick+1,t,-1,[p,Vector3.UP*1.6,Vector3(-.2,.7,0),Vector3(.3,1.,0)],[Basis(Vector3.UP,.05*tick),Basis.IDENTITY,Basis.IDENTITY],2)
+			var b=Packet.encode(players[i].generation,tick+1,t,zone,[p,Vector3.UP*1.6,Vector3(-.2,.7,0),Vector3(.3,1.,0)],[Basis(Vector3.UP,.05*tick),Basis.IDENTITY,Basis.IDENTITY],2,[.13*i,i%8,8+int(i%3==0),int(tick/40),t*.001] if port else [])
 			if i:
 				queue.append([t+rng.randi_range(35,160),i,0,b,t,false])
 			else:
 				for j in range(1,n):
-					if relay.allow(j,t,2.*j,Packet.SIZE+1): queue.append([t+rng.randi_range(35,160),0,j,b,t,true])
+					if relay.allow(j,t,2.*j,bytes+1): queue.append([t+rng.randi_range(35,160),0,j,b,t,true])
 	queue.sort_custom(func(x,y):return x[0]<y[0])
 	var down:=[]
 	for event in queue:
 		var src:int=event[1]
 		var dest:int=event[2]
-		var size:=Packet.SIZE+1 if event[5] else Packet.SIZE
+		var size:=bytes+1 if event[5] else bytes
 		sent+=1
 		tx[src]+=size
 		if rng.randf()<.04:
@@ -218,17 +224,17 @@ func scale(n:int):
 		ms.append(event[0]-event[4])
 		if dest: continue
 		for j in range(1,n):
-			if j!=src and relay.allow(64*src+j,event[0],absf(src-j)*2.,Packet.SIZE+1):
+			if j!=src and relay.allow(64*src+j,event[0],absf(src-j)*2.,bytes+1):
 				down.append([event[0]+rng.randi_range(35,160),src,j,event[3],event[4]])
 	down.sort_custom(func(x,y):return x[0]<y[0])
 	for event in down:
 		var dest:int=event[2]
-		tx[0]+=Packet.SIZE+1
+		tx[0]+=bytes+1
 		sent+=1
 		if rng.randf()<.04:
 			lost+=1
 			continue
-		rx[dest]+=Packet.SIZE+1
+		rx[dest]+=bytes+1
 		if senders[dest].receive(players[dest],event[1]+1,event[3],event[0]): ms.append(event[0]-event[4])
 		else: discarded+=1
 	ms.sort()
@@ -237,7 +243,7 @@ func scale(n:int):
 		total+=rx[i]+tx[i]
 		check(rx[i]>0 and tx[i]>0 and senders[i].peers.size()==n-1,"reachable")
 	check(lost>0 and discarded>0 and ms.size()>100,"loss and stale")
-	print("N=",n," avg_Bps=",roundi(total/(n*10.))," host_Bps=",roundi((rx[0]+tx[0])/10.)," p50/p95=",ms[ms.size()/2],"/",ms[int(ms.size()*.95)]," loss=",lost,"/",sent," stale=",discarded," wall_us=",Time.get_ticks_usec()-start," mem_B=",OS.get_static_memory_usage())
+	print("Port " if port else "Station ","N=",n," avg_Bps=",roundi(total/(n*10.))," host_Bps=",roundi((rx[0]+tx[0])/10.)," p50/p95=",ms[ms.size()/2],"/",ms[int(ms.size()*.95)]," loss=",lost,"/",sent," stale=",discarded," wall_us=",Time.get_ticks_usec()-start," mem_B=",OS.get_static_memory_usage())
 
 class FakeBridge:
 	var generation:=-1
@@ -321,7 +327,83 @@ func interface_ab(app):
 		app.cursor=i
 		app.select()
 	check(not app.link_ab.session.transmitting and app.link_ab.session.muted.has(2),"audio permission denial and report")
+	# Hidden until both people choose to travel and the local unlock exists.
+	var wire=app.link_ab
+	wire.receive(2,1,link_b.event(5,36),Time.get_ticks_msec())
+	app._physics_process(.01)
+	check(app.zone==-1 and app.network_choices().size()==10,"no remote unlock")
+	app.journal.mark("lock6")
+	app._physics_process(.01)
+	check(app.zone==-1 and app.network_choices().size()==11,"no forced entry")
+	app.cursor=10
+	app.select()
+	app._physics_process(.01)
+	check(app.port_ab() and app.zone==36 and not app.room.guest and not app.lamp_ab,"private port")
+	app.go("break",1)
+	app.select()
+	check(app.panel=="network" and app.network_choices().size()==12,"port voice controls")
+	app.cursor=11
+	app.select()
+	check(wire.trip.relay and app.panel=="","relay opt in")
+	port_packets(app,wire,link_b)
+	app.go("phone")
+	app._physics_process(.01)
+	check(app.port_ab() and app.street.night.screen.visible,"menu preserves port")
 	bridge.allowed_group=false
 	app._physics_process(.01)
+	check(app.zone==36 and not app.street.night.paired and app.panel=="break" and not app.street.night.screen.visible,"local fallback")
 	check(bridge.stopped and app.ticket_ab<0 and not app.lamp_ab and app.link_ab.session.streams.is_empty(),"access lost")
 	app.bridge_ab=null
+
+func port_packets(app,a,b):
+	var t:=Time.get_ticks_msec()
+	var car=app.city
+	var pos:=[Vector3.ZERO,Vector3.UP*1.6,Vector3(-.2,.7,0),Vector3(.3,1.,0)]
+	var axes:=[Basis.IDENTITY,Basis.IDENTITY,Basis.IDENTITY]
+	check(not b.embark(true),"remote gate")
+	b.ready=true
+	b.receive(1,1,a.event(5,36),t)
+	check(not b.embark(false) and b.embark(true),"mutual unlock")
+	var frame:=Packet.encode(19,1,t,36,pos,axes,-1,[.7,5,8,0,44.])
+	check(frame.size()==76 and a.poses.receive(a.session,2,frame,t),"vehicle packet")
+	check(a.poses.rows(a.session,t).is_empty(),"hide persists in port")
+	app.go("network",6)
+	app.select()
+	app.go("")
+	var rows=a.poses.rows(a.session,t)
+	check(rows.size()==1 and absf(rows[0][9]-.7)<.001 and rows[0][12]==5 and not rows[0][13],"vehicle pose")
+	check(not a.poses.receive(a.session,2,frame,t),"drop duplicate")
+	var bad=Packet.encode(19,2,t,36,pos,axes,-1,[.7,5,8,0,44.])
+	for k in [71,72,73,75]:
+		var broken=bad.duplicate()
+		broken[k]=255
+		check(not a.poses.receive(a.session,2,broken,t),"bad car field")
+	check(not a.poses.receive(a.session,2,bad.slice(0,69),t),"truncated")
+	bad.encode_s32(15,37000)
+	check(not a.poses.receive(a.session,2,bad,t),"off map")
+	var peer=a.poses.peers[2]
+	var trip=a.trip
+	trip.open(t)
+	check(not trip.follow(car,peer,.05,t,false) and not trip.rider,"ride requires two")
+	peer.car[2]=10
+	check(trip.follow(car,peer,.05,t,false) and trip.rider and car.pos.length()<.8,"passenger")
+	peer.at=Vector3.RIGHT*15.
+	check(not trip.follow(car,peer,.05,t,false) and not trip.offered,"drop discontinuity")
+	peer.at=Vector3.ZERO
+	trip.open(t)
+	check(not trip.follow(car,peer,.05,t+10001,false) and not trip.offered,"expire")
+	var guest=b.trip
+	guest.relay=true
+	peer.car[2]=8
+	for i in 4:
+		car.pos=trip.ROUTE[i]
+		peer.at=Vector3.ZERO
+		peer.car[3]=i
+		for j in 17: trip.checkpoint(car,peer,.075,t,true)
+		check(trip.step==i,"both must arrive")
+		peer.at=car.pos
+		for j in 17: trip.checkpoint(car,peer,.075,t,true)
+		check(trip.step==i+1,"driver checkpoint")
+		peer.car[3]=trip.step
+		check(guest.checkpoint(car,peer,.05,t,false) and guest.step==trip.step,"scout ack")
+	check(trip.hud(car,true,t).contains("4/4"),"finish")

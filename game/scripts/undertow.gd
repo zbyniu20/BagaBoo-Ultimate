@@ -142,14 +142,21 @@ func fixture(p:Vector3,h:String):
 func begin(app,id:int,roll:int):
 	journal=app.journal
 	generate(id,roll)
-	var lab=app.street.night
-	skin=lab.value("shell",2)
-	gait=lab.value("stride",2)
-	sense=posmod(site+lab.value("instinct",2),3)
-	shell=preload("res://scripts/works.gd").new()
-	shell.ink=app.island
-	shell.cast_shadows=app.world.cast_shadows
-	app.add_child(shell)
+	if app.city:
+		var lab=app.street.night
+		skin=lab.value("shell",2)
+		gait=lab.value("stride",2)
+		sense=posmod(site+lab.value("instinct",2),3)
+		shell=preload("res://scripts/works.gd").new()
+		shell.ink=app.island
+		shell.cast_shadows=app.world.cast_shadows
+		app.add_child(shell)
+	else:
+		var lab=preload("res://scripts/episodes.gd").design(journal)
+		skin=lab[0]
+		gait=lab[1]
+		sense=posmod(site+lab[2],3)
+		shell=app.world
 	var hue:String=COLORS[id]
 	for a in graph:
 		var p:=center(a)
@@ -253,6 +260,16 @@ func tick(app,dt,axis,hands,grips,valid):
 func action(app):
 	if pos.distance_to(center(order[stage]))>1.55: return
 	if stage==3:
+		if not app.city:
+			var id:="dive"+str(site)
+			var score:=maxi(1,roundi(clock*1000.)+hits*5000)
+			journal.data.best[id]=mini(score,int(journal.data.best.get(id,score)))
+			journal.data.marks[id]=true
+			journal.save()
+			app.enter(-1)
+			app.go("undertow",site)
+			app.notice("Ukończono   %.2f s"%(score*.001),"Clear   %.2f s"%(score*.001))
+			return
 		var token:="undertow"+str(site)
 		if not journal.has(token):
 			app.city.coins=mini(100000000,app.city.coins+95)

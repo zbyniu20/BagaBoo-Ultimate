@@ -43,7 +43,7 @@ func dot(node,p:Vector3):
 func display(app,os,items:Array):
 	var i:int=app.cursor
 	var geo:bool=(os.page==0 and i<9) or os.page==3
-	var v:=[os.page,i,app.flash if app.flash_time>0 else "",app.journal.failed,items,os.hint_time>0,app.city.coins]
+	var v:=[os.page,i,app.flash if app.flash_time>0 else "",app.journal.failed,items,os.hint_time>0,app.city.coins,os.digits,os.secret_call]
 	show()
 	if v==last_view: return
 	last_view=v
@@ -61,6 +61,7 @@ func display(app,os,items:Array):
 	var fields:=["%s    /    $%d    /    %02d:%02d"%["AURORA" if os.total==45 else "NW",app.city.coins,int(app.phone.clock/60.)%24,int(app.phone.clock)%60],
 		title+"    %02d / %02d"%[i+1,items.size()],items[(i-1+items.size())%items.size()],items[i],items[(i+1)%items.size()],items[i] if geo else "",caption,
 		"↑ ↓   /   A   •   B   /   X" if app.xr else "↑ ↓    ENTER    ESC    P"]
+	if os.page==9: fields[5]="Local   /   No real calls"
 	if app.flash_time>0: fields[6]=app.flash
 	if app.journal.failed: fields[6]="Save error"
 	lines[0].modulate=Color("da9fff" if os.total==45 else "80ebd7")

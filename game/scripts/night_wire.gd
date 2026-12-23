@@ -13,7 +13,8 @@ const APPS:=[
 	"Real estate|Nieruchomości|Immobilien|Inmuebles|Immobilier|Vastgoed|Immobili|Imóveis",
 	"Identities|Tożsamości|Identitäten|Identidades|Identités|Identiteiten|Identità|Identidades",
 	"Dispatch|Dyspozytornia|Leitstelle|Central|Centrale|Centrale|Centrale|Central",
-	"Night radio|Nocne radio|Nachtradio|Radio nocturna|Radio de nuit|Nachtradio|Radio notturna|Rádio noturna"]
+	"Night radio|Nocne radio|Nachtradio|Radio nocturna|Radio de nuit|Nachtradio|Radio notturna|Rádio noturna",
+	"Ghost dial|Telefon widmo|Geisterruf|Línea fantasma|Ligne fantôme|Spooklijn|Linea fantasma|Linha fantasma"]
 const MAIL:=[
 	"01   I mailed this tomorrow. Check the west pier.",
 	"02   My shadow took the last tram. Follow the ash.",
@@ -35,6 +36,7 @@ var journal
 var memory:Dictionary
 var screen
 var marker:Node3D
+var whale:Node3D
 var lights:=[]
 var page:=-1
 var target:=-1
@@ -46,6 +48,7 @@ var taps:=0
 var tune:=-1
 var beat:=0
 var interval:=0.
+var team_status:=""
 var paired:=false
 var next_scan:=0.
 var points:=PackedVector3Array()
@@ -59,6 +62,21 @@ var hint_time:=0.
 var sample:=-1
 var tip:=""
 var skin:=0
+var digits:=""
+var secret_call:=false
+const PHONE_KEYS:=["1","2","3","4","5","6","7","8","9","0","Call","Delete"]
+const DIGITS:="395716248"
+const RECORDS:=[
+	"Whales fold the city in half",
+	"An empty seat still has a fare",
+	"One moon is a reflection",
+	"The foundry clock runs backwards",
+	"A minute went missing at midnight",
+	"Paper pipes whistle before a storm",
+	"The captain always lands on four feet",
+	"Count the lights when the tide turns",
+	"A moth can hear a silent phone"]
+
 
 static func trn(s:String)->String:
 	var fields:=s.split("|")
@@ -101,6 +119,18 @@ func build(w,app):
 	w.ink.shape(marker,Vector3.ZERO,Vector3(.22,.42,.25),"69efcd","gem")
 	w.ink.combine(marker,"night-dial")
 	marker.hide()
+	# A folded-paper whale answers the last call. It lives only on this device.
+	whale=Node3D.new()
+	w.add_child(whale)
+	w.ink.shape(whale,Vector3.ZERO,Vector3(12,4,4.7),"709fc8","gem")
+	w.ink.shape(whale,Vector3(1,-.82,0),Vector3(8,2.7,4.1),"a1ead9","gem")
+	for side in [-1,1]:
+		w.ink.shape(whale,Vector3(-6,0,1.52*side),Vector3(3.2,.64,4.4),"75c3d7","gem").rotation.y=-side*.71
+		w.ink.shape(whale,Vector3(1,-1.15,2.5*side),Vector3(3.9,.55,2.8),"467bad","gem").rotation.y=-side*.54
+		w.ink.shape(whale,Vector3(2.55,.18,1.4*side),Vector3(.5,.57,.45),"ffd992","gem")
+	w.ink.combine(whale,"origami-whale")
+	whale.position=Vector3(0,12,-19)
+	whale.visible=journal.has("wireWhale")
 	for i in 10:
 		var arch:=Node3D.new()
 		w.add_child(arch)
@@ -162,6 +192,9 @@ func scan(app):
 func tick(app,dt:float):
 	var p:Vector3=app.city.pos
 	stamp+=dt
+	if whale.visible and not app.setting("quiet_effects"):
+		whale.position=Vector3(18.*sin(.17*stamp),13.+sin(.47*stamp),-16.-18.*cos(.17*stamp))
+		whale.rotation.y=-.17*stamp
 	memory.wait=maxf(0.,memory.wait-dt)
 	hint_time=maxf(0.,hint_time-dt)
 	if tune>=0 and not app.setting("quiet_effects"):
@@ -234,6 +267,7 @@ func use(app)->bool:
 		toast(app,"Turn around   •   "+("N" if kind==3 else "S"))
 		return true
 	var text:String=MAIL[focus] if kind==0 else EGGS[focus%9] if kind==1 else CLUES[kind]+"   +$18"
+	if kind==1: text+="   /   "+str(focus-8)+" → "+DIGITS[focus-9]
 	if kind==0: chapter+=1
 	total+=1
 	if total==45: text="45 / 45    •    Aurora theme unlocked"
@@ -283,6 +317,7 @@ func rows(app)->Array:
 			for i in 3: out.append(("✓  " if skin==i else "")+SUITS[i])
 		7: out=["District jobs","Police scanner","Reputation"]
 		8: out=["Mute","Docks 88","Salt FM","Neon 93"]+(["00   /   Tomorrow"] if chapter==9 else [])
+		9: out=PHONE_KEYS.duplicate()
 	return out
 
 func pin(i:int):
@@ -291,21 +326,30 @@ func pin(i:int):
 func detail(app,i:int)->String:
 	var watch=app.street.watch
 	match page:
-		-1: return ["Nine districts   /   GPS","The postmark says tomorrow","%d/45    •    Local only"%total,"Ten doors   /   On foot","Design the next encounter","Buy a shop and earn dividends","Change cover out of sight","Work, heat and reputation","Local synthesizer"][i]
+		-1: return ["Nine districts   /   GPS","The postmark says tomorrow","%d/45    •    Local only"%total,"Ten doors   /   On foot","Design the next encounter","Buy a shop and earn dividends","Change cover out of sight","Work, heat and reputation","Local synthesizer","Nine echoes hide a number"][i]
 		0: return tip if hint_time>0 else "A   /   Place or clear a pin"
 		1: return MAIL[i-1] if i>0 else ("Search   /   "+district(ORDER[chapter]) if chapter<9 else "Night radio   /   00")
-		2: return [("One ping per site" if i==0 else (tip if hint_time>0 else "No recent signal")),"Walk close and follow the chime"][int(i>=2)]
+		2:
+			if i==0: return "One ping per site"
+			if i==1: return tip if hint_time>0 else "No recent signal"
+			if i==2: return "Walk close and follow the chime"
+			var egg:=EGGS.find(rows(app)[i])
+			return "%d → %s    %s"%[egg+1,DIGITS[egg],RECORDS[egg]]
 		3: return Dive.TASKS[i]+"   /   GPS"
 		4: return ["Changes horns, shape and colour","Changes pursuit speed","Rotates the local hunting rule"][i]
 		5: return "Collect after district jobs   +$%d/job"%profit(i)
 		6: return "One change per chase   /   Break sight"
 		7: return ["Work on foot","HEAT   %d/5    •    %s"%[watch.rank(),("Seen" if watch.seen and watch.pursuit else "Clear")],"Trust   %d    /    Risk   %d"%[watch.number(app,"duty"),watch.number(app,"rep3")]][i]
 		8: return "A   /   Play in the streets" if i!=4 else "Your reply reached yesterday"
+		9:
+			if secret_call: return "Tomorrow calling   /   Look above the Port"
+			return (digits+"·".repeat(9-digits.length()))+"    /    Signal scanner"
 	return ""
 
 func choose(app,i:int):
 	var watch=app.street.watch
 	if page==-1:
+		secret_call=false
 		page=i
 		app.go("handset")
 		return
@@ -355,6 +399,24 @@ func choose(app,i:int):
 		7:
 			if i==0: app.go("district")
 			return
+		9:
+			secret_call=false
+			if i<10 and digits.length()<9: digits+=PHONE_KEYS[i]
+			elif i==11: digits=digits.left(maxi(0,digits.length()-1))
+			elif i==10:
+				var complete:=true
+				for e in 9:
+					if not journal.has("wire"+str(9+e)): complete=false
+				secret_call=complete and digits==DIGITS
+				digits=""
+				if secret_call:
+					journal.mark("wireWhale")
+					whale.show()
+					app.sound.ring(4,app.city.pos)
+				else: result="Static   /   Find all nine echoes"
+			if result=="":
+				app.go("handset",i)
+				return
 		8:
 			tune=i-1
 			interval=0.
