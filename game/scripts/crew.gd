@@ -10,13 +10,25 @@ func model(id: int, boss: bool) -> Dictionary:
 	var body := Node3D.new()
 	add_child(body)
 	var color: String = "ffb844" if boss else COATS[id%6]
-	var chest = ink.shape(body,Vector3.ZERO,Vector3(.65,.62,.48),color,"gem")
+	var chest:=Node3D.new()
+	body.add_child(chest)
+	chest.scale=Vector3(.65,.62,.48)
 	# Shoulder cape, collar and hand-stitched expedition harness.
 	for s in [-1,1]:
 		ink.shape(chest,Vector3(s*.36,.16,-.21),Vector3(.34,.52,.57),color,"gem").rotation.z=-s*.32
 		ink.shape(chest,Vector3(s*.25,.015,-.406),Vector3(.076,.65,.091),"201d35").rotation.z=-s*.26
 		ink.shape(chest,Vector3(s*.24,.06,-.47),Vector3(.104,.09,.04),"ffbf57")
-	ink.shape(chest,Vector3.ZERO,Vector3(.90,.95,.92),color,"gem")
+	ink.shape(chest,Vector3.ZERO,Vector3(.97,.95,.92),color,"gem")
+	for s in [-1,1]:
+		for i in 4:
+			ink.shape(chest,Vector3(s*(.19+.023*i),.14-i*.089,-.516),Vector3(.044,.014,.032),"ffe1ae").rotation.z=s*.21
+		ink.shape(chest,Vector3(s*.36,-.22,-.28),Vector3(.19,.22,.21),"704048")
+		ink.shape(chest,Vector3(s*.36,-.17,-.399),Vector3(.21,.084,.055),"d59647")
+	ink.shape(chest,Vector3(0,.026,-.538),Vector3(.238,.25,.064),"201d35","gem")
+	for tick in 8:
+		var theta:=tick*TAU/8.
+		ink.shape(chest,Vector3(.114*sin(theta),.026+.114*cos(theta),-.565),Vector3(.067,.029,.03),"ffbf57").rotation.z=-theta
+	ink.shape(chest,Vector3(0,.026,-.592),Vector3(.041,.177,.023),"37eed1","roof").rotation.z=-.49
 	ink.shape(chest,Vector3(0,-.29,-.39),Vector3(.44,.19,.15),"201d35")
 	ink.shape(chest,Vector3(0,-.28,-.48),Vector3(.12,.12,.038),"ffbf57","gem")
 	ink.shape(chest,Vector3(0,0,-.4),Vector3(.67,.75,.22),"968384","gem")
@@ -25,6 +37,8 @@ func model(id: int, boss: bool) -> Dictionary:
 	ink.shape(head,Vector3.ZERO,Vector3(.46,.51,.44),color,"gem")
 	ink.shape(head,Vector3(0,-.035,-.173),Vector3(.382,.233,.196),"b3a5a1","gem")
 	ink.shape(head,Vector3(0,-.114,-.244),Vector3(.274,.166,.14),"796876","gem")
+	ink.shape(head,Vector3(0,-.157,-.298),Vector3(.118,.014,.014),"28182e","gem")
+	ink.shape(head,Vector3(0,.166,-.226),Vector3(.172,.159,.08),"c57947","pole").rotation.x=PI/2
 	var palms := []
 	var arms := []
 	var elbows := []
@@ -40,14 +54,22 @@ func model(id: int, boss: bool) -> Dictionary:
 		ink.shape(head,Vector3(side*.077,.017,-.281),Vector3.ONE*.015,"fff6ac","gem")
 		ink.shape(head,Vector3(side*.035,-.09,-.309),Vector3(.029,.019,.016),"160e18","gem")
 		ink.shape(head,Vector3(side*.22,0,-.018),Vector3(.13,.18,.12),color,"gem")
+		ink.shape(head,Vector3(side*.238,0,-.075),Vector3(.063,.094,.023),"d59647","gem")
+		for i in 3:
+			ink.shape(head,Vector3(side*(.15+.02*i),-.125+.056*i,-.118),Vector3(.075,.139,.108),color,"roof").rotation.z=side*2.7
+		ink.shape(head,Vector3(side*.058,-.12,-.304),Vector3(.021,.034,.016),"ffe1ae","roof").rotation.x=PI
 		elbows.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.15,color,"gem"))
 		var glove:=Node3D.new()
 		body.add_child(glove)
 		ink.shape(glove,Vector3.ZERO,Vector3(.188,.128,.186),color,"gem")
 		ink.shape(glove,Vector3(0,0,.05),Vector3(.17,.14,.045),"d59647","gem")
-		for digit in 3:
-			ink.shape(glove,Vector3(.046*(digit-1),-.033,-.074),Vector3(.048,.07,.092),"44334d","gem")
-		ink.combine(glove,"glove"+color)
+		ink.shape(glove,Vector3(-.085*side,-.014,-.044),Vector3(.067,.066,.117),color,"gem").rotation.y=.43*side
+		for digit in 4:
+			var dx:float=(digit-1.5)*.043
+			var reach:float=.105-.009*absf(digit-1.)
+			ink.shape(glove,Vector3(dx,-.006,-.086),Vector3(.052,.073,reach),color,"gem")
+			ink.shape(glove,Vector3(dx,-.038,-.121),Vector3(.047,.06,.053),"44334d","gem")
+		ink.combine(glove,"glove"+color+str(side))
 		palms.append(glove)
 		arms.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.19,color,"gem"))
 	if boss:

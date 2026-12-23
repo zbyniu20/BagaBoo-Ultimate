@@ -73,6 +73,7 @@ func clear_history():
 	accumulator=0.
 	past=[]
 	armed=false
+	resonating=false
 	trap_time=0.
 	if echo_body:
 		echo_body.hide()

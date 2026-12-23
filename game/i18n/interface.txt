@@ -232,3 +232,14 @@ Saved on device|Auf dem Gerät gespeichert|Guardado en el dispositivo|Enregistr�
 No voice or invites|Ohne Sprache und Einladungen|Sin voz ni invitaciones|Sans voix ni invitations|Geen spraak of uitnodigingen|Niente voce o inviti|Sem voz nem convites
 Hideout • wait|Versteck • warten|Escondite • espera|Cachette • attends|Schuilplaats • wacht|Rifugio • aspetta|Esconderijo • espera
 Scout • distract with echo|Späher • mit Echo ablenken|Explorador • distrae con el eco|Éclaireur • détourne-le avec l’écho|Verkenner • leid af met echo|Esploratore • distrailo con l’eco|Batedor • distrai com o eco
+Checkpoint • unranked|Kontrollpunkt • ohne Wertung|Punto de control • sin récord|Point de reprise • hors classement|Controlepunt • zonder record|Checkpoint • senza record|Ponto de controle • sem recorde
+Checkpoint|Kontrollpunkt|Punto de control|Point de reprise|Controlepunt|Checkpoint|Ponto de controle
+Expedition collection|Expeditionssammlung|Colección de expediciones|Collection des expéditions|Expeditieverzameling|Collezione spedizioni|Coleção de expedições
+Trails %d/36   •   Bosses %d/6   •   Games %d/21|Wege %d/36 • Bosse %d/6 • Spiele %d/21|Rutas %d/36 • Jefes %d/6 • Juegos %d/21|Pistes %d/36 • Boss %d/6 • Jeux %d/21|Paden %d/36 • Bazen %d/6 • Spellen %d/21|Percorsi %d/36 • Boss %d/6 • Giochi %d/21|Rotas %d/36 • Chefes %d/6 • Jogos %d/21
+Secrets %d/175   •   Passages %d/35|Geheimnisse %d/175 • Passagen %d/35|Secretos %d/175 • Pasos %d/35|Secrets %d/175 • Passages %d/35|Geheimen %d/175 • Doorgangen %d/35|Segreti %d/175 • Passaggi %d/35|Segredos %d/175 • Passagens %d/35
+Castaways|Schiffbrüchige|Náufragos|Naufragés|Schipbreukelingen|Naufraghi|Náufragos
+Walk to the pink marker. Mirror the signals.|Geh zur rosa Marke. Spiegle die Zeichen.|Ve a pie a la marca rosa. Imita las señales.|Va au repère rose à pied. Imite les signes.|Loop naar de roze stip. Spiegel de signalen.|Vai a piedi al segno rosa. Imita i gesti.|Vá a pé à marca rosa. Imite os sinais.
+Crew rescued|Crew gerettet|Tripulación rescatada|Équipage sauvé|Bemanning gered|Equipaggio salvato|Tripulação resgatada
+Finish deliveries and leave passenger seats|Beende Lieferungen und verlasse den Beifahrersitz|Termina los repartos y deja el asiento de pasajero|Termine les livraisons et quitte le siège passager|Rond ritten af en verlaat de passagiersstoel|Termina le consegne e lascia il posto passeggero|Conclua as entregas e saia do banco de passageiro
+Back up two metres|Fahr zwei Meter zurück|Retrocede dos metros|Recule de deux mètres|Ga twee meter terug|Indietreggia di due metri|Recue dois metros
+High tide • wait for low tide|Flut • warte auf Ebbe|Pleamar • espera la bajamar|Marée haute • attends la marée basse|Vloed • wacht op eb|Alta marea • attendi la bassa marea|Maré alta • espere a maré baixa

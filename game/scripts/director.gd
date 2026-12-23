@@ -1,6 +1,7 @@
 extends "res://scripts/bell.gd"
 const Atlas = preload("res://scripts/atlas.gd")
 const Lanterns=preload("res://scripts/lanterns.gd")
+const Bookmark=preload("res://scripts/bookmark.gd")
 const Walk = preload("res://scripts/walk.gd")
 const Tide = preload("res://scripts/tide.gd")
 const Locks = preload("res://scripts/locks.gd")
@@ -60,15 +61,19 @@ var current_id := ""
 var case_model:Node3D
 var last_result:=[]
 var visits:=0
+var offline_run:=false
 
 func trail_mark(kind:String)->String:
 	return current_id+"/"+kind if current_id.begins_with("card") else kind+str(zone)
 
-func init_trail(id:int):
+func init_trail(id:int,resuming:bool):
+	offline_run=not room.guest
 	var visits_key:="visits"+str(id)
-	visits=int(journal.data.get(visits_key,0))+1
+	visits=maxi(1,int(journal.data.get(visits_key,0))+int(not resuming))
 	journal.data[visits_key]=visits
-	journal.data.last_trail=id
+	if not room.guest:
+		journal.data.last_trail=id
+		if not resuming: journal.data.erase("checkpoint")
 	journal.save()
 	walk.replay=preload("res://scripts/afterimage.gd").new(walk)
 	walk.replay.build(world,walk,visits)
@@ -236,7 +241,11 @@ func go(menu: String, at := 0):
 	if walk:
 		walk.release()
 		if walk.replay: walk.replay.clear_history()
+	if xr and menu=="break":
+		left_safe=false
+		right_safe=false
 	if city and menu!="":
+		world.strand.hold=0.
 		city.speed=0
 		sound.motor.stop()
 	if zone==-1 and world: world.station.hands=[null,null]
@@ -246,7 +255,7 @@ func notice(pl: String, en: String):
 	flash = (Lang.word(en) if Lang.words.has(en.strip_edges()) else en) if english else pl
 	flash_time = 2.8
 
-func enter(id: int, custom := ""):
+func enter(id: int, custom := "", resume_run:=false):
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
 	if gallery:
 		gallery.close()
@@ -309,6 +318,8 @@ func enter(id: int, custom := ""):
 		dash = Node3D.new()
 		rig.add_child(dash)
 		world.port_view.dashboard(dash)
+		world.strand=preload("res://scripts/strand.gd").new()
+		world.strand.build(world,journal)
 		if journal.has("lighthouse"): world.port_view.radio_step=4
 		island.shape(dash,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
 		island.shape(dash,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
@@ -317,20 +328,28 @@ func enter(id: int, custom := ""):
 		go("contract" if city.online else "")
 		return
 	current_id = "level"+str(id) if custom.is_empty() else "card"+post
-	walk = Walk.new(Atlas.PATHS[id][2] if custom.is_empty() else custom,Atlas.PATHS[id][3],id)
+	walk = Walk.new(Atlas.PATHS[id][2] if custom.is_empty() else custom,Atlas.PATHS[id][3],id,not custom.is_empty())
 	walk.kit=kit.duplicate()
 	walk.scene_lock.boosted=6 in kit
 	world.trail(walk,Atlas.world(id))
 	world.horizon=preload("res://scripts/horizon.gd").new()
 	world.horizon.build(world,walk,sound)
 	if custom.is_empty():
-		init_trail(id)
+		var b=journal.data.get("checkpoint")
+		var resuming:bool=resume_run and not room.guest and Bookmark.valid(b,id)
+		init_trail(id,resuming)
 		world.compass=Lanterns.new()
 		world.compass.build(world,walk,journal.data.seed,setting("quiet_effects"),journal.has("light"+str(id)))
+		if resuming and Bookmark.restore(b,walk,world.compass):
+			rig.position=walk.pos+Vector3.UP*offset
+			var heading:Vector3=walk.target()-walk.pos
+			rig.rotation.y=atan2(-heading.x,-heading.z)-cam.rotation.y
+			if walk.mode==3: case_model.position=walk.last_safe+Vector3.UP*1.1
 	if 4 in kit: world.lantern.omni_range=9
 	if 18 in kit: world.token.scale*=1.34
 	if 11 in kit: world.egg.get_child(0).material_override=island.paint(Island.MINT)
 	go("")
+	if walk.resumed: notice("Punkt zapisu • bez rekordu","Checkpoint • unranked")
 
 func discover(i:int):
 	if journal.mark(Reels.key(i)):
@@ -601,7 +620,7 @@ func menu_list() -> Array:
 			var choices:=[]
 			for i in 20: choices.append(Lang.word(Wardrobe.MODELS[cap_type][int(english)])+"  %02d"%(i+1))
 			return choices
-		"log": return [line("Poziom","Level"),line("Dzisiaj","Daily"),line("Ten tydzień","Weekly"),line("Osiągnięcia","Achievements"),line("Rzadkie znaleziska","Rare finds"),line("Wróć","Back")]
+		"log": return [line("Poziom","Level"),line("Dzisiaj","Daily"),line("Ten tydzień","Weekly"),line("Osiągnięcia","Achievements"),line("Rzadkie znaleziska","Rare finds"),line("Kolekcja wypraw","Expedition collection"),line("Wróć","Back")]
 		"finale": return [line("Cisza","Silence"),line("Drugi głos","Second voice"),line("Ostatni prom","The last ferry")]
 		"broadcast": return [line("Powrót na stację","Back to station")]
 		"relics": return Relics.COLLECTION.map(func(row): return Lang.word(row[int(english)]))
@@ -650,7 +669,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage")] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled)] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -752,8 +771,8 @@ func select():
 			match GROUPS[group][cursor]:
 				20:
 					var last:=clampi(int(journal.data.get("last_trail",1)),1,35)
-					if last>=30: begin_gate(last-30)
-					else: enter(last)
+					if last>=30 and (room.guest or not journal.has("lock"+str(last-30))): begin_gate(last-30)
+					else: enter(last,"",true)
 				21:
 					gallery.open(world,crew,rig)
 					go("mirror")
@@ -798,7 +817,7 @@ func select():
 				go("dye")
 		"dye": wear(1+cap_type*20+cursor)
 		"log":
-			if cursor==5: go("top")
+			if cursor==items.size()-1: go("top")
 			else: cursor+=1
 		"finale":
 			if cursor<journal.ending():
@@ -1020,6 +1039,14 @@ func select():
 					2: go("mission",city.job)
 					3: city_action("park")
 					4: city_action("rescue")
+					5:
+						var search=world.strand
+						if search.step==3: notice("Załoga uratowana","Crew rescued")
+						elif search.enabled or (not city.job and not city.load_mask and not room.seat):
+							search.enabled=not search.enabled
+							search.reset()
+							go("")
+						else: notice("Zakończ kurs i wysiądź jako pasażer","Finish deliveries and leave passenger seats")
 				return
 			match cursor:
 				0: go("")
@@ -1094,6 +1121,12 @@ func redraw():
 					2: extra=line("Różne zadania","Different activities")+"   %d/7   +280 XP"%journal.data.cycles.played.size()
 					3: extra=line("Trasy %d/36   •   Gry %d/16   •   Medale %d","Trails %d/36   •   Games %d/16   •   Medals %d")%[journal.total("level"),journal.total("arcade"),journal.data.get("badges",0)]
 					4: sub=line("Ocalone światła","Rescued lights")+"  %d/35"%journal.total("light"); extra=line("Taśmy %d   •   Soczewki %d   •   Komnaty %d","Tapes %d   •   Lenses %d   •   Vaults %d")%[journal.total("trace"),journal.total("lens"),journal.total("vault")]
+					5:
+						var score:=journal.collection()
+						var n:Array=score[2]
+						sub="%d / %d    •    %d%%"%[score[0],score[1],floori(score[0]*100./score[1])]
+						extra=line("Trasy %d/36   •   Bossowie %d/6   •   Gry %d/21","Trails %d/36   •   Bosses %d/6   •   Games %d/21")%[n[0],n[1],n[2]+n[3]]
+						extra+="\n"+line("Sekrety %d/175   •   Przejścia %d/35","Secrets %d/175   •   Passages %d/35")%[score[0]-n[0]-n[1]-n[2]-n[3],n[8]]
 			"finale":
 				extra=line("Odtwórz audycję","Play broadcast") if cursor<journal.ending() else [line("Ukończ finał","Finish the last chapter"),line("Finał i 3 taśmy lub 3 soczewki","Final chapter and 3 tapes or 3 lenses"),line("36 tras, 6 komnat i napad","36 trails, 6 vaults and the heist")][cursor]
 			"broadcast":
@@ -1194,6 +1227,9 @@ func redraw():
 				extra="%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
 			"break":
 				extra = line("Chwytaj i pociągaj. Prawa gałka obraca.","Grip and pull. Right stick turns.")
+				if city and cursor==(12 if room.guest else 9):
+					extra=line("Idź pieszo do różowego znaku. Powtórz gesty.","Walk to the pink marker. Mirror the signals.")
+				elif city: extra=line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause")
 			"top":
 				extra = line("Ślady","Traces")+"   %d    •    "%journal.stars()+line("Mikrofon domyślnie wyłączony","Microphone off by default")
 				extra=""
@@ -1201,7 +1237,12 @@ func redraw():
 			"section":
 				var chosen:int=GROUPS[group][cursor]
 				sub=destination(GROUP_TITLES[group])+"   •   "+sub
-				if chosen==20: extra=Lang.word(Atlas.PATHS[clampi(int(journal.data.get("last_trail",1)),1,35)][en])
+				if chosen==20:
+					var last:=clampi(int(journal.data.get("last_trail",1)),1,35)
+					extra=Lang.word(Atlas.PATHS[last][en])
+					var b=journal.data.get("checkpoint")
+					if not room.guest and Bookmark.valid(b,last):
+						extra+="   •   "+line("Punkt zapisu","Checkpoint")+"  "+str(int(b.count))
 				elif chosen==1: extra=Lang.word(Locks.RUMORS[6][en])
 				elif chosen==14: extra=line("Turniej na żywo • 2–30 osób","Live cup • 2–30 people")
 				elif chosen==19: extra=line("Odkrycia","Discoveries")+"   %d / 40"%Reels.count(journal)
@@ -1295,7 +1336,10 @@ func redraw():
 		hints = "B" if xr else "ESC"
 	elif city:
 		title = Lang.word(Tide.AREAS[city.district()][en])
-		var drift: Vector3 = rig.basis.inverse()*(city.target()-city.pos)
+		var search=world.strand
+		var searching:bool=search.active(city,room.seat!=0)
+		var destination_point:Vector3=search.target() if searching else city.target()
+		var drift: Vector3 = rig.basis.inverse()*(destination_point-city.pos)
 		var heading := ("→" if drift.x>0 else "←") if absf(drift.x)>absf(drift.z) else ("↑" if drift.z<0 else "↓")
 		title += "   •   "+heading+" %dm"%drift.length()
 		sub = "%02d km/h    •    %ds    •    "%[roundi(absf(city.speed)*3.6),ceili(city.remaining())]+(line("Przypływ","High tide") if city.flooded else line("Odpływ","Low tide"))
@@ -1319,7 +1363,16 @@ func redraw():
 			var port=world.port_view
 			var distance:float=city.pos.distance_to(port.STATIONS[port.radio_step])
 			extra="◈  %d/4   •   %dm    "%[port.radio_step,roundi(distance)]+line("Fioletowy punkt • postój 1,2 s","Violet dot • stop for 1.2 s")
-		if city.foot: extra=line("Pieszo • wróć do auta","On foot • return to the car")
+		if city.foot:
+			extra=line("Pieszo • wróć do auta","On foot • return to the car")
+			if city.parking.distance_to(city.pos)<=2.6: extra="B   •   "+line("Wsiądź","Get in")
+		if searching:
+			sub=line("Rozbitkowie","Castaways")+"  %d/3    •    %ds"%[search.step,ceili(city.remaining())]
+			if search.close:
+				extra=Lang.word(preload("res://scripts/transmission.gd").PROMPT[search.request()][en])+"    "+"▰".repeat(int(search.hold*10))
+			elif city.foot and drift.length()<1.15: extra=line("Cofnij się o dwa metry","Back up two metres")
+			else: extra=line("Idź pieszo do różowego znaku. Powtórz gesty.","Walk to the pink marker. Mirror the signals.")
+			if search.step==2 and city.remaining()<30: extra=line("Przypływ • zaczekaj na odpływ","High tide • wait for low tide")
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 	elif walk:
@@ -1457,9 +1510,17 @@ func _process(dt:float):
 func halt_motion():
 	if court: court.interrupt()
 	if walk and walk.replay: walk.replay.clear_history()
+	if walk:
+		walk.scene_lock.hold=0.
+		walk.quiet=0.
+		if walk.boss:
+			walk.boss.hold=0.
+			walk.boss.strength=0.
+		if world.compass: world.compass.reach=0.
 	release_hands()
 	if voice: voice.stop()
 	if city:
+		world.strand.hold=0.
 		city.speed=0
 		sound.motor.stop()
 	if walk: walk.release()
@@ -1477,6 +1538,9 @@ func xr_suspend():
 
 func xr_resume():
 	xr_focused=true
+
+func neutral_hand(c)->bool:
+	return c.get_vector2("primary").length()<.2 and c.get_float("grip")<.32 and not c.is_button_pressed("ax_button") and not c.is_button_pressed("by_button")
 
 func check_controllers(dt:float,tracked:Array)->bool:
 	var was_locked:=checkin.locked
@@ -1580,8 +1644,8 @@ func _physics_process(dt: float):
 		if not check_controllers(dt,tracked): return
 		if not tracked[0]: left_safe=false
 		if not tracked[1]: right_safe=false
-		if tracked[0] and controllers[0].get_vector2("primary").length()<.2 and controllers[0].get_float("grip")<.32: left_safe=true
-		if tracked[1] and controllers[1].get_vector2("primary").length()<.2 and controllers[1].get_float("grip")<.32: right_safe=true
+		if tracked[0] and not left_safe: left_safe=neutral_hand(controllers[0])
+		if tracked[1] and not right_safe: right_safe=neutral_hand(controllers[1])
 		tracked[0]=tracked[0] and left_safe
 		tracked[1]=tracked[1] and right_safe
 		axis = controllers[1].get_vector2("primary") if tracked[1] else Vector2.ZERO
@@ -1676,7 +1740,7 @@ func _physics_process(dt: float):
 				world.dials[i].position.y = .8+(.13 if panel=="music" and cursor==i else 0.)
 		elif panel=="":
 			if walk: trail_tick(dt,move_axis,palms,grips,tracked)
-			elif city: city_tick(dt,move_axis,accept)
+			elif city: city_tick(dt,move_axis,accept,palms,tracked)
 	if zone==0 and panel=="":
 		hint.show()
 		status.show()
@@ -1697,6 +1761,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 		axis=axis.limit_length()
 		walk.pace=Vector3.ZERO
 		delta = Vector3(axis.x,0,-axis.y)*dt*2.7
+	if room.guest: offline_run=false
 	walk.shared_clock = room.guest!=0 and not current_id.begins_with("card")
 	if walk.shared_clock:
 		walk.hunter.shared=room.hunts.get(str(zone),[])
@@ -1787,6 +1852,9 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			sound.ring(5,walk.pos)
 			notice("Odkryto tajną audycję","Secret broadcast discovered")
 		"core":
+			if walk.replay and offline_run and not room.guest and walk.count==walk.checkpoint[2]:
+				journal.data.checkpoint=Bookmark.snapshot(walk,world.compass.lit)
+				journal.save()
 			if walk.count==1 or (not walk.returning and walk.goal==walk.points.size()-2):
 				var story=walk.scene_lock.LINES[walk.sector][0 if walk.count==1 else 2]
 				notice(story[0],story[1])
@@ -1805,12 +1873,13 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			notice("Złapany • A odciąga Słuchacza","Caught • A sends a decoy")
 		"win":
 			sound.ambience(-1)
-			last_result=journal.complete(0,current_id,walk.time,walk.falls==0,walk.found)
+			if walk.replay and offline_run and not room.guest: journal.data.erase("checkpoint")
+			last_result=journal.complete(0,current_id,walk.time,walk.falls==0,walk.found,not walk.resumed)
 			prize = "%.2f s    +%d XP   +%d ★"%[walk.time,last_result[0],last_result[1]]+("   ◆" if walk.found else "")+("   ↑" if last_result[2] else "")
 			sound.ring(3,rig.position)
 			go("win")
 
-func city_tick(dt: float, axis: Vector2, brake: bool):
+func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vector3.ZERO], tracked:=[false,false]):
 	if room.guest and room.tide>=0:
 		city.time = room.tide
 	var result := ""
@@ -1831,7 +1900,13 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 			if xr and not setting("quiet_effects"):
 				for control in controllers:
 					if control.get_has_tracking_data(): control.trigger_haptic_pulse("haptic",0.,minf(.42,.055*city.impact),.07,0.)
-	if world.port_view.radio(city,dt,room.seat!=0):
+	var search=world.strand
+	if search.tick(city,world.port_view,room.seat!=0,palms,tracked,dt,stamp,setting("quiet_effects")):
+		journal.mark("castaway"+str(search.step-1))
+		sound.ring(search.step+2,city.pos)
+		if search.step==3: notice("Załoga uratowana","Crew rescued")
+		else: notice("Rozbitkowie","Castaways")
+	if not search.active(city,room.seat!=0) and world.port_view.radio(city,dt,room.seat!=0):
 		sound.ring(world.port_view.radio_step,city.pos)
 		if world.port_view.radio_step==4:
 			journal.mark("lighthouse")
@@ -1855,6 +1930,9 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 	elif not city.foot and world.parked:
 		world.parked.queue_free()
 		world.parked=null
+	if world.parked:
+		# Do not put the driver's head inside the parked roof after exiting.
+		world.parked.visible=city.parking.distance_to(city.pos)>1.95
 	world.cruiser.visible=city.chasing
 	if city.chasing:
 		world.cruiser.position=city.police

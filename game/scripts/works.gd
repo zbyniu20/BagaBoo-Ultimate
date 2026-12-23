@@ -22,6 +22,7 @@ var cruiser: Node3D
 var parked: Node3D
 var siren: Node3D
 var jobs:=[]
+var strand
 var port_view
 var water: Node3D
 var cargo := []

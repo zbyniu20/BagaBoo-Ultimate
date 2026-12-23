@@ -57,6 +57,10 @@ const MOVES := {"N":Vector3.FORWARD,"W":Vector3.LEFT,"S":Vector3.BACK,"E":Vector
 static func world(id: int) -> int:
 	return id/5 if id<30 else (id-30)%6
 
+static func campaign(id:int)->String:
+	var prefix:String=["NNENWN","NWNNEN","NENNWN","NWNENN","NNWNEEN","NENWWNN"][id%6]
+	return prefix+PATHS[id][2]
+
 static func route(path: String) -> Array[Vector3]:
 	var pts: Array[Vector3] = [Vector3.ZERO]
 	for c in path:

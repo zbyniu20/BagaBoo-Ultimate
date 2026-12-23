@@ -96,6 +96,23 @@ func run():
 	select(app.menu_list().size()-1)
 	check(app.host=="127.0.0.1" and app.prompt=="room","USB shortcut")
 	app.enter(1)
+	# A brief single-hand dropout must not turn a held button into a new press.
+	trackers[1].invalidate_pose(&"grip")
+	await process_frame
+	pulse(3)
+	trackers[1].set_input("ax_button",true)
+	trackers[1].set_pose(&"grip",Transform3D(Basis.IDENTITY,Vector3(.32,1.1,-.38)),Vector3.ZERO,Vector3.ZERO,XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+	await process_frame
+	pulse(4)
+	check(not app.right_safe and app.walk.decoy<=0,"held A after right dropout")
+	trackers[1].set_input("ax_button",false)
+	pulse(2)
+	check(app.right_safe,"released A re-arms right hand")
+	trackers[1].set_input("ax_button",true)
+	pulse()
+	check(app.walk.decoy>0,"new A press works")
+	trackers[1].set_input("ax_button",false)
+	pulse()
 	app.journal.data.wide_turn=true
 	app.cam.position.z=2.8
 	var yaw:float=app.rig.rotation.y

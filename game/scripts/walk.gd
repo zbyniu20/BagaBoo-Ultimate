@@ -43,11 +43,15 @@ var boss
 var stage_id := 0
 var hidden := false
 
-func _init(path: String, kind: int, id := 0):
+var layout:String
+var resumed:=false
+
+func _init(path: String, kind: int, id := 0, custom:=false):
 	stage_id = id
 	hunter=preload("res://scripts/haunt.gd").new(id)
-	if id>0 and path==preload("res://scripts/atlas.gd").PATHS[id][2]:
-		path=["NNENWN","NWNNEN","NENNWN","NWNENN","NNWNEEN","NENWWNN"][id%6]+path
+	if not custom and id>0 and path==preload("res://scripts/atlas.gd").PATHS[id][2]:
+		path=preload("res://scripts/atlas.gd").campaign(id)
+	layout=path
 	sector = preload("res://scripts/atlas.gd").world(id)
 	scene_lock=preload("res://scripts/transmission.gd").new(id,sector)
 	points = preload("res://scripts/atlas.gd").route(path)
@@ -143,6 +147,8 @@ func target() -> Vector3:
 
 func fail():
 	falls += 1
+	quiet=0.
+	motor=0.
 	cargo_hand=-1
 	if replay: replay.clear_history()
 	pos = last_safe

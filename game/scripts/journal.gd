@@ -63,20 +63,20 @@ func mark(id: String) -> bool:
 	save()
 	return true
 
-func complete(category:int,id:String,seconds:float,clean:bool,found:bool)->Array:
+func complete(category:int,id:String,seconds:float,clean:bool,found:bool,ranked:=true)->Array:
 	var before:=xp()
 	var count:=stars()
-	var record:bool=not data.best.has(id) or roundi(seconds*1000)<int(data.best[id])
+	var record:bool=ranked and (not data.best.has(id) or roundi(seconds*1000)<int(data.best[id]))
 	award(category,id,-1,false)
-	finish(id,seconds,clean,found)
+	finish(id,seconds,clean,found,ranked)
 	return [xp()-before,stars()-count,record]
 
-func finish(id: String, seconds: float, clean: bool, found: bool) -> void:
+func finish(id: String, seconds: float, clean: bool, found: bool, ranked:=true) -> void:
 	var ms := maxi(1,roundi(seconds*1000))
 	data.marks[id] = true
-	if clean: data.marks[id+"/clean"] = true
+	if clean and ranked: data.marks[id+"/clean"] = true
 	if found: data.marks[id+"/find"] = true
-	data.best[id] = mini(ms,int(data.best.get(id,ms)))
+	if ranked: data.best[id] = mini(ms,int(data.best.get(id,ms)))
 	save()
 
 func stars() -> int:
@@ -131,8 +131,26 @@ func progress()->int:
 func total(prefix:String)->int:
 	var n:=0
 	for key in data.marks:
-		if key.begins_with(prefix) and "/" not in key: n+=1
+		if has(key) and key.begins_with(prefix) and "/" not in key: n+=1
 	return n
+
+# Only fixed, offline objectives count. Repeated wins, custom cards, XP and
+# temporary events never change the denominator or unlock a false 100%.
+const GOALS:=[["level",0,36,1],["boss",4,30,5],["arcade",0,16,1],["motion",0,5,1],
+	["light",1,36,1],["trace",1,36,1],["lens",1,36,1],["vault",1,36,1],["bridge",1,36,1]]
+
+func collection()->Array:
+	var earned:=0
+	var all:=0
+	var counts:=[]
+	for row in GOALS:
+		var n:=0
+		for i in range(row[1],row[2],row[3]):
+			all+=1
+			if has(row[0]+str(i)): n+=1
+		counts.append(n)
+		earned+=n
+	return [earned,all,counts]
 
 func ending()->int:
 	if not has("level29"): return 0

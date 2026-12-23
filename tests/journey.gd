@@ -97,7 +97,11 @@ func voyage(hz: int):
 	var count := 0
 	for i in 36: count+=int(reloaded.has("level"+str(i)))
 	check(count==36,"all clears persist %d / %dHz"%[count,hz])
+	await after_tour()
 	app.queue_free()
 	await create_timer(.4).timeout
 	for ext in ["",".cfg",".bak"]:
 		if FileAccess.file_exists(path+ext): DirAccess.remove_absolute(path+ext)
+
+func after_tour():
+	pass

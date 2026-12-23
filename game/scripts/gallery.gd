@@ -77,6 +77,7 @@ func reflect(crew,cam,controllers,valid,code:int):
 		for node in [hand,avatar.arms[i],avatar.elbows[i]]: node.visible=valid[i]
 		if not valid[i]: continue
 		hand.position=controllers[i]*Vector3(1,1,-1)
+		hand.rotation.y=PI-cam.rotation.y*.55
 		var shoulder:Vector3=avatar.chest.position+Vector3((2*i-1)*.27,.1,0)
 		var elbow:Vector3=shoulder.lerp(hand.position,.5)+Vector3((2*i-1)*.1,-.15,0)
 		crew.segment(avatar.arms[i],shoulder,elbow,.178)

@@ -23,6 +23,7 @@ func reset_stats():
 	slow=0
 	peak=0
 	elapsed=0
+	losses=0
 
 func sample(seconds:float):
 	if seconds<=0 or not is_finite(seconds): return
@@ -104,8 +105,11 @@ func snapshot()->Dictionary:
 func export_local()->bool:
 	var file:=FileAccess.open("user://frame-times.json",FileAccess.WRITE)
 	if not file: return false
-	file.store_string(JSON.stringify(snapshot()))
+	var summary:=JSON.stringify(snapshot())
+	file.store_string(summary)
 	file.flush()
 	var ok:=file.get_error()==OK
 	file.close()
+	# Only a deliberate export emits the aggregate counters into the app log.
+	if ok and OS.has_feature("android"): print("BBU105_FRAMES ",summary)
 	return ok

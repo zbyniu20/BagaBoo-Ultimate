@@ -1,6 +1,6 @@
-# BagaBoo Ultimate 2.0.0-alpha.1 na Quest 3 i 3S
+# BagaBoo Ultimate 2.1.0-alpha.1 na Quest 3 i 3S
 
-Pakiet prywatny dla osoby testującej. Zawiera APK Android 104, narzędzie do instalacji i lokalny serwer z biblioteką websockets 16.0 w Pythonie. Licencję biblioteki znajdziesz w `server/websockets/LICENSE`. Gra jednoosobowa działa po instalacji bez komputera. Serwer przyda się do testów grupy.
+Pakiet prywatny dla osoby testującej. Zawiera APK Android 105, narzędzie do instalacji i lokalny serwer z biblioteką websockets 16.0 w Pythonie. Licencję biblioteki znajdziesz w `server/websockets/LICENSE`. Gra jednoosobowa działa po instalacji bez komputera. Serwer przyda się do testów grupy.
 
 ## Zanim zaczniesz
 
@@ -29,3 +29,9 @@ Na wybranym poziomie naciśnij Y i wybierz **Crew & voice → Invite to this lev
 ## Zarządzanie
 
 Skrypt pokoju USB nie przydziela administratora. BoyIsGamer wymaga prywatnego sparowania z bazą hosta. Chroń dane gry i katalog `.station59`. Utrata danych może pozbawić dostępu do profilu. Nie publikuj kodów, identyfikatorów urządzeń, plików profilu ani prywatnych kluczy. Dla niezależnych sieci potrzebny jest host WSS z zaufanym certyfikatem. Zobacz [instrukcję serwera](https://github.com/zbyniu20/BagaBoo-Ultimate/tree/feature/bagaboo-ultimate-quest).
+
+## Zapis wyniku pomiaru na komputerze
+
+W grze wybierz **Komfort → Stan gry** i wyzeruj liczniki. Zagraj w wybrany fragment, po czym w tym samym menu wybierz eksport JSON. Gra zapisuje podsumowanie lokalnie i na Androidzie wysyła osiem liczb do dziennika aplikacji. Bez zamykania gry uruchom na komputerze `4-Raport.cmd` albo `sh 4-Raport.sh`. Zestaw odczytuje ostatni dostępny eksport z bieżącego procesu gry przez ADB. Zachowuje wyłącznie liczniki w nowym pliku `BagaBoo-105-*.json`. Nie wysyła pliku do sieci. Nie zapisuje dziennika, numerów urządzeń, danych kontrolerów ani dźwięku.
+
+Porównaj liczbę klatek i czas z wyświetlaczem gry, aby wykluczyć starszy pomiar. Progi dotyczą odstępów między klatkami aplikacji. P95 i P99 są zaokrąglane w górę do pełnej milisekundy, z ostatnim przedziałem od 250 ms. Jeśli Android nie udostępni wpisu, zanotuj wartości na ekranie. Odczyt USB wymaga potwierdzenia na urządzeniu.
