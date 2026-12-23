@@ -4,9 +4,26 @@
 
 W Dzwonnicy nad chmurami możesz zagrać w duecie z własnym echem. Dotknij lewego stroika. Po czterech uderzeniach dłoń z przeszłości powtórzy twój gest. W tym samym momencie uderz prawy stroik. Most rozwinie się w stronę Strażnika. Kto zagrał trzeci dźwięk?
 
-**1.0.0-rc.1** to pierwszy kandydat do prób sprzętowych. Zawiera 36 tras w sześciu światach, ukryte miasto, 16 prób w salonie, puchar, Montażownię i prywatne pokoje do 30 uczestników. Na Quest 3S pozostaje potwierdzić uruchomienie, sterowanie, płynność i głos. [Raport zmian od 0.2.0](docs/RAPORT_1_0_RC1.md).
+**1.0.0-rc.2** to kandydat do prób na Quest 3 i 3S. Zawiera 36 tras w sześciu światach, ukryte miasto, 16 prób w salonie, puchar, Montażownię i prywatne pokoje do 30 uczestników. Na Quest 3S pozostaje potwierdzić uruchomienie, sterowanie, płynność i głos. [Zmiany, zakres testów i ryzyka RC2](docs/RAPORT_1_0_RC2.md) · [Raport RC1](docs/RAPORT_1_0_RC1.md).
 
 Solo działa lokalnie. Nie ma uruchomionej usługi online. Otwórz [stan projektu i wyniki testów](docs/PROJECT_STATE.md). [Historia napraw](docs/BUGFIX_LOG.md) opisuje odtworzone usterki.
+
+## Pierwsze uruchomienie na goglach
+
+Prywatną paczkę RC2 można zainstalować samodzielnie lub jako aktualizację RC1 podpisanego tym samym kluczem. Wersja Android ma numer 101. Po uruchomieniu skieruj kontrolery przed siebie, puść gałki i przyciski, poczekaj na podpowiedź i naciśnij A. X zmienia język. B przed startem przełącza łagodniejsze efekty i spokojniejszą jazdę. Po utracie śledzenia obu rąk albo zasłonięciu sesji VR gra wymaga ponownego potwierdzenia. W pokoju online czas nadal płynie.
+
+Przydatne są trzy opcje na końcu menu stacji. **Jak grać** zawiera dziewięć porad. **Stan gry** pokazuje statystyki czasu klatki w trakcie rozgrywki, wykrycie obu rąk oraz stan pokoju. **Fonoteka** przechowuje 40 krótkich historii z dźwiękowymi sygnałami. Przy wpisywaniu numeru pokoju po szóstej cyfrze zaznaczy się OK.
+
+## USB na komputerze
+
+Skrypt wymaga Pythona 3.11+ i ADB z Android Platform Tools. Szuka ADB w ANDROID_HOME, ANDROID_SDK_ROOT oraz PATH. Używa sumy kontrolnej tego prywatnego wydania RC2. Dla własnej kompilacji użyj bezpośrednio ADB. Z katalogu głównego projektu wykonaj kolejno poniższe polecenia, podając właściwą ścieżkę do APK. Pierwsze sprawdza sam plik. Drugie instaluje go na autoryzowanych goglach i uruchamia grę.
+
+```sh
+python3 tools/quest_usb.py --verify BagaBoo-Ultimate-Quest-1.0.0-rc.2.apk
+python3 tools/quest_usb.py --install BagaBoo-Ultimate-Quest-1.0.0-rc.2.apk --launch
+```
+
+Skrypt nie odinstalowuje gry, nie usuwa zapisu i nie przyznaje uprawnień mikrofonu. Pozostawienie procesu przez sześć sekund nie potwierdza jeszcze poprawnego obrazu VR. Przy kilku urządzeniach wskaż każde przez osobne `--serial NUMER`. Na Windows możesz użyć `py -3` zamiast `python3`.
 
 ## Uruchamianie w Godot 4.8 stable
 
@@ -46,7 +63,9 @@ python3 -m venv .venv
 
 Wybierz w bazie **Ekipa i głos → Dołącz do pokoju**. Wpisz 127.0.0.1, potem sześć cyfr z konsoli. Pod tym adresem dwa procesy gry muszą działać na tym samym komputerze. Każdy klient testowy powinien mieć osobny profil.
 
-Dla niezależnych urządzeń potrzebny jest osiągalny host WSS i zaufany certyfikat dla jego nazwy. Operator ustawia parametry --bind, --cert i --key poza repozytorium. Klient przyjmuje samą nazwę hosta i używa portu 18559. Nikt nie musi otwierać portów do gry solo. Ten serwer jest przeznaczony dla zaufanej grupy. Zasady dostępu i ograniczenia wersji są w [stanie projektu](docs/PROJECT_STATE.md).
+**Wariant USB** działa przez lokalną pętlę zwrotną. Po zainstalowaniu zależności serwera, zamiast osobno uruchamiać station.py, wykonaj `.venv/bin/python tools/quest_usb.py --room`. Na stacji wybierz **Ekipa i głos → Pokój przez USB**, a potem sześć cyfr z konsoli. Komputer musi pozostać połączony. Ctrl+C zatrzymuje proces i usuwa tunele utworzone przez ten skrypt. Serwer nasłuchuje na 127.0.0.1. Przy teście z dwoma goglami użyj dwóch parametrów --serial. Jedna osoba może sprawdzić połączenie z hostem, do sprawdzenia rozmowy potrzebny jest drugi uczestnik.
+
+Dla niezależnych urządzeń bez tunelu USB potrzebny jest osiągalny host WSS i zaufany certyfikat dla jego nazwy. Operator ustawia parametry --bind, --cert i --key poza repozytorium. Klient przyjmuje samą nazwę hosta i używa portu 18559. Nikt nie musi otwierać portów do gry solo. Ten serwer jest przeznaczony dla zaufanej grupy. Zasady dostępu i ograniczenia wersji są w [stanie projektu](docs/PROJECT_STATE.md).
 
 Profile pokoju zapisują się w bazie SQLite na komputerze operatora. Opcja `--database` pozwala wskazać inny plik. Przed pierwszym przypisaniem roli BoyIsGamer operator może dodać `--pair` w prywatnym terminalu. Tylko właściwy gracz powinien otrzymać jednorazowy kod i wpisać go w menu Ekipa i głos → BoyIsGamer. Dostęp jest związany z lokalnym profilem urządzenia i bazą hosta. Utrata danych aplikacji może oznaczać utratę dostępu. Chroń bazę i pliki profili.
 
@@ -87,4 +106,4 @@ Uruchom z katalogu repozytorium `bash tools/quest.sh`. Wynikiem jest podpisany p
 
 ## Powtórzenie walidacji kandydata
 
-Po imporcie projektu, aktywacji środowiska Pythona i kompilacji uruchom `bash tools/validate_candidate.sh ścieżka/do/podpisanego.apk` na Linuksie. Potrzebne są także OpenSSL, unzip, timeout, obsługa ALSA, wolny lokalny port 18559 i zasoby na 30 procesów Godota. Uruchamiaj testy po kolei. Pierwsza część korzysta z zasobów APK w edytorze na Linuksie, druga z projektu i serwera w repozytorium. Próby na sprzęcie są osobnym etapem.
+Po imporcie projektu, aktywacji środowiska Pythona i kompilacji uruchom `bash tools/validate_candidate.sh ścieżka/do/podpisanego.apk` na Linuksie. Potrzebne są także OpenSSL, unzip, timeout, obsługa ALSA, wolny lokalny port 18559 i zasoby na 30 procesów Godota. Uruchamiaj testy po kolei. Pierwsza część korzysta z zasobów APK w edytorze na Linuksie, druga z projektu i serwera w repozytorium. Próby na sprzęcie są osobnym etapem. Test logiki instalatora bez dostępu do urządzeń uruchamia się poleceniem `python3 tests/usb.py`.

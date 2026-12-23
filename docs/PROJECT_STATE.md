@@ -1,8 +1,14 @@
-# Stacja 59 · BagaBoo Ultimate 1.0.0-rc.1
+# Stacja 59 · BagaBoo Ultimate 1.0.0-rc.2
 
-23 grudnia 2026 · [Raport zmian i testów](RAPORT_1_0_RC1.md) · [Historia usterek](BUGFIX_LOG.md) · [Stan 0.2.0](PROTOTYPE_0_2.md)
+23 grudnia 2026 · [Raport zmian i testów](RAPORT_1_0_RC2.md) · [Historia RC1](RAPORT_1_0_RC1.md) · [Historia usterek](BUGFIX_LOG.md) · [Stan 0.2.0](PROTOTYPE_0_2.md)
 
 **Kandydat do pierwszej próby na Quest 3S.** Przygotowano prywatny pakiet ARM64 podpisany kluczem testowym. Żadna próba nie odbyła się na goglach. Publiczny serwer nie działa. Zasady kompilacji, sterowanie i uruchomienie własnego pokoju są w [README](../README.md).
+
+## Nowości w RC2
+
+- Kontrola obu kontrolerów Touch na starcie i po przerwie. Wybór języka, pomoc w grze, możliwość sprawdzenia czasu klatek podczas gry, obsługa lokalnego pokoju przez USB.
+- Sześć animowanych odmian przeciwników i 40 historii w Fonotece. W każdym świecie wracają odmienne znaki, dźwięki i reguły wykrywania.
+- Trzy nowe zlecenia miasta, mapa na desce rozdzielczej, kolejka, latarnia i zmiany w otoczeniu. Można grać w jednej grupie, na własną rękę lub zapisać się do wyścigu dwóch konwojów.
 
 ## Pierwsza gra
 
@@ -14,7 +20,7 @@
 ## Prywatność i trwałość
 
 - Rozgrywka solo nie wymaga hosta. Profil i jego kopia są lokalne. Stan offline i portfel online są oddzielne. Odinstalowanie gry lub utrata danych może pozbawić gracza postępów i dostępu do profilu na serwerze.
-- Pokoje są przeznaczone dla zaufanych uczestników. Potrzebny jest własny serwer. Dla różnych urządzeń potrzebne są WSS, adres hosta i zaufany certyfikat. Nie sprawdzono łączności między oddzielnymi sieciami.
+- Pokoje są przeznaczone dla zaufanych uczestników. Potrzebny jest własny serwer. Przez USB można użyć lokalnego tunelu ADB. Dla niezależnych urządzeń przez sieć potrzebne są WSS, adres hosta i zaufany certyfikat. Nie sprawdzono łączności między oddzielnymi sieciami.
 - Odsłuch i mikrofon są domyślnie wyłączone. Mikrofon wymaga zgody Androida. Jeśli okno uprawnień przerwie włączanie, sprawdź stan MIC i świadomie włącz mikrofon ponownie. Serwer pośredniczy w przesyłaniu głosu. Gra nie zapisuje nagrań. Zasięg wynosi 14 m w tej samej strefie, z limitem czterech pobliskich mówców na słuchacza.
 - BoyIsGamer to jedyna rola administratora na bazę serwera. Przypisanie wymaga prywatnego sparowania urządzenia właściwego gracza. Brak globalnego logowania do kont Meta i automatycznego odzyskiwania profilu na nowym urządzeniu.
 - Przed publicznym otwarciem potrzebne są próby sprzętowe i sieciowe, dalsza ochrona młodszych graczy, kontrola wyników i ruchu na serwerze, procedury dostępu i odzyskiwania danych oraz decyzja o stałym podpisie. Zakres różnic względem koncepcji opisano w raporcie.
