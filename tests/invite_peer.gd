@@ -48,6 +48,7 @@ func start():
 	expected = int(args[0])
 	ready = true
 
+var witnessed:=false
 var stage:=0
 var began:=0
 func _process(_dt):
@@ -86,14 +87,18 @@ func _process(_dt):
 				app.invite_keys(true,false,false)
 				app.invite_keys(true,n==3,n==1)
 				app.invite_keys(false,false,false)
-		if app.zone==8 and app.panel=="" and app.crew.actors.size()==1 and together("joined"):
-			exited=true
-			print("synced level 8 with decline, real 10 s expiry and accept on third try ",room.guest)
-			await create_timer(.35).timeout
-			room.leave()
-			app.queue_free()
-			await create_timer(.6).timeout
-			quit()
+		if app.zone==8 and app.panel=="" and app.crew.actors.size()==1:
+			witnessed=true
+	# Both processes observed the other avatar. Never require that avatar to
+	# remain in the room once its peer has written the acknowledgement.
+	if witnessed and together("joined") and together("acknowledged"):
+		exited=true
+		print("synced level 8 with decline, real 10 s expiry and accept on third try ",room.guest)
+		await create_timer(.35).timeout
+		room.leave()
+		app.queue_free()
+		await create_timer(.6).timeout
+		quit()
 	if Time.get_ticks_msec()-initial>24000:
 		print("timeout ",room.status," ",app.panel," ",room.roster," ",stage," ",room.outcome," ",room.offer," ",app.zone)
 		quit(2)

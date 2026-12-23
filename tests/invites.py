@@ -62,3 +62,29 @@ import time
 base=time.monotonic()+1
 with patch("station.time.monotonic",return_value=base) as clock:
     test(clock)
+
+def simultaneous():
+    s=Station("921734",True)
+    peers=[s.admit(Link()) for i in range(30)]
+    for g in peers:
+        s.handle(g,["pose",1,*pose("")[2:-1]])
+    # 29 senders choose the same recipient. Only one can occupy that inbox.
+    for i,src in enumerate(peers[1:]):
+        result=s.handle(src,["invite_level",1,1])
+        assert result[0]=="offer_sent" if i==0 else result==["offer_error","busy"]
+    assert s.handle(peers[0],["answer_level",1,False])==["declined",1]
+    # All 30 act as both sender and recipient, with private counters.
+    for i,src in enumerate(peers):
+        dst=peers[(i+1)%30]
+        assert s.handle(src,["invite_level",dst.number,1])==["offer_sent",dst.number,1]
+    snapshot=s.snapshot()
+    for i,dst in enumerate(peers):
+        incoming,outgoing=json.loads(s.view(dst,snapshot))[13]
+        assert incoming[1]==peers[i-1].number and outgoing[2]==peers[(i+1)%30].number
+        assert incoming[0]!=outgoing[0]
+    for i,dst in enumerate(peers):
+        incoming,_=s.invitations.private(dst,time.monotonic())
+        assert s.handle(dst,["answer_level",incoming[0],True])==["join_level",incoming[0],1,""]
+    assert not s.invitations.pending
+    print("30 private inboxes, one winner for 29 simultaneous requests, 30 accepted OK")
+simultaneous()
