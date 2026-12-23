@@ -1,6 +1,7 @@
 extends "res://scripts/quay.gd"
 const Coast=preload("res://scripts/coast.gd")
 const Door=preload("res://scripts/loft.gd")
+var traffic=preload("res://scripts/commute.gd").new()
 var door:Node3D
 var address:=Vector3.ZERO
 var near:=false
@@ -20,6 +21,7 @@ func build(w,app):
 	w.ink.shape(door,Vector3(0,2.25,.13),Vector3(1.9,.13,.68),GOLD)
 	w.ink.combine(door,"loft-door")
 	door.hide()
+	traffic.build(w,app,self)
 
 func available(app)->bool:
 	var c=app.city
@@ -32,13 +34,16 @@ func update(app,dt:float):
 	var z:=floori((c.pos.z-2.6)/12.)
 	address=Vector3(x*12+6,0,z*12+6)
 	door.position=address+Vector3.BACK*2.15
-	active=available(app) and Coast.building(x,z)
+	if dt>0: traffic.tick(app,dt,available(app))
+	active=available(app) and traffic.guest<0 and Coast.building(x,z)
 	door.visible=active
 	near=active and c.pos.distance_to(door.position)<2.35
 
 func use(app):
 	update(app,0.)
-	if not near: return
+	if not near:
+		if available(app): traffic.hire()
+		return
 	app.city.speed=0
 	app.world.hide()
 	var inside=Door.new()
@@ -47,6 +52,7 @@ func use(app):
 	app.go("")
 
 func label(app)->String:
+	if not near and available(app) and traffic.hint(app.city)!="": return traffic.hint(app.city)
 	if not active: return ""
 	var d:Vector3=app.rig.basis.inverse()*(door.position-app.city.pos)
 	return ("A • "+Txt.t(66) if near else "%s %dm"%[("←" if d.x<0 else "→") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓"),ceili(d.length())])+"   "+Txt.t(67+kind(address))

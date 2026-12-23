@@ -1,0 +1,169 @@
+extends RefCounted
+# Small local simulation. Nodes are allocated once and assigned new routes off camera.
+const Coast=preload("res://scripts/coast.gd")
+const Txt=preload("res://scripts/phrases.gd")
+var fleet:=[]
+var crowd:=[]
+var lamp:Node3D
+var signpost:Node3D
+var time:=0.
+var guest:=-1
+var candidate:=-1
+var visits:=0
+var stops:=0
+var corners:=0
+var green:=true
+var crossing:=Vector3.ZERO
+var rewards:=0
+
+func build(w,app,street):
+	for i in 8:
+		var car=app.crew.vehicle(w,i%2==0,[1,2,6,0,3,4,0,6][i])
+		fleet.append(actor(car,i))
+	for i in 12:
+		street.citizen(w,i)
+		crowd.append(actor(street.people.back(),i))
+	lamp=Node3D.new()
+	w.add_child(lamp)
+	w.ink.shape(lamp,Vector3.UP*1.35,Vector3(.1,2.7,.1),"23213d")
+	w.ink.shape(lamp,Vector3.UP*2.7,Vector3(.42,.85,.42),"23213d")
+	for i in 2: w.ink.shape(lamp,Vector3.UP*(2.5+.4*i),Vector3(.49,.29,.49),["37eed1","ff6162"][i],"pole")
+	signpost=w.ink.shape(w,Vector3.ZERO,Vector3(.41,.69,.41),"ffbf57","gem")
+	signpost.hide()
+
+func actor(n:Node3D,i:int)->Dictionary:
+	n.hide()
+	return {"body":n,"i":i,"home":Vector3.ZERO,"step":0,"path":[],"wait":0.,"speed":0.}
+
+func route(a,p:Vector3,walking:bool):
+	var i:int=a.i
+	var base:=p.snapped(Vector3(12,1,12))
+	var radius:=(12 if i<4 else 24) if walking else (24 if i<4 else 36)
+	var u:=Vector3.RIGHT.rotated(Vector3.UP,(i%4)*PI*.5).round()
+	var v:=u.rotated(Vector3.UP,PI*.5).round()
+	var first:=base+u*radius+v*((12 if i>=8 else 0) if walking else (12 if i<4 else 24))
+	first.x=clampf(first.x,-348,348)
+	first.z=clampf(first.z,-420,36)
+	var path:=[]
+	if walking:
+		var corner:=first+(u+v)*3.04
+		path=[corner,corner-u*6.08,corner-u*12,corner-u*12+v*5.92,corner-u*12,corner-u*6.08]
+	else:
+		var span:=12 if i<4 else 24
+		var b:=first-(u+v)*1.25
+		path=[b,b-u*span,b-(u+v)*span,b-v*span]
+		for pt in path:
+			if not Coast.road(pt,false):
+				a.body.hide()
+				a.path=[]
+				return
+	a.body.position=path[0]
+	a.home=first
+	a.path=path
+	a.step=1
+	a.speed=0.
+	a.wait=0.
+	a.body.show()
+
+func target(a)->Vector3:
+	return a.path[a.step]
+
+func advance(a,dt:float,desired:float,walk:bool):
+	var n=a.body
+	var d:Vector3=target(a)-n.position
+	var yaw:=atan2(d.x,d.z)+(0. if walk else PI)
+	n.rotation.y=lerp_angle(n.rotation.y,yaw,minf(1,dt*9))
+	if a.wait>0:
+		a.wait-=dt
+		desired=0
+	a.speed=move_toward(a.speed,desired,dt*(12 if desired==0 else 4))
+	n.position=n.position.move_toward(target(a),a.speed*dt)
+	if n.position.is_equal_approx(target(a)):
+		if walk and a.step in [0,3]:
+			visits+=1
+			a.wait=1.5+fposmod(time*.07+a.i,4.)
+		elif not walk: corners+=1
+		a.step=(a.step+1)%a.path.size()
+	if walk and n.visible:
+		for k in 4: n.get_child(k+1).rotation.x=.29*sin(time*6+a.i+PI*(k/2+k%2))*a.speed
+
+func yield_at(a,p:Vector3)->bool:
+	var n=a.body
+	var d:Vector3=target(a)-n.position
+	var forward:=d.normalized()
+	var rel:Vector3=p-n.position
+	if rel.dot(forward)>0 and rel.length()<4.25 and absf(rel.cross(forward).y)<1.9: return true
+	# Stop before crossing on red, never freeze in the junction.
+	var gap:float=absf(wrapf(n.position.x if absf(d.x)>absf(d.z) else n.position.z,-6.,6.))
+	if gap>=2.6 and gap<4 and ((absf(d.z)>absf(d.x))!=green) and d.length()>2.5:
+		var ahead:Vector3=n.position+forward
+		if absf(wrapf(ahead.x if absf(d.x)>absf(d.z) else ahead.z,-6.,6.))<gap: return true
+	for b in fleet:
+		if b==a or not b.body.visible or b.i>a.i: continue
+		var other:Vector3=b.body.position-n.position
+		if other.dot(forward)>0 and other.length()<3.35: return true
+	for b in crowd:
+		if b.body.visible and b.body.position.distance_squared_to(n.position+forward*2.)<2.8: return true
+	return false
+
+func tick(app,dt:float,available:bool):
+	var c=app.city
+	time+=dt
+	green=fmod(time,9.)<4.5
+	crossing=c.pos.snapped(Vector3(12,1,12))
+	lamp.position=crossing+Vector3(3.43,0,3.43)
+	lamp.get_child(2).visible=green
+	lamp.get_child(3).visible=not green
+	var closest:=2.25
+	candidate=-1
+	if guest>=0 and (not available or crowd[guest].body.position.distance_to(c.pos)>18): guest=-1
+	for a in crowd:
+		var n=a.body
+		if a.path.is_empty() or n.position.distance_to(c.pos)>46: route(a,c.pos,true)
+		var dist:float=n.position.distance_to(c.pos)
+		var escort:bool=guest==a.i
+		n.visible=dist>1. and (not c.flooded or not Coast.basin(n.position))
+		if available and dist<closest and n.visible:
+			candidate=a.i
+			closest=dist
+		if escort:
+			if dist>4.5: continue
+			if n.position.distance_to(a.path[3])<.22:
+				guest=-1
+				rewards+=1
+				c.coins+=25
+				app.journal.data.garage=c.config()
+				app.journal.save()
+				app.sound.ring(3,n.position)
+		var speed:=1.82 if escort else 1.08+fposmod(time/70.+a.i*.11,.43)
+		advance(a,dt,speed if dist>.91 else 0.,true)
+	signpost.visible=guest>=0 or candidate>=0
+	if guest>=0: signpost.position=crowd[guest].path[3]+Vector3.UP*1.65
+	elif candidate>=0: signpost.position=crowd[candidate].body.position+Vector3.UP*2.24
+	for a in fleet:
+		var n=a.body
+		if a.path.is_empty() or n.position.distance_to(c.pos)>52: route(a,c.pos,false)
+		if a.path.is_empty(): continue
+		n.visible=n.position.distance_to(c.pos)>2.35 and (not c.flooded or not Coast.basin(n.position))
+		var stopped:=yield_at(a,c.pos)
+		if stopped: stops+=1
+		advance(a,dt,0. if stopped else 3.65+a.i*.24,false)
+
+func hire()->bool:
+	if guest>=0 or candidate<0: return false
+	guest=candidate
+	var a=crowd[guest]
+	a.wait=0.
+	# Follow the pavement to the more distant endpoint.
+	if a.step>3 or a.body.position.distance_to(a.path[3])<5:
+		a.path=[a.path[3],a.path[2],a.path[1],a.path[0],a.path[1],a.path[2]]
+		a.step=1 if a.step in [2,3,4] else (2 if a.step==5 else 3)
+	return true
+
+func hint(c)->String:
+	if guest>=0:
+		var a=crowd[guest]
+		if a.body.position.distance_to(c.pos)>4.5: return Txt.t(80)
+		return Txt.t(79)+"    ◆ %dm   +25"%ceili(c.pos.distance_to(a.path[3]))
+	if candidate>=0: return "A • "+Txt.t(79)
+	return ""

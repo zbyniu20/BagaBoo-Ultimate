@@ -80,7 +80,10 @@ const TEXT:=[
 "Collect stamp|Zbierz pieczęć|Stempel holen|Sellar|Tamponner|Stempel halen|Timbra|Carimbar",
 "Select stop|Wybierz przystanek|Haltestelle wählen|Elegir parada|Choisir l’arrêt|Kies halte|Scegli fermata|Escolher parada",
 "Sky tram|Kolejka linowa|Seilbahn|Teleférico|Téléphérique|Kabelbaan|Funivia|Teleférico",
-"Lift|Winda|Aufzug|Ascensor|Ascenseur|Lift|Ascensore|Elevador"
+"Lift|Winda|Aufzug|Ascensor|Ascenseur|Lift|Ascensore|Elevador",
+"Walk me home|Odprowadź mnie|Begleite mich|Acompáñame|Raccompagne-moi|Loop met me mee|Accompagnami|Acompanhe-me",
+"Wait for me|Zaczekaj na mnie|Warte auf mich|Espérame|Attends-moi|Wacht op me|Aspettami|Espere por mim",
+"Crossing|Przejście|Übergang|Cruce|Passage|Oversteek|Passaggio|Travessia"
 ]
 static func t(id:int)->String:
 	return TEXT[id].split("|")[Book.index]

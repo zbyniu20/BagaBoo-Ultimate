@@ -59,6 +59,26 @@ func run():
 			app.select()
 			check(c.pos==prev,"return")
 		check(not app.hunt and c.parking==Vector3.ZERO and app.world.visible,"car retained")
+	var flow=street.traffic
+	c.pos=Vector3.ZERO
+	for n in 600: street.update(app,.05)
+	print("Traffic ",[flow.corners,flow.stops,flow.visits])
+	check(flow.corners>10 and flow.stops>0 and flow.visits>1,"cars, lights and pedestrians")
+	check(flow.fleet.size()==8 and flow.crowd.size()==12,"bounded traffic")
+	for a in flow.fleet:
+		check(coast.road(a.body.position,false),"inside road")
+	var person=flow.crowd[0]
+	flow.route(person,Vector3.ZERO,true)
+	c.pos=person.body.position+Vector3.RIGHT*1.4
+	flow.tick(app,.01,true)
+	check(flow.hire(),"escort")
+	var pay=c.coins
+	for n in 350:
+		var walker=flow.crowd[flow.guest]
+		c.pos=walker.body.position+Vector3.BACK*1.3
+		flow.tick(app,.05,true)
+		if flow.guest<0: break
+	check(flow.rewards==1 and c.coins==pay+25,"walk home once")
 	app.queue_free()
 	await create_timer(.55).timeout
 	for ext in ["",".cfg",".bak",".new"]:
