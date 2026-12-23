@@ -8,6 +8,9 @@ var ink
 var batches := {}
 var token: Node3D
 var monster: Node3D
+var device:Node3D
+var arms:=[]
+var keys:=[]
 var seals:=[]
 var shade:Node3D
 var lens: Node3D
@@ -178,6 +181,25 @@ func trail(walk, world: int):
 						var a := TAU*j/12
 						block(out+Vector3.UP*(1.9+cos(a)*1.25)+d*1.25*sin(a),Vector3.ONE*(.53 if j%3 else .66),tone if j%3 else GOLD)
 					block(out+Vector3.UP*1.9,Vector3.ONE*.85,BLACK,"gem")
+	device=Node3D.new()
+	add_child(device)
+	device.position=walk.points[3]
+	var vector:Vector3=walk.points[2]-walk.points[3]
+	device.rotation.y=atan2(vector.x,vector.z)
+	ink.shape(device,Vector3(0,2.58,0),Vector3(2.62,.16,.32),BLACK)
+	for s in [-1,1]:
+		ink.shape(device,Vector3(s*1.25,1.3,0),Vector3(.15,2.65,.21),tone)
+		var bar=ink.shape(device,Vector3(s*.61,1.18,0),Vector3(.26,.26,.26),GOLD,"gem")
+		arms.append(bar)
+		for j in 6:
+			ink.shape(device,Vector3(s*1.25,.25+.4*j,.12),Vector3(.155,.045,.02),LIGHT)
+	for i in 3: keys.append(ink.shape(device,Vector3(.32*(i-1),2.29,0),Vector3.ONE*.15,GOLD,"gem"))
+	for j in 12:
+		var a:=j*TAU/12
+		var point:=Vector3(.84*sin(a),1.31+.84*cos(a),-.09)
+		if world==1: point.y=1.96-absf(sin(a))*.3
+		if world==3: point=Vector3((j-5.5)*.167,1.94+(j%2)*.13,0)
+		ink.shape(device,point,Vector3(.09,.18,.09),tone,"roof" if world in [0,2] else "pole").rotation.z=-a
 	var rope := preload("res://scripts/grapple.gd")
 	block(rope.ROPE+Vector3.UP*1.6,Vector3(.048,3.2,.048),GOLD,"pole")
 	for i in 12:
@@ -287,3 +309,12 @@ func furnish(tier:int,vaults:int):
 	for i in mini(35,vaults):
 		block(Vector3(3.2*cos(i*TAU/35),3.12,3.2*sin(i*TAU/35)),Vector3(.12,.12,.12),GOLD,"gem")
 	bake()
+
+func tune(lock, hands:Array):
+	device.visible=not lock.done
+	if not device.visible: return
+	for i in 3: keys[i].material_override=ink.paint(LIGHT if i<lock.index else GOLD)
+	for i in 2:
+		var wanted:bool=lock.pattern[lock.index] in [i,2]
+		arms[i].position.y=1.54 if wanted else .96
+		arms[i].material_override=ink.paint(LIGHT if lock.active and lock.high(hands[i])==wanted else GOLD)

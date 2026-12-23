@@ -1,5 +1,6 @@
 extends RefCounted
 
+var scene_lock
 var hunter
 var chamber:=false
 var pieces:=0
@@ -42,11 +43,13 @@ func _init(path: String, kind: int, id := 0):
 	if id>0 and path==preload("res://scripts/atlas.gd").PATHS[id][2]:
 		path=["NNENWN","NWNNEN","NENNWN","NWNENN","NNWNEEN","NENWWNN"][id%6]+path
 	sector = preload("res://scripts/atlas.gd").world(id)
+	scene_lock=preload("res://scripts/transmission.gd").new(id,sector)
 	points = preload("res://scripts/atlas.gd").route(path)
 	mode = kind
 	hunter.position=hunter.patrol(self)
 
 func pull(hands: Array, grips: Array, valid: Array, dt: float, basis := Basis.IDENTITY) -> Vector3:
+	if scene_lock.active: return Vector3.ZERO
 	gear.update(self,hands,grips,valid,basis,dt)
 	var d := Vector3.ZERO
 	var n := 0
@@ -146,6 +149,12 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	if completed: return ""
 	time += dt
 	if not shared_clock: beat_clock=time
+	if scene_lock.active:
+		var old:int=scene_lock.index
+		if scene_lock.step(dt,palms):
+			shield=2.
+			return "decoded"
+		return "note" if scene_lock.index!=old else ""
 	motor -= dt
 	flight = 0 if gear.hanging else maxf(-5,flight-9.81*dt)
 	lift = maxf(0,lift+flight*dt)
@@ -178,6 +187,10 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	if not found and pos.distance_to(relic())<.58:
 		found = true
 		return "find"
+	if goal==3 and not scene_lock.done and pos.distance_to(target())<1.28:
+		release()
+		scene_lock.active=true
+		return "tune"
 	if not lit(): return ""
 	if mode==6 and goal==points.size()-1:
 		if pos.distance_to(target())<.85 and delta.length()<.12*dt:

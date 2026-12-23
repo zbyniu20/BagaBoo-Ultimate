@@ -157,6 +157,7 @@ func enter(id: int, custom := ""):
 	city = null
 	walk = null
 	zone = id
+	sound.ambience(-1 if id<=0 else (6 if id==36 else Atlas.world(id)))
 	contract_pending=0
 	island.visible = id==0
 	hint.visible = id==0
@@ -805,8 +806,16 @@ func redraw():
 			extra = line("A odwraca uwagę   •   ładunek co 4 s","A distracts   •   recharge 4 s")
 		if walk.warning(): extra = line("STÓJ • nasłuchuje","STOP • listening")
 		hints = line("Chwyć i ciągnij   •   A  echo   •   B  pauza","Grip and pull   •   A  echo   •   B  pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
+		if walk.mode==6 and walk.goal==walk.points.size()-1:
+			extra=line("Zatrzymaj się na 3 sekundy","Stop moving for 3 seconds")
+			sub="▰".repeat(int(walk.quiet*4))
+		if walk.scene_lock.active:
+			title=walk.scene_lock.prompt(en)
+			sub="▰".repeat(walk.scene_lock.index)+"▱".repeat(3-walk.scene_lock.index)
+			extra=line("Zatrzymaj gest • obie dłonie widoczne","Hold the pose • both hands tracked")
+			hints=line("Podnoś dłonie na wysokość klatki","Raise hands to chest height") if xr else line("Q/E • trzymaj, aby opuścić lewą/prawą","Hold Q/E to lower left/right")
 	if room.invites and city and panel=="": extra = line("B • wsiądź do auta #","B • ride with #")+str(room.invites[0])
-	if flash_time>0 and panel!="key": extra = flash
+	if flash_time>0 and panel!="key" and not (walk and walk.scene_lock.active): extra = flash
 	if panel=="network" and room.profile: sub+="    •    ID %d"%room.profile
 	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
 	if journal.failed: extra = line("Błąd zapisu","Save error")
@@ -1007,6 +1016,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 		if other.root.position.distance_to(walk.pos)<2.8: walk.hunter.crowd+=1
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
+	world.tune(walk.scene_lock,contact)
 	for i in 3:
 		world.seals[i].material_override=island.paint(Island.MINT if walk.chamber else (Island.BRASS if i==(walk.pieces+zone)%3 else Island.DARK))
 	if episodes!=walk.hunter.total:
@@ -1042,12 +1052,20 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	if close and not was_close: sound.ring(4,walk.sentry())
 	was_close = close
 	match result:
+		"tune","note": sound.ring(1+walk.scene_lock.index,walk.target())
+		"decoded":
+			journal.mark("radio"+str(zone))
+			sound.ring(5,walk.pos)
+			notice(walk.scene_lock.LINES[walk.sector][1][0],walk.scene_lock.LINES[walk.sector][1][1])
 		"seal": sound.ring(1+walk.pieces,walk.seal())
 		"chamber":
 			journal.mark("vault"+str(zone))
 			sound.ring(5,walk.pos)
 			notice("Odkryto tajną audycję","Secret broadcast discovered")
 		"core":
+			if walk.count==1 or (not walk.returning and walk.goal==walk.points.size()-2):
+				var story=walk.scene_lock.LINES[walk.sector][0 if walk.count==1 else 2]
+				notice(story[0],story[1])
 			sound.ring(walk.count%4,rig.position)
 			if xr: controllers[walk.last_hand].trigger_haptic_pulse("haptic",0,.28,.05,0)
 		"egg":
@@ -1061,6 +1079,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			sound.ring(4,rig.position)
 			notice("Złapany • A odciąga Słuchacza","Caught • A sends a decoy")
 		"win":
+			sound.ambience(-1)
 			journal.award(0,current_id)
 			journal.finish(current_id,walk.time,walk.falls==0,walk.found)
 			prize = "+1"+("   ★" if walk.falls==0 else "")+("   ◆" if walk.found else "")

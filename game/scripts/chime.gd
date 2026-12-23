@@ -33,7 +33,41 @@ func ring(index: int, point: Vector3) -> void:
 	voice.play()
 
 func _exit_tree():
+	if drone:
+		drone.stop()
+		drone.stream=null
 	for source in voices:
 		source.stop()
 		source.stream = null
 	clips.clear()
+
+# Generate one seamless wind loop. Retune it between worlds without file I/O.
+var drone:AudioStreamPlayer
+func ambience(sector:int):
+	if sector<0:
+		if drone: drone.stop()
+		return
+	if not drone:
+		drone=AudioStreamPlayer.new()
+		add_child(drone)
+		var clip:=AudioStreamWAV.new()
+		var count:=33075
+		var bytes:=PackedByteArray()
+		bytes.resize(count*2)
+		var rng:=RandomNumberGenerator.new()
+		rng.seed=59
+		var hiss:=0.
+		for i in count:
+			var phase:=TAU*i/count
+			hiss=.91*hiss+.09*rng.randf_range(-1.,1.)
+			var wave:=.25*sin(phase*165)+.13*sin(phase*166)+.09*sin(phase*246)
+			bytes.encode_s16(2*i,int(18000*(wave+hiss*pow(sin(.5*phase),2))))
+		clip.mix_rate=11025
+		clip.format=AudioStreamWAV.FORMAT_16_BITS
+		clip.data=bytes
+		clip.loop_mode=AudioStreamWAV.LOOP_FORWARD
+		clip.loop_end=count
+		drone.stream=clip
+		drone.volume_db=-20
+	drone.pitch_scale=[1.31,1.,1.62,1.08,1.19,.86,1.48][sector]
+	if not drone.playing: drone.play()

@@ -34,6 +34,10 @@ func travel(id: int, hz: int):
 		grasp[1-hand] = 0.0
 		hands[1-hand] = Vector3.UP*1.1
 		hands[hand] -= d*dt*1.2
+		var lock=level.scene_lock
+		if lock.active:
+			var requested:int=lock.pattern[lock.index]
+			for i in 2: hands[i]=Vector3.UP*(1.55 if requested in [i,2] else .95)
 		var delta: Vector3 = level.pull(hands,grasp,valid,dt)
 		level.move(dt,delta,hands)
 		if level.completed: break

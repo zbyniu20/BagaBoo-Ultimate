@@ -80,7 +80,21 @@ func run():
 		choose(id%5)
 		app._physics_process(.01)
 		check(app.zone==id and app.world.token!=null,"scene %d"%id)
-		if id in [1,6,11,16,21,26]: await snap("trail"+str(id))
+		if id in [1,6,11,16,21,26]:
+			await snap("trail"+str(id))
+			if id==1:
+				app.walk.pos=app.walk.points[2]
+				var d=app.walk.points[3]-app.walk.pos
+				app.rig.rotation.y=atan2(-d.x,-d.z)
+				app.walk.goal=3
+				app._physics_process(.14)
+				app.redraw()
+				await snap("transmission")
+				app.walk.pos=Vector3(0,0,3.8)
+				app.rig.rotation.y=PI
+				app._physics_process(.14)
+				app.redraw()
+				await snap("vault")
 		app.parent_menu()
 		choose(3)
 	choose(10)

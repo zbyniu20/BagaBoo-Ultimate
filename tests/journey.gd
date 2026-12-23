@@ -79,6 +79,10 @@ func voyage(hz: int):
 			grip[1-hand]=0.0
 			palms[1-hand]=Vector3.UP*1.1
 			palms[hand]-=d*dt*1.2
+			var lock=app.walk.scene_lock
+			if lock.active:
+				var requested:int=lock.pattern[lock.index]
+				for i in 2: palms[i]=Vector3.UP*(1.55 if requested in [i,2] else .95)
 			app.trail_tick(dt,Vector2.ZERO,palms,grip,ok)
 			if app.panel=="win": break
 		check(app.panel=="win" and app.journal.has("level"+str(id)),"route %d at %d"%( [id,hz] ))
