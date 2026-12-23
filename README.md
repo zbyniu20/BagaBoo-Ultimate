@@ -1,6 +1,12 @@
 # BagaBoo Ultimate
 
-**Quest Online 114 • gałąź testowa** — [konfiguracja prywatna i Client Secret](docs/QUEST_PRIVATE_SETUP_PL.md) · [wyniki i ograniczenia](docs/QUEST_PRIVATE_114.md). Gra domyślnie uruchamia się po angielsku na każdym nowym profilu. Wybór w Comfort → Language pozostaje po restarcie. Próba A/B z EOS wymaga osobnego APK. Poniższe informacje o wersji 111 dotyczą gry solo.
+**Multi-Stage 21 • Night Signals • Quest Online 115**
+
+[Raport zmian i testów](docs/MULTI_STAGE_21_PL.md) · [Prywatna konfiguracja Quest i wprowadzanie Client Secret](docs/QUEST_PRIVATE_SETUP_PL.md)
+
+Nowy profil startuje po angielsku. Wybór w **Comfort → Language** zostaje po restarcie. Wybierz **Expeditions → Undertow** na stacji, żeby zagrać w dziesięć nowych scenariuszy solo. W odblokowanym Porcie otwórz **Nightwire** przyciskiem X albo klawiszem P. Sprawdź **Dead letters** i **Signal scanner**.
+
+Gałąź zawiera kod gry i testy. Prywatny klient 115 obsługuje próbę dwóch kont. Wyniki dla 30 graczy dotyczą laboratorium lokalnego. Brakuje weryfikacji na goglach i w usługach Meta/Epic. Starszy APK 111 nie zawiera tych zmian.
 
 **20.0.0-alpha.1 · Android 111 · Quest 3 / 3S · dla osób od 13 lat**
 
