@@ -13,6 +13,8 @@ import math
 import secrets
 import ssl
 import time
+import struct
+import zlib
 from dataclasses import dataclass, field
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
@@ -27,6 +29,10 @@ DEPOTS = ((-12,-12),(12,-24),(0,-36))
 class Guest:
     link: object
     number: int
+    compact: bool = False
+    buffered: bytes = b""
+    source: tuple = ()
+    sequence: int = 0
     position: list = field(default_factory=lambda: [0, 0, 0])
     zone: int = -1
     gate: int = -1
@@ -333,6 +339,9 @@ class Station:
         if not isinstance(packet, list) or not packet or not isinstance(packet[0],str):
             return
         op, *args = packet
+        if op=="stream" and args==[1]:
+            g.compact=True
+            return ["stream",1]
         if op=="quiet" and len(args)==1 and type(args[0]) is bool:
             g.quiet=args[0]
             if g.quiet:
@@ -532,6 +541,11 @@ class Station:
             return
         speaker.sent = now
         speaker.spoken = now
+        # One pending frame per speaker. Never carry audio into another zone.
+        if speaker.compact:
+            speaker.buffered=data
+            speaker.source=(speaker.zone,speaker.route)
+            return
         frame = speaker.number.to_bytes(4,"little") + data
         for g in list(self.guests.values()):
             if (not g.listening or g is speaker or speaker.zone != g.zone or speaker.route != g.route or
@@ -546,6 +560,40 @@ class Station:
                     await asyncio.wait_for(g.link.send(frame),.03)
                 except (ConnectionClosed,TimeoutError):
                     continue
+
+    async def flush_audio(self):
+        now=time.monotonic()
+        frames={}
+        for p in self.guests.values():
+            if not p.buffered: continue
+            data,p.buffered=p.buffered,b""
+            if (p.source!=(p.zone,p.route) or p.hidden or p.quiet or p.gagged or not p.active
+                    or now-p.sent>.12 or now-p.seen>2): continue
+            frames[p.number]=struct.pack("<I",p.number)+data
+        if not frames: return
+        async def route(g):
+            try:
+                if not g.active or not g.listening or g.quiet or not g.pose or now-g.seen>2 or g.link.transport.get_write_buffer_size()>16384: return
+                near=sorted((math.dist(g.position,p.position),p.number) for p in self.guests.values()
+                    if p is not g and p.zone==g.zone and p.route==g.route and p.active and not p.gagged
+                    and now-p.spoken<.25 and not p.hidden and not p.quiet and g.number not in p.silenced and p.number not in g.silenced)
+                chosen=[frames[n] for d,n in near[:4] if d<14 and n in frames]
+                if not chosen: return
+                async with asyncio.timeout(.03):
+                    if g.compact:
+                        g.sequence=(g.sequence+1)&65535
+                        await g.link.send(b"V4"+struct.pack("<H",g.sequence)+b"".join(chosen))
+                    else:
+                        for raw in chosen: await g.link.send(raw)
+            except (TimeoutError,ConnectionClosed): pass
+        await asyncio.gather(*(route(g) for g in list(self.guests.values())))
+
+    async def audio_loop(self):
+        deadline=time.monotonic()
+        while True:
+            deadline=max(time.monotonic(),deadline+.04)
+            await asyncio.sleep(max(0,deadline-time.monotonic()))
+            await self.flush_audio()
 
     async def session(self, ws):
         try:
@@ -603,8 +651,25 @@ class Station:
             return
 
     async def snapshots(self):
+        task=asyncio.create_task(self.audio_loop())
+        try:
+            await self.state_loop()
+        finally:
+            task.cancel()
+            await asyncio.gather(task,return_exceptions=True)
+
+    @staticmethod
+    def compact_frame(raw):
+        data=raw.encode()
+        if not 256<=len(data)<=65535: return raw
+        packed=b"Z4"+struct.pack("<I",len(data))+zlib.compress(data,1)
+        return packed if len(packed)<len(data) else raw
+
+    async def state_loop(self):
+        deadline=time.monotonic()
         while True:
-            await asyncio.sleep(.1)
+            deadline=max(time.monotonic(),deadline+.1)
+            await asyncio.sleep(max(0,deadline-time.monotonic()))
             if not self.guests:
                 continue
             snapshot=self.snapshot()
@@ -612,8 +677,10 @@ class Station:
             outgoing=[]
             for guest in list(self.guests.values()):
                 private=self.invitations.private(guest,time.monotonic())
-                key=(guest.zone==38,guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
-                if key not in packets: packets[key]=self.view(guest,snapshot,private)
+                key=(guest.compact,guest.zone==38,guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
+                if key not in packets:
+                    raw=self.view(guest,snapshot,private)
+                    packets[key]=self.compact_frame(raw) if guest.compact else raw
                 outgoing.append(self.deliver(guest,packets[key]))
             # A stalled socket must not add its delay to every other delivery.
             await asyncio.gather(*outgoing)

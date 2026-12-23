@@ -16,6 +16,35 @@ var enabled := false
 var credential := ""
 var last_alert := -1.
 var saved := true
+var stream_ready:=false
+var sequence:=-1
+var skipped:=0
+var compressed:=0
+
+func binary(raw:PackedByteArray)->PackedByteArray:
+	var empty:=PackedByteArray()
+	if raw.size()<4: return empty
+	if raw.size()==484 and raw[2]==0 and raw[3]==0:
+		if not quiet: voice.emit(raw.decode_u32(0),raw.slice(4))
+		return empty
+	if not stream_ready: return empty
+	if raw[0]==90 and raw[1]==52 and raw.size()>6 and raw.size()<=65535:
+		var size:=raw.decode_u32(2)
+		if size<256 or size>65535: return empty
+		var unpacked:=raw.slice(6).decompress(size,FileAccess.COMPRESSION_DEFLATE)
+		if unpacked.size()==size:
+			compressed+=1
+			return unpacked
+	if raw[0]==86 and raw[1]==52 and (raw.size()-4)%484==0 and raw.size()>=488 and raw.size()<=1940:
+		var seq:=raw.decode_u16(2)
+		if sequence>=0:
+			var delta:=(seq-sequence)&65535
+			if delta==0 or delta>32767: return empty
+			skipped+=delta-1
+		sequence=seq
+		if not quiet:
+			for i in range(4,raw.size(),484): voice.emit(raw.decode_u32(i),raw.slice(i+4,i+484))
+	return empty
 
 func reconnect():
 	if endpoint!="" and retry_code!="": join_room(endpoint,retry_code)
@@ -116,6 +145,10 @@ func send(data: Array) -> void:
 func leave() -> void:
 	if active: wire.close()
 	active = false
+	stream_ready=false
+	sequence=-1
+	skipped=0
+	compressed=0
 	guest = 0
 	blackout=[]
 	offer=[]
@@ -168,12 +201,16 @@ func poll() -> void:
 		var raw := wire.get_packet()
 		last_seen=Time.get_ticks_msec()
 		if not wire.was_string_packet():
-			if not quiet and raw.size()==484: voice.emit(raw.decode_u32(0),raw.slice(4))
-			continue
+			raw=binary(raw)
+			if raw.is_empty(): continue
 		var p = JSON.parse_string(raw.get_string_from_utf8())
 		if not p is Array or p.is_empty(): continue
 		match p[0]:
+			"stream":
+				stream_ready=p.size()==2 and p[1]==1
+				continue
 			"welcome":
+				send(["stream",1])
 				guest = int(p[1])
 				won = int(p[2])
 				status = "OK"
