@@ -42,6 +42,11 @@ var flash := ""
 var flash_time := 0.0
 var stick := false
 var down := false
+const Reels=preload("res://scripts/reels.gd")
+var rewind_count:=0
+var cinema_hold:=0.
+var playhead:=-1
+var last_chord:=0.
 var song := 0
 var music := [0,2,4,1,5,3]
 var post := ""
@@ -179,6 +184,7 @@ func enter(id: int, custom := ""):
 	city = null
 	walk = null
 	zone = id
+	cinema_hold=0
 	sound.ambience(-1 if id<=0 else (6 if id==36 else Atlas.world(id)))
 	contract_pending=0
 	island.visible = id==0
@@ -234,6 +240,11 @@ func enter(id: int, custom := ""):
 	if 18 in kit: world.token.scale*=1.34
 	if 11 in kit: world.egg.get_child(0).material_override=island.paint(Island.MINT)
 	go("")
+
+func discover(i:int):
+	if journal.mark(Reels.key(i)):
+		sound.ring(i%6,rig.position)
+		notice(Reels.LINES[i][0],Reels.LINES[i][1])
 
 func begin_gate(id: int):
 	next_door = id
@@ -363,7 +374,14 @@ func network_choices()->Array:
 
 func menu_list() -> Array:
 	match panel:
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status")]
+		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status"),line("Fonoteka • 40","Tape library • 40")]
+		"tapes":
+			var names:=[]
+			for i in Reels.LINES.size():
+				var title:String=Reels.title(i,int(english))
+				if i>=30 and i<=35 and not journal.has("lock"+str(i-30)): title=Locks.RUMORS[i-30][int(english)]
+				names.append(("★ " if journal.has(Reels.key(i)) else "")+title)
+			return names
 		"guide": return checkin.GUIDE.map(func(row): return row[int(english)])
 		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back")]
 		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows")),line("Wróć","Back")]
@@ -510,6 +528,7 @@ func select():
 				15: go("kit")
 				16: go("comfort")
 				17: go("guide")
+				19: go("tapes")
 				18: go("stats")
 				14:
 					if room.guest: go("cup",int(room.cup[1]) if room.cup else 0)
@@ -572,10 +591,26 @@ func select():
 				var ok := puzzle.press(cursor+1)
 				sound.ring(1 if ok else 4,rig.position)
 				if puzzle.step==6: opened()
+		"tapes":
+			if journal.has(Reels.key(cursor)):
+				playhead=cursor
+				last_chord=stamp
+				sound.ring(cursor%6,rig.position)
+			elif cursor==0: enter(0)
+			elif cursor<=29: enter(cursor)
+			elif cursor<=35: begin_gate(cursor-30)
+			elif cursor==36: go("")
+			elif cursor==37: go("home",1)
+			elif cursor==38: go("music")
+			else: begin_gate(6)
 		"music":
 			sound.ring(cursor,Vector3((cursor-2.5)*.65,.8,-1.7))
 			if room.guest: room.send(["note",room.cycle,cursor])
 			else:
+				rewind_count=rewind_count+1 if cursor==music[5-rewind_count] else int(cursor==music[-1])
+				if rewind_count==6:
+					discover(38)
+					rewind_count=0
 				song = song+1 if cursor==music[song] else 0
 				if song==6:
 					journal.mark("solo_concert")
@@ -591,6 +626,7 @@ func select():
 				journal.data.pet = mini(3,journal.data.pet+1)
 				journal.save()
 				sound.ring(2,world.friend.position)
+				if journal.data.pet==3: discover(37)
 			elif cursor==3:
 				var tier:=int(journal.data.get("shelter",0))
 				if tier<5 and journal.progress()>=(tier+1)*6:
@@ -858,6 +894,12 @@ func redraw():
 			"score":
 				sub = line("Wygrana","Success") if mini.victory else line("Spróbuj ponownie","Try again")
 				extra = "%d / %d    •    %.2f s"%[mini.hits,mini.target,mini.age]
+			"tapes":
+				sub="%02d / 40   •   %d ★"%[cursor+1,Reels.count(journal)]
+				if journal.has(Reels.key(cursor)):
+					extra=Reels.LINES[cursor][en]
+				else:
+					extra=Reels.clue(cursor,en)+"\n"+line("A • Idź do tropu","A • Follow clue")
 			"guide":
 				extra=checkin.GUIDE[cursor][2+en]
 			"stats":
@@ -1144,6 +1186,10 @@ func _physics_process(dt: float):
 	if room.guest and room.tide>=0: room.tide=fmod(room.tide+dt,90)
 	if blocked: return
 	stamp+=dt
+	if playhead>=0 and stamp-last_chord>.34:
+		if panel=="tapes" and cursor==playhead:
+			sound.ring((playhead+3)%6,rig.position+Vector3.RIGHT)
+		playhead=-1
 	if stamp-last_rotation>=60:
 		journal.rotate()
 		last_rotation=stamp
@@ -1222,6 +1268,7 @@ func _physics_process(dt: float):
 			reset_down = down or controllers[0].is_button_pressed("ax_button")
 		else: super._physics_process(dt)
 		if game.phase==Rules.Phase.WON:
+			if not game.misses and game.loops<=1: journal.mark(Reels.key(0))
 			if journal.mark("level0"):
 				equip(1)
 				journal.data.equipped=1
@@ -1240,7 +1287,8 @@ func _physics_process(dt: float):
 			if panel=="": world.station.step(rig,palms,grips,tracked,move_axis,dt,offset)
 			world.shadow.visible = not setting("quiet_effects") and fmod(stamp,17)>14.2
 			if world.shadow.visible and panel=="" and cam.global_basis.z.dot((cam.global_position-world.shadow.global_position).normalized())>.89:
-				if journal.mark("watch"): notice("Ktoś patrzy","Someone is watching")
+				journal.mark("watch")
+				discover(36)
 			world.friend.position.y = .87+.06*sin(stamp*3)
 			world.friend.scale = Vector3(.42,.31,.27)*(1+.12*journal.data.pet)
 			if journal.has("bike"): add_bike()
@@ -1318,6 +1366,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	world.token.material_override = island.paint(Island.BRASS if walk.lit() else Island.DARK)
 	world.monster.position = walk.target() if walk.trap else walk.sentry()
 	world.monster.visible = walk.decoy<=0
+	if world.monster.visible: world.apparition.animate(stamp,walk.hunter.hunting,setting("quiet_effects"))
 	world.monster.rotation.y = atan2(walk.pos.x-world.monster.position.x,walk.pos.z-world.monster.position.z)
 	world.gem.visible = not walk.found
 	world.egg.visible = not walk.hidden
@@ -1342,9 +1391,10 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			sound.ring(walk.count%4,rig.position)
 			if xr: controllers[walk.last_hand].trigger_haptic_pulse("haptic",0,.28,.05,0)
 		"egg":
-			journal.mark("trace"+str(zone))
-			sound.ring(5,rig.position)
-			notice("Odkrycie • ukryta taśma","Secret reel found")
+			if current_id.begins_with("card"):
+				journal.mark("postcard/"+post)
+				notice("Ślad na pocztówce","Postcard trace")
+			else: discover(zone)
 		"find":
 			sound.ring(5,rig.position)
 			notice("Sekretny odłamek!","Secret shard!")
@@ -1378,6 +1428,10 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 	rig.position = city.pos+Vector3.UP*offset
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask
+	if not city.flooded and city.pos.z< -56 and absf(city.pos.x)<3 and absf(city.speed)<.35:
+		cinema_hold+=dt
+		if cinema_hold>=2 and not journal.has(Reels.key(39)): discover(39)
+	else: cinema_hold=0.
 	world.port_view.update(city,stamp)
 	dash.visible=not city.foot
 	if city.foot and not world.parked:

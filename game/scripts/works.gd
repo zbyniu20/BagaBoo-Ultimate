@@ -7,6 +7,7 @@ const PALETTE := ["20747b","397263","902d47","32557c","752853","84532a"]
 var ink
 var batches := {}
 var token: Node3D
+var apparition
 var monster: Node3D
 var device:Node3D
 var arms:=[]
@@ -70,12 +71,13 @@ func bake():
 		add_child(inst)
 	batches.clear()
 
-func moon(world: int):
+func moon(world: int, walk=null):
 	var col: String = PALETTE[world]
 	block(Vector3(9,8,-33),Vector3.ONE*6,"fff6ac","gem")
 	for i in 48:
 		var a := i*TAU/48
 		var p := Vector3(sin(a)*29,-3,cos(a)*29-11)
+		if walk and walk.allowed(Vector3(p.x,0,p.z)): continue
 		var h := 4+fposmod(44.3*i,15)
 		block(p,Vector3(3,h,3),BLACK)
 		block(p+Vector3.UP*h*.5,Vector3(3.1,.18,3.1),col)
@@ -132,7 +134,7 @@ func stalker() -> Node3D:
 	return body
 
 func trail(walk, world: int):
-	moon(world)
+	moon(world,walk)
 	light(["87dcff","80fce0","ffb084","6dceff","ff7889","ffd186"][world])
 	var tone: String = PALETTE[world]
 	block(Vector3(0,-4,-12),Vector3(100,.22,100),"12243a")
@@ -226,32 +228,8 @@ func trail(walk, world: int):
 		seals.append(ink.shape(self,at,Vector3(.51,.48,.21),GOLD,"gem"))
 	shade=stalker()
 	shade.hide()
-	monster = stalker()
-	var style:int=walk.hunter.kind
-	for s in [-1,1]:
-		var color:String=[RED,"37eed1","ffbf57","ce9bff"][style%4]
-		var signet=ink.shape(monster,Vector3(s*.35,1.86,.02),Vector3(.07,.38+.115*(style%4),.15),color,"roof")
-		signet.rotation.z=s*(.25+.29*(style/4))
-		for j in 1+style/4:
-			ink.shape(monster,Vector3(s*(.29-j*.04),.62+j*.21,.19),Vector3(.18,.044,.08),color).rotation.z=s*.48
-		ink.shape(monster,Vector3(s*.12,1.71,.245),Vector3(.048,.18,.04),"fff6ac","roof").rotation.z=PI
-	match world:
-		1:
-			for side_sign in [-1,1]:
-				for row in 3:
-					ink.shape(monster,Vector3(side_sign*.6,1.3+row*.27,0),Vector3(1,.08,.08),tone).rotation.z=side_sign*(row-1)*.52
-		2:
-			ink.shape(monster,Vector3(0,2.46,0),Vector3(.58,.68,.58),RED,"roof")
-			ink.shape(monster,Vector3(0,1.83,.287),Vector3.ONE*.15,RED,"gem")
-		3:
-			for k in 6:
-				ink.shape(monster,Vector3(0,2.55+k*.16,0),Vector3(.5,.12,.4),tone if k%2 else GOLD).rotation.y=k*.45
-		4:
-			ink.shape(monster,Vector3(0,1.73,.26),Vector3(.27,.2,.08),"e4b898","gem")
-			ink.shape(monster,Vector3(0,2.2,0),Vector3(.84,.09,.63),RED,"pole")
-		5:
-			for k in 12:
-				ink.shape(monster,Vector3(.53*sin(k*PI/6),1.85+.53*cos(k*PI/6),0),Vector3.ONE*.18,GOLD,"gem")
+	apparition=preload("res://scripts/apparition.gd").new()
+	monster=apparition.build(self,world,walk.hunter.kind)
 	egg = ink.shape(self,walk.extra_artifact()+Vector3.UP*.15,Vector3(.31,.1,.19),"775041")
 	for i in [-1,1]: ink.shape(egg,Vector3(.22*i,.55,0),Vector3(.22,.15,.38),GOLD,"pole")
 	token = ink.shape(self,Vector3.ZERO,Vector3.ONE*.44,GOLD,"gem")

@@ -100,7 +100,7 @@ func guardian_point() -> Vector3:
 
 func extra_artifact() -> Vector3:
 	var d := (points[-1]-points[-2]).normalized()
-	return points[-1]+d*1.03
+	return points[-2]+d*1.86+d.cross(Vector3.UP)*(.97 if stage_id%2 else -.97)
 
 func callout() -> int:
 	# Cue for the six zone hazards, only at the actual crossing.
@@ -182,7 +182,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 		trap = false
 		fail()
 		return "caught"
-	if not hidden and pos.distance_to(extra_artifact())<.34:
+	if not hidden and pos.distance_to(extra_artifact())<.47:
 		hidden=true
 		return "egg"
 	if not found and pos.distance_to(relic())<(.93 if 9 in kit else .58):
