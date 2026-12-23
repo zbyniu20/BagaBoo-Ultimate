@@ -17,12 +17,19 @@ void fragment(){
 	vec3 col=mix(vec3(.24,.62,.75),tint.rgb,.72);
 	float wet=.5+.38*sin(d*2.+sin(a*4.))+.18*noise(floor(vec2(a*3.,d*15.)));
 	float glow=exp(-abs(a-2.35+wet*.5)*1.6)*smoothstep(2.,4.,b)*wet;
-	base+=col*(.065+.36*glow);
+	float curb=smoothstep(2.93,3.4,a);
+	float runnel=smoothstep(.57,.84,wet)*smoothstep(.64,1.8,a);
+	float reflection=pow(max(0.,1.-abs(a-2.45)*.46),3.);
+	base+=col*(.065+.36*glow+.32*runnel*reflection);
+	base+=vec3(.27,.12,.04)*glow*step(.5,fract(d*.083));
+	base*=1.-.11*curb;
 	float dash=(1.-smoothstep(.035,.035+width,a))*step(.4,fract(d*.41))*smoothstep(2.,3.,b);
 	float border=1.-smoothstep(.025,.025+width,abs(a-3.18));
 	base=mix(base,vec3(.86,.61,.32),max(dash,border)*.87);
 	float cross=step(2.55,b)*step(b,3.09)*step(.44,fract(a*1.9))*step(a,2.5);
 	base=mix(base,vec3(.52,.61,.64),cross*.68);
 	if(a>3.32) base=vec3(.23,.27,.34)*(.56+.36*step(.04,fract(d*1.3)));
+	float drain=step(2.69,a)*step(a,3.06)*step(4.87,b)*step(b,5.75);
+	base=mix(base,vec3(.018,.04,.055),drain*step(.32,fract(d*8.))*.85);
 	ALBEDO=base;
 }

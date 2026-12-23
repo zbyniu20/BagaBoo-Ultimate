@@ -50,6 +50,7 @@ func use(app):
 		if available(app): traffic.hire()
 		return
 	app.city.speed=0
+	app.dash.hide()
 	app.world.hide()
 	var inside=Door.new()
 	app.hunt=inside

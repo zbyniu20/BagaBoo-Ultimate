@@ -49,6 +49,7 @@ func setup(w,app):
 	for i in 19:
 		w.block(Vector3(.5*(i-9),4.56+.51*cos(i*.7),-9),Vector3(.28,.64,.27),BLUE if i%2 else GOLD,"gem")
 	w.block(Vector3(0,.95,-8.7),Vector3(9,1.9,.26),DARK)
+	preload("res://scripts/skyline.gd").night(w,tint,0.)
 	w.bake()
 	ball=MeshInstance3D.new()
 	var mesh:=SphereMesh.new()

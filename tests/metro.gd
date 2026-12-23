@@ -39,6 +39,9 @@ func run():
 			app.cam.global_position=Vector3(0,1.66,4.2)
 			app.cam.look_at(Vector3(0,1.6,-4),Vector3.UP)
 			await shoot("hall")
+			app.cam.global_position=Vector3(3.6,5.63,3.8)
+			app.cam.look_at(Vector3(0,5,-4),Vector3.UP)
+			await shoot("terrace")
 		q.pos=q.STAMP
 		var cash=c.coins
 		q.action(app)
@@ -64,6 +67,10 @@ func run():
 	for n in 600: street.update(app,.05)
 	print("Traffic ",[flow.corners,flow.stops,flow.visits])
 	check(flow.corners>10 and flow.stops>0 and flow.visits>1,"cars, lights and pedestrians")
+	app.dash.hide()
+	app.cam.global_position=Vector3(.77,1.68,-3.3)
+	app.cam.look_at(Vector3(-3,2.7,-14),Vector3.UP)
+	await shoot("port")
 	check(flow.fleet.size()==8 and flow.crowd.size()==12,"bounded traffic")
 	for a in flow.fleet:
 		check(coast.road(a.body.position,false),"inside road")

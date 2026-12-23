@@ -17,6 +17,11 @@ func run():
 			check(not r.enabled,"opt-in")
 			app.go("break",4)
 			app.select()
+		if id in [6,14,24]:
+			app.hud.hide()
+			app.cam.global_position=Vector3(.1,1.67,.04)
+			app.cam.look_at(Vector3(0,1.55,-4),Vector3.UP)
+			await shoot("rite"+str(id))
 		check(r.enabled and r.code.length()==3,"score")
 		codes[r.code]=true
 		for i in 3:

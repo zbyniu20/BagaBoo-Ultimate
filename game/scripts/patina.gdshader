@@ -20,16 +20,24 @@ void fragment(){
 	vec3 b=texture(patina,tile*1.47+vec2(.31,.43)).rgb;
 	float dirt=a.r*.65+b.r*.35;
 	vec3 c=base.rgb;
+	// Antialiased mineral veins and staggered grout instead of a uniform grid.
+	float detail=1.-smoothstep(.032,.21,max(fwidth(tile.x),fwidth(tile.y)));
 	float grain=0.;
 	if(surface==0){
-		float seam=min(abs(fract(tile.x*1.8)-.5),abs(fract(tile.y*.92)-.5));
+		vec2 unit=tile*vec2(1.36,.91);
+		unit.x+=.5*mod(floor(unit.y),2.);
+		float seam=.5-max(abs(fract(unit.x)-.5),abs(fract(unit.y)-.5));
+		float veins=1.-smoothstep(.0,.052,abs(a.r+b.g*.26-.67));
+		c*=1.+detail*(veins*.09-.2*(1.-smoothstep(.0,.035,seam)));
 		c*=.77+.55*dirt;
-		c*=.63+.37*smoothstep(.001,.014,seam);
+		c*=1.-.26*detail*(1.-smoothstep(.001,.014,seam));
 		grain=a.r;
 		ROUGHNESS=.88;
 	}else if(surface==1){
 		c*=.53+.68*a.g+.36*b.g;
 		c+=vec3(.11,.061,.035)*smoothstep(.76,.97,b.g);
+		float rings=sin(21.*tile.x+7.*a.g+3.*b.r);
+		c*=1.+(.085*rings+.065*b.r)*detail;
 		grain=a.g;
 		ROUGHNESS=.77;
 	}else if(surface==2){
@@ -48,6 +56,6 @@ void fragment(){
 	}
 	ALBEDO=c*(.74+.26*smoothstep(.05,1.,height)+roll*.11);
 	// A soft floor bounce preserves detail at the far end of an unlit passage.
-	EMISSION=c*(.14+.15*roll);
+	EMISSION=c*(.16+.15*roll)+c*vec3(.11,.057,.024)*(1.-roll)*smoothstep(1.8,3.6,height);
 	NORMAL_MAP=vec3(.5+.18*(grain-.5),.5+.13*(b.r-.5),1.);
 }

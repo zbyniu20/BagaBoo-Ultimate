@@ -6,6 +6,7 @@ const LIFT:=Vector3(4,0,0)
 const STAMP:=Vector3(0,0,-4)
 const DIAL:=Vector3(-3,4,0)
 const TRAM:=Vector3(0,4,-3.8)
+var dial:Node3D
 var shell
 var district:=0
 var style:=0
@@ -55,6 +56,11 @@ func start(app,address:Vector3,type:int):
 		w.block(TRAM+Vector3(.73*s,2.4,-8),Vector3(.05,.05,16),DARK)
 		w.block(LIFT+Vector3(.67,1.85,s*.56),Vector3(.14,3.7,.14),BLUE)
 	for i in 10: w.block(LIFT+Vector3(.65,.33*i+.24,0),Vector3(.1,.09,1.18),GOLD)
+	preload("res://scripts/skyline.gd").night(w,hue,4.)
+	preload("res://scripts/skyline.gd").trim(w,hue)
+	w.block(DIAL+Vector3.UP*.52,Vector3(.44,1,.44),DARK,"pole")
+	dial=w.ink.shape(w,DIAL+Vector3.UP*1.12,Vector3(.68,.16,.68),GOLD,"pole")
+	w.ink.shape(dial,Vector3(0,.69,-.23),Vector3(.28,.65,.63),BLUE,"gem")
 	w.bake()
 	w.light("ffdeae")
 	souvenir=w.ink.shape(w,STAMP+Vector3.UP*1.27,Vector3(.54,.87,.54),GOLD,"gem")
@@ -99,7 +105,10 @@ func locate():
 func update_scene(dt:float):
 	message-=dt
 	clock+=dt
-	if not safe: souvenir.rotation.y=clock
+	dial.rotation.y=lerp_angle(dial.rotation.y,stop*TAU/9,1. if safe else minf(1,dt*6))
+	if not safe:
+		souvenir.rotation.y=clock
+		souvenir.position.y=1.27+.11*sin(clock*1.7)
 
 func leave(app,travel:=false):
 	if travel:

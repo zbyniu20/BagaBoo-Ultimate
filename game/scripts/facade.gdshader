@@ -32,6 +32,9 @@ void fragment(){
 		vec3 lit=mix(neon*vec3(.82,.98,1.),vec3(1.,.72,.38),warm);
 		paint=stone*(.76+step(.066,pane.y)*.19+district*.43);
 		paint=mix(paint,mix(dark*.6,lit,step(.57,light)*glass*(.7+light*.23)),window);
+		float sill=step(.351,pane.y)*step(pane.y,.39)*step(pane.x,.4);
+		paint+=sill*neon*.21;
+		paint+=lit*.085*step(.57,light)*smoothstep(.2,.48,pane.y);
 		paint*=.82+.18*step(.035,abs(fract(pos.y*2.36)-.5));
 		if(pos.y<2.66){
 			float slat=step(.22,fract(pos.y*5.));
@@ -40,6 +43,9 @@ void fragment(){
 			paint+=neon*(.26*exp(-abs(pos.y-2.35)*3.)+.77*step(2.34,pos.y)*step(pos.y,2.45));
 			paint+=neon*.38*step(.38,fract(x*3.))*step(.64,pos.y)*step(pos.y,1.75)*panel*step(.63,district);
 		}
+		float frame=abs(fract((x+.53)*.92)-.5);
+		float canopy=step(1.97,pos.y)*step(pos.y,2.31);
+		paint=mix(paint,mix(neon,vec3(.89,.59,.32),step(.23,frame)),canopy*step(.47,district)*.68);
 		paint*=.67+.33*smoothstep(0.,1.7,pos.y);
 	} else if(style.a>.63) paint=neon;
 	else if(style.a<.37) paint=dark+neon*.36;
