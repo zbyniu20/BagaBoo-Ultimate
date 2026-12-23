@@ -285,3 +285,14 @@ Touch the pad or squeeze the left grip|Feld berühren oder links zugreifen|Toca 
 Squeeze the right grip now|Jetzt rechts zugreifen|Aprieta ahora el agarre derecho|Serre la poignée droite maintenant|Knijp nu rechts|Ora stringi la presa destra|Aperte a empunhadura direita agora
 Release the right grip and wait for the cue|Rechts loslassen und aufs Signal warten|Suelta el agarre derecho y espera la señal|Relâche la poignée droite et attends le signal|Laat rechts los en wacht op het sein|Lascia la presa destra e attendi il segnale|Solte a empunhadura direita e espere o sinal
 Cross the bridge with the left stick|Mit linkem Stick über die Brücke|Cruza el puente con la palanca izquierda|Traverse le pont avec le stick gauche|Ga over de brug met de linker stick|Attraversa il ponte con lo stick sinistro|Atravesse a ponte com o analógico esquerdo
+Motorbike|Motorrad|Moto|Moto|Motorfiets|Moto|Moto
+Airboat|Sumpfboot|Hidrodeslizador|Hydroglisseur|Moerasboot|Idroscivolante|Aerobarco
+Phone|Telefon|Teléfono|Téléphone|Telefoon|Telefono|Telefone
+Ghost camera|Geisterkamera|Cámara espectral|Appareil spectral|Spookcamera|Fotocamera spettrale|Câmera espectral
+SOS patrol|SOS-Patrouille|Patrulla SOS|Patrouille SOS|SOS-patrouille|Pattuglia SOS|Patrulha SOS
+Find vehicle|Fahrzeug finden|Buscar vehículo|Trouver le véhicule|Zoek voertuig|Trova veicolo|Buscar veículo
+Album complete|Album voll|Álbum completo|Album complet|Album compleet|Album completo|Álbum completo
+Photo collected|Foto gesammelt|Foto guardada|Photo ajoutée|Foto bewaard|Foto salvata|Foto salva
+Enter from the south and aim with your gaze|Von Süden eintreten und hinsehen|Entra por el sur y apunta con la mirada|Entrez au sud et visez du regard|Ga via het zuiden naar binnen en kijk|Entra da sud e mira con lo sguardo|Entre pelo sul e mire com o olhar
+Stop at the signal|Am Signal anhalten|Para en la señal|Arrêtez-vous au signal|Stop bij het signaal|Fermati al segnale|Pare no sinal
+Show direction|Richtung anzeigen|Ver dirección|Voir la direction|Toon richting|Mostra direzione|Mostrar direção

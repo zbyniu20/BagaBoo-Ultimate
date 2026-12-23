@@ -253,6 +253,9 @@ func go(menu: String, at := 0):
 		left_safe=false
 		right_safe=false
 	if city and menu!="":
+		if phone:
+			phone.hold=0.
+			phone.lens.hide()
 		world.strand.hold=0.
 		world.tour.hold=0.
 		city.speed=0
@@ -264,8 +267,12 @@ func notice(pl: String, en: String):
 	flash = (Lang.word(en) if Lang.words.has(en.strip_edges()) else en) if english else pl
 	flash_time = 2.8
 
+var phone
 func enter(id: int, custom := "", resume_run:=false):
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
+	if phone:
+		phone.lens.free()
+		phone=null
 	if gallery:
 		gallery.close()
 		gallery=null
@@ -340,6 +347,8 @@ func enter(id: int, custom := "", resume_run:=false):
 		world.strand.build(world,journal)
 		world.tour=preload("res://scripts/frequency.gd").new()
 		world.tour.build(world,journal)
+		phone=preload("res://scripts/pocket.gd").new()
+		phone.build(world,journal,cam)
 		if journal.has("lighthouse"): world.port_view.radio_step=4
 		island.shape(dash,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
 		island.shape(dash,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
@@ -645,6 +654,7 @@ func menu_list() -> Array:
 		"finale": return [line("Cisza","Silence"),line("Drugi głos","Second voice"),line("Ostatni prom","The last ferry")]
 		"broadcast": return [line("Powrót na stację","Back to station")]
 		"relics": return Relics.COLLECTION.map(func(row): return Lang.word(row[int(english)]))
+		"phone": return [line("Aparat widm","Ghost camera")+"  %d/9"%phone.album,line("Patrol SOS","SOS patrol")+"  %d"%phone.clears,line("Znajdź pojazd","Find vehicle") if city.foot else line("Garaż","Garage"),line("Zakończ próbę","Stop activity")]
 		"tour":
 			var rows:=[line("Sieć latarni","Beacon network")+"  %d/9"%world.tour.count]
 			for entry in world.tour.CUPS: rows.append(Lang.word(entry[int(english)]))
@@ -695,7 +705,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing")] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone")] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -757,7 +767,7 @@ func parent_menu():
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
 		"admin","mute","kick","follow","gag","report","invite": go("network")
-		"tour","ride","garage","tune","mission": go("break")
+		"phone","tour","ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
 			contract_pending=0
@@ -861,6 +871,13 @@ func select():
 				journal.save()
 				sound.ring(3,rig.position)
 				notice("Założono!","Equipped!")
+		"phone":
+			if (cursor==3 or not room.seat) and phone.choose(cursor,city):
+				world.tour.end()
+				world.strand.enabled=false
+				go("")
+			elif cursor==0 and phone.album==9: notice("Album gotowy","Album complete")
+			else: notice("Wróć pustym autem do garażu","Return to the garage empty")
 		"tour":
 			if (cursor==4 or not room.seat) and world.tour.start(cursor,city):
 				world.strand.enabled=false
@@ -1082,6 +1099,7 @@ func select():
 						world.tour.end()
 						city_action("rescue")
 					6: go("tour")
+					7: go("phone")
 					5:
 						var search=world.strand
 						if search.step==3: notice("Załoga uratowana","Crew rescued")
@@ -1269,6 +1287,8 @@ func redraw():
 					2: extra="%s   •   %d/30   •   MIC %s"%[room.status if room.guest else line("BRAK SIECI","OFFLINE"),room.count,on_off(voice.live)]
 			"comfort":
 				extra="%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
+			"phone":
+				extra=[line("Wejdź od południa i wyceluj wzrokiem","Enter from the south and aim with your gaze"),line("Zatrzymaj się przy sygnale","Stop at the signal"),line("Pokaż kierunek","Show direction"),""][cursor]
 			"tour":
 				if cursor==0: extra=line("Wejdź od południa i dotknij lampy","Enter from the south and touch the lamp")
 				elif cursor<4: extra=line("Start w garażu • przejedź przez obręcze","Start at the garage • drive through the rings")+"\n"+line("Rekord   ","Best   ")+journal.best("circuit"+str(cursor))
@@ -1428,6 +1448,7 @@ func redraw():
 		var destination_point:Vector3=search.target() if searching else city.target()
 		var tour=world.tour
 		if tour.mode>=0: destination_point=tour.guide
+		if phone.mode>=0: destination_point=phone.target
 		var returning:bool=tour.mode==0 and city.foot and city.pos.distance_to(destination_point)>30.
 		if returning: destination_point=city.parking
 		var drift: Vector3 = rig.basis.inverse()*(destination_point-city.pos)
@@ -1475,6 +1496,17 @@ func redraw():
 			sub=Lang.word(tour.CUPS[tour.mode-1][en])+"   %d/%d   •   %.1f s"%[tour.next,tour.LAPS[tour.mode-1].size(),tour.time]
 			extra=line("Przejedź przez złote obręcze","Drive through the gold rings")
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
+		if phone.mode>=0:
+			title=line("Telefon","Phone")+"   "+("☂" if phone.storm else "◷")+"   "+str(roundi(drift.length()))+" m"
+			sub=("→" if drift.x>0 else "←") if absf(drift.x)>absf(drift.z) else ("↑" if drift.z<0 else "↓")
+			extra=line("Znajdź pojazd","Find vehicle") if city.foot else line("Garaż","Garage")
+			if phone.mode==0:
+				sub+="    %d/9   "%phone.album+Lang.word(world.coast.NAMES[phone.ORDER[phone.album]][en])
+				extra=line("Wejdź od południa i wyceluj wzrokiem","Enter from the south and aim with your gaze")
+			elif phone.mode==1:
+				sub+="   SOS %d   %ds"%[phone.clears,ceili(phone.next_event-phone.clock)]
+				extra=line("Zatrzymaj się przy sygnale","Stop at the signal")
+			if phone.hold>0: extra="▰".repeat(1+mini(12,int(phone.hold*12)))
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 	elif walk:
 		title = Lang.word(Atlas.PATHS[zone][en]) if not current_id.begins_with("card") else post
@@ -1650,6 +1682,9 @@ func halt_motion():
 	release_hands()
 	if voice: voice.stop()
 	if city:
+		if phone:
+			phone.hold=0.
+			phone.lens.hide()
 		world.strand.hold=0.
 		world.tour.hold=0.
 		city.speed=0
@@ -2079,7 +2114,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 			prize="%.2f s"%world.tour.time
 			flash=prize
 			flash_time=4.
-	world.horizon.rest=Color(world.coast.HAZE[world.coast.area])
+	phone.tick(self,dt)
 	if not city.flooded and city.pos.z< -56 and city.pos.z> -64 and absf(city.pos.x)<3 and absf(city.speed)<.35:
 		cinema_hold+=dt
 		if cinema_hold>=2 and not journal.has(Reels.key(39)): discover(39)

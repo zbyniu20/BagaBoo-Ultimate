@@ -3,9 +3,9 @@ import math
 import secrets
 from dataclasses import dataclass, field
 
-PRICE = (0, 180, 310, 460, 580, 820)
+PRICE = (0, 180, 310, 460, 580, 820, 240, 650)
 MODS = (125, 180, 240)
-LIMIT = (9., 11., 8.6, 8., 7.6, 7.)
+LIMIT = (9., 11., 8.6, 8., 7.6, 7., 11.6, 8.2)
 POINTS = {1: ((-24,-12),), 2: ((24,-24), (12,-48)), 3: ((-24,-36),(24,-48),(0,-60)),
           4: ((-24,-24),(0,-48),(24,-24)),
           5: ((-24,-12),(0,-24),(24,-12)),
@@ -17,6 +17,8 @@ SIGNALS=((-330,-402),(-6,-390),(318,-402),(-294,-186),(6,-210),
          (294,-186),(-294,18),(42,-6),(318,18))
 
 
+HOUSES=SIGNALS+tuple((x+12,z) for x,z in SIGNALS)
+
 def basin(x,z):
     return abs(x)<=30 and -65<=z< -29
 
@@ -25,7 +27,7 @@ def accessible(x,z,walking):
     if abs(x)>360 or not -432<=z<=48: return False
     if abs((x+6)%12-6)<=3.61 or abs((z+6)%12-6)<=3.61: return True
     if not walking: return False
-    for px,pz in SIGNALS:
+    for px,pz in HOUSES:
         if abs(x-px)<=1.80 and abs(z-pz)<=1.80: return True
         if abs(x-px)<=.66 and 1.59<=z-pz<=3.11: return True
     return False

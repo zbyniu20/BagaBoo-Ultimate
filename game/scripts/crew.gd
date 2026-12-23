@@ -85,6 +85,27 @@ func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 	var car := Node3D.new()
 	parent.add_child(car)
 	var paint: String = "11687c" if team else "9e343e"
+	if model_id in [6,7]:
+		var bike:=model_id==6
+		ink.shape(car,Vector3(0,.52,0),Vector3(.49 if bike else 1.65,.32,1.68 if bike else 2.64),paint)
+		ink.shape(car,Vector3(0,.78,.26),Vector3(.4 if bike else 1.21,.19,1.1),"191729")
+		for side in [-1,1]:
+			if bike:
+				ink.shape(car,Vector3(0,.34,side*.84),Vector3(.65,.2,.65),"181421","pole").rotation.z=PI/2
+				ink.shape(car,Vector3(0,.34,side*.84),Vector3(.38,.23,.38),"ffbf57","pole").rotation.z=PI/2
+				ink.shape(car,Vector3(.18*side,.7,-.73),Vector3(.055,.81,.062),"a4e7e0").rotation.x=.29
+			else:
+				ink.shape(car,Vector3(side*.82,.29,0),Vector3(.33,.44,2.79),"37eed1")
+				ink.shape(car,Vector3(side*.43,1.0,1.06),Vector3(.08,1.12,.11),"ffbf57")
+		if not bike:
+			for n in 12:
+				var a:=TAU*n/12
+				ink.shape(car,Vector3(.47*sin(a),1.21+.47*cos(a),1.11),Vector3(.26,.061,.07),"c57947").rotation.z=-a
+			ink.shape(car,Vector3(0,1.21,1.11),Vector3(.79,.13,.06),"a4e7e0").rotation.z=.73
+		ink.shape(car,Vector3(0,1.06,-.66),Vector3(.83,.065,.09),"31394c")
+		ink.shape(car,Vector3(0,.81,-.96),Vector3(.25,.22,.21),"fff6ac","gem")
+		ink.combine(car,"skiff"+paint+str(model_id))
+		return car
 	ink.shape(car, Vector3(0,.52,0),Vector3(1.7,.63,2.95),paint)
 	ink.shape(car, Vector3(0,.86,0),Vector3(1.63,.18,2.87),"262034")
 	for side in [-1,1]:

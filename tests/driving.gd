@@ -11,7 +11,7 @@ func check(ok,label):
 func _initialize():
 	for hz in [45,72,90,120]:
 		var dt:float=1./hz
-		for model in 6:
+		for model in 8:
 			var c=City.new()
 			c.vehicle=model
 			c.pos=Vector3(0,0,-6)

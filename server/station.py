@@ -188,7 +188,7 @@ class Station:
     def drive(self,g,dt=.1):
         if not g.mode or g.riding: return
         x,_,z = g.position
-        if self.tide()>66 and harbor.basin(x,z) and (g.vehicle!=5 or g.foot):
+        if self.tide()>66 and harbor.basin(x,z) and (g.vehicle not in (5,7) or g.foot):
             g.freight = 0
             return
         if g.job:

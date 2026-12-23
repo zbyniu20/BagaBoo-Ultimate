@@ -35,3 +35,8 @@ with patch("time.monotonic",return_value=100.) as clock:
     assert not harbor.basin(60,-36) and harbor.basin(0,-36)
     server.store.db.close()
 print("Coast server: perimeter, 9 interiors, garage, teleport and bounds OK")
+for x,z in harbor.HOUSES[9:]:
+    assert not harbor.accessible(x,z,False)
+    assert all(harbor.accessible(x,z+i/10,True) for i in range(61))
+assert len(harbor.PRICE)==len(harbor.LIMIT)==8
+print("9 additional exhibits accessible to pedestrians and 8 garage models OK")

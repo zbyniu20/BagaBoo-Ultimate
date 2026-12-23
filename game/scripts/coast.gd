@@ -38,8 +38,12 @@ static func district(p:Vector3)->int:
 static func basin(p:Vector3)->bool:
 	return absf(p.x)<=30. and p.z< -29. and p.z>=-65.
 
+static func annex(id:int)->Vector3:
+	return SPOTS[id]+Vector3.RIGHT*12.
+
 static func house(p:Vector3)->bool:
 	var v:Vector3=p-SPOTS[district(p)]
+	if v.x>6.: v.x-=12.
 	return (absf(v.x)<=1.79 and absf(v.z)<=1.79) or (absf(v.x)<=.65 and v.z>=1.6 and v.z<=3.1)
 
 static func road(p:Vector3,foot:bool)->bool:
@@ -81,16 +85,18 @@ func build(w):
 		w.block(Vector3(360.45*signum,.86,-192),Vector3(.63,.08,481),"ffbf57")
 		w.block(Vector3(0,.4,-192+240.45*signum),Vector3(721,.85,.62),"233042")
 		w.block(Vector3(0,.86,-192+240.45*signum),Vector3(721,.08,.63),"ffbf57")
-	for i in 9: signal_house(w,i)
+	for i in 9:
+		signal_house(w,i)
+	for i in 9: signal_house(w,i,true)
 	update(Vector3.ZERO)
 
-func signal_house(w,id:int):
+func signal_house(w,id:int,extra:=false):
 	var ink=w.ink
 	var h:=Node3D.new()
-	h.position=SPOTS[id]
+	h.position=annex(id) if extra else SPOTS[id]
 	w.add_child(h)
 	houses.append(h)
-	var hue:String=TINT[id]
+	var hue:String=TINT[(id+3)%9 if extra else id]
 	for s in [-1,1]:
 		ink.shape(h,Vector3(s*2.15,1.56,0),Vector3(.14,3.16,4.4),"293849")
 		ink.shape(h,Vector3(s*1.54,1.5,2.14),Vector3(1.34,3,.14),"26354c")
@@ -104,6 +110,17 @@ func signal_house(w,id:int):
 	ink.shape(h,Vector3(0,2.68,2.14),Vector3(2,.84,.14),"293849")
 	for k in 9:
 		ink.shape(h,Vector3((k-4)*.31,2.69,2.24),Vector3(.18,.28,.05),hue if k<=id else "11162b")
+	if extra:
+		# Distinct skyline and wall displays for the nine spectral exhibits.
+		for i in 7:
+			var angle:=TAU*i/7.
+			var rise:=.4+.22*((i+id*3)%5)
+			ink.shape(h,Vector3((i-3)*.51,3.2+rise*.5,0),Vector3(.32,rise,.6),hue,"pole" if id%2 else "box")
+			ink.shape(h,Vector3(1.47*sin(angle),1.54+cos(angle),-2.),Vector3(.21,.32,.13),"ce9bff","gem").rotation.z=angle+id*.43
+		for i in 3:
+			ink.shape(h,Vector3((i-1)*.92,1.3,-1.98),Vector3(.64,.42+(i+id)%3*.35,.12),hue,["roof","box","gem"][(i+id)%3])
+		ink.combine(h,"exhibit"+str(id))
+		return
 	ink.shape(h,Vector3(0,5.75,-1.7),Vector3(.12,5.4,.12),"c57947")
 	for k in 6:
 		ink.shape(h,Vector3(0,4.+k*.72,-1.72),Vector3(3.2-.38*k,.065,.09),hue)
@@ -132,7 +149,7 @@ func update_slot(x:int,z:int):
 	var idx:=posmod(x,SIDE)*SIDE+posmod(z,SIDE)
 	var p:=Vector3(12*x+6,0,12*z+6)
 	occupied[idx]=p
-	if x< -30 or x>=30 or z< -36 or z>=4 or p==SPOTS[district(p)] or p==Vector3(6,0,-66) or (x==-3 and z in range(-5,0)):
+	if x< -30 or x>=30 or z< -36 or z>=4 or p==SPOTS[district(p)] or p==annex(district(p)) or p==Vector3(6,0,-66) or (x==-3 and z in range(-5,0)):
 		for mm in [walls,roof,detail,things]:
 			mm.set_instance_transform(idx,Transform3D(Basis.IDENTITY,Vector3(0,-100,0)))
 		return

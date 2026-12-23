@@ -22,7 +22,7 @@ func run():
 	for x in range(-29,30):
 		for z in range(-35,4):
 			c.foot=false
-			for i in 6:
+			for i in 8:
 				c.vehicle=i
 				check(c.clearance(Vector3(x*12,0,z*12),PI/4),"junction")
 	for p in [Vector3(361,0,0),Vector3(-361,0,0),Vector3(0,0,49),Vector3(0,0,-433)]: check(not c.road(p),"bounds")
