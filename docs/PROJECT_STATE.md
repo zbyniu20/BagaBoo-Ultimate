@@ -1,8 +1,16 @@
-## Etap K · zatwierdzony goryl B w źródłach
+# BagaBoo Ultimate 7.0.0-alpha.1
+
+23 grudnia 2026 · Android 108 · [Raport zmian i ograniczeń](MULTI_STAGE_4_7.md) · [Instalacja](QUEST_USB.md) · [Sterowanie](../README.md)
+
+Zaawansowana alfa, około 90% według oceny zakresu prac. APK ma podpis testowy i zawiera zaakceptowanego goryla B. Wersja dodaje transport głosu w prywatnym pokoju, rozszerzenie portu, sekrety na 35 trasach i pięć aktywności w Salonie. Serwer uruchamia gospodarz. Publiczne lobby, Epic, Vivox, zapis chmurowy, testy na fizycznych goglach i pomiary wydajności VR pozostają otwarte.
+
+## Archiwum po 3.1
+
+### Etap K · zatwierdzony goryl B w źródłach
 
 [Zmiany i testy](AVATAR_B.md) · około 82% całej gry. Ostatnie podpisane wydanie pozostaje bez zmian.
 
-# BagaBoo Ultimate 3.1.0-alpha.1
+## Archiwum 3.1.0-alpha.1
 
 23 grudnia 2026 · Android 107 · [Raport](QUEST_3_1.md) · [Sterowanie](../README.md) · [USB](QUEST_USB.md) · [Model gracza](alpha31/player.jpg)
 

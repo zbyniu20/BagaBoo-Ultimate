@@ -19,7 +19,7 @@ for test in stream social blackout coast privacy isolation invites port raid nig
   echo "Server / $test"
   timeout 180 python3 "tests/$test.py" 2>&1 | tee "$work/$test.log"
 done
-for run in '2 social_peer.gd' '2 blackout_peer.gd' '2 invite_peer.gd' '2 city_peer.gd' '2 cup_peer.gd' '30 blackout_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
+for run in '2 social_peer.gd' '2 blackout_peer.gd' '2 invite_peer.gd' '2 city_peer.gd' '2 cup_peer.gd' '30 social_peer.gd' '30 blackout_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
   read -r count scenario <<< "$run"
   echo "Full sessions / $run"
   if command -v pulseaudio >/dev/null && command -v pactl >/dev/null; then
