@@ -145,11 +145,15 @@ func update(at:Vector3):
 			changed+=1
 	center=next
 
+static func building(x:int,z:int)->bool:
+	var p:=Vector3(12*x+6,0,12*z+6)
+	return not (x< -30 or x>=30 or z< -36 or z>=4 or p==SPOTS[district(p)] or p==annex(district(p)) or p==Vector3(6,0,-66) or (x==-3 and z in range(-5,0)))
+
 func update_slot(x:int,z:int):
 	var idx:=posmod(x,SIDE)*SIDE+posmod(z,SIDE)
 	var p:=Vector3(12*x+6,0,12*z+6)
 	occupied[idx]=p
-	if x< -30 or x>=30 or z< -36 or z>=4 or p==SPOTS[district(p)] or p==annex(district(p)) or p==Vector3(6,0,-66) or (x==-3 and z in range(-5,0)):
+	if not building(x,z):
 		for mm in [walls,roof,detail,things]:
 			mm.set_instance_transform(idx,Transform3D(Basis.IDENTITY,Vector3(0,-100,0)))
 		return

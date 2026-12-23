@@ -1,0 +1,52 @@
+extends "res://scripts/quay.gd"
+const Coast=preload("res://scripts/coast.gd")
+const Door=preload("res://scripts/loft.gd")
+var door:Node3D
+var address:=Vector3.ZERO
+var near:=false
+var active:=false
+
+static func kind(p:Vector3)->int:
+	return posmod(floori(p.x/12.)+5*floori(p.z/12.)+Coast.district(p),6)
+
+func build(w,app):
+	journal=app.journal
+	door=Node3D.new()
+	w.add_child(door)
+	w.ink.shape(door,Vector3(0,1.08,0),Vector3(1.44,2.16,.11),DARK)
+	for side in [-1,1]:
+		w.ink.shape(door,Vector3(side*.71,1.1,.07),Vector3(.08,2.24,.15),BLUE)
+	w.ink.shape(door,Vector3(.44,.94,.13),Vector3(.15,.15,.15),GOLD,"gem")
+	w.ink.shape(door,Vector3(0,2.25,.13),Vector3(1.9,.13,.68),GOLD)
+	w.ink.combine(door,"loft-door")
+	door.hide()
+
+func available(app)->bool:
+	var c=app.city
+	return c.foot and not c.job and not c.load_mask and not app.room.active and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0
+
+func update(app,dt:float):
+	clock+=dt
+	var c=app.city
+	var x:=floori(c.pos.x/12.)
+	var z:=floori((c.pos.z-2.6)/12.)
+	address=Vector3(x*12+6,0,z*12+6)
+	door.position=address+Vector3.BACK*2.15
+	active=available(app) and Coast.building(x,z)
+	door.visible=active
+	near=active and c.pos.distance_to(door.position)<2.35
+
+func use(app):
+	update(app,0.)
+	if not near: return
+	app.city.speed=0
+	app.world.hide()
+	var inside=Door.new()
+	app.hunt=inside
+	inside.start(app,address,kind(address))
+	app.go("")
+
+func label(app)->String:
+	if not active: return ""
+	var d:Vector3=app.rig.basis.inverse()*(door.position-app.city.pos)
+	return ("A • "+Txt.t(66) if near else "%s %dm"%[("←" if d.x<0 else "→") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓"),ceili(d.length())])+"   "+Txt.t(67+kind(address))

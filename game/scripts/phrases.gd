@@ -67,7 +67,20 @@ const TEXT:=[
 "Mirror board|Odbij planszę|Feld spiegeln|Reflejar tablero|Inverser|Bord spiegelen|Specchia tavola|Espelhar tabuleiro",
 "Path blocked|Droga zablokowana|Weg versperrt|Camino cerrado|Chemin bloqué|Pad geblokkeerd|Via bloccata|Caminho bloqueado",
 "Back to port|Wróć do portu|Zum Hafen|Volver al puerto|Retour au port|Terug naar haven|Torna al porto|Voltar ao porto",
-"Save failed|Błąd zapisu|Speichern fehlgeschlagen|Error al guardar|Échec de sauvegarde|Opslaan mislukt|Salvataggio fallito|Falha ao salvar"
+"Save failed|Błąd zapisu|Speichern fehlgeschlagen|Error al guardar|Échec de sauvegarde|Opslaan mislukt|Salvataggio fallito|Falha ao salvar",
+"Enter|Wejdź|Eintreten|Entrar|Entrer|Binnen|Entra|Entrar",
+"Botanical hall|Palmiarnia|Palmenhaus|Palmeral|Palmeraie|Palmkas|Serra|Estufa",
+"Archive|Archiwum|Archiv|Archivo|Archives|Archief|Archivio|Arquivo",
+"Music club|Klub muzyczny|Musikclub|Club musical|Club de musique|Muziekclub|Club musicale|Clube musical",
+"Atelier|Pracownia|Atelier|Taller|Atelier|Atelier|Atelier|Ateliê",
+"Clock tower|Wieża zegarowa|Uhrturm|Reloj|Tour horloge|Klokkentoren|Torre civica|Torre do relógio",
+"Aquarium|Oceanarium|Aquarium|Acuario|Aquarium|Aquarium|Acquario|Aquário",
+"Terrace|Taras|Terrasse|Terraza|Terrasse|Terras|Terrazza|Terraço",
+"Street|Ulica|Straße|Calle|Rue|Straat|Strada|Rua",
+"Collect stamp|Zbierz pieczęć|Stempel holen|Sellar|Tamponner|Stempel halen|Timbra|Carimbar",
+"Select stop|Wybierz przystanek|Haltestelle wählen|Elegir parada|Choisir l’arrêt|Kies halte|Scegli fermata|Escolher parada",
+"Sky tram|Kolejka linowa|Seilbahn|Teleférico|Téléphérique|Kabelbaan|Funivia|Teleférico",
+"Lift|Winda|Aufzug|Ascensor|Ascenseur|Lift|Ascensore|Elevador"
 ]
 static func t(id:int)->String:
 	return TEXT[id].split("|")[Book.index]
