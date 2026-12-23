@@ -149,6 +149,31 @@ func _ready() -> void:
 	pulse = hand(self,-1,MINT)
 	pulse.position = Rules.LEFT + Vector3.UP*.15
 	pulse.hide()
+	batch_tower()
+
+# Group repeated static pieces while keeping pads, beat indicators and moving
+# scenery as independent objects. Use their original materials, including glow.
+func batch_tower():
+	var groups:={}
+	for node in get_children():
+		if not node is MeshInstance3D or node in pads or node in beats or node==keeper: continue
+		var key:=[node.mesh,node.material_override]
+		if not groups.has(key): groups[key]=[]
+		groups[key].append(node)
+	for key in groups:
+		var pieces:Array=groups[key]
+		if pieces.size()<3: continue
+		var multi:=MultiMesh.new()
+		multi.transform_format=MultiMesh.TRANSFORM_3D
+		multi.mesh=key[0]
+		multi.instance_count=pieces.size()
+		for i in pieces.size():
+			multi.set_instance_transform(i,pieces[i].transform)
+			pieces[i].free()
+		var batch:=MultiMeshInstance3D.new()
+		batch.material_override=key[1]
+		batch.multimesh=multi
+		add_child(batch)
 
 func tower(p: Vector3, index: int) -> void:
 	var roof_color := TEAL if index % 2 else "e05259"

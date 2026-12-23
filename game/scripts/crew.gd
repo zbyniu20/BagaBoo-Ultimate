@@ -11,6 +11,14 @@ func model(id: int, boss: bool) -> Dictionary:
 	add_child(body)
 	var color: String = "ffb844" if boss else COATS[id%6]
 	var chest = ink.shape(body,Vector3.ZERO,Vector3(.65,.62,.48),color,"gem")
+	# Shoulder cape, collar and hand-stitched expedition harness.
+	for s in [-1,1]:
+		ink.shape(chest,Vector3(s*.36,.16,-.21),Vector3(.34,.52,.57),color,"gem").rotation.z=-s*.32
+		ink.shape(chest,Vector3(s*.25,.015,-.406),Vector3(.076,.65,.091),"201d35").rotation.z=-s*.26
+		ink.shape(chest,Vector3(s*.24,.06,-.47),Vector3(.104,.09,.04),"ffbf57")
+	ink.shape(chest,Vector3.ZERO,Vector3(.90,.95,.92),color,"gem")
+	ink.shape(chest,Vector3(0,-.29,-.39),Vector3(.44,.19,.15),"201d35")
+	ink.shape(chest,Vector3(0,-.28,-.48),Vector3(.12,.12,.038),"ffbf57","gem")
 	ink.shape(chest,Vector3(0,0,-.4),Vector3(.67,.75,.22),"968384","gem")
 	var head := Node3D.new()
 	body.add_child(head)
@@ -24,20 +32,36 @@ func model(id: int, boss: bool) -> Dictionary:
 	ink.shape(head,Vector3(0,.17,-.018),Vector3(.49,.117,.46),"18213c","gem")
 	ink.shape(head,Vector3(0,.162,-.247),Vector3(.13,.11,.08),"37eed1","gem")
 	for side in [-1,1]:
+		ink.shape(head,Vector3(side*.226,-.012,-.066),Vector3(.081,.109,.047),"72424e","gem")
+		ink.shape(head,Vector3(side*.083,.066,-.226),Vector3(.141,.056,.075),color,"gem").rotation.z=side*.19
+		ink.shape(head,Vector3(side*.079,.008,-.227),Vector3(.117,.12,.065),"f5d399","gem")
+		ink.shape(head,Vector3(side*.15,-.095,-.17),Vector3(.105,.149,.112),color,"roof").rotation.z=side*2.7
 		ink.shape(head,Vector3(side*.081,0,-.258),Vector3(.075,.079,.047),"130f23","gem")
 		ink.shape(head,Vector3(side*.077,.017,-.281),Vector3.ONE*.015,"fff6ac","gem")
 		ink.shape(head,Vector3(side*.035,-.09,-.309),Vector3(.029,.019,.016),"160e18","gem")
 		ink.shape(head,Vector3(side*.22,0,-.018),Vector3(.13,.18,.12),color,"gem")
 		elbows.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.15,color,"gem"))
-		palms.append(ink.shape(body,Vector3.ZERO,Vector3(.18,.15,.19),color,"gem"))
+		var glove:=Node3D.new()
+		body.add_child(glove)
+		ink.shape(glove,Vector3.ZERO,Vector3(.188,.128,.186),color,"gem")
+		ink.shape(glove,Vector3(0,0,.05),Vector3(.17,.14,.045),"d59647","gem")
+		for digit in 3:
+			ink.shape(glove,Vector3(.046*(digit-1),-.033,-.074),Vector3(.048,.07,.092),"44334d","gem")
+		ink.combine(glove,"glove"+color)
+		palms.append(glove)
 		arms.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.19,color,"gem"))
+	if boss:
+		for i in 7:
+			var a:=i*TAU/7.
+			ink.shape(head,Vector3(.175*sin(a),.265,.167*cos(a)),Vector3(.107,.217,.11),"ffbf57","roof")
+			ink.shape(head,Vector3(.175*sin(a),.37,.167*cos(a)),Vector3.ONE*.038,"37eed1","gem")
 	ink.combine(head,"face"+color)
-	ink.combine(chest,"chest")
+	ink.combine(chest,"chest"+color)
 	var tag := Label3D.new()
 	head.add_child(tag)
 	tag.text = "★ BoyIsGamer" if boss else "#%d"%id
 	tag.pixel_size = .0019
-	tag.position.y = .34
+	tag.position.y = .46 if boss else .34
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	return {"root":body,"tag":tag,"chest":chest,"head":head,"palms":palms,"arms":arms,"elbows":elbows,"boss":boss,"new":true}
 
@@ -52,6 +76,16 @@ func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 		ink.shape(car,Vector3(side*.6,.68,1.49),Vector3(.32,.14,.08),"ff6162")
 		for end in [-1,1]:
 			ink.shape(car,Vector3(side*.83,.32,end*.98),Vector3(.62,.19,.62),"0e0b15","pole").rotation.z=PI/2
+	# Recessed grille, wheel hubs, mirrors and bumpers are baked into the car.
+	for k in range(-3,4):
+		ink.shape(car,Vector3(.09*k,.57,-1.49),Vector3(.057,.2,.08),"151929")
+	for side in [-1,1]:
+		ink.shape(car,Vector3(side*.94,.98,-.49),Vector3(.21,.124,.19),paint,"gem")
+		ink.shape(car,Vector3(0,.348,side*1.48),Vector3(1.71,.12,.135),"455270")
+		ink.shape(car,Vector3(side*.86,.55,0),Vector3(.04,.087,1.26),"ffbf57")
+		for end in [-1,1]:
+			ink.shape(car,Vector3(side*.935,.32,end*.98),Vector3(.35,.035,.35),"545a71","pole").rotation.z=PI/2
+			ink.shape(car,Vector3(side*.957,.32,end*.98),Vector3(.18,.033,.18),paint,"pole").rotation.z=PI/2
 	match model_id:
 		1:
 			ink.shape(car,Vector3(0,1.08,1.29),Vector3(1.95,.11,.44),paint)
@@ -167,10 +201,11 @@ func update(room, zone: int, local: Vector3, dt: float):
 			var k := 3+hand*3
 			var palm = a.palms[hand]
 			palm.position = palm.position.lerp(Vector3(q[k],q[k+1],q[k+2]),f)
+			palm.rotation.y=a.head.rotation.y
 			var shoulder: Vector3 = a.chest.position+Vector3(.27*(hand*2-1),.1,0).rotated(Vector3.UP,a.head.rotation.y)
 			var arm = a.arms[hand]
 			var bend:=maxf(0,.28-.22*palm.position.distance_to(shoulder))
-			var elbow: Vector3=(palm.position+shoulder)*.5+Vector3(.4*(hand*2-1),-1,.35)*bend
+			var elbow: Vector3=(palm.position+shoulder)*.5+Vector3(.4*(hand*2-1),-1,.35).rotated(Vector3.UP,a.head.rotation.y)*bend
 			segment(arm,shoulder,elbow,.178)
 			segment(a.elbows[hand],elbow,palm.position,.15)
 	for id in actors.keys():

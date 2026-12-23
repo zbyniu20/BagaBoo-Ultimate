@@ -6,6 +6,7 @@ var voices: Array[AudioStreamPlayer3D] = []
 var next := 0
 
 func _ready() -> void:
+	prepare_fx()
 	for frequency in [293.66, 369.99, 440.0, 587.33, 146.83, 659.25]:
 		var data := PackedByteArray()
 		data.resize(32000)
@@ -33,6 +34,9 @@ func ring(index: int, point: Vector3) -> void:
 	voice.play()
 
 func _exit_tree():
+	if motor:
+		motor.stop()
+		motor.stream=null
 	if drone:
 		drone.stop()
 		drone.stream=null
@@ -44,6 +48,9 @@ func _exit_tree():
 # Generate one seamless wind loop. Retune it between worlds without file I/O.
 var drone:AudioStreamPlayer
 func ambience(sector:int):
+	if motor: motor.stop()
+	stride=0.
+	breath_at=0.
 	if sector<0:
 		if drone: drone.stop()
 		return
@@ -71,3 +78,75 @@ func ambience(sector:int):
 		drone.volume_db=-20
 	drone.pitch_scale=[1.31,1.,1.62,1.08,1.19,.86,1.48][sector]
 	if not drone.playing: drone.play()
+
+# Spatial effects rendered once, with bounded gain and a short fade at both ends.
+# 0-5 hunter voices. 6 and 7 are wood and metal floor contacts. 8 is the engine.
+var effects:=[]
+var motor:AudioStreamPlayer3D
+var stride:=0.
+var breath_at:=0.
+func prepare_fx():
+	if effects: return
+	var noise:=RandomNumberGenerator.new()
+	noise.seed=8959
+	for style in 9:
+		var length:int=11025 if style==8 else (7276 if style<6 else 1544)
+		var frames:=PackedByteArray()
+		frames.resize(length*2)
+		var filtered:=0.
+		var phase:=0.
+		for i in length:
+			var u:=float(i)/length
+			var t:=i/11025.
+			filtered=filtered*.77+.23*noise.randf_range(-1.,1.)
+			var wave:=0.
+			var env:=minf(t*75.,1.)*minf(1.,(length-i)/480.)
+			match style:
+				0: wave=filtered*(.5+.45*sin(t*34.))+.16*sin(TAU*470.*t)
+				1: wave=.34*sin(TAU*(215.*t-60.*t*t))+.23*filtered
+				2: wave=.28*sin(TAU*(330.*t+sin(28.*t)*.22))+.16*sin(TAU*492.*t)
+				3: wave=filtered*exp(-fmod(t,.16)*15.)+.27*sin(TAU*92.*t)
+				4: wave=.28*sin(TAU*289.*t+sin(64.*t))+.22*sin(TAU*293.*t)
+				5: wave=(.3*sin(TAU*740.*t)+filtered)*exp(-fmod(t,.22)*26.)
+				6,7: wave=exp(-u*5.)*(filtered+.46*sin(TAU*t*(141. if style==6 else 358.)))
+				8:
+					env=1.
+					phase=TAU*u
+					wave=.39*sin(phase*72.)+.15*sin(phase*144.+sin(phase*12.))+.07*sin(phase*211.)
+			frames.encode_s16(i*2,clampi(int(wave*env*13800.),-22000,22000))
+		var sound:=AudioStreamWAV.new()
+		sound.mix_rate=11025
+		sound.format=AudioStreamWAV.FORMAT_16_BITS
+		sound.data=frames
+		if style==8:
+			sound.loop_mode=AudioStreamWAV.LOOP_FORWARD
+			sound.loop_end=length
+		effects.append(sound)
+	motor=AudioStreamPlayer3D.new()
+	add_child(motor)
+	motor.stream=effects[8]
+	motor.unit_size=2.
+	motor.max_distance=9.
+	motor.volume_db=-24.
+
+func fx(index:int,point:Vector3):
+	var source:=voices[next]
+	next=(next+1)%voices.size()
+	source.global_position=point
+	source.stream=effects[index]
+	source.play()
+
+func footsteps(w,dist:float,calm:bool):
+	if w.lift<.025 and dist<.23: stride+=dist
+	if stride>.87:
+		stride=0.
+		fx(6 if w.sector in [1,2,4] else 7,w.pos)
+	if not calm and w.time>breath_at and w.decoy<=0 and w.pos.distance_to(w.sentry())<4.2:
+		fx(w.sector,w.sentry()+Vector3.UP*1.38)
+		breath_at=w.time+4.4
+
+func engine(at:Vector3,velocity:float):
+	if not motor.playing: motor.play()
+	motor.global_position=at+Vector3.UP*.43
+	motor.pitch_scale=.74+minf(1.37,absf(velocity)*.12)
+	motor.volume_db=-25.+minf(11.,absf(velocity)*1.25)

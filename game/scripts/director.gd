@@ -171,7 +171,9 @@ func go(menu: String, at := 0):
 	cursor = at
 	release_hands()
 	if walk: walk.release()
-	if city and menu!="": city.speed=0
+	if city and menu!="":
+		city.speed=0
+		sound.motor.stop()
 	if zone==-1 and world: world.station.hands=[null,null]
 	redraw()
 
@@ -1214,7 +1216,9 @@ func _process(dt:float):
 func halt_motion():
 	release_hands()
 	if voice: voice.stop()
-	if city: city.speed=0
+	if city:
+		city.speed=0
+		sound.motor.stop()
 	if walk: walk.release()
 	if world and zone==-1: world.station.hands=[null,null]
 	down=true
@@ -1465,8 +1469,10 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	walk.hunter.crowd=0
 	for other in crew.actors.values():
 		if other.root.position.distance_to(walk.pos)<2.8: walk.hunter.crowd+=1
+	var previous:Vector3=walk.pos
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
+	sound.footsteps(walk,previous.distance_to(walk.pos),setting("quiet_effects"))
 	world.tune(walk.scene_lock,contact)
 	if world.compass and result!="caught":
 		var compass=world.compass
@@ -1578,6 +1584,8 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 	else: cinema_hold=0.
 	world.port_view.update(city,stamp)
 	dash.visible=not city.foot
+	if city.foot: sound.motor.stop()
+	else: sound.engine(city.pos,city.speed)
 	if city.foot and not world.parked:
 		world.parked=crew.vehicle(world,city.mode==1,city.vehicle)
 		world.parked.position=city.parking

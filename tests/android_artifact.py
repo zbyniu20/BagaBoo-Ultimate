@@ -9,6 +9,7 @@ apk=Path(sys.argv[1])
 a="{http://schemas.android.com/apk/res/android}"
 root=ET.parse(apk.parent/"manifest.xml").getroot()
 app=root.find("application")
+assert root.get(a+"versionCode")=="102" and root.get(a+"versionName")=="1.0.0-rc.3"
 assert root.get("package")=="com.zbyniu20.bagabooultimate"
 assert app.get(a+"debuggable","false")=="false" and app.get(a+"allowBackup")=="false"
 assert root.find("uses-sdk").get(a+"minSdkVersion")=="29"

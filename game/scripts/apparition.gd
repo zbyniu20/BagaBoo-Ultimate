@@ -12,6 +12,8 @@ var face:Node3D
 var hands:=[]
 var eyes:=[]
 var wheel:Node3D
+var jaw:Node3D
+var cuffs:=[]
 var sector:int
 var kind:int
 var next:=0.
@@ -82,18 +84,40 @@ func build(w,region:int,style:int):
 			wheel=pivot(face,Vector3(0,0,.32))
 			part(wheel,Vector3.UP*.21,Vector3(.044,.54,.055),accent)
 			part(wheel,Vector3.ZERO,Vector3.ONE*.12,BONE,"gem")
+	# Asymmetric torn hems and brass clasps. The jaws open independently.
+	jaw=pivot(face,Vector3(0,-.19,.259))
+	var mouth_width:float=[.61,.24,.34,.45,.34,.38][sector]
+	part(jaw,Vector3.ZERO,Vector3(mouth_width,.088,.1),BLACK)
+	for j in 7:
+		var len_tooth:=.054+.024*sin(j*3.84+kind)
+		part(jaw,Vector3((j-3)*mouth_width*.124,.052,.059),Vector3(mouth_width*.11,len_tooth,.034),BONE,"roof")
+	ink.combine(jaw,tag+"jaw")
+	for k in range(-3,4):
+		var length:=.24+.15*sin(kind*.71+k*7.)
+		part(torso,Vector3(k*.118,-.747,.13),Vector3(.16,length,.27),coat if k%2 else BLACK,"roof",PI-.06*k)
 	for s in [-1,1]:
+		part(face,Vector3(s*.16,.033,.282),Vector3(.185,.124,.086),BLACK,"gem",s*.13)
+		part(face,Vector3(s*.17,.114,.28),Vector3(.194,.041,.046),BRASS,"box",s*.32)
+		part(torso,Vector3(s*.377,.52,0),Vector3(.325,.247,.327),coat,"gem")
+		part(torso,Vector3(s*.298,.449,.163),Vector3(.095,.092,.073),BRASS,"gem")
 		var arm=pivot(torso,Vector3(s*.4,.47,0))
 		hands.append(arm)
-		part(arm,Vector3(0,-.48,0),Vector3(.14,1.03,.17),coat)
+		part(arm,Vector3(0,-.302,0),Vector3(.21,.71,.22),coat,"pole")
+		part(arm,Vector3(0,-.57,0),Vector3(.24,.083,.24),BRASS,"pole")
+		var cuff=pivot(arm,Vector3(0,-.612,0))
+		cuffs.append(cuff)
+		part(cuff,Vector3.ZERO,Vector3(.218,.215,.209),BLACK,"gem")
+		part(cuff,Vector3(0,-.24,0),Vector3(.127,.45,.152),coat,"pole")
+		part(cuff,Vector3(0,-.436,0),Vector3(.25,.21,.157),coat,"gem")
 		for j in 3:
-			part(arm,Vector3((j-1)*.08,-1.16,.02),Vector3(.045,.36,.065),BONE,"roof",PI+(j-1)*.14)
+			part(cuff,Vector3((j-1)*.08,-.66,.02),Vector3(.055,.36,.065),BONE,"roof",PI+(j-1)*.14)
+		ink.combine(cuff,tag+"forearm")
 		ink.combine(arm,tag+"arm")
 		for i in 1+kind%3: part(torso,Vector3(s*.2,-.41+i*.13,.275),Vector3(.21,.045,.042),accent,"box",s*.42)
 	ink.combine(torso,tag+"coat")
 	ink.combine(face,tag+"head")
 	for s in [-1,1]:
-		eyes.append(part(face,Vector3(s*.158,.033,.301),Vector3(.113,.065,.044),accent,"gem"))
+		eyes.append(part(face,Vector3(s*.158,.033,.334),Vector3(.113,.065,.044),accent,"gem"))
 	return root
 
 func animate(stamp:float,chase:bool,calm:bool):
@@ -103,7 +127,9 @@ func animate(stamp:float,chase:bool,calm:bool):
 	torso.position.y=.95+.074*sin(phase)
 	face.rotation.z=sin(phase*.47)*(.13 if calm else .31)
 	face.rotation.y=.27*sin(phase*.73)
+	jaw.position.y=-.19-(.065 if chase else .016)*(.5+.5*sin(phase*1.82))
 	for i in 2:
+		cuffs[i].rotation.x=-.26-.26*cos(phase+i*PI)-(.38 if chase else 0.)
 		hands[i].rotation.x=-.3+sin(phase+PI*i)*.36-(.93 if chase else 0.)
 		hands[i].rotation.z=(i*2-1)*(.26+absf(sin(phase))*.20)
 		eyes[i].scale.y=.022 if fmod(stamp+kind*.1,5.3)>.15 and fmod(stamp+kind*.1,5.3)<.32 else (.09 if chase else .06)
