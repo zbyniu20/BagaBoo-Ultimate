@@ -1,0 +1,62 @@
+extends Node3D
+var labels := []
+var palette := ["37eed1","fff0cf","ffbf57","e7e8ee","a5d9ec"]
+var board := Node3D.new()
+var gauge := []
+
+func plate(x: float, y: float, w: float, h: float, color: String, depth: float):
+	var tile := BoxMesh.new()
+	tile.size = Vector3(w,h,.004)
+	var part := MeshInstance3D.new()
+	part.mesh = tile
+	var mat := StandardMaterial3D.new()
+	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat.albedo_color = Color(color)
+	mat.no_depth_test = true
+	mat.render_priority = 1+int(depth*100)
+	part.material_override = mat
+	board.add_child(part)
+	part.position = Vector3(x,y,-1.85+depth)
+	return part
+
+func _ready():
+	add_child(board)
+	plate(0,0,2.38,1.42,"111521",0)
+	plate(0,.554,2.38,.21,"1c2736",.01)
+	plate(0,-.55,2.38,.006,"31485c",.01)
+	plate(0,.708,2.38,.012,"b45b34",.01)
+	for x in [-1,1]:
+		for i in 12:
+			var bar = plate(x*(1.09-i*.032),.554,.014,.026,"39d5bc",.02)
+			gauge.append(bar)
+	for i in 5:
+		var label := Label3D.new()
+		add_child(label)
+		label.font_size = [44,70,48,44,40][i]
+		label.pixel_size = .00158
+		label.outline_size = 8
+		label.outline_modulate = Color("080914")
+		label.no_depth_test = true
+		label.render_priority = 8
+		label.outline_render_priority = 7
+		label.position.z = -1.79
+		label.modulate = Color(palette[i])
+		labels.append(label)
+
+func show_text(lines: Array, panel: bool):
+	board.visible = panel
+	if panel:
+		for i in gauge.size():
+			gauge[i].scale.y = 1+absf(sin(.8*i+Time.get_ticks_msec()*.002))*2
+	for i in 5:
+		var label: Label3D = labels[i]
+		var value: String = lines[i]
+		if label.text!=value:
+			label.text = value
+			var width := 1
+			for s in value.split("\n"): width = maxi(width,s.length())
+			label.pixel_size = minf(.00158,3.54/(width*label.font_size))
+		if panel:
+			label.position.y = [.54,.31,.112,-.205,-.60][i]
+		else:
+			label.position.y = [.71,.57,.417,-.44,-.59][i]

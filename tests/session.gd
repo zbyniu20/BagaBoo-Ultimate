@@ -1,0 +1,97 @@
+extends SceneTree
+var app
+var passed := 0
+var failed := 0
+var prefix := ""
+var path := "user://qa-session-%d"%OS.get_process_id()
+
+func _initialize():
+	call_deferred("run")
+
+func check(ok,label):
+	if not ok:
+		failed += 1
+		printerr("FAIL "+label)
+	else: passed += 1
+
+func snap(label: String):
+	await process_frame
+	await process_frame
+	if prefix!="":
+		await RenderingServer.frame_post_draw
+		var shot := root.get_texture().get_image()
+		check(shot.save_png(prefix+label+".png")==OK,"capture")
+
+func choose(n: int):
+	app.cursor = n
+	app.select()
+	app.redraw()
+
+func run():
+	if OS.get_cmdline_user_args(): prefix=OS.get_cmdline_user_args()[0]
+	app = load("res://scenes/station.tscn").instantiate()
+	app.journal = preload("res://scripts/journal.gd").new(path)
+	app.medal = preload("res://scripts/medal.gd").new(path+".cfg")
+	root.add_child(app)
+	app.set_physics_process(false)
+	check(app.zone==0,"fresh launch")
+	await snap("bell")
+	app.parent_menu()
+	choose(3)
+	check(app.zone==-1 and app.panel=="top","visit station")
+	await snap("hub")
+	choose(4)
+	choose(1)
+	choose(2)
+	check(app.journal.has("bike") and app.world.has_node("Zbyniu"),"shelter")
+	app.parent_menu()
+	choose(3)
+	for i in [0,2,4,1,5,3]: choose(i)
+	check(app.journal.has("solo_concert"),"concert")
+	app.parent_menu()
+	for i in 7:
+		choose(1)
+		choose(i)
+		check(app.panel=="key","lock %d"%i)
+		var sequence: String = app.puzzle.answer
+		choose(int(sequence[0])%8)
+		check(app.puzzle.step==0,"wrong key")
+		if i==6: await snap("lock")
+		for c in sequence: choose(int(c)-1)
+		check(app.zone==i+30 and app.journal.has("lock"+str(i)),"personal entry")
+		app._physics_process(.016)
+		if i==6: await snap("city")
+		app.parent_menu()
+		choose(3)
+	for id in range(1,30):
+		choose(0)
+		choose(id/5)
+		choose(id%5)
+		app._physics_process(.01)
+		check(app.zone==id and app.world.token!=null,"scene %d"%id)
+		if id in [1,6,11,16,21,26]: await snap("trail"+str(id))
+		app.parent_menu()
+		choose(3)
+	check(not app.voice.live and not app.voice.hear,"silent by default")
+	app.room.guest=1
+	for id in range(2,31):
+		app.room.team.append([id,-1,[(id%6-3)*1.25,0,-1-id/6],[0,1.6,0,-.45,1.1,-.4,.45,1.1,-.4,PI],id==2,id==2])
+	app.go("")
+	app._physics_process(.016)
+	check(app.crew.actors.size()==29,"29 remote avatars")
+	await snap("team")
+	app.voice.listen(true)
+	app.crew.receive(2, PackedByteArray(Array(range(240))+Array(range(240))))
+	check(app.voice.voices.size()==1,"spatial voice")
+	app.voice.mute(2)
+	check(app.voice.voices.is_empty(),"silence")
+	app.room.leave()
+	app._physics_process(.016)
+	check(app.crew.actors.is_empty(),"avatars removed")
+	app.queue_free()
+	await create_timer(.2).timeout
+	await process_frame
+	for ext in ["",".bak",".cfg"]:
+		if FileAccess.file_exists(path+ext): DirAccess.remove_absolute(path+ext)
+	print("Session ",passed,"/",passed+failed)
+	quit(1 if failed else 0)

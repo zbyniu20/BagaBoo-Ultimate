@@ -6,7 +6,7 @@ var voices: Array[AudioStreamPlayer3D] = []
 var next := 0
 
 func _ready() -> void:
-	for frequency in [293.66, 369.99, 440.0, 587.33, 146.83]:
+	for frequency in [293.66, 369.99, 440.0, 587.33, 146.83, 659.25]:
 		var data := PackedByteArray()
 		data.resize(32000)
 		for i in 16000:
@@ -31,3 +31,9 @@ func ring(index: int, point: Vector3) -> void:
 	voice.global_position = point
 	voice.stream = clips[index]
 	voice.play()
+
+func _exit_tree():
+	for source in voices:
+		source.stop()
+		source.stream = null
+	clips.clear()

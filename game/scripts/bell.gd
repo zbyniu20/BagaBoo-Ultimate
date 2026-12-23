@@ -163,7 +163,7 @@ func step(dt: float, positions: Array, grips: Array, tracked: Array, distance :=
 		has_badge = medal.earned()
 		sound.ring(3, island.keeper.position)
 	for i in 2:
-		hands[i].position = positions[i]
+		hands[i].position = positions[i] - Vector3.UP*rig.position.y
 		hands[i].visible = tracked[i]
 		var point := hands[i].global_position
 		if tracked[i] and valid[i]:
