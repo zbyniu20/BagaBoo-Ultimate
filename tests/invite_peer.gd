@@ -48,6 +48,8 @@ func start():
 	expected = int(args[0])
 	ready = true
 
+const TITLES:=["Glasshouse","Szklarnia po zmroku","Gewächshaus","Invernadero","Serre","Kas","Serra","Estufa"]
+const ACTIONS:=["J join","J dołącz","J beitreten","J unirse","J rejoindre","J meedoen","J entra","J entrar"]
 var witnessed:=false
 var stage:=0
 var began:=0
@@ -80,10 +82,15 @@ func _process(_dt):
 		elif room.can_answer():
 			var n:=int(room.offer[4])
 			if n==1 or n==3:
-				app.redraw()
-				if not app.hud.labels[0].text.contains("Glasshouse"):
-					quit(4)
-					return true
+				# Changing a recipient's language must preserve this offer,
+				# and the English sender must stay on the original level.
+				for lang in [0,1,3,4,5,6,7,2]:
+					app.apply_language(lang)
+					app.redraw()
+					if not app.hud.labels[0].text.contains(TITLES[lang]) or not app.hud.labels[4].text.begins_with(ACTIONS[lang]):
+						printerr("ERROR invitation language ",lang)
+						quit(4)
+						return true
 				app.invite_keys(true,false,false)
 				app.invite_keys(true,n==3,n==1)
 				app.invite_keys(false,false,false)
@@ -92,8 +99,11 @@ func _process(_dt):
 	# Both processes observed the other avatar. Never require that avatar to
 	# remain in the room once its peer has written the acknowledgement.
 	if witnessed and together("joined") and together("acknowledged"):
+		if app.Lang.index!=(0 if room.guest==1 else 2):
+			quit(5)
+			return true
 		exited=true
-		print("synced level 8 with decline, real 10 s expiry and accept on third try ",room.guest)
+		print("synced multilingual level 8 with decline, real 10 s expiry and accept on third try ",room.guest)
 		await create_timer(.35).timeout
 		room.leave()
 		app.queue_free()

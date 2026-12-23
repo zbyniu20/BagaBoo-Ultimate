@@ -6,7 +6,7 @@ import sys
 import quest_usb
 
 ROOT=Path(__file__).resolve().parents[1]
-NAME="BagaBoo-Ultimate-Quest-1.0.0-rc.3.apk"
+NAME="BagaBoo-Ultimate-Quest-1.0.0-rc.4.apk"
 
 def pack(apk,dest):
     quest_usb.verify(apk)

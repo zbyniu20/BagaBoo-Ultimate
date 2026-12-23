@@ -1,4 +1,4 @@
-"""Install the private RC3 or bridge its room. No admin PIN or microphone grant."""
+"""Install the private RC4 or bridge its room. No admin PIN or microphone grant."""
 import argparse
 import hashlib
 import os
@@ -12,13 +12,13 @@ from contextlib import contextmanager
 
 APP = "com.zbyniu20.bagabooultimate"
 COMPONENT = APP + "/com.godot.game.GodotApp"
-EXPECTED = "1454b6d2341411b4d9f134d53d8ca22a5020c33f699ccc9dc0d1c95668b1ab7b"
+EXPECTED = "0def1360a6a643c491a4bd33e75eaeb65deae20e41cbc607a6925d24a0b68405"
 PORT = "tcp:18559"
 
 
 def verify(path):
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=EXPECTED:
-        raise ValueError("File differs from the signed BagaBoo Ultimate 1.0.0-rc.3 APK.")
+        raise ValueError("File differs from the signed BagaBoo Ultimate 1.0.0-rc.4 APK.")
 
 
 def find_adb():
@@ -54,19 +54,19 @@ def devices(wanted):
 
 def installed(serial):
     info=adb("-s",serial,"shell","dumpsys","package",APP)
-    return bool(re.search(r"\bversionCode=102\b",info) and "versionName=1.0.0-rc.3" in info)
+    return bool(re.search(r"\bversionCode=103\b",info) and "versionName=1.0.0-rc.4" in info)
 
 
 def install(serial, apk):
     verify(apk)
     out=adb("-s",serial,"install","-r",str(apk.resolve()))
     if "Success" not in out or not installed(serial):
-        raise RuntimeError("Could not verify the installed RC3. Keep existing application data.")
-    print("BagaBoo Ultimate RC3 installed and version verified.")
+        raise RuntimeError("Could not verify the installed RC4. Keep existing application data.")
+    print("BagaBoo Ultimate RC4 installed and version verified.")
 
 
 def launch(serial):
-    if not installed(serial): raise RuntimeError("RC3 is missing.")
+    if not installed(serial): raise RuntimeError("RC4 is missing.")
     out=adb("-s",serial,"shell","am","start","-W","-n",COMPONENT)
     if "Error" in out: raise RuntimeError("Android did not start GodotApp.")
     time.sleep(6)
@@ -100,7 +100,7 @@ def main():
     args=parser.parse_args()
     if args.verify:
         verify(args.verify)
-        print("RC3 SHA-256 verified.")
+        print("RC4 SHA-256 verified.")
     if not (args.install or args.launch or args.room):
         if not args.verify: parser.print_help()
         return
@@ -112,7 +112,7 @@ def main():
     if args.room:
         host=Path(__file__).resolve().parents[1]/"server"/"station.py"
         if not host.is_file(): raise RuntimeError("Use the repository copy with server/station.py.")
-        if not all(installed(s) for s in selected): raise RuntimeError("RC3 required on each headset.")
+        if not all(installed(s) for s in selected): raise RuntimeError("RC4 required on each headset.")
         with bridge(selected):
             print("Station > Crew & voice > Room over USB. Keep this window open. Ctrl+C to stop.",flush=True)
             subprocess.run([sys.executable,str(host),"--bind","127.0.0.1"],check=True)

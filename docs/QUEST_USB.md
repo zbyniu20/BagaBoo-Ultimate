@@ -1,6 +1,6 @@
-# BagaBoo Ultimate 1.0.0-rc.3 na Quest 3 i 3S
+# BagaBoo Ultimate 1.0.0-rc.4 na Quest 3 i 3S
 
-Pakiet prywatny dla osoby testującej. Zawiera APK Android 102, narzędzie do instalacji i lokalny serwer z biblioteką websockets 16.0 w Pythonie. Licencję biblioteki znajdziesz w `server/websockets/LICENSE`. Gra jednoosobowa działa po instalacji bez komputera. Serwer przyda się do testów grupy.
+Pakiet prywatny dla osoby testującej. Zawiera APK Android 103, narzędzie do instalacji i lokalny serwer z biblioteką websockets 16.0 w Pythonie. Licencję biblioteki znajdziesz w `server/websockets/LICENSE`. Gra jednoosobowa działa po instalacji bez komputera. Serwer przyda się do testów grupy.
 
 ## Zanim zaczniesz
 
@@ -10,7 +10,7 @@ Rozpakuj cały ZIP na komputerze. Potrzebujesz Pythona 3.11 lub nowszego, Androi
 
 1. Windows — uruchom `1-Sprawdz.cmd`. Linux — z katalogu paczki uruchom `sh 1-Sprawdz.sh`. Poczekaj na potwierdzenie SHA-256.
 2. Podłącz jedno urządzenie, załóż gogle i zaakceptuj debugowanie USB dla zaufanego komputera. Windows — uruchom `2-Instaluj.cmd`. Linux — wykonaj `sh 2-Instaluj.sh`. Skrypt używa `adb install -r` i próbuje uruchomić grę. Sprawdza wersję i obecność procesu po sześciu sekundach. Obraz VR trzeba ocenić w goglach.
-3. Uruchom grę w miejscu z wolną przestrzenią. Trzymaj kontrolery przed sobą, zwolnij gałki i przyciski. X zmienia język. B przełącza łagodniejszy ruch i efekty. Po podpowiedzi naciśnij A. W Dzwonnicy użyj lewej gałki, dotknij lewego stroika i po czterech uderzeniach dotknij prawego. Y otwiera menu. W razie dyskomfortu przerwij próbę.
+3. Uruchom grę w miejscu z wolną przestrzenią. Trzymaj kontrolery przed sobą, zwolnij gałki i przyciski. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Language**. Gra zapamiętuje wybór na urządzeniu. B przełącza łagodniejszy ruch i efekty. Po podpowiedzi naciśnij A. W Dzwonnicy użyj lewej gałki, dotknij lewego stroika i po czterech uderzeniach dotknij prawego. Y otwiera menu. W razie dyskomfortu przerwij próbę.
 
 ## Wspólny pokój bez publicznego hostingu
 
@@ -20,11 +20,11 @@ Zainstaluj tę samą wersję na każdym urządzeniu osobno. Do próby połączen
 python3 tools/quest_usb.py --room --serial NUMER1 --serial NUMER2
 ```
 
-Na Windows zamiast `python3` użyj `py -3`. Na stacji w obu grach wybierz **Ekipa i głos → Pokój przez USB**, wpisz te same sześć cyfr z konsoli i zatwierdź OK. Głos i mikrofon są domyślnie wyłączone. Aby rozmawiać, świadomie włącz je w menu. Po oknie zgody Androida sprawdź stan MIC. Serwer nie zapisuje nagrań. Ctrl+C kończy pokój i usuwa tunele utworzone przez ten skrypt. Pliki profili pozostają w katalogu użytkownika komputera.
+Na Windows zamiast `python3` użyj `py -3`. Na stacji w obu grach wybierz **Crew & voice → Room over USB** (po polsku **Ekipa i głos → Pokój przez USB**), wpisz te same sześć cyfr z konsoli i zatwierdź OK. Głos i mikrofon są domyślnie wyłączone. Aby rozmawiać, świadomie włącz je w menu. Po oknie zgody Androida sprawdź stan MIC. Serwer nie zapisuje nagrań. Ctrl+C kończy pokój i usuwa tunele utworzone przez ten skrypt. Pliki profili pozostają w katalogu użytkownika komputera.
 
 ## Zaproszenie na poziom
 
-Na wybranym poziomie naciśnij Y i wybierz **Ekipa i głos → Zaproś na ten poziom → numer gracza**. Drugi gracz widzi numer nadawcy, nazwę poziomu, numer próby i czas. Przytrzymuje X, a następnie naciska A, aby dołączyć, lub B, aby odrzucić. Na komputerze służą do tego J i N. Po 10 sekundach serwer odrzuca zaproszenie. Jednocześnie może czekać jedno zaproszenie przychodzące i jedno wychodzące. Trzy nieprzyjęte próby blokują kolejną dla tej pary w danym kierunku do końca sesji serwera. Akceptacja zeruje licznik. Zmiana mapy przez zapraszającego anuluje oczekujące zaproszenie i zużywa próbę. Zaproszenie na ukryty poziom wymaga osobistego odblokowania u obu graczy. Po dołączeniu do miasta samodzielnie wybierz współpracę lub własne zlecenia.
+Na wybranym poziomie naciśnij Y i wybierz **Crew & voice → Invite to this level** (po polsku **Ekipa i głos → Zaproś na ten poziom**), a potem numer gracza. Drugi gracz widzi numer nadawcy, nazwę poziomu, numer próby i czas. Przytrzymuje X, a następnie naciska A, aby dołączyć, lub B, aby odrzucić. Na komputerze służą do tego J i N. Po 10 sekundach serwer odrzuca zaproszenie. Jednocześnie może czekać jedno zaproszenie przychodzące i jedno wychodzące. Trzy nieprzyjęte próby blokują kolejną dla tej pary w danym kierunku do końca sesji serwera. Akceptacja zeruje licznik. Zmiana mapy przez zapraszającego anuluje oczekujące zaproszenie i zużywa próbę. Zaproszenie na ukryty poziom wymaga osobistego odblokowania u obu graczy. Po dołączeniu do miasta samodzielnie wybierz współpracę lub własne zlecenia.
 
 ## Zarządzanie
 

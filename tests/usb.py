@@ -36,7 +36,7 @@ class USB(unittest.TestCase):
     @patch("quest_usb.time.sleep")
     @patch("quest_usb.verify")
     def test_update(self,verify,sleep):
-        version="versionCode=102 versionName=1.0.0-rc.3"
+        version="versionCode=103 versionName=1.0.0-rc.4"
         self.adb.side_effect=["Success",version,version,"Status: ok","1521"]
         usb.install("ABC",Path("test.apk"))
         usb.launch("ABC")
