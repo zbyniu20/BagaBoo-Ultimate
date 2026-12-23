@@ -38,10 +38,13 @@ async def run():
         h.release=time.monotonic()-1
         await asyncio.sleep(.18)
         assert 2 in ids(a)
+        start=len(a.link.messages)
         b.sent=0
         await s.voice(b,bytes(480))
         await s.flush_audio()
-        assert len(a.link.messages[-1])==484
+        # A concurrent snapshot can arrive immediately after the audio packet.
+        expected=b.number.to_bytes(4,"little")+bytes(480)
+        assert [v for v in a.link.messages[start:] if isinstance(v,bytes)]==[expected]
     finally:
         task.cancel()
         await asyncio.gather(task,return_exceptions=True)
