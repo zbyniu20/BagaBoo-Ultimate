@@ -6,7 +6,7 @@ import sys
 import quest_usb
 
 ROOT=Path(__file__).resolve().parents[1]
-NAME="BagaBoo-Ultimate-Quest-7.0.0-alpha.1.apk"
+NAME="BagaBoo-Ultimate-Quest-7.1.0-alpha.1.apk"
 
 def pack(apk,dest):
     quest_usb.verify(apk)
@@ -28,7 +28,7 @@ def pack(apk,dest):
         assert "server/websockets/LICENSE" in kit.namelist()
         kit.writestr("SHA256.txt",quest_usb.EXPECTED+"  "+NAME+"\n")
         for key,arg in (("1-Sprawdz","--verify "+NAME),("2-Instaluj","--install "+NAME+" --launch"),
-                        ("3-Pokoj","--room"),("4-Raport","--report"),("1b-Quest","--preflight "+NAME),("5-Start-VR","--startup")):
+                        ("3-Pokoj","--room"),("3b-Budowa","--room --workshop Port"),("4-Raport","--report"),("1b-Quest","--preflight "+NAME),("5-Start-VR","--startup")):
             kit.writestr(key+".cmd",(
                 '@echo off\ncd /d "%~dp0"\nwhere py >nul 2>nul\nif errorlevel 1 (\n'
                 '  python tools\\quest_usb.py '+arg+'\n) else (\n'

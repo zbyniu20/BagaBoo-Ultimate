@@ -61,3 +61,33 @@ class Profiles:
         with self.db:
             self.db.execute("INSERT OR IGNORE INTO muted VALUES(?,?)" if value else
                             "DELETE FROM muted WHERE listener=? AND speaker=?", (player,other))
+
+    def workshop(self,slot):
+        if not (isinstance(slot,str) and slot.isascii() and 1<=len(slot)<=32
+                and all(c.isalnum() or c in "_-" for c in slot)):
+            raise ValueError("Use 1–32 ASCII letters, numbers, - or _ for --workshop")
+        self.db.execute("""CREATE TABLE IF NOT EXISTS workshops(
+            slot TEXT PRIMARY KEY, rev INTEGER NOT NULL, tiles TEXT NOT NULL)""")
+        with self.db:
+            self.db.execute("INSERT OR IGNORE INTO workshops VALUES(?,0,'{}')",(slot,))
+        rev,raw=self.db.execute("SELECT rev,tiles FROM workshops WHERE slot=?",(slot,)).fetchone()
+        data=json.loads(raw)
+        if type(rev) is not int or not 0<=rev<2**53 or not isinstance(data,dict) or len(data)>80:
+            raise ValueError("Invalid workshop data")
+        tiles={}
+        for key,height in data.items():
+            if not key.isascii() or not key.isdecimal() or len(key)>3 or str(int(key))!=key:
+                raise ValueError("Invalid workshop cell")
+            i=int(key)
+            if (i>=400 or type(height) is not int or not 1<=height<=3 or
+                    (i%20-9.5)**2+(i//20-17.5)**2<1.6**2):
+                raise ValueError("Invalid workshop layout")
+            tiles[i]=height
+        return rev,tiles
+
+    def save_workshop(self,slot,rev,tiles):
+        # A concurrent host cannot overwrite a newer board.
+        with self.db:
+            updated=self.db.execute("UPDATE workshops SET rev=?,tiles=? WHERE slot=? AND rev=?",
+                                    (rev,json.dumps(tiles,separators=(',',':')),slot,rev-1))
+            return updated.rowcount==1

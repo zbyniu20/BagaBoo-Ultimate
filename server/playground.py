@@ -36,12 +36,15 @@ class Arena:
         if self.zone!=BUILD: return floor(p[0],p[2]) if self.zone!=BALL else abs(p[0])<11 and -19<p[2]<3
         return abs(p[0])<10 and -18<p[2]<2 and all(distance(cell(n),p)>.71 for n in self.tiles)
 
+    def locked(self,g,now):
+        return self.zone==HIDE and self.phase==2 and (g.number in self.tagged or
+                (self.groups.get(g.number)==0 and now<self.release))
+
     def accept(self,g,p,now):
         if not self.clear(p): return False
         if g.zone!=self.zone: return distance(p,[0,0,0])<=.9
         d=distance(p,g.position)
-        if self.zone==HIDE and self.phase==2 and (g.number in self.tagged or
-                (self.groups.get(g.number)==0 and now<self.release)): return d<=.025
+        if self.locked(g,now): return d<=.025
         if d>4.5*min(1,max(0,now-g.seen))+.32: return False
         for i in range(1,math.ceil(d/.22)):
             f=i*.22/d

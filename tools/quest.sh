@@ -10,7 +10,7 @@ work=$(mktemp -d "$PWD/build/quest.XXXXXXXX")
 out="$work/BagaBoo-Ultimate-Quest.apk"
 godot --headless --path game --xr-mode off --script "$PWD/tools/mix.gd"
 godot --headless --path game --xr-mode off --import
-for test in playground pocket whisper gorilla first_install expansion coast ultimate continuity check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages; do
+for test in vault playground pocket whisper gorilla first_install expansion coast ultimate continuity check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages; do
   timeout 180 godot --headless --path game --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$work/$test.log"; then exit 1; fi
 done

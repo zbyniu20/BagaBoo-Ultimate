@@ -8,11 +8,15 @@ const AREAS := [["Górny Wał","High Wall"],["Targ","Market"],["Białe Bloki","F
 const FLEET := [["Iskra","Spark",0,9.,4.8,1.5],["Widmo GT","Ghost GT",180,11.,6.5,1.34],["Tropiciel","Scout",310,8.6,5.6,1.95],["Furgon","Van",460,8.,4.1,1.7],["Holownik","Tow truck",580,7.6,6.,2.05],["Amfibia","Amphibian",820,7.,4.,1.62],["Motocykl","Motorbike",240,11.6,7.8,2.1],["Ślizgacz","Airboat",650,8.2,3.4,1.21]]
 const MODS := [["Sprężarka","Supercharger",125],["Hamulce","Brakes",180],["Pancerz","Armour",240]]
 const JOBS := [["Dostawy","Crates",0],["Nocny kurier","Night courier",190],["Widmowy kurier","Ghost run",450],["Napad na wczoraj","Yesterday's heist",1200],
-	["Czarny przypływ","Black tide",900],["Pusty fotel","Empty seat",520],["Dwa konwoje","Two convoys",700]]
+	["Czarny przypływ","Black tide",900],["Pusty fotel","Empty seat",520],["Dwa konwoje","Two convoys",700],["Skarbiec mgły","Fog vault",1800]]
+const HOLD:=[1.,1.8,1.2]
+var hold:=0.
+var escape:=0.
 const SITES := [[],[Vector3(-24,0,-12)],[Vector3(24,0,-24),Vector3(12,0,-48)],[Vector3(-24,0,-36),Vector3(24,0,-48),Vector3(0,0,-60)],
 	[Vector3(-24,0,-24),Vector3(0,0,-48),Vector3(24,0,-24)],
 	[Vector3(-24,0,-12),Vector3(0,0,-24),Vector3(24,0,-12)],
-	[Vector3(0,0,-12),Vector3(-12,0,-24),Vector3(12,0,-36)]]
+	[Vector3(0,0,-12),Vector3(-12,0,-24),Vector3(12,0,-36)],
+	[Vector3(-48,0,-24),Vector3(0,0,-84),Vector3(48,0,-24)]]
 const DETAILS:=[
 	["Swobodny przewóz skrzyń","Freelance cargo"],
 	["Odbierz przesyłkę i wróć do garażu","Collect one parcel and return"],
@@ -20,7 +24,8 @@ const DETAILS:=[
 	["Odwiedź trzy punkty i uciekaj z łupem","Visit three sites and escape with the loot"],
 	["Uruchom trzy syreny i wróć przed końcem cyklu","Sound three sirens and return in one cycle"],
 	["Zatrzymaj się na 2 s, by rozpoznać właściwy kurs","Stop for 2 s to identify the true fare"],
-	["Dowieź 6 punktów przed rywalem • 1, 2 lub 3 za kurs","Race to 6 points • 1, 2 or 3 per delivery"]]
+	["Dowieź 6 punktów przed rywalem • 1, 2 lub 3 za kurs","Race to 6 points • 1, 2 or 3 per delivery"],
+	["Zatrzymaj się przy trzech celach w kolejności","Stop at the three targets in order"]]
 var actual:=-1
 var tuning_time:=0.
 var deciphered:=false
@@ -32,7 +37,20 @@ var last_score:=[]
 static func duration(idx:int)->int:
 	return 90 if idx in [4,6] else 150
 
+func vault_step()->int:
+	return 0 if seals==0 else (1 if seals==1 else (2 if seals==3 else 3))
+
+func active_site(i:int)->bool:
+	if job==7: return vault_step()==i
+	if job==6 and (not racing or seals): return false
+	if job==5 and deciphered and actual!=i: return false
+	return not (seals&(1<<i))
+
 func hint(en:int)->String:
+	if job==7 and seals!=7:
+		var step:=vault_step()
+		var prompt:String=Lang.word([["Karta","Keycard"],["Skarbiec","Vault"],["Wyłącz alarm","Disable alarm"]][step][en])
+		return "%d/3  %s  %.1f s  "%[step+1,prompt,maxf(0.,HOLD[step]-hold)]+"▰".repeat(clampi(int(6.*hold/HOLD[step]),0,6))
 	if job==5 and not seals:
 		if not deciphered: return Lang.word(["Zatrzymaj się na 2 s   ","Stop for 2 seconds   "][en])+"▰".repeat(mini(4,int(tuning_time*2)))
 		return Lang.word(["Prawdziwy kurs • ","Real fare • "][en])+["I","II","III"][maxi(actual,0)]
@@ -186,7 +204,7 @@ func target() -> Vector3:
 		var best_distance:=INF
 		var point:=GARAGE
 		for i in SITES[job].size():
-			if seals&(1<<i): continue
+			if not active_site(i): continue
 			var p:Vector3=SITES[job][i]
 			if pos.distance_to(p)<best_distance:
 				best_distance=pos.distance_to(p)
@@ -196,7 +214,7 @@ func target() -> Vector3:
 	var best := GARAGE
 	var dist := INF
 	for i in 3:
-		if (unavailable & (1<<i)) or (i==2 and flooded): continue
+		if (unavailable & (1<<i)) or (i==2 and flooded and vehicle not in [5,7]): continue
 		var d := pos.distance_to(CARGO[i])
 		if d<dist:
 			best=CARGO[i]
@@ -204,6 +222,8 @@ func target() -> Vector3:
 	return best
 
 func reset_job():
+	hold=0.
+	escape=0.
 	actual=-1
 	tuning_time=0.
 	deciphered=false
@@ -252,6 +272,10 @@ func account(p:Array):
 		scores=p[22]
 		racing=p[23]
 		last_score=p[24]
+	if p.size()>=28:
+		hold=p[25]
+		escape=p[26]
+		caught=p[27]
 
 func config()->Array:
 	return [owned,vehicle,tuning,coins,missions,wins]
@@ -265,7 +289,7 @@ func restore(data:Array):
 	if not owned&(1<<vehicle): vehicle=0
 	tuning=int(data[2])&7
 	coins=int(data[3])
-	missions=int(data[4])&63
+	missions=int(data[4])&127
 	wins=int(data[5])
 
 func action(op:String,idx:int)->String:
@@ -340,14 +364,39 @@ func contract(dt:float)->String:
 	if chasing:
 		if tail.is_empty() or pos.distance_to(tail[-1])>1.2: tail.append(pos)
 		if tail.size()>128: tail.pop_front()
-		police=police.move_toward(tail[0],dt*(3.6 if job==2 else 4.25))
-		if police.distance_to(tail[0])<.05: tail.pop_front()
+		var distance:=police.distance_to(pos)
+		escape=escape+dt if distance>24. else 0.
+		var budget:=dt*(3.6 if job==2 else 4.25)*(1.2 if distance>14 else 1.)
+		while budget>0 and not tail.is_empty():
+			var run:=police.distance_to(tail[0])
+			police=police.move_toward(tail[0],budget)
+			budget-=run
+			if budget>=0: tail.pop_front()
 		caught=maxf(0,caught+(dt if pos.distance_to(police)<2.1 else -dt))
+		if escape>=4.:
+			chasing=false
+			tail.clear()
+			caught=0.
+			escape=0.
 	if deadline<=0 or caught>(2.8 if tuning&4 else 1.65):
 		loss+=1
 		reset_job()
 		return "lost"
-	if foot: return ""
+	if foot:
+		hold=0.
+		return ""
+	if job==7 and seals!=7:
+		var step:=vault_step()
+		hold=hold+dt if pos.distance_to(SITES[7][step])<2 and absf(speed)<.48 else 0.
+		if hold+.000001<HOLD[step]: return ""
+		hold=0.
+		seals|=1<<step
+		chasing=step==1
+		tail.clear()
+		escape=0.
+		caught=0.
+		if chasing: police=pos+Vector3.BACK*10
+		return "cargo"
 	for i in SITES[job].size():
 		if not seals&(1<<i) and pos.distance_to(SITES[job][i])<2:
 			if job==5:

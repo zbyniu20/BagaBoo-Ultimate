@@ -158,7 +158,7 @@ func _ready():
 		elif iface.has_signal("session_focused"): iface.connect("session_focused",xr_resume)
 		else: xr_focused=true
 		print("STATION59 XR initialized ",ProjectSettings.get_setting("application/config/version"))
-		if OS.has_feature("android"): print("BBU108_XR")
+		if OS.has_feature("android"): print("BBU109_XR")
 	add_child(voice)
 	voice.room = room
 	add_child(crew)
@@ -1519,8 +1519,11 @@ func redraw():
 			if city.job>=4:
 				sub+="    %ds"%ceili(city.deadline)
 				extra=city.hint(en) if city.hint(en)!="" else line("Wróć do garażu","Return to garage")
-			if city.chasing: extra+=line("   •   Patrol %d m","   •   Patrol %d m")%roundi(city.police.distance_to(city.pos))
-		if 22 in city.kit and city.remaining()<35 and not city.flooded: extra=line("Sonar • przypływ za %d s","Sonar • flood in %d s")%ceili(city.remaining()-24)
+			if city.chasing:
+				extra+=line("   •   Patrol %d m","   •   Patrol %d m")%roundi(city.police.distance_to(city.pos))
+				if city.escape>0: extra+="  ↗ %.1f s"%maxf(0.,4.-city.escape)
+				elif city.caught>0: extra+="  ! %.1f s"%maxf(0.,(2.8 if city.tuning&4 else 1.65)-city.caught)
+		if not city.job and 22 in city.kit and city.remaining()<35 and not city.flooded: extra=line("Sonar • przypływ za %d s","Sonar • flood in %d s")%ceili(city.remaining()-24)
 		if not city.job and city.last_score.size()==3 and not city.load_mask:
 			var side:=int(city.last_score[0])
 			extra=line("Konwoje • wynik  ","Convoys • result  ")+"%d : %d"%[city.last_score[1+side],city.last_score[2-side]]
@@ -1796,7 +1799,7 @@ func check_controllers(dt:float,tracked:Array)->bool:
 		hud_delay=0
 		redraw()
 		print("STATION59 controls ready")
-		if OS.has_feature("android"): print("BBU108_READY")
+		if OS.has_feature("android"): print("BBU109_READY")
 		return false
 	if not was_locked: halt_motion()
 	for hand in hands: hand.hide()
@@ -2179,6 +2182,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 		if cinema_hold>=2 and not journal.has(Reels.key(39)): discover(39)
 	else: cinema_hold=0.
 	world.port_view.update(city,stamp)
+	world.port_view.vault_update(world,city,stamp,setting("quiet_effects"))
 	dash.visible=not city.foot
 	if city.foot: sound.motor.stop()
 	else: sound.engine(city.pos,city.speed)
@@ -2196,11 +2200,10 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 	if city.chasing:
 		world.cruiser.position=city.police
 		world.cruiser.rotation.y=atan2(city.police.x-city.pos.x,city.police.z-city.pos.z)
-		world.siren.material_override=island.paint(Island.CORAL if sin(stamp*5)>0 else "72bdff")
+		world.siren.material_override=island.paint(Island.CORAL if setting("quiet_effects") or sin(stamp*5)>0 else "72bdff")
 	for i in 3:
 		var marker=world.jobs[i]
-		marker.visible=i<Tide.SITES[city.job].size() and not city.seals&(1<<i)
-		if city.job==6 and (not city.racing or city.seals): marker.hide()
+		marker.visible=city.job!=7 and i<Tide.SITES[city.job].size() and city.active_site(i)
 		if marker.visible:
 			var color:String=Island.MINT
 			if city.job==5 and city.deciphered: color=Island.MINT if city.actual==i else Island.CORAL
@@ -2209,7 +2212,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 			for k in 3: marker.get_child(k).visible=city.job not in [5,6] or k<=i
 			marker.position=Tide.SITES[city.job][i]+Vector3.UP*(1+.1*sin(stamp*3))
 			marker.rotation.y=stamp
-	for i in 3: world.cargo[i].visible = not city.job and not (unavailable & (1<<i)) and (i!=2 or not city.flooded)
+	for i in 3: world.cargo[i].visible = not city.job and not (unavailable & (1<<i)) and (i!=2 or not city.flooded or city.vehicle in [5,7])
 	world.water.position.y = .18 if city.flooded else -1
 	match result:
 		"lost": city_message("lost")
@@ -2263,4 +2266,5 @@ func wear(id:int):
 func reward_port(id:int):
 	journal.award(2,"port"+str(id))
 	if id==10: journal.mark("heist")
+	if id==14: journal.mark("fog_vault")
 	if id in [11,12,13]: journal.mark("midnight"+str(id))

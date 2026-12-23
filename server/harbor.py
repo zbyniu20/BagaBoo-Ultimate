@@ -9,8 +9,14 @@ LIMIT = (9., 11., 8.6, 8., 7.6, 7., 11.6, 8.2)
 POINTS = {1: ((-24,-12),), 2: ((24,-24), (12,-48)), 3: ((-24,-36),(24,-48),(0,-60)),
           4: ((-24,-24),(0,-48),(24,-24)),
           5: ((-24,-12),(0,-24),(24,-12)),
-          6: ((0,-12),(-12,-24),(12,-36))}
-PRIZE = (0, 190, 450, 1200, 900, 520, 700)
+          6: ((0,-12),(-12,-24),(12,-36)),
+          7: ((-48,-24),(0,-84),(48,-24))}
+PRIZE = (0, 190, 450, 1200, 900, 520, 700, 1800)
+HOLD = (1., 1.8, 1.2)
+SHARED = (3,4,7)
+
+def shared_job(server,job):
+    return server.vault if job==7 else (server.storm if job==4 else server.raid)
 
 
 SIGNALS=((-330,-402),(-6,-390),(318,-402),(-294,-186),(6,-210),
@@ -39,12 +45,16 @@ def duration(job):
 
 def detach(server,g):
     server.convoy.remove(g)
-    for job,raid in ((3,server.raid),(4,server.storm)):
+    for job in SHARED:
+        raid=shared_job(server,job)
         raid.members.discard(g.number)
         if g.job==job and g.mode==1 and not any(p is not g and p.job==job for p in server.crew()):
             raid.mask=0
             raid.deadline=0
             raid.members.clear()
+        elif g.job==job and g.mode==1 and not raid.members and raid.mask:
+            # Nobody left who can deliver the loot. Reopen the last checkpoint.
+            raid.mask &= ~(1 << (raid.mask.bit_length()-1))
 
 
 @dataclass
@@ -58,6 +68,8 @@ def reset(g):
     g.job = g.seals = g.delivered = 0
     g.real=-1
     g.pursuit = g.heat = 0.
+    g.trail=[]
+    g.hold=g.escape=0.
     g.patrol = []
     g.started = 0.
 
@@ -88,8 +100,8 @@ def command(server, g, op, args, now):
         return ["home"]
     if len(args)!=1 or type(args[0]) is not int or not garage(g): return ["busy"]
     item=args[0]
-    if op=="mission" and 0<=item<=6:
-        if item==6 and any(p.riding==g.number for p in server.guests.values()): return ["busy"]
+    if op=="mission" and 0<=item<=7:
+        if item in (6,7) and any(p.riding==g.number for p in server.guests.values()): return ["busy"]
         if item and item==g.job: return server.account(g)
         if g.job: detach(server,g)
         reset(g)
@@ -97,8 +109,8 @@ def command(server, g, op, args, now):
         g.last_score=[]
         g.started=now
         g.job=item
-        if item in (3,4) and g.mode==1:
-            raid=server.storm if item==4 else server.raid
+        if item in SHARED and g.mode==1:
+            raid=shared_job(server,item)
             if raid.deadline<=now:
                 raid.mask=0
                 raid.members.clear()
@@ -132,7 +144,14 @@ def chase(g, now, dt):
     # The interceptor advances through the actual road positions left by the driver.
     if not g.trail or math.dist(g.trail[-1],[x,z])>1.2:
         g.trail.append([x,z])
-    budget=(3.6 if g.job==2 else 4.25)*dt
+    distance_to_driver=math.dist(g.patrol,[x,z])
+    g.escape=g.escape+dt if distance_to_driver>24 else 0.
+    if g.escape>=4:
+        g.heat=g.pursuit=g.escape=0.
+        g.trail.clear()
+        g.patrol=[]
+        return False
+    budget=(3.6 if g.job==2 else 4.25)*dt*(1.2 if distance_to_driver>14 else 1.)
     while g.trail and budget>0:
         point=g.trail[0]
         distance=math.dist(point,g.patrol)
@@ -153,16 +172,44 @@ def contract(server,g,now,dt):
         server.convoy.drive(server,g,now,POINTS[6])
         return
     job=g.job
-    raid=server.storm if job==4 else server.raid
-    together=g.mode==1 and job in (3,4)
+    raid=shared_job(server,job)
+    together=g.mode==1 and job in SHARED
     x,_,z=g.position
     if (together and now>=raid.deadline) or now-g.started>duration(job) or (g.heat and chase(g,now,dt)):
         detach(server,g)
         g.loss+=1
         reset(g)
         return
-    if g.foot: return
+    if g.foot:
+        g.hold=0.
+        return
     sites=POINTS[g.job]
+    if job==7:
+        mask=raid.mask if together else g.seals
+        stage=mask.bit_count()
+        if stage<3:
+            if math.dist((x,z),sites[stage])>=2 or g.speed>=.48:
+                g.hold=0.
+                return
+            g.hold+=dt
+            if g.hold+1e-6<HOLD[stage]: return
+            g.hold=0.
+            g.seals|=1<<stage
+            if together:
+                raid.members.add(g.number)
+                raid.mask|=1<<stage
+            for driver in (server.crew() if together else [g]):
+                if driver.job!=7: continue
+                driver.hold=driver.escape=0.
+                if stage==1:
+                    driver.heat=7
+                    driver.trail=[]
+                    driver.patrol=[]
+                elif stage==2:
+                    driver.heat=driver.pursuit=0.
+                    driver.patrol=[]
+                    driver.trail=[]
+            return
     for i,point in enumerate(sites):
         mask=raid.mask if together else g.seals
         if mask & (1<<i) or math.dist((x,z),point)>2: continue
@@ -200,6 +247,7 @@ def contract(server,g,now,dt):
     if together:
         for p in server.crew():
             if p.job==job: reset(p)
-        if job==4: server.storm=Raid()
+        if job==7: server.vault=Raid()
+        elif job==4: server.storm=Raid()
         else: server.raid=Raid()
     else: reset(g)

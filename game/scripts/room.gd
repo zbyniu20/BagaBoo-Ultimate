@@ -256,7 +256,7 @@ func poll() -> void:
 func pose(dt: float, zone: int, from: Vector3, head: Vector3, left: Vector3, right: Vector3, yaw := 0.0, wheel := 0.0, route := "") -> void:
 	push -= dt
 	if guest==0 or push > 0: return
-	push = .1
+	push = maxf(0.,push+.1)
 	var msg := ["pose",zone]
 	for v: Vector3 in [from, head, left, right]:
 		for i in 3: msg.append(snappedf(v[i],.01))

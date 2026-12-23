@@ -30,7 +30,7 @@ func _ready():
 func permission(name: String, allowed: bool):
 	if pending and name.ends_with("RECORD_AUDIO"):
 		pending = false
-		if allowed and room.guest and hear: start()
+		if allowed and room.guest and hear and not room.quiet: start()
 
 func listen(value: bool):
 	hear = value
@@ -43,7 +43,7 @@ func toggle_mic():
 	if live or pending:
 		stop()
 		return
-	if room.guest == 0: return
+	if room.guest == 0 or room.quiet: return
 	listen(true)
 	if OS.has_feature("android") and not "android.permission.RECORD_AUDIO" in OS.get_granted_permissions():
 		pending = true
@@ -52,7 +52,7 @@ func toggle_mic():
 	start()
 
 func start():
-	if live or not room.guest: return
+	if live or not room.guest or room.quiet: return
 	AudioServer.add_bus()
 	bus = AudioServer.bus_count-1
 	AudioServer.set_bus_name(bus,"Station59Mic")
@@ -94,8 +94,9 @@ func mute(id: int):
 
 func drop(id: int):
 	if voices.has(id):
-		voices[id].stop()
-		voices[id].queue_free()
+		if is_instance_valid(voices[id]):
+			voices[id].stop()
+			voices[id].queue_free()
 		voices.erase(id)
 		last.erase(id)
 
@@ -116,7 +117,8 @@ static func decode(data: PackedByteArray) -> PackedVector2Array:
 	return samples
 
 func receive(id: int, data: PackedByteArray, target: Node3D):
-	if not hear or muted.get(id,false) or data.size()!=N or not is_instance_valid(target): return
+	if not hear or room.quiet or muted.get(id,false) or data.size()!=N or not is_instance_valid(target): return
+	if voices.has(id) and (not is_instance_valid(voices[id]) or voices[id].get_parent()!=target): drop(id)
 	if not voices.has(id):
 		if voices.size()>=4: return
 		var a := AudioStreamPlayer3D.new()
@@ -138,7 +140,7 @@ func _process(_dt):
 	for id in last.keys():
 		if Time.get_ticks_msec()-last[id]>350: drop(id)
 	if not live: return
-	if not room.guest:
+	if not room.guest or room.quiet:
 		stop()
 		return
 	var count := roundi(AudioServer.get_mix_rate()*.04)
@@ -149,7 +151,8 @@ func _process(_dt):
 		measure(data)
 		for x in data:
 			if absi(x-128)>2:
-				room.wire.send(data)
+				if room.wire.get_ready_state()==WebSocketPeer.STATE_OPEN and room.wire.get_current_outbound_buffered_amount()<8192:
+					room.wire.send(data)
 				break
 
 func _exit_tree():

@@ -20,11 +20,17 @@ async def run(path, seconds):
     peers, tasks = [], []
     arrivals = [[] for _ in range(30)]
     heard = [0]*30
+    payload = [0]*30
+    last_seq = [0]*30
     now = asyncio.get_running_loop().time
 
     async def read(i, ws):
         async for packet in ws:
+            payload[i] += len(packet) if isinstance(packet,bytes) else len(packet.encode())
             if isinstance(packet, bytes) and packet[:2] == b"V4":
+                seq = int.from_bytes(packet[2:4], "little")
+                assert seq == (last_seq[i]+1) % 65536, (i,seq,last_seq[i])
+                last_seq[i] = seq
                 count, extra = divmod(len(packet)-4, 484)
                 assert 1 <= count <= 4 and not extra
                 for offset in range(4, len(packet), 484):
@@ -57,6 +63,7 @@ async def run(path, seconds):
                 for a in arrivals:
                     a.clear()
                 heard[:] = [0]*30
+                payload[:] = [0]*30
                 start = now()
                 ticks = seconds*25
                 for tick in range(ticks):
@@ -72,10 +79,13 @@ async def run(path, seconds):
                         t.result()
                         raise RuntimeError("Premature disconnect")
                 gaps = sorted(b-a for times in arrivals for a,b in zip(times,times[1:]))
-                hz = min(len(a) for a in arrivals)/(now()-start)
+                elapsed = now()-start
+                hz = min(len(a) for a in arrivals)/elapsed
+                p99 = gaps[math.ceil(.99*len(gaps))-1]
                 p95 = gaps[math.ceil(.95*len(gaps))-1]
                 expected = ticks*sum(min(4, speakers-int(i<speakers)) for i in range(30))
-                print(f"{speakers} speakers, slowest {hz:.2f} Hz, pooled p95 {p95*1000:.1f} ms, frames {sum(heard)}/{expected}", flush=True)
+                print(f"{speakers} speakers, slowest {hz:.2f} Hz, pooled p95 {p95*1000:.1f} ms, frames {sum(heard)}/{expected}, "
+                      f"p99 {p99*1000:.1f} ms, outgoing application data {8*sum(payload)/elapsed/1e6:.3f} Mbit/s", flush=True)
                 if not (hz >= 9 and p95 <= .15 and .95*expected <= sum(heard) <= expected):
                     failures.append(speakers)
             assert not failures, failures

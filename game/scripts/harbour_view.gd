@@ -144,9 +144,8 @@ func update(city,stamp:float):
 		if not dot.visible: continue
 		var point:Vector3=sites[i]
 		var mask:int=city.seals if city.job else (city.unavailable if city.online else city.load_mask)
-		dot.visible=not (mask&(1<<i)) and (not city.flooded or point.z>=-29 or city.vehicle==5)
-		if city.job==6 and city.seals: dot.hide()
-		if city.job==5 and city.deciphered: dot.visible=i==city.actual
+		dot.visible=(not (mask&(1<<i))) and (not city.flooded or not City.Coast.basin(point) or city.vehicle in [5,7])
+		if city.job and not city.active_site(i): dot.hide()
 		dot.position=chart(point)
 		dot.scale=Vector3.ONE*(.010+i*.006 if city.job==6 else .017)
 
@@ -184,3 +183,58 @@ func radio(city,dt:float,passenger:bool)->bool:
 	tuning=0.
 	radio_step+=1
 	return true
+
+# Only build these three meshes on first use. All ornamental parts are batched.
+var stations:=[]
+var timer_ring:Node3D
+func vault_update(w,c,stamp:float,calm:bool):
+	var step:int=c.vault_step() if c.job==7 else 3
+	if stations.is_empty() and step==3: return
+	if stations.is_empty():
+		for i in 3:
+			var model:=Node3D.new()
+			w.add_child(model)
+			stations.append(model)
+			model.position=City.SITES[7][i]+Vector3.UP*2.85
+			var accent:String=[GOLD,"ce9bff",LIME][i]
+			for j in 24:
+				var a:=TAU*j/24.
+				ink.shape(model,Vector3(.99*sin(a),.99*cos(a),0),Vector3(.208,.055,.05),accent).rotation.z=-a
+			if i==0:
+				ink.shape(model,Vector3.ZERO,Vector3(1.38,.86,.09),"ecedfa")
+				for signum in [-1,1]:
+					ink.shape(model,Vector3(.0,.21,.06*signum),Vector3(1.38,.15,.035),NAVY)
+					ink.shape(model,Vector3(-.39,-.15,.06*signum),Vector3(.34,.21,.04),"e79b37")
+					for j in 3: ink.shape(model,Vector3(.06+j*.16,-.15,.06*signum),Vector3(.085,.085,.04),NAVY)
+			elif i==1:
+				ink.shape(model,Vector3.ZERO,Vector3(1.24,1.24,.23),"495780")
+				ink.shape(model,Vector3.ZERO,Vector3(1.02,1.02,.32),NAVY)
+				for j in 8:
+					var a:=TAU*j/8
+					ink.shape(model,Vector3(.33*sin(a),.33*cos(a),0),Vector3(.16,.27,.39),accent).rotation.z=-a
+				ink.shape(model,Vector3.ZERO,Vector3(.44,.44,.55),GOLD,"gem")
+			else:
+				ink.shape(model,Vector3(0,-.2,0),Vector3(.14,1.06,.14),"edf4ff")
+				ink.shape(model,Vector3(0,.27,0),Vector3.ONE*.28,GOLD,"gem")
+				for signum in [-1,1]:
+					for j in 9:
+						var a:=(j-4)*.21
+						ink.shape(model,Vector3(.63*cos(a)*signum,.22+.63*sin(a),0),Vector3(.09,.11,.08),accent).rotation.z=a*signum
+			ink.combine(model,"fog-vault"+str(i))
+		timer_ring=Node3D.new()
+		w.add_child(timer_ring)
+		for j in 24:
+			var a:=TAU*j/24.
+			ink.shape(timer_ring,Vector3(1.92*sin(a),.09,1.92*cos(a)),Vector3(.42,.075,.16),LIME).rotation.y=a
+		ink.combine(timer_ring,"checkpoint-circle")
+	for i in 3: stations[i].visible=i==step
+	timer_ring.visible=step<3
+	if step==3: return
+	var target:Vector3=City.SITES[7][step]
+	var delta:Vector3=c.pos-target
+	var mesh:Node3D=stations[step]
+	if delta.length_squared()>.4: mesh.rotation.y=atan2(delta.x,delta.z)
+	mesh.position.y=2.85+(0. if calm else sin(stamp*1.6)*.08)
+	timer_ring.position=target
+	var size:=1.-.7*clampf(c.hold/City.HOLD[step],0.,1.)
+	timer_ring.scale=Vector3(size,1.,size)

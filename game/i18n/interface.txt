@@ -316,3 +316,8 @@ Practice|Training|Práctica|Entraînement|Oefenen|Allenamento|Treino
 Draw|Unentschieden|Empate|Égalité|Gelijkspel|Pareggio|Empate
 Victory|Sieg|Victoria|Victoire|Winst|Vittoria|Vitória
 Round over|Runde vorbei|Fin de ronda|Manche terminée|Einde ronde|Fine turno|Fim da rodada
+Fog vault|Nebeltresor|Bóveda de niebla|Coffre des brumes|Mistkluis|Caveau di nebbia|Cofre da névoa
+Stop at the three targets in order|Halte der Reihe nach an drei Zielen|Para en los tres objetivos en orden|Arrête-toi aux trois cibles dans l’ordre|Stop op volgorde bij de drie doelen|Fermati ai tre obiettivi in ordine|Pare nos três alvos em ordem
+Keycard|Schlüsselkarte|Tarjeta de acceso|Carte d’accès|Sleutelkaart|Tessera|Cartão de acesso
+Vault|Tresor|Bóveda|Coffre|Kluis|Caveau|Cofre
+Disable alarm|Alarm ausschalten|Desactiva la alarma|Désactive l’alarme|Schakel alarm uit|Disattiva l’allarme|Desative o alarme

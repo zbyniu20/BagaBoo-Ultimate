@@ -16,6 +16,7 @@ import ssl
 import time
 import struct
 import zlib
+import sqlite3
 from dataclasses import dataclass, field
 from websockets.asyncio.server import serve
 from websockets.exceptions import ConnectionClosed
@@ -95,16 +96,22 @@ class Guest:
     delivered: int = 0
     last_score: list = field(default_factory=list)
     real: int = -1
+    hold: float = 0.
+    escape: float = 0.
 
 
 class Station:
-    def __init__(self, room, secure=False, database=':memory:'):
+    def __init__(self, room, secure=False, database=':memory:', workshop=None):
         self.room = room
         self.relay=Relay()
         self.blackout=Blackout()
         self.arenas={z:playground.Arena(z) for z in playground.ZONES}
         self.invitations=Invitations()
         self.store = Profiles(database)
+        self.workshop=workshop
+        if workshop is not None:
+            board=self.arenas[playground.BUILD]
+            board.rev,board.tiles=self.store.workshop(workshop)
         self.require_profile=database!=":memory:"
         self.banned = set()
         self.resumes = {}
@@ -125,6 +132,7 @@ class Station:
         self.raid=harbor.Raid()
         self.contributors = set()
         self.storm=harbor.Raid()
+        self.vault=harbor.Raid()
         self.convoy=Convoy()
         self.water_start = time.monotonic()
 
@@ -187,6 +195,7 @@ class Station:
             self.contributors.clear()
             self.raid=harbor.Raid()
             self.storm=harbor.Raid()
+            self.vault=harbor.Raid()
 
     def drive(self,g,dt=.1):
         if not g.mode or g.riding: return
@@ -235,8 +244,8 @@ class Station:
         if g.mode==1:
             unavailable |= self.banked
             for p in self.crew(): unavailable |= p.freight
-        team=g.job in (3,4) and g.mode==1
-        raid=self.storm if g.job==4 else self.raid
+        team=g.job in harbor.SHARED and g.mode==1
+        raid=harbor.shared_job(self,g.job)
         deadline=raid.deadline if team else g.started+harbor.duration(g.job)
         if g.job==6: deadline=self.convoy.deadline
         return ["port",g.mode,g.freight,unavailable,self.banked if g.mode==1 else 0,
@@ -244,7 +253,7 @@ class Station:
                 g.job,raid.mask if team else g.seals,g.patrol if g.heat else [],g.loss,
                 max(0,round(deadline-time.monotonic(),1)) if g.job else 0,
                 g.missions,g.wins,g.real,self.convoy.teams.get(g.number,-1),
-                self.convoy.score.copy(),self.convoy.started,g.last_score.copy()]
+                self.convoy.score.copy(),self.convoy.started,g.last_score.copy(),round(g.hold,2),round(g.escape,2),round(g.pursuit,2)]
 
     def issue(self):
         # Console only. Never sent to a guest. Reissue revokes the previous PIN.
@@ -282,7 +291,10 @@ class Station:
             self.codes.clear()
             self.alerts.clear()
             self.relays.clear()
-            self.arenas={z:playground.Arena(z) for z in playground.ZONES}
+            self.blackout.reset()
+            for zone in playground.ZONES:
+                if zone==playground.BUILD and self.workshop is not None: continue
+                self.arenas[zone]=playground.Arena(zone)
 
     def disembark(self, guest):
         guest.riding = guest.invite = 0
@@ -344,7 +356,20 @@ class Station:
             return
         op, *args = packet
         if op=="arena" and g.zone in self.arenas:
-            self.arenas[g.zone].action(g,args,self.guests,now)
+            board=self.arenas[g.zone]
+            if self.workshop is None or g.zone!=playground.BUILD:
+                board.action(g,args,self.guests,now)
+                return
+            rev,previous=board.rev,board.tiles.copy()
+            board.action(g,args,self.guests,now)
+            if board.rev==rev: return
+            try:
+                if not self.store.save_workshop(self.workshop,board.rev,board.tiles):
+                    board.rev,board.tiles=self.store.workshop(self.workshop)
+                    return ["busy"]
+            except (sqlite3.Error,ValueError):
+                board.rev,board.tiles=rev,previous
+                return ["busy"]
             return
         if op=="stream" and args==[1]:
             g.compact=True
@@ -375,6 +400,7 @@ class Station:
             other=self.guests.get(args[0])
             if other and other is not g:
                 other.gagged=not other.gagged
+                other.buffered.clear()
                 return ["moderated",other.number,other.gagged]
             return
         if op=="review" and self.admin is g:
@@ -437,7 +463,7 @@ class Station:
             if not other or other is g or other.zone!=36 or g.hidden or other.hidden:
                 return ["seat",-1]
             if (g.quiet or other.quiet or other.number in g.silenced or g.number in other.silenced or
-                    other.job==6 or g.job==6 or other.foot or g.foot or other.riding or g.riding or (other.invite==g.number and g.freight) or math.dist(g.position,other.position)>4 or
+                    other.job in (6,7) or g.job in (6,7) or other.foot or g.foot or other.riding or g.riding or (other.invite==g.number and g.freight) or math.dist(g.position,other.position)>4 or
                     any(p.riding in (g.number,other.number) for p in self.guests.values())):
                 return ["seat",-1]
             if other.invite==g.number:
@@ -466,8 +492,13 @@ class Station:
                 return
             if any(abs(x)>3 for x in values[3:-2]) or any(abs(x)>3.15 for x in values[-2:]):
                 return
-            if zone in self.arenas and not self.arenas[zone].accept(g,values[:3],now): return
-            if zone==38 and not self.blackout.accept(g,values[:3],now): return
+            if zone in self.arenas:
+                arena=self.arenas[zone]
+                if not arena.accept(g,values[:3],now): return
+                if g.zone==zone and arena.locked(g,now): values[:3]=g.position
+            if zone==38:
+                if not self.blackout.accept(g,values[:3],now): return
+                if g.number in self.blackout.caught: values[:3]=g.position
             if zone==36:
                 x,_,z=values[:3]
                 if not g.riding and not harbor.accessible(x,z,g.foot): return
@@ -545,6 +576,11 @@ class Station:
         return ["room", self.cycle,self.score(),len(self.notes),self.last_member,
                 self.last_win,len(self.guests),actors,round(self.tide(),3),self.common(),[k for k,v in self.relays.items() if v>time.monotonic()],self.relay.snapshot()]
 
+    def blind(self,g,now):
+        arena=self.arenas[playground.HIDE]
+        return (g.zone==playground.HIDE and arena.phase==2 and now<arena.release
+                and arena.groups.get(g.number)==0)
+
     async def voice(self, speaker, data):
         now = time.monotonic()
         if (len(data)!=480 or speaker.gagged or speaker.quiet or not speaker.active or speaker.hidden or not speaker.pose
@@ -566,7 +602,7 @@ class Station:
             return
         frame = speaker.number.to_bytes(4,"little") + data
         for g in list(self.guests.values()):
-            if (not g.listening or g is speaker or speaker.zone != g.zone or speaker.route != g.route or
+            if (not g.listening or self.blind(g,now) or g is speaker or speaker.zone != g.zone or speaker.route != g.route or
                     g.quiet or g.number in speaker.silenced or speaker.number in g.silenced or not g.pose or now-g.seen>2):
                 continue
             nearby = sorted((math.dist(g.position,p.position),p.number)
@@ -591,7 +627,7 @@ class Station:
         if not frames: return
         async def route(g):
             try:
-                if not g.active or not g.listening or g.quiet or not g.pose or now-g.seen>2 or g.link.transport.get_write_buffer_size()>16384: return
+                if not g.active or not g.listening or g.quiet or self.blind(g,now) or not g.pose or now-g.seen>2 or g.link.transport.get_write_buffer_size()>16384: return
                 near=sorted((math.dist(g.position,p.position),p.number) for p in self.guests.values()
                     if p is not g and p.zone==g.zone and p.route==g.route and p.active and not p.gagged
                     and now-p.spoken<.25 and not p.hidden and not p.quiet and g.number not in p.silenced and p.number not in g.silenced)
@@ -651,23 +687,28 @@ class Station:
         except (ValueError,TypeError,TimeoutError,RecursionError,ConnectionClosed):
             return
 
-    def view(self, guest, snapshot, private=None):
+    def view(self, guest, snapshot, private=None, clock=None):
+        now=time.monotonic() if clock is None else clock
         # Never publish a private route number or another profile's mute list.
         msg=snapshot.copy()
-        msg[7]=[row for row in msg[7] if self.guests[row[0]].route==guest.route]
+        # The grace period is enforced on the wire, including for other zones.
+        hiding=self.arenas[playground.HIDE].phase==2 and now<self.arenas[playground.HIDE].release
+        protect=hiding and (guest.zone!=playground.HIDE or self.blind(guest,now))
+        msg[7]=[row for row in msg[7] if self.guests[row[0]].route==guest.route and
+                (not protect or row[1]!=playground.HIDE or row[0]==guest.number)]
         msg.append(sorted(guest.silenced))
         msg.append(private or self.invitations.private(guest,time.monotonic()))
         msg.append([p.number for p in self.guests.values() if p.active and not p.hidden])
-        if guest.zone in self.arenas: msg.append(self.arenas[guest.zone].state(time.monotonic()))
+        if guest.zone in self.arenas: msg.append(self.arenas[guest.zone].state(now))
         if guest.zone==38: msg.append(self.blackout.state(time.monotonic()))
         return json.dumps(msg,separators=(',',':'))
 
     async def deliver(self, guest, raw):
         if guest.link.transport.get_write_buffer_size() > 32768: return
         try:
-            await asyncio.wait_for(guest.link.send(raw), .05)
+            async with asyncio.timeout(.05): await guest.link.send(raw)
             if guest.mode and guest.zone==36 and guest.active:
-                await asyncio.wait_for(guest.link.send(json.dumps(self.account(guest))),.05)
+                async with asyncio.timeout(.05): await guest.link.send(json.dumps(self.account(guest)))
         except (ConnectionClosed,TimeoutError):
             return
 
@@ -687,24 +728,35 @@ class Station:
         return packed if len(packed)<len(data) else raw
 
     async def state_loop(self):
+        # One outstanding send per connection. Skip an obsolete update rather
+        # than waiting for the slowest socket before generating the next one.
+        pending={}
         deadline=time.monotonic()
-        while True:
-            deadline=max(time.monotonic(),deadline+.1)
-            await asyncio.sleep(max(0,deadline-time.monotonic()))
-            if not self.guests:
-                continue
-            snapshot=self.snapshot()
-            packets={}
-            outgoing=[]
-            for guest in list(self.guests.values()):
-                private=self.invitations.private(guest,time.monotonic())
-                key=(guest.compact,guest.zone if guest.zone>=38 else 0,guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
-                if key not in packets:
-                    raw=self.view(guest,snapshot,private)
-                    packets[key]=self.compact_frame(raw) if guest.compact else raw
-                outgoing.append(self.deliver(guest,packets[key]))
-            # A stalled socket must not add its delay to every other delivery.
-            await asyncio.gather(*outgoing)
+        try:
+            while True:
+                deadline=max(time.monotonic(),deadline+.1)
+                await asyncio.sleep(max(0,deadline-time.monotonic()))
+                for n,task in list(pending.items()):
+                    if task.done():
+                        pending.pop(n)
+                        task.result()
+                if not self.guests: continue
+                snapshot=self.snapshot()
+                packets={}
+                now=time.monotonic()
+                for guest in self.guests.values():
+                    if guest.number in pending or not guest.active: continue
+                    private=self.invitations.private(guest,now)
+                    key=(guest.compact,guest.zone if guest.zone>=38 else 0,
+                         guest.number if self.blind(guest,now) else 0,
+                         guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
+                    if key not in packets:
+                        raw=self.view(guest,snapshot,private,now)
+                        packets[key]=self.compact_frame(raw) if guest.compact else raw
+                    pending[guest.number]=asyncio.create_task(self.deliver(guest,packets[key]))
+        finally:
+            for task in pending.values(): task.cancel()
+            await asyncio.gather(*pending.values(),return_exceptions=True)
 
 
 async def run(opts):
@@ -715,7 +767,7 @@ async def run(opts):
         ctx.load_cert_chain(opts.cert,opts.key)
     if not local and not ctx:
         raise SystemExit("Use a trusted TLS certificate and --key for non-loopback sessions")
-    state = Station(opts.room or f"{secrets.randbelow(10**6):06}", local or bool(ctx),opts.database)
+    state = Station(opts.room or f"{secrets.randbelow(10**6):06}", local or bool(ctx),opts.database,opts.workshop)
     async with serve(state.session,opts.bind,opts.port,ssl=ctx,max_size=1024,compression=None,open_timeout=5):
         print("Private room",state.room,flush=True)
         if opts.pair and state.store.owner() is None:
@@ -729,6 +781,7 @@ async def run(opts):
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
     parser.add_argument("--database", default=str(Path.home()/".station59"/"players.sqlite3"))
+    parser.add_argument("--workshop",help="Persist a named shared build board in the host database")
     parser.add_argument("--bind",default="127.0.0.1")
     parser.add_argument("--port",default=18559,type=int)
     parser.add_argument("--cert")
