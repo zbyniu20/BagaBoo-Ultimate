@@ -83,7 +83,18 @@ const TEXT:=[
 "Lift|Winda|Aufzug|Ascensor|Ascenseur|Lift|Ascensore|Elevador",
 "Walk me home|Odprowadź mnie|Begleite mich|Acompáñame|Raccompagne-moi|Loop met me mee|Accompagnami|Acompanhe-me",
 "Wait for me|Zaczekaj na mnie|Warte auf mich|Espérame|Attends-moi|Wacht op me|Aspettami|Espere por mim",
-"Crossing|Przejście|Übergang|Cruce|Passage|Oversteek|Passaggio|Travessia"
+"Crossing|Przejście|Übergang|Cruce|Passage|Oversteek|Passaggio|Travessia",
+"District jobs|Zlecenia dzielnicy|Stadtaufträge|Trabajos del distrito|Missions du quartier|Wijkklussen|Incarichi locali|Trabalhos locais",
+"Recover evidence|Odzyskaj dowód|Beweis sichern|Recupera pruebas|Trouve la preuve|Herstel bewijs|Recupera prove|Recupere provas",
+"Buy cargo|Kup towar|Ware kaufen|Comprar carga|Acheter|Koop lading|Compra merci|Comprar carga",
+"Hidden|W ukryciu|Versteckt|Oculto|Caché|Verborgen|Nascosto|Oculto",
+"Patrol|Patrol|Streife|Patrulla|Patrouille|Patrouille|Pattuglia|Patrulha",
+"Fine|Mandat|Bußgeld|Multa|Amende|Boete|Multa|Multa",
+"Leave on foot with no cargo|Wysiądź bez ładunku i zadań|Zu Fuß ohne Fracht starten|Sal a pie sin carga|Sors à pied sans colis|Ga te voet zonder lading|Esci a piedi senza carico|Saia a pé sem carga",
+"Drop off|Dostarcz|Abliefern|Entrega|Livrer|Afleveren|Consegna|Entregar",
+"Take the cipher|Zabierz szyfr|Code nehmen|Toma la clave|Prends le code|Neem de code|Prendi il codice|Pegue a cifra",
+"Stop job|Przerwij zlecenie|Abbrechen|Cancelar tarea|Annuler|Klus stoppen|Annulla|Cancelar",
+"Break line of sight|Zniknij z pola widzenia|Außer Sicht gehen|Sal de su vista|Hors de vue|Blijf uit zicht|Non farti vedere|Saia de vista"
 ]
 static func t(id:int)->String:
 	return TEXT[id].split("|")[Book.index]

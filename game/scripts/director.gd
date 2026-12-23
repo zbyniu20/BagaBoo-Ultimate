@@ -681,6 +681,7 @@ func gloves(i:int):
 
 func menu_list() -> Array:
 	match panel:
+		"district": return street.watch.options(self)
 		"languages": return Lang.NAMES
 		"top": return GROUP_TITLES.map(destination)
 		"creature":
@@ -766,7 +767,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62)] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62)] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -829,7 +830,7 @@ func parent_menu():
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
 		"admin","mute","kick","follow","gag","report","invite","signals","hide","ban","reason": go("network")
-		"phone","tour","ride","garage","tune","mission": go("break")
+		"district","phone","tour","ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
 			contract_pending=0
@@ -947,6 +948,7 @@ func select():
 				journal.save()
 				sound.ring(3,rig.position)
 				notice("Założono!","Equipped!")
+		"district": street.watch.choose(self,cursor)
 		"phone":
 			if (cursor==3 or not room.seat) and phone.choose(cursor,city):
 				world.tour.end()
@@ -1202,6 +1204,12 @@ func select():
 				return
 			var first:=7 if room.guest else 4
 			if city and cursor>=first:
+				if street and cursor==first+9:
+					go("district")
+					return
+				if street and street.watch.mode>=0:
+					notice(Txt.t(91),Txt.t(91))
+					return
 				match cursor-first:
 					0: go("garage",city.vehicle)
 					1: go("tune")
@@ -1285,6 +1293,10 @@ func redraw():
 				for id in kit: wearing.append(Lang.word(Kit.GEAR[id][en]))
 				sub=(" + ".join(wearing) if wearing else "0 / 2")
 				extra=Lang.word(Kit.GEAR[cursor][2+en])+"   •   "+(line("Zdejmij","Remove") if cursor in kit else (line("Załóż","Equip") if journal.progress()>=cursor*2 else "%d / %d"%[journal.progress(),cursor*2]))
+			"district":
+				var jobs=street.watch
+				sub="$%d    ◆ %d / %d"%[city.coins,jobs.number(self,"rep2"),jobs.number(self,"rep3")]
+				extra=Txt.t(88) if not street.available(self) else (Txt.t(92) if cursor>=2 else Txt.t(89))
 			"edit":
 				var arrows:=""
 				for ch in draft: arrows+=["↑","→","←","↓"]["NEWS".find(ch)]

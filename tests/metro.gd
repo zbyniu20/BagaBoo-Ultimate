@@ -79,6 +79,40 @@ func run():
 		flow.tick(app,.05,true)
 		if flow.guest<0: break
 	check(flow.rewards==1 and c.coins==pay+25,"walk home once")
+	var w=street.watch
+	c.pos=Vector3.ZERO
+	c.coins=0
+	app.go("break",13)
+	app.select()
+	check(app.panel=="district","pause board")
+	app.cursor=1
+	app.select()
+	check(c.coins==0 and w.mode<0,"no credit")
+	for i in 4:
+		app.go("district",i)
+		var before=c.coins
+		app.select()
+		check(w.mode==i and app.panel=="","start job")
+		var gain=w.pay-w.price
+		for point in w.goals:
+			c.pos=point
+			w.tick(app,.03)
+			if w.pursuit:
+				check(w.patrol.visible,"pursuit")
+				c.pos=point+Vector3.BACK*36
+				for f in 100: w.tick(app,.05)
+				check(not w.pursuit and w.mode==i,"hide and escape")
+		check(w.mode<0 and c.coins==before+gain,"payment")
+		c.pos=Vector3.ZERO
+	check(w.number(app,"rep2")==0 and w.number(app,"rep3")==1,"rival influence")
+	w.choose(app,2)
+	c.pos=w.goals[0]
+	w.tick(app,.03)
+	var cash0=c.coins
+	for f in 360: w.tick(app,.05)
+	check(w.mode<0 and c.coins<cash0 and c.coins>=0,"police capture")
+	check(not w.visible_from(Vector3(0,0,0),Vector3(10,0,10)),"building occlusion")
+	check(w.visible_from(Vector3(0,0,0),Vector3(0,0,12)),"straight sight")
 	app.queue_free()
 	await create_timer(.55).timeout
 	for ext in ["",".cfg",".bak",".new"]:
