@@ -27,6 +27,7 @@ var shadow: Node3D
 var friend: Node3D
 var dials := []
 var station
+var cast_shadows:=true
 var lantern: OmniLight3D
 var glow:=Color.WHITE
 func light(tint: String):
@@ -37,7 +38,7 @@ func light(tint: String):
 	lantern.light_energy=2.2
 	lantern.omni_range=6.2
 	lantern.position=Vector3(0,2.7,-1.7)
-	lantern.shadow_enabled=true
+	lantern.shadow_enabled=cast_shadows
 	lantern.shadow_normal_bias=.06
 
 func animate(stamp: float, at: Vector3):

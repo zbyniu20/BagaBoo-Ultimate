@@ -31,6 +31,8 @@ func model(id: int, boss: bool) -> Dictionary:
 		elbows.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.15,color,"gem"))
 		palms.append(ink.shape(body,Vector3.ZERO,Vector3(.18,.15,.19),color,"gem"))
 		arms.append(ink.shape(body,Vector3.ZERO,Vector3.ONE*.19,color,"gem"))
+	ink.combine(head,"face"+color)
+	ink.combine(chest,"chest")
 	var tag := Label3D.new()
 	head.add_child(tag)
 	tag.text = "★ BoyIsGamer" if boss else "#%d"%id
@@ -63,6 +65,7 @@ func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 			ink.shape(car,Vector3(0,1.41,.7),Vector3(.17,1.8,.17),"ffbf57").rotation.x=.74
 		5:
 			for s in [-1,1]: ink.shape(car,Vector3(s*.97,.44,0),Vector3(.48,.52,3.55),"ffbf57","gem")
+	ink.combine(car,"car"+paint+str(model_id))
 	return car
 
 func drop(id: int):
@@ -94,6 +97,7 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if cap!=a.get("hat_id",0):
 			if a.has("hat"): a.hat.free()
 			a.hat=preload("res://scripts/wardrobe.gd").make(ink,a.head,cap)
+			if cap: ink.combine(a.hat,"hat"+str(cap))
 			a.hat_id=cap
 		var driving: bool = zone==36 and int(row[6])==0 and room.seat!=id and (row.size()<14 or not row[13])
 		var coop := int(row[10])==1

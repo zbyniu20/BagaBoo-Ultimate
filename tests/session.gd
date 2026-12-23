@@ -136,6 +136,26 @@ func run():
 	app.room.leave()
 	app._physics_process(.016)
 	check(app.crew.actors.is_empty(),"avatars removed")
+	app.go("break")
+	choose(app.menu_list().size()-1)
+	check(app.panel=="comfort" and app.menu_list().size()==5,"comfort in city")
+	for i in 4: choose(i)
+	check(is_equal_approx(app.snap_angle(),PI/4) and not app.world.lantern.shadow_enabled,"angle and shadows")
+	var other=preload("res://scripts/journal.gd").new(path)
+	check(other.data.get("gentle_drive")==true and other.data.get("quiet_effects")==true,"saved comfort")
+	choose(4)
+	check(app.panel=="break","back to pause")
+	app.city.speed=9.
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_OUT)
+	check(app.blocked and app.city.speed==0 and not app.voice.live,"focus brake")
+	app.notification(Node.NOTIFICATION_APPLICATION_FOCUS_IN)
+	check(not app.blocked,"resume")
+	app.enter(-1)
+	choose(16)
+	check(app.panel=="comfort" and not app.world.lantern.shadow_enabled,"hub comfort")
+	app.stamp=15.
+	app._physics_process(.01)
+	check(not app.world.shadow.visible,"gentle effects")
 	app.queue_free()
 	await create_timer(.2).timeout
 	await process_frame

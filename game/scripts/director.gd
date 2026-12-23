@@ -186,6 +186,7 @@ func enter(id: int, custom := ""):
 		return
 	world = Works.new()
 	world.ink = island
+	world.cast_shadows=setting("dynamic_shadows")
 	add_child(world)
 	if id==-1:
 		world.hub(journal.data.home,int(english))
@@ -331,9 +332,19 @@ func network_event(p: Array):
 			sound.ring(3,rig.position)
 		"wrong": notice("Inna nuta","Another note")
 
+const COMFORT_KEYS:=["wide_turn","gentle_drive","quiet_effects","dynamic_shadows"]
+func setting(key:String)->bool:
+	var v=journal.data.get(key,null)
+	if v is bool: return v
+	return key=="dynamic_shadows" and not xr
+
+func snap_angle()->float:
+	return PI/4 if setting("wide_turn") else PI/6
+
 func menu_list() -> Array:
 	match panel:
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment")]
+		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort")]
+		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows")),line("Wróć","Back")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return row[int(english)])
 		"dye":
 			var choices:=[]
@@ -387,7 +398,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage")] if city else [])
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage")] if city else [])+[line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -475,6 +486,7 @@ func select():
 				12: go("log")
 				13: go("finale",maxi(0,journal.ending()-1))
 				15: go("kit")
+				16: go("comfort")
 				14:
 					if room.guest: go("cup",int(room.cup[1]) if room.cup else 0)
 					else: go("network")
@@ -643,7 +655,18 @@ func select():
 			if cursor==2 or (cursor==0 and (zone>=29 or current_id.begins_with("card"))): enter(-1)
 			elif cursor==1 and current_id.begins_with("card"): enter(1,Atlas.from_card(post))
 			else: enter(zone+(1 if cursor==0 else 0))
+		"comfort":
+			if cursor==COMFORT_KEYS.size():
+				parent_menu()
+				return
+			var key:String=COMFORT_KEYS[cursor]
+			journal.data[key]=not setting(key)
+			if world: world.lantern.shadow_enabled=setting("dynamic_shadows")
+			if not journal.save(): notice("Błąd zapisu","Save failed")
 		"break":
+			if cursor==items.size()-1:
+				go("comfort")
+				return
 			var first:=7 if room.guest else 4
 			if city and cursor>=first:
 				match cursor-first:
@@ -797,6 +820,8 @@ func redraw():
 			"score":
 				sub = line("Wygrana","Success") if mini.victory else line("Spróbuj ponownie","Try again")
 				extra = "%d / %d    •    %.2f s"%[mini.hits,mini.target,mini.age]
+			"comfort":
+				extra="%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
 			"break":
 				extra = line("Chwytaj i pociągaj. Prawa gałka obraca.","Grip and pull. Right stick turns.")
 			"top":
@@ -932,8 +957,8 @@ func _unhandled_key_input(e: InputEvent):
 			select()
 	elif zone==-1:
 		if e.keycode==KEY_ENTER: visit()
-		if e.keycode==KEY_LEFT: rig.rotate_y(PI/6)
-		if e.keycode==KEY_RIGHT: rig.rotate_y(-PI/6)
+		if e.keycode==KEY_LEFT: rig.rotate_y(snap_angle())
+		if e.keycode==KEY_RIGHT: rig.rotate_y(-snap_angle())
 	elif zone==0: super._unhandled_key_input(e)
 	elif walk:
 		if e.keycode==KEY_LEFT: turn(1)
@@ -947,7 +972,7 @@ func visit():
 
 func turn(signum: int):
 	var before := cam.global_position
-	rig.rotate_y(signum*PI/6)
+	rig.rotate_y(signum*snap_angle())
 	var after := cam.global_position
 	var next: Vector3 = walk.pos+before-after
 	if walk.allowed(next): walk.pos = next
@@ -965,6 +990,12 @@ func decoy():
 func _notification(what: int):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		if voice: voice.stop()
+		if city: city.speed=0
+		if world and zone==-1: world.station.hands=[null,null]
+		if xr:
+			down=true
+			reset_down=true
+			stick=true
 		if walk: walk.release()
 
 func _physics_process(dt: float):
@@ -1002,8 +1033,12 @@ func _physics_process(dt: float):
 				offset = clampf(1.58-cam.position.y,-.5,.75)
 				rig.position.y=offset
 				release_hands()
-		axis = controllers[1].get_vector2("primary")
-		move_axis = controllers[0].get_vector2("primary")
+		for i in 2:
+			tracked[i] = controllers[i].get_is_active() and controllers[i].get_has_tracking_data()
+		axis = controllers[1].get_vector2("primary") if tracked[1] else Vector2.ZERO
+		move_axis = controllers[0].get_vector2("primary") if tracked[0] else Vector2.ZERO
+		if move_axis.length()<.15: move_axis=Vector2.ZERO
+		if city and not tracked[0]: city.speed=0
 		accept = controllers[1].is_button_pressed("ax_button")
 		var back := controllers[1].is_button_pressed("by_button")
 		var menu := controllers[0].is_button_pressed("by_button")
@@ -1022,11 +1057,10 @@ func _physics_process(dt: float):
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if panel!="": cursor+=shift
 			elif walk: turn(-shift)
-			elif zone==-1: rig.rotate_y(-shift*PI/6)
+			elif zone==-1: rig.rotate_y(-shift*snap_angle())
 		for i in 2:
-			tracked[i] = controllers[i].get_is_active() and controllers[i].get_has_tracking_data()
 			palms[i] = controllers[i].position+Vector3.UP*offset
-			grips[i] = controllers[i].get_float("grip")
+			grips[i] = controllers[i].get_float("grip") if tracked[i] else 0.
 			hands[i].basis = controllers[i].basis
 	else:
 		move_axis = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_W))-int(Input.is_key_pressed(KEY_S))).limit_length()
@@ -1039,7 +1073,7 @@ func _physics_process(dt: float):
 			rig.position.y = offset
 			if not paused and not controllers[0].is_button_pressed("by_button"):
 				# Grab operates in calibrated space, render the palms in tracking space.
-				step(dt,palms,grips,tracked)
+				step(dt,palms,grips,tracked,-move_axis.y*dt*1.65)
 				for k in 2: hands[k].position = controllers[k].position
 			if not reset_down:
 				if controllers[1].is_button_pressed("by_button"): restart()
@@ -1064,7 +1098,7 @@ func _physics_process(dt: float):
 		elif zone==-1:
 			if panel=="round": round_tick(dt,palms,tracked)
 			if panel=="": world.station.step(rig,palms,grips,tracked,move_axis,dt,offset)
-			world.shadow.visible = fmod(stamp,17)>14.2
+			world.shadow.visible = not setting("quiet_effects") and fmod(stamp,17)>14.2
 			if world.shadow.visible and panel=="" and cam.global_basis.z.dot((cam.global_position-world.shadow.global_position).normalized())>.89:
 				if journal.mark("watch"): notice("Ktoś patrzy","Someone is watching")
 			world.friend.position.y = .87+.06*sin(stamp*3)
@@ -1122,8 +1156,8 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 		sound.ring([4,1,0,2][walk.hunter.last_scare],walk.pos+Vector3(1,1,2))
 		world.shade.position=walk.pos+rig.basis*Vector3(1.7,0,-3.3)
 		world.shade.rotation.y=rig.rotation.y
-	world.shade.visible=walk.hunter.sudden>0 and walk.hunter.last_scare in [0,1]
-	if walk.hunter.sudden>0 and walk.hunter.last_scare==2: world.lantern.light_color=Color("f64553")
+	world.shade.visible=not setting("quiet_effects") and walk.hunter.sudden>0 and walk.hunter.last_scare in [0,1]
+	if not setting("quiet_effects") and walk.hunter.sudden>0 and walk.hunter.last_scare==2: world.lantern.light_color=Color("f64553")
 	else: world.lantern.light_color=world.glow
 	var gear = walk.gear
 	if gear.tapped and xr:
@@ -1198,7 +1232,9 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 				city.speed = 0
 				city.yaw = lerp_angle(city.yaw,yaw,1-exp(-10*dt))
 				city.flooded = city.remaining()<24
-	else: result = city.tick(dt,axis.y,axis.x,brake)
+	else:
+		if not city.foot and setting("gentle_drive"): axis*=.65
+		result = city.tick(dt,axis.y,axis.x,brake)
 	rig.position = city.pos+Vector3.UP*offset
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask

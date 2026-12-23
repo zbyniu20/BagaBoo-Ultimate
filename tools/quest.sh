@@ -30,7 +30,7 @@ for item in android.permission.RECORD_AUDIO android.permission.INTERNET com.ocul
 done
 grep -Fq "native-code: 'arm64-v8a'" "$work/badging.txt"
 unzip -Z1 "$out" > "$work/assets.txt"
-for item in libopenxr_loader.so libgodot_android.so keeper.glb- bell.scn openxr_action_map.res scripts/bell.gdc station.scn scripts/director.gdc scripts/voice.gdc scripts/room.gdc scripts/tide.gdc scripts/arcade.gdc scripts/relics.gdc; do
+for item in libopenxr_loader.so libgodot_android.so keeper.glb- bell.scn openxr_action_map.res scripts/bell.gdc station.scn scripts/director.gdc scripts/voice.gdc scripts/room.gdc scripts/tide.gdc scripts/arcade.gdc scripts/relics.gdc scripts/wardrobe.gdc scripts/kit.gdc scripts/transmission.gdc scripts/grapple.gdc scripts/haunt.gdc scripts/terminal.gdc; do
   grep -Fq "$item" "$work/assets.txt"
 done
 sha256sum "$out"

@@ -174,3 +174,36 @@ func display(game, seconds: float) -> void:
 		bridge[i].position.y = -1.8 * (1-f)*(1-f)
 	bell.rotation.z = .27*sin(seconds*4) if game.phase >= Rules.Phase.BRIDGE else 0.0
 	keeper.position.y = 1.26 + .07*sin(seconds*2)
+
+# Rigid children can share one coloured mesh. Animated hands and elbows remain independent.
+var rigid_cache:={}
+var colored: StandardMaterial3D
+func combine(root:Node3D,key:String):
+	if not rigid_cache.has(key):
+		var surface:=SurfaceTool.new()
+		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
+		for p in root.get_children():
+			if not p is MeshInstance3D: continue
+			var data=p.mesh.surface_get_arrays(0)
+			var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
+			var normals:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
+			var indices:PackedInt32Array=data[Mesh.ARRAY_INDEX]
+			var normal_xform:Basis=p.basis.inverse().transposed()
+			var color:Color=p.material_override.albedo_color
+			surface.set_color(color)
+			for i in indices:
+				surface.set_normal((normal_xform*normals[i]).normalized())
+				surface.add_vertex(p.transform*vertices[i])
+		surface.index()
+		rigid_cache[key]=surface.commit()
+	for part in root.get_children():
+		if part is MeshInstance3D: part.free()
+	if not colored:
+		colored=StandardMaterial3D.new()
+		colored.vertex_color_use_as_albedo=true
+		colored.vertex_color_is_srgb=true
+		colored.roughness=.83
+	var fused:=MeshInstance3D.new()
+	root.add_child(fused)
+	fused.mesh=rigid_cache[key]
+	fused.material_override=colored
