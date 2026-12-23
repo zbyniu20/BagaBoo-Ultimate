@@ -38,6 +38,29 @@ var fear:=0.
 var quiet:=0.
 var taps:=0
 var hits:=0
+var lock=preload("res://scripts/frequency_lock.gd").new()
+const Lab=preload("res://scripts/monster_lab.gd")
+const Words=preload("res://scripts/wire_text.gd")
+var attack:=0
+var weak:=0
+var training:=false
+var protected_now:=false
+var last_pulse:=-1.
+
+func turn(rig,cam,angle):
+	if lock.opened: lock.rotate(angle)
+	else: super.turn(rig,cam,angle)
+
+func counter(watched:bool)->bool:
+	return [quiet>1.,watched,quiet<.1][weak]
+
+func exposure(dist:float)->float:
+	if protected_now: return -.87
+	match attack:
+		1: return 1.65 if dist<1.38 else -.5
+		2: return .81 if dist<2.32 and fmod(clock,3.)<1.8 else -.53
+	return 1. if dist<1.53 else -.65
+
 
 func center(v:Vector2i)->Vector3:
 	return Vector3(v.x-start_cell.x,0,v.y-start_cell.y)*STEP
@@ -74,6 +97,17 @@ func generate(id:int,roll:int):
 	for a in graph:
 		for d in [Vector2i.RIGHT,Vector2i.DOWN]:
 			if graph.has(a+d) and a+d not in graph[a] and rng.randf()<.46: connect_cells(a,a+d)
+	# Ensure there is a second route, independent of the random tree.
+	var loops:=0
+	for a in graph: loops+=graph[a].size()
+	loops=loops/2-graph.size()+1
+	for a in graph:
+		if loops>=2: break
+		for delta in DIR:
+			if graph.has(a+delta) and a+delta not in graph[a]:
+				connect_cells(a,a+delta)
+				loops+=1
+				break
 	var pool=graph.keys()
 	pool.erase(start_cell)
 	for i in 3:
@@ -142,20 +176,19 @@ func fixture(p:Vector3,h:String):
 func begin(app,id:int,roll:int):
 	journal=app.journal
 	generate(id,roll)
+	var lab=Lab.design(journal,app.city!=null)
+	skin=lab[0]
+	gait=lab[1]
+	sense=posmod(site+lab[2],3)
+	attack=lab[3]
+	weak=lab[4]
+	if training: order[0]=graph[start_cell][0]
 	if app.city:
-		var lab=app.street.night
-		skin=lab.value("shell",2)
-		gait=lab.value("stride",2)
-		sense=posmod(site+lab.value("instinct",2),3)
 		shell=preload("res://scripts/works.gd").new()
 		shell.ink=app.island
 		shell.cast_shadows=app.world.cast_shadows
 		app.add_child(shell)
 	else:
-		var lab=preload("res://scripts/episodes.gd").design(journal)
-		skin=lab[0]
-		gait=lab[1]
-		sense=posmod(site+lab[2],3)
 		shell=app.world
 	var hue:String=COLORS[id]
 	for a in graph:
@@ -216,7 +249,8 @@ func tick(app,dt,axis,hands,grips,valid):
 	dt=minf(dt,.08)
 	super.tick(app,dt,axis,hands,grips,valid)
 	quiet=quiet+dt if before.distance_to(pos)<.002 else 0.
-	if pos.distance_to(center(order[stage]))>1.55: taps=0
+	if pos.distance_to(center(order[stage]))>1.55: lock.opened=false
+	lock.tick(self,app,dt)
 	if clock>=next_event:
 		effect=rng.randi_range(0,2)
 		expires=clock+4.
@@ -227,9 +261,19 @@ func tick(app,dt,axis,hands,grips,valid):
 	var dist:=pos.distance_to(monster.position)
 	var front:Vector3=-app.cam.global_basis.z
 	var watched=front.dot(pos.direction_to(monster.position))>.73 and (at_cell==cell(pos) or cell(pos) in graph[at_cell])
-	if dist<4. or (quiet<.25 and dist<(15. if sense==0 else 8.)) or effect==0:
+	protected_now=counter(watched)
+	var noise:=lock.sound_radius(site)*(1. if sense==0 else .7)
+	var detected:bool=dist<4. or (quiet<.25 and dist<noise) or effect==0
+	if site==1 and lock.echo>0.: detected=false
+	if site==2 and quiet>1. and effect==2: detected=false
+	if site==8 and watched and effect!=0: detected=false
+	if site==6 and lock.heat>3.: detected=true
+	if detected:
 		remembered=cell(pos)
 		alert=4.
+	if dist<noise and clock>last_pulse+1.6:
+		last_pulse=clock
+		if not app.setting("quiet_effects"): app.sound.ring(site%6,monster.position)
 	alert=maxf(0.,alert-dt)
 	if clock<grace: return
 	if monster.position.distance_to(center(next_cell))<.01:
@@ -241,10 +285,13 @@ func tick(app,dt,axis,hands,grips,valid):
 	if sense==2 and quiet>1. and dist>2.: speed*=.22
 	if effect==1: speed*=1.6
 	if effect==2: speed=0.
+	if protected_now: speed*=.32
+	if attack==1 and dist<4.: speed*=1.24
+	if app.setting("slow_walk") or training: speed*=.52
 	var aim:=center(next_cell)
 	if monster.position.distance_to(aim)>.01: monster.look_at(aim,Vector3.UP,true)
 	monster.position=monster.position.move_toward(aim,dt*speed)
-	fear=clampf(fear+dt*(1. if dist<1.53 else -.65),0.,1.)
+	fear=clampf(fear+dt*exposure(dist),0.,1.)
 	if fear>=1.:
 		hits+=1
 		fear=0.
@@ -252,15 +299,25 @@ func tick(app,dt,axis,hands,grips,valid):
 		at_cell=start_cell if pos.length()>5. else order[1]
 		next_cell=at_cell
 		monster.position=center(at_cell)
-		grace=clock+4.
-		stage=maxi(0,stage-1)
+		grace=clock+4.+minf(8.,hits*1.5)
+		lock.opened=false
+		if hits<=2: stage=maxi(0,stage-1)
 		taps=0
 		relic.position=center(order[stage])+Vector3.UP*1.3
 
 func action(app):
 	if pos.distance_to(center(order[stage]))>1.55: return
 	if stage==3:
+		if training:
+			if app.city: leave(app)
+			else:
+				app.enter(-1)
+				app.go("creature",6)
+			return
 		var before=journal.snapshot(app.city)
+		if site in [5,9]:
+			journal.data["signal22_"+str(site)]=lock.outcome
+			journal.data.marks["broadcast%d_%d"%[site,lock.outcome]]=true
 		if not app.city:
 			var id:="dive"+str(site)
 			var score:=maxi(1,roundi(clock*1000.)+hits*5000)
@@ -278,14 +335,8 @@ func action(app):
 		if not journal.commit(before,app.city): return
 		leave(app)
 		return
-	match (site+stage)%3:
-		1:
-			if quiet<1.5: return
-		2:
-			taps+=1
-			if taps<3: return
-	taps=0
-	stage+=1
+	if not lock.submit(self,app): return
+	stage=3 if training else stage+1
 	app.sound.ring(stage,pos)
 	relic.position=center(order[stage])+Vector3.UP*1.3
 	remembered=cell(pos)
@@ -298,8 +349,13 @@ func info(app)->Array:
 	# Center before turning into the next corridor.
 	if v!=goal and pos.distance_to(center(v))>1. and (center(step_to(v,goal))-center(v)).cross(pos-center(v)).length()>4.5: d=app.rig.basis.inverse()*(center(v)-pos)
 	var arrow:=("←" if d.x<0 else "→") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓")
-	var hint=arrow+"  "+["Loud steps attract it","Look at it to freeze it","Stand still to slow it"][sense]
+	var hint=arrow+"  "+Words.t(["stop","look","move"][weak])+("   ✓" if protected_now else "")
 	if pos.distance_to(center(goal))<1.55:
-		hint="A / SPACE   "+("Exit" if stage==3 else ["Activate","Stand still %.1fs"%maxf(0.,1.5-quiet),"Pulse %d/3"%taps][(site+stage)%3])
+		hint="A / SPACE   "+(Words.t("exit") if stage==3 else "◈")
+	if lock.opened: hint=lock.label(self)
 	var event=["Blood tide","Double footsteps","Time stands still"][effect] if effect>=0 else ""
-	return [SITES[site],TASKS[site] if stage<3 else "Return to the entrance","%d/3    %s    ⚠ %d%%"%[stage,event,roundi(fear*100)],hint,"B / ESC   •   Menu"]
+	var direction:Vector3=app.rig.basis.inverse()*(monster.position-pos)
+	if clock-last_pulse<.95: event="♫  "+(("←" if direction.x<0 else "→") if absf(direction.x)>absf(direction.z) else ("↑" if direction.z<0 else "↓"))
+	if lock.echo>0 and site==1: event="♫   × 2"
+	var caption=lock.title(self) if lock.opened else TASKS[site] if stage<3 else Words.t("exit")
+	return [SITES[site],caption,"%d/3    %s    ⚠ %d%%"%[stage,event,roundi(fear*100)],hint,"B / ESC   •   Menu"]

@@ -1,6 +1,17 @@
 extends RefCounted
 const Lang=preload("res://scripts/locale_book.gd")
 const BOOK:={
+"body":"Body|Ciało|Körper|Cuerpo|Corps|Lichaam|Corpo|Corpo",
+"pace":"Pace|Tempo|Tempo|Ritmo|Allure|Tempo|Ritmo|Ritmo",
+"sense":"Sense|Zmysł|Sinn|Sentido|Sens|Zintuig|Senso|Sentido",
+"attack":"Attack|Atak|Angriff|Ataque|Attaque|Aanval|Attacco|Ataque",
+"counter":"Weakness|Słabość|Schwäche|Debilidad|Faiblesse|Zwakte|Debolezza|Fraqueza",
+"slot":"Design|Projekt|Entwurf|Diseño|Modèle|Ontwerp|Progetto|Projeto",
+"train":"Practice|Trening|Training|Práctica|Exercice|Oefenen|Allenamento|Treino",
+"stop":"Stand still|Stój bez ruchu|Still stehen|No te muevas|Reste immobile|Sta stil|Fermati|Fique parado",
+"look":"Look at it|Spójrz na niego|Sieh es an|Míralo|Regarde-le|Kijk ernaar|Guardalo|Olhe para ele",
+"move":"Keep moving|Ruszaj się|Bleib in Bewegung|Muévete|Bouge|Blijf bewegen|Muoviti|Em movimento",
+"exit":"Exit|Wyjście|Ausgang|Salida|Sortie|Uitgang|Uscita|Saída",
 "ferry":"Ferry|Prom|Fähre|Ferri|Ferry|Veerboot|Traghetto|Balsa",
 "tower":"Beacon|Latarnia|Leuchtfeuer|Faro|Phare|Baken|Faro|Farol",
 "inbox":"Inbox|Skrzynka|Postfach|Bandeja|Boîte|Postvak|Posta|Caixa",

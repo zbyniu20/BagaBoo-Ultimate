@@ -358,6 +358,8 @@ func enter(id: int, custom := "", resume_run:=false):
 		return
 	if id==53:
 		hunt=Undertow.new()
+		hunt.training=training22
+		training22=false
 		hunt.begin(self,undertow_site,randi())
 		go("")
 		return
@@ -656,6 +658,8 @@ func network_choices()->Array:
 	return choices
 
 const Undertow=preload("res://scripts/undertow.gd")
+const Designs=preload("res://scripts/monster_lab.gd")
+var training22:=false
 var undertow_site:=0
 const Run22=preload("res://scripts/last_run.gd")
 const Copy22=preload("res://scripts/wire_text.gd")
@@ -726,9 +730,7 @@ func menu_list() -> Array:
 		"district": return street.watch.options(self)
 		"languages": return Lang.NAMES
 		"top": return GROUP_TITLES.map(destination)
-		"creature":
-			var look=preload("res://scripts/episodes.gd").design(journal)
-			return range(3).map(func(i): return Txt.t(53+i)+"  "+str(look[i]+1)+"/3")+[line("Wróć","Back")]
+		"creature": return Designs.rows(journal,false)
 		"section": return GROUPS[group].map(destination)
 		"motion": return Arena.NAMES.map(func(row): return Lang.word(row[int(english)]))
 		"mirror": return [line("Garderoba","Wardrobe")]
@@ -931,12 +933,7 @@ func select():
 				journal.data.gloves=cursor
 				journal.save()
 				sound.ring(3,rig.position)
-		"creature":
-			if cursor==3: go("section",8)
-			else:
-				var skin=preload("res://scripts/episodes.gd").design(journal)
-				journal.data["mask"+str(cursor)]=(skin[cursor]+1)%3
-				journal.save()
+		"creature": Designs.choose(self,cursor,false)
 		"undertow":
 			if room.active or room.guest:
 				notice("Rozłącz","Disconnect")
@@ -1364,6 +1361,7 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"creature": extra=Copy22.t(["stop","look","move"][Designs.design(journal,false)[4]])
 			"run22":
 				extra="59   •   "+"♫ ".repeat(1+int(journal.data.seed)%3) if not Run22.progress(journal) else ("A   /   Nightwire" if journal.has("lock6") else "◈   6   /   ?")
 			"board22": extra=["← →   /   A","59   •   ♫","Nightwire   /   GPS"][cursor]

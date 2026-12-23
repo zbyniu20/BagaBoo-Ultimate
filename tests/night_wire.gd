@@ -23,9 +23,12 @@ func run():
 			var dive=app.hunt
 			dive.pos=dive.center(dive.order[j])
 			dive.quiet=2.
-			for k in 3:
+			dive.action(app)
+			if j<3:
+				for k22 in 3:
+					if dive.lock.allowed(dive): break
+					dive.turn(app.rig,app.cam,-.5)
 				dive.action(app)
-				if app.hunt==null or dive.stage!=j: break
 		check(app.zone==-1 and app.panel=="undertow" and app.journal.has("dive"+str(id)) and not app.journal.has("lock6"),"separate reward")
 	app.parent_menu()
 	check(app.panel=="section" and app.cursor==9,"station return")
@@ -134,7 +137,7 @@ func run():
 	for id in 10:
 		var dive=Dive.new()
 		var variants:={}
-		for roll in 64:
+		for roll in 100:
 			dive.generate(id,roll)
 			var ok:=true
 			var reachable:=[dive.start_cell]
@@ -168,9 +171,12 @@ func run():
 			dive.pos=dive.center(dive.order[i])
 			dive.quiet=2.
 			app.redraw()
-			for j in 3:
+			dive.action(app)
+			if i<3:
+				for k22 in 3:
+					if dive.lock.allowed(dive): break
+					dive.turn(app.rig,app.cam,-.5)
 				dive.action(app)
-				if not app.hunt or dive.stage!=i: break
 		check(not app.hunt and app.world.visible and app.journal.has("undertow"+str(id)),"exit")
 	app.enter(-1)
 	app.enter(36)

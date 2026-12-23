@@ -36,7 +36,12 @@ func rows(os)->Array:
 
 func detail(os,i:int)->String:
 	match os.page:
-		10: return T.t("m"+str(i))
+		10:
+			var suffix:=""
+			if i in [5,7]:
+				var reply=os.journal.data.get("signal22_5" if i==5 else "signal22_9")
+				if typeof(reply) in [TYPE_INT,TYPE_FLOAT] and reply in [0,1]: suffix="   ↪ "+(PEOPLE[int(reply)] if i==5 else "FM "+str(88+5*int(reply)))
+			return T.t("m"+str(i))+suffix
 		11: return T.t("m"+str([7,5,1][i if i<3 else int(recent(os.journal)[i-3])]))+"   /   GPS"
 		12: return story.describe(os.journal) if i==0 else os.tip if i==3 and os.tip!="" else T.t("clue")
 		13: return story.describe(os.journal)+("   •   1 ↔ 2" if story.joined else "   •   × 2" if story.pairing else "")

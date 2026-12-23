@@ -35,6 +35,7 @@ const MAIL:=[
 const EGGS:=["The origami whale","Ticket for a ghost","A coin with two moons","Last shift siren","Clock without hands","The paper organ","Captain Cat","The tenth buoy","Glass moth"]
 const CLUES:=["A letter is breathing","A strange echo answers","A memory is hiding","A bell has no shadow","A signal leaks through"]
 const SHOPS:=["Anchor Café","Radio Repair","Night Ferries"]
+const Designs=preload("res://scripts/monster_lab.gd")
 const LAB:=["shell","stride","instinct"]
 const LOOKS:=[["Thorns","Brine","Porcelain"],["Drift","Stalk","Rush"],["Echo","Gaze","Motion"]]
 const SUITS:=["Civilian","Courier","Inspector"]
@@ -159,10 +160,10 @@ func build(w,app):
 		w.ink.combine(arch,"night-gate"+str(i))
 		var label:=Label3D.new()
 		label.text=Dive.SITES[i]
-		label.font_size=56
+		label.font_size=44
 		label.pixel_size=.005
 		label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-		label.position=Vector3(0,3.55,.18)
+		label.position=Vector3(0,2.52,.18)
 		arch.add_child(label)
 		lights.append(arch)
 		arch.hide()
@@ -298,12 +299,7 @@ func use(app)->bool:
 	if not app.city.foot or not idle(app): return false
 	if apps.arrive(app,self): return true
 	if venue>=0:
-		app.city.speed=0
-		app.dash.hide()
-		app.world.hide()
-		app.hunt=Dive.new()
-		app.hunt.begin(app,venue,randi())
-		app.go("")
+		dive(app,venue,false)
 		return true
 	if focus<0: return false
 	var kind:=int(focus/9)
@@ -328,6 +324,15 @@ func use(app)->bool:
 	app.sound.ring(5,app.city.pos)
 	toast(app,text)
 	return true
+
+func dive(app,id:int,training:bool):
+	app.city.speed=0
+	app.dash.hide()
+	app.world.hide()
+	app.hunt=Dive.new()
+	app.hunt.training=training
+	app.hunt.begin(app,id,randi())
+	app.go("")
 
 func price(i:int)->int:
 	return [110,220,350][i]
@@ -357,8 +362,7 @@ func rows(app)->Array:
 				if journal.has("wire"+str(i+9)): out.append(EGGS[i])
 		3:
 			for i in 10: out.append(("✓  " if journal.has("undertow"+str(i)) else "")+Dive.SITES[i])
-		4:
-			for i in 3: out.append(["Body","Speed","Sense offset"][i]+"   /   "+LOOKS[i][value(LAB[i],2)])
+		4: return Designs.rows(journal,true)
 		5:
 			for i in 3:
 				out.append(SHOPS[i]+("   +$%d"%value("due"+str(i),9999) if journal.has("lease"+str(i)) else "   $%d"%price(i)))
@@ -389,7 +393,7 @@ func detail(app,i:int)->String:
 			var egg:=EGGS.find(rows(app)[i])
 			return "%d → %s    %s"%[egg+1,DIGITS[egg],RECORDS[egg]]
 		3: return Dive.TASKS[i]+"   /   GPS"
-		4: return ["Changes horns, shape and colour","Changes pursuit speed","Rotates the local hunting rule"][i]
+		4: return T.t(["stop","look","move"][Designs.design(journal,true)[4]])
 		5: return "Collect after district jobs   +$%d/job"%profit(i)
 		6: return "One change per chase   /   Break sight"
 		7: return ["Work on foot","HEAT   %d/5    •    %s"%[watch.rank(),("Seen" if watch.seen and watch.pursuit else "Clear")],"Trust   %d    /    Risk   %d"%[watch.number(app,"duty"),watch.number(app,"rep3")]][i]
@@ -424,7 +428,9 @@ func choose(app,i:int):
 			if i!=0: return
 			journal.data.wire_silent=1-value("silent",1)
 			hint_time=0.
-		4: journal.data["wire_"+LAB[i]]=(value(LAB[i],2)+1)%3
+		4:
+			Designs.choose(app,i,true)
+			return
 		5:
 			var before=journal.snapshot(app.city)
 			var id:="lease"+str(i)
