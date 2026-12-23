@@ -269,8 +269,62 @@ func opened():
 	sound.ring(3,rig.position)
 	enter(30+puzzle.index)
 
+var invite_people:=[]
+var chord_held:=false
+var invite_guard:=false
+
+func invite_keys(x:bool,a:bool,b:bool)->bool:
+	if invite_guard:
+		invite_guard=x or a or b
+		return true
+	if not room.can_answer() or not x:
+		chord_held=false
+		return false
+	if chord_held and a!=b:
+		room.answer_level(a)
+		invite_guard=true
+		chord_held=false
+		hud_delay=0
+	elif not a and not b: chord_held=true
+	return true
+
 func network_event(p: Array):
 	match p[0]:
+		"ring_level":
+			chord_held=false
+			if not blocked and not (xr and checkin.locked): sound.ring(2,rig.position)
+		"offer_sent":
+			notice("Zaproszono #%d • %d/3"%[p[1],p[2]],"Invited #%d • %d/3"%[p[1],p[2]])
+		"offer_error":
+			room.awaiting=0
+			var why:Array={
+				"limit":["Limit 3 prób dla tej osoby","Limit of 3 attempts for this player"],
+				"busy":["Zaproszenie już czeka","Invitation pending"],
+				"locked":["Najpierw osobista zagadka","Personal puzzle required first"],
+				"expired":["Zaproszenie wygasło","Invitation expired"]}.get(p[1],["Osoba niedostępna","Player unavailable"])
+			notice(why[0],why[1])
+		"offer_result":
+			var state:Array={"accepted":["Dołącza","Joining"],"declined":["Odmowa","Declined"],"timeout":["Minęło 10 s","Timed out"]}.get(p[2],["Anulowano","Cancelled"])
+			var info:=" #%d • %d/3"%[p[3],p[4]]
+			notice(state[0]+info,state[1]+info)
+		"join_level":
+			if not room.awaiting or int(p[1])!=room.awaiting: return
+			room.awaiting=0
+			var where:=int(p[2])
+			if where< -1 or where>37: return
+			if 30<=where and where<=36 and not room.ticket.has(where-30): return
+			if where==37 and (not p[3] is String or Atlas.from_card(p[3])==""): return
+			if tournament:
+				room.send(["cup",-1])
+				tournament=0
+			input=""
+			if where==37:
+				post=p[3]
+				enter(1,Atlas.from_card(post))
+			elif zone!=where or (walk and current_id.begins_with("card")) or panel=="win": enter(where)
+			elif city and not city.mode: go("contract")
+			else: go("")
+			notice("Dołączono do wspólnej gry","Joined the level")
 		"registered":
 			cup_seen=false
 			tournament=int(p[1])
@@ -348,7 +402,7 @@ func network_event(p: Array):
 			if city: enter(-1)
 			voice.listen(false)
 			voice.muted.clear()
-			if panel in ["key","wait","admin","mute","kick","gag","report","ride","follow","contract"]: go("network")
+			if panel in ["key","wait","admin","mute","kick","gag","report","ride","follow","contract","invite"]: go("network")
 			notice("Rozłączono • "+str(p[1]),"Disconnected • "+str(p[1]))
 		"role":
 			go("admin" if room.admin else "network")
@@ -423,7 +477,8 @@ func menu_list() -> Array:
 		"music": return ["DO","RE","MI","FA","SOL","LA"]
 		"network":
 			if not room.guest: return network_choices()
-			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player"),line("Zgłoś i wycisz","Report and mute")]
+			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player"),line("Zgłoś i wycisz","Report and mute"),line("Zaproś na ten poziom","Invite to this level")]
+		"invite": return invite_people
 		"reset_profile": return [line("Anuluj","Cancel"),line("Usuń dostęp do konta","Forget account access")]
 		"admin": return [line("Olbrzym","Giant"),line("Niewidzialność","Invisible"),line("Szybkość ×2","Speed ×2"),line("Młotek • usuń","Hammer • kick"),line("Blokada głosu","Restrict voice"),line("Zgłoszenia","Reports")]
 		"kick","mute","ride","follow","gag","report":
@@ -497,7 +552,7 @@ func parent_menu():
 		"dye": go("caps",cap_type+1)
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
-		"admin","mute","kick","follow","gag","report": go("network")
+		"admin","mute","kick","follow","gag","report","invite": go("network")
 		"ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
@@ -666,6 +721,11 @@ func select():
 						else: typing("pair")
 					5: go("follow")
 					6: go("report")
+					7:
+						invite_people=[]
+						for pid in room.roster:
+							if int(pid)!=room.guest: invite_people.append(str(int(pid)))
+						go("invite")
 					4:
 						if city: enter(-1)
 						voice.listen(false)
@@ -688,11 +748,13 @@ func select():
 			elif cursor==4: go("gag")
 			elif cursor==5: room.send(["review"])
 			else: room.send([["giant","hidden","sprint"][cursor]])
+		"invite": room.send(["invite_level",int(choice),37 if walk and current_id.begins_with("card") else zone])
 		"ride": room.send(["ride",int(choice)])
 		"follow":
 			for row in room.team:
 				if int(row[0])==int(choice):
-					if int(row[1])>=30: begin_gate(int(row[1])-30)
+					if int(row[1])==37: go("")
+					elif int(row[1])>=30: begin_gate(int(row[1])-30)
 					else: enter(int(row[1]))
 					break
 		"mute": voice.mute(int(choice))
@@ -972,6 +1034,11 @@ func redraw():
 			"type":
 				sub = {"host":line("Adres serwera","Server address"),"room":line("Numer pokoju","Room number"),"card":line("Kod trasy","Trail code"),"pair":"BoyIsGamer"}[prompt]
 				extra = ("●".repeat(input.length()) if prompt=="pair" else input)+"_"
+			"invite":
+				title=line("Brak innych graczy","No other players") if items.is_empty() else line("Zaproś #","Invite #")+items[cursor]
+				sub="Stacja 59" if zone==-1 else (line("Pocztówka","Postcard") if walk and current_id.begins_with("card") else Atlas.PATHS[zone][en])
+				if not items.is_empty() and int(items[cursor]) not in room.roster: extra=line("Gracz opuścił pokój","Player left")
+				else: extra=line("10 s na odpowiedź • 3 próby na osobę","10 s to reply • 3 attempts per player")
 			"mute","kick","ride","follow":
 				if items.is_empty(): title = line("Nikogo obok","Nobody else here")
 				elif panel=="ride": extra = line("Wsiądź","Accept ride") if int(items[cursor]) in room.invites else line("Zaproś jako pasażera","Invite passenger")
@@ -1055,11 +1122,19 @@ func redraw():
 	if panel=="top" and cursor==18: extra=line("Klatki w trakcie gry • kontrolery • pokój","Gameplay frame times • controllers • room")
 	if panel=="network" and room.profile: sub+="    •    ID %d"%room.profile
 	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
+	if room.can_answer():
+		var level:=int(room.offer[2])
+		var name_level:String= "Stacja 59" if level==-1 else (Atlas.PATHS[level][en] if level>=0 and level<37 else line("Pocztówka","Postcard"))
+		top="#%d  •  %s  •  %d s  •  %d/3"%[room.offer[1],name_level,room.seconds_left(),room.offer[4]]
+		hints=line("Przytrzymaj X  •  A dołącz   B odrzuć","Hold X  •  A join   B decline") if xr else line("J dołącz • N odrzuć","J join • N decline")
 	if journal.failed: extra = line("Błąd zapisu","Save error")
 	hud.show_text([top,title,sub,extra,hints],panel!="" and panel!="round")
 
 func _unhandled_key_input(e: InputEvent):
 	if not sim or not e is InputEventKey or not e.pressed or e.echo: return
+	if room.can_answer() and e.keycode in [KEY_J,KEY_N]:
+		room.answer_level(e.keycode==KEY_J)
+		return
 	if e.keycode==KEY_TAB or e.keycode==KEY_ESCAPE:
 		parent_menu()
 	elif panel=="round":
@@ -1230,6 +1305,7 @@ func _physics_process(dt: float):
 	hud_delay-=dt
 	var axis := Vector2.ZERO
 	var move_axis := Vector2.ZERO
+	var answering:=false
 	var accept := false
 	var back:=false
 	var menu:=false
@@ -1261,6 +1337,11 @@ func _physics_process(dt: float):
 		accept = tracked[1] and controllers[1].is_button_pressed("ax_button")
 		back = tracked[1] and controllers[1].is_button_pressed("by_button")
 		menu = tracked[0] and controllers[0].is_button_pressed("by_button")
+		answering=invite_keys(tracked[0] and controllers[0].is_button_pressed("ax_button"),accept,back)
+		if answering:
+			accept=false
+			back=false
+			menu=false
 		var current := accept or back or menu
 		var closing := panel!=""
 		if not down:
@@ -1302,7 +1383,7 @@ func _physics_process(dt: float):
 			if not reset_down:
 				if back: restart()
 				elif accept: game.cancel()
-				elif tracked[0] and controllers[0].is_button_pressed("ax_button"): toggle_pause()
+				elif not answering and tracked[0] and controllers[0].is_button_pressed("ax_button"): toggle_pause()
 			reset_down = down or controllers[0].is_button_pressed("ax_button")
 		else: super._physics_process(dt)
 		if game.phase==Rules.Phase.WON:

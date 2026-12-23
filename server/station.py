@@ -5,6 +5,7 @@ from convoy import Convoy
 from relay import Relay
 from pathlib import Path
 from profiles import Profiles
+from invitations import Invitations
 import asyncio
 import json
 import math
@@ -90,6 +91,7 @@ class Station:
     def __init__(self, room, secure=False, database=':memory:'):
         self.room = room
         self.relay=Relay()
+        self.invitations=Invitations()
         self.store = Profiles(database)
         self.require_profile=database!=":memory:"
         self.banned = set()
@@ -247,6 +249,7 @@ class Station:
         return g
 
     def leave(self, g):
+        self.invitations.leave(g.number)
         self.relay.leave(g.number)
         if g.profile and g.active:
             self.store.persist(g)
@@ -322,6 +325,8 @@ class Station:
         if not isinstance(packet, list) or not packet or not isinstance(packet[0],str):
             return
         op, *args = packet
+        if op=="invite_level": return self.invitations.send(self.guests,g,args,now)
+        if op=="answer_level": return self.invitations.answer(self.guests,g,args,now)
         if op=="cup": return self.relay.handle(g,args)
         if op=="look" and len(args)==1 and type(args[0]) is int and 0<=args[0]<=200:
             g.style=args[0]
@@ -492,6 +497,7 @@ class Station:
         return [(self.cycle + i) % 6 for i in (0,2,4,1,5,3)]
 
     def snapshot(self):
+        self.invitations.expire(self.guests,time.monotonic())
         self.convoy.update(self,time.monotonic())
         # No private clues, pairing codes, network addresses or microphone data.
         actors = [[g.number,g.zone,g.position,g.pose,g is self.admin,g.giant,g.riding,g.invite,
@@ -558,11 +564,13 @@ class Station:
         except (ValueError,TypeError,TimeoutError,RecursionError,ConnectionClosed):
             return
 
-    def view(self, guest, snapshot):
+    def view(self, guest, snapshot, private=None):
         # Never publish a private route number or another profile's mute list.
         msg=snapshot.copy()
         msg[7]=[row for row in msg[7] if self.guests[row[0]].route==guest.route]
         msg.append(sorted(guest.silenced))
+        msg.append(private or self.invitations.private(guest,time.monotonic()))
+        msg.append([p.number for p in self.guests.values() if p.active and not p.hidden])
         return json.dumps(msg,separators=(',',':'))
 
     async def deliver(self, guest, raw):
@@ -583,8 +591,9 @@ class Station:
             packets={}
             outgoing=[]
             for guest in list(self.guests.values()):
-                key=(guest.route,frozenset(guest.silenced))
-                if key not in packets: packets[key]=self.view(guest,snapshot)
+                private=self.invitations.private(guest,time.monotonic())
+                key=(guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
+                if key not in packets: packets[key]=self.view(guest,snapshot,private)
                 outgoing.append(self.deliver(guest,packets[key]))
             # A stalled socket must not add its delay to every other delivery.
             await asyncio.gather(*outgoing)

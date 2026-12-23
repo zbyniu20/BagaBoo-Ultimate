@@ -54,6 +54,38 @@ var tide := -1.0
 var ticket := {}
 var seat := 0
 var invites := []
+var roster:=[]
+var offer:=[]
+var endpoint_ms:=0
+var answered:=0
+var outcome:=[]
+var awaiting:=0
+
+func seconds_left()->int:
+	return ceili(maxi(0,endpoint_ms-Time.get_ticks_msec())/1000.)
+
+func can_answer()->bool:
+	return guest!=0 and offer.size()==5 and int(offer[0])!=answered and seconds_left()>0
+
+func answer_level(value:bool):
+	if not can_answer(): return
+	answered=int(offer[0])
+	awaiting=answered if value else 0
+	send(["answer_level",answered,value])
+
+func receive_offers(data:Array):
+	var latest:Array=data[0]
+	if not latest.is_empty():
+		var until:=Time.get_ticks_msec()+int(latest[3])
+		if offer.is_empty() or offer[0]!=latest[0]:
+			endpoint_ms=until
+			event.emit(["ring_level"])
+		else: endpoint_ms=mini(until,endpoint_ms)
+	offer=latest
+	if outcome!=data[1]:
+		outcome=data[1]
+		if not outcome.is_empty() and outcome[1]!="pending": event.emit(["offer_result"]+outcome)
+
 signal event(packet: Array)
 signal mutes(ids:Array)
 signal voice(id: int, pcm: PackedByteArray)
@@ -83,6 +115,12 @@ func leave() -> void:
 	if active: wire.close()
 	active = false
 	guest = 0
+	offer=[]
+	outcome=[]
+	roster=[]
+	answered=0
+	awaiting=0
+	endpoint_ms=0
 	profile=0
 	hunts.clear()
 	relays.clear()
@@ -154,6 +192,9 @@ func poll() -> void:
 				tide = float(p[8])
 				if p.size()>=12: cup=p[11]
 				if p.size()>=13: mutes.emit(p[12])
+				if p.size()>=15:
+					roster=p[14]
+					receive_offers(p[13])
 				if p.size()>=11:
 					hunts=p[9]
 					relays=p[10]

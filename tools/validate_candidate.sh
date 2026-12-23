@@ -14,11 +14,11 @@ for test in check grapple haunt routes arcade session journey tide driving progr
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |leaked at exit' "$work/$test.log"; then exit 1; fi
 done
 python3 tests/usb.py
-for test in isolation port raid night reconnect tls cup network; do
+for test in isolation invites port raid night reconnect tls cup network; do
   echo "Server / $test"
   timeout 180 python3 "tests/$test.py" 2>&1 | tee "$work/$test.log"
 done
-for run in '2 city_peer.gd' '2 cup_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
+for run in '2 invite_peer.gd' '2 city_peer.gd' '2 cup_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
   read -r count scenario <<< "$run"
   echo "Full sessions / $run"
   timeout 180 python3 tests/full_session.py "$count" "$scenario" 2>&1 | tee "$work/$scenario.log"
