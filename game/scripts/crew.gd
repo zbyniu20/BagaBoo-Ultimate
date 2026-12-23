@@ -39,7 +39,7 @@ func model(id: int, boss: bool) -> Dictionary:
 	tag.pixel_size = .0019
 	tag.position.y = .34
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	return {"root":body,"chest":chest,"head":head,"palms":palms,"arms":arms,"elbows":elbows,"boss":boss,"new":true}
+	return {"root":body,"tag":tag,"chest":chest,"head":head,"palms":palms,"arms":arms,"elbows":elbows,"boss":boss,"new":true}
 
 func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 	var car := Node3D.new()
@@ -93,6 +93,11 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if actors.has(id) and actors[id].boss!=row[4]: drop(id)
 		if not actors.has(id): actors[id] = model(id,row[4])
 		var a = actors[id]
+		var talking:bool=voice.voices.has(id)
+		if a.get("talking",false)!=talking:
+			a.talking=talking
+			a.tag.modulate=Color("37eed1") if talking else Color.WHITE
+			a.tag.text=("◖  " if talking else "")+("★ BoyIsGamer" if a.boss else "#%d"%id)+("  ◗" if talking else "")
 		var phantom:=int(row[15]) if row.size()>15 else -1
 		var convoy:=int(row[16]) if row.size()>16 else -1
 		if phantom!=a.get("phantom",-1) or convoy!=a.get("team",-1):

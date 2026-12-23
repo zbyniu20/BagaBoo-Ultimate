@@ -68,6 +68,7 @@ var cuff: Node3D
 var preview: Node3D
 var calibrated := false
 var goal_timer := 0.0
+var last_steer:=0.
 var contract_pending := 0
 var hud_delay := 0.0
 var checkin:=preload("res://scripts/flight_check.gd").new()
@@ -449,6 +450,9 @@ func typing(kind: String):
 	prompt = kind
 	go("type")
 
+func entry_limit()->int:
+	return {"host":64,"card":19,"room":6,"pair":10}.get(prompt,64)
+
 func submit_text():
 	match prompt:
 		"host":
@@ -456,13 +460,17 @@ func submit_text():
 			host = input
 			typing("room")
 		"room":
-			if input.length()!=6: return
+			if input.length()!=6:
+				notice("Wpisz 6 cyfr pokoju","Enter a six-digit room code")
+				return
 			var prefix := "ws://" if host=="127.0.0.1" else "wss://"
 			room.join_room(prefix+host+":18559",input)
 			input = ""
 			go("network")
 		"pair":
-			if input.length()!=10: return
+			if input.length()!=10:
+				notice("Kod właściciela ma 10 cyfr","Enter a ten-digit owner code")
+				return
 			room.send(["pair",input])
 			input = ""
 			go("network")
@@ -692,7 +700,9 @@ func select():
 		"type":
 			if choice=="OK": submit_text()
 			elif choice=="⌫": input = input.left(-1)
-			elif input.length()<64: input += choice
+			elif input.length()<entry_limit():
+				input += choice
+				if input.length()==entry_limit(): cursor=items.size()-1
 		"post":
 			if cursor==0:
 				post = Atlas.postcard(randi_range(0,9999))
@@ -1000,7 +1010,7 @@ func redraw():
 				extra=city.hint(en) if city.hint(en)!="" else line("Wróć do garażu","Return to garage")
 			if city.chasing: extra+=line("   •   Patrol %d m","   •   Patrol %d m")%roundi(city.police.distance_to(city.pos))
 		if 22 in city.kit and city.remaining()<35 and not city.flooded: extra=line("Sonar • przypływ za %d s","Sonar • flood in %d s")%ceili(city.remaining()-24)
-		if not city.job and city.last_score.size()==3:
+		if not city.job and city.last_score.size()==3 and not city.load_mask:
 			var side:=int(city.last_score[0])
 			extra=line("Konwoje • wynik  ","Convoys • result  ")+"%d : %d"%[city.last_score[1+side],city.last_score[2-side]]
 		if city.foot: extra=line("Pieszo • wróć do auta","On foot • return to the car")
@@ -1034,6 +1044,9 @@ func redraw():
 			hints=line("Podnoś dłonie na wysokość klatki","Raise hands to chest height") if xr else line("Q/E • trzymaj, aby opuścić lewą/prawą","Hold Q/E to lower left/right")
 	if room.invites and city and panel=="": extra = line("B • wsiądź do auta #","B • ride with #")+str(room.invites[0])
 	if flash_time>0 and panel!="key" and not (walk and walk.scene_lock.active): extra = flash
+	if panel=="top" and cursor==19: extra=line("Odkrycia","Discoveries")+"   %d / 40"%Reels.count(journal)
+	if panel=="top" and cursor==17: extra=line("Ruch, zagadki, głos i sterowanie • 9 porad","Movement, puzzles, voice and controls • 9 tips")
+	if panel=="top" and cursor==18: extra=line("Klatki w trakcie gry • kontrolery • pokój","Gameplay frame times • controllers • room")
 	if panel=="network" and room.profile: sub+="    •    ID %d"%room.profile
 	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
 	if journal.failed: extra = line("Błąd zapisu","Save error")
@@ -1052,7 +1065,7 @@ func _unhandled_key_input(e: InputEvent):
 			if panel=="type" and input!="": submit_text()
 			else: select()
 		elif panel=="type" and e.keycode==KEY_BACKSPACE: input=input.left(-1)
-		elif panel=="type" and e.unicode>0 and input.length()<64:
+		elif panel=="type" and e.unicode>0 and input.length()<entry_limit():
 			var c := String.chr(e.unicode).to_lower()
 			if c in (HOST_CHARS if prompt=="host" else DIGITS): input+=c
 		elif panel=="key" and e.keycode>=KEY_1 and e.keycode<=KEY_8:
@@ -1237,8 +1250,12 @@ func _physics_process(dt: float):
 			elif accept and zone==-1: visit()
 		down = current
 		if closing and panel=="": reset_down=current
-		if axis.length()<.32: stick=false
+		if axis.length()<.32:
+			stick=false
+			last_steer=-1.
+		if panel=="type" and stick and stamp>=last_steer: stick=false
 		if not stick and axis.length()>.72:
+			last_steer=stamp+(.48 if stamp-last_steer>.18 else .17)
 			stick=true
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if panel!="": cursor+=shift

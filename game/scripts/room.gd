@@ -31,6 +31,7 @@ func remember(token: String):
 	saved=f!=null
 	if saved:
 		f.store_string(token)
+		f.flush()
 		f.close()
 		saved=FileAccess.get_file_as_string(account_path())==token
 	if OS.get_name()=="Linux" and saved: FileAccess.set_unix_permissions(account_path(),384)

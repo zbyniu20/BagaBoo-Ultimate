@@ -21,6 +21,7 @@ apksigner sign --ks "$QUEST_KEY" --ks-key-alias "$QUEST_ALIAS" --ks-pass "file:$
 apksigner verify --verbose --print-certs "$out"
 apksigner verify --min-sdk-version 24 --verbose "$out" > "$work/schemes.txt"
 grep -q 'v2 scheme.*true' "$work/schemes.txt"
+grep -q 'v3 scheme.*true' "$work/schemes.txt"
 zipalign -c -P 16 4 "$out"
 unzip -tq "$out"
 aapt2 dump badging "$out" > "$work/badging.txt"

@@ -7,10 +7,13 @@ var failed := false
 
 func _init(filename := "user://station59.json"):
 	path = filename
-	for suffix in ["", ".bak", ".new"]:
+	# A fully written .new is newer than .bak if the rename was interrupted.
+	for suffix in ["", ".new", ".bak"]:
 		var state := read_file(path+suffix)
 		if not state.is_empty():
 			data = state
+			if suffix==".new":
+				failed=DirAccess.rename_absolute(path+".new",path)!=OK
 			return
 	data = {"schema":1,"seed":randi_range(1,2147483646),"marks":{},"best":{},"home":0,"pet":0}
 	save()
@@ -29,6 +32,9 @@ func read_file(filename: String) -> Dictionary:
 	for key in ["equipped","badges","hat","xp","shelter"]:
 		if typeof(parsed.get(key,0)) not in [TYPE_INT,TYPE_FLOAT] or parsed.get(key,0)<0 or parsed.get(key,0)>1000000000: return {}
 	if not parsed.get("garage",[]) is Array: return {}
+	if typeof(parsed.get("story",0)) not in [TYPE_FLOAT,TYPE_INT]: parsed.erase("story")
+	for k in parsed.marks:
+		if not parsed.marks[k] is bool: return {}
 	for value in parsed.best.values():
 		if typeof(value) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(value) or value<0: return {}
 	return parsed

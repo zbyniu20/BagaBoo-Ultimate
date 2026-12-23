@@ -84,6 +84,13 @@ func _initialize():
 	corrupt.close()
 	var restored := Journal.new(path)
 	check(restored.has("lock6") and restored.has("1"),"recover")
+	restored.data.marks.recent=true
+	var pending:=FileAccess.open(path+".new",FileAccess.WRITE)
+	pending.store_string(JSON.stringify(restored.data))
+	pending.close()
+	var resumed:=Journal.new(path)
+	check(resumed.has("recent") and not FileAccess.file_exists(path+".new"),"valid interrupted save before stale backup")
+	check(resumed.save() and Journal.new(path).has("recent"),"second save after recovery")
 	for suffix in ["",".bak"]: DirAccess.remove_absolute(path+suffix)
 	print("Routes & profile ",checks-faults,"/",checks)
 	quit(1 if faults else 0)
