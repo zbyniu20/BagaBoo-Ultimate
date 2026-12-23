@@ -255,6 +255,7 @@ func go(menu: String, at := 0):
 		court.root.free()
 		court=null
 	if hunt: hunt.palms=[null,null]
+	if hunt and zone in range(54,57): hunt.running=false
 	pad_pressed=[true,true]
 	panel = menu
 	if is_instance_valid(preview): preview.free()
@@ -342,6 +343,11 @@ func enter(id: int, custom := "", resume_run:=false):
 		world.furnish(int(journal.data.get("shelter",0)),journal.total("vault"))
 		if journal.has("bike"): add_bike()
 		go("top")
+		return
+	if id in range(54,57):
+		hunt=preload("res://scripts/throws.gd").new()
+		hunt.setup(world,self)
+		go("")
 		return
 	if id in range(49,53):
 		hunt=preload("res://scripts/quay.gd").new() if id==49 else preload("res://scripts/episodes.gd").new()
@@ -632,7 +638,7 @@ func network_choices()->Array:
 	choices.append(line("Pokój przez USB","Room over USB"))
 	return choices
 
-const GROUPS:=[[20,0,1,5,8,36,37,38,39],[9,14,3,23,24,25,26,27,28,29,30,31],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const GROUPS:=[[20,0,1,5,8,36,37,38,39],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -670,6 +676,7 @@ func destination(id:int)->String:
 		35: return Txt.t(32)
 		36,37,38: return Txt.t(41+id-36)
 		39: return Txt.t(52)
+		40,41,42: return Txt.t(109+id-40)
 		29: return line("Piłka portowa","Harbour ball")
 	return line("Arena ruchu","Motion arena")
 
@@ -889,7 +896,7 @@ func select():
 				22: go("gloves",glove_id)
 				23: go("motion")
 				24: enter(38)
-				36,37,38:
+				36,37,38,40,41,42:
 					if room.active: notice("Rozłącz","Disconnect")
 					else: enter(GROUPS[group][cursor]+14)
 				39: go("creature")
@@ -1444,6 +1451,7 @@ func redraw():
 				sub=destination(GROUP_TITLES[group])+"   •   "+sub
 				if chosen in [25,26,27]: extra=line("Pokój • 2–30 osób","Room • 2–30 players")
 				elif chosen==28: extra=line("A • buduj lub usuń czwartym kliknięciem","A • build or remove on fourth press")
+				elif chosen in [40,41,42]: extra=Txt.t(112)
 				elif chosen==29: extra=line("A lub ruch dłoni do przodu • strzał","A or forward hand motion • shoot")
 				elif chosen==24: extra=line("Rozświetl trzy pola • solo lub 2–30 osób","Light three pads • solo or 2–30 players")
 				elif chosen==20:
@@ -1788,7 +1796,7 @@ func _unhandled_key_input(e: InputEvent):
 	elif street and e.keycode==KEY_SPACE:
 		if hunt: hunt.action(self)
 		else: street.use(self)
-	elif zone in [42,43,49,50,51,52] and e.keycode==KEY_SPACE: hunt.action(self)
+	elif zone in [42,43,49,50,51,52,54,55,56] and e.keycode==KEY_SPACE: hunt.action(self)
 	elif hunt and e.keycode in [KEY_LEFT,KEY_RIGHT]: hunt.turn(rig,cam,snap_angle()*(1 if e.keycode==KEY_LEFT else -1))
 	elif walk:
 		if e.keycode==KEY_LEFT: turn(1)
@@ -1865,6 +1873,7 @@ func halt_motion():
 	if court: court.interrupt()
 	if walk and walk.replay: walk.replay.clear_history()
 	if hunt: hunt.palms=[null,null]
+	if hunt and zone in range(54,57): hunt.running=false
 	if walk:
 		walk.scene_lock.hold=0.
 		walk.quiet=0.
@@ -2082,7 +2091,7 @@ func _physics_process(dt: float):
 			elif accept and street:
 				if hunt: hunt.action(self)
 				else: street.use(self)
-			elif accept and zone in [42,43,49,50,51,52]: hunt.action(self)
+			elif accept and zone in [42,43,49,50,51,52,54,55,56]: hunt.action(self)
 			elif accept and walk: decoy()
 			elif accept and zone==-1: visit()
 		down = current

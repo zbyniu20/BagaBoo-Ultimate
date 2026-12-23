@@ -110,7 +110,12 @@ const TEXT:=[
 "Face the eye|Spójrz na oko|Zum Auge schauen|Mira al ojo|Regarde l’œil|Kijk naar het oog|Guarda l’occhio|Olhe para o olho",
 "Look away|Odwróć wzrok|Wegsehen|Aparta la mirada|Détourne le regard|Kijk weg|Distogli lo sguardo|Desvie o olhar",
 "Enter without echo|Wejdź bez echa|Ohne Echo eintreten|Entra sin eco|Entre sans écho|Ga zonder echo|Entra senza eco|Entre sem eco",
-"Catch the falling spark|Złap opadającą iskrę|Funken fangen|Atrapa la chispa|Attrape l’étincelle|Vang de vonk|Afferra la scintilla|Pegue a faísca"
+"Catch the falling spark|Złap opadającą iskrę|Funken fangen|Atrapa la chispa|Attrape l’étincelle|Vang de vonk|Afferra la scintilla|Pegue a faísca",
+"Pier bowling|Kręgle na molo|Hafenbowling|Bolos del muelle|Bowling du port|Havenbowlen|Bowling al porto|Boliche do cais",
+"Moon hoops|Księżycowe kosze|Mondkörbe|Aros lunares|Paniers lunaires|Maanringen|Canestri lunari|Cestas lunares",
+"Drift targets|Ruchome tarcze|Wanderziele|Dianas móviles|Cibles mobiles|Bewegende doelen|Bersagli mobili|Alvos móveis",
+"Aim sideways • A or grip and throw|Celuj w bok • A lub chwyć i rzuć|Seitlich zielen • A oder greifen und werfen|Apunta • A o agarra y lanza|Vise • A ou saisis et lance|Richt • A of pak en gooi|Mira • A o afferra e lancia|Mire • A ou pegue e lance",
+"Play again|Zagraj ponownie|Erneut spielen|Otra partida|Rejouer|Nog eens|Rigioca|Jogar novamente"
 ]
 static func t(id:int)->String:
 	return TEXT[id].split("|")[Book.index]
