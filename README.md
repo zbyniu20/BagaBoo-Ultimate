@@ -1,5 +1,15 @@
 # BagaBoo Ultimate
 
+**Multi-Stage 23 + 23.1 + 23.2 • Station 59 • private Quest test candidate**
+
+New profiles start in English. On the station, try **Expeditions → Last Run** solo. In a reviewed private online build choose **Crew & voice → Private test • adults** for the 2–6 player radio challenge. Voice is optional and off by default. The private online protocol is v5. Port co-op remains a separate two-player activity.
+
+[Raport i wyniki](docs/MULTI_STAGE_23_PL.md) · [Chromebook, prywatny build i próby](docs/QUEST_BETA_23_PL.md) · [Privacy draft EN/PL](docs/PRIVACY_23_DRAFT.md) · [Godot preview](docs/alpha23.jpg)
+
+No signed online APK or headset acceptance yet. Codes 117 (Meta ID) and 118 (voice) require dashboard review. Use only the private test deployment.
+
+## Previous milestone • historical instructions
+
 **Multi-Stage 22 • Last Run • Quest Online 116 • protokół 4**
 
 [Raport A–O i wyniki](docs/MULTI_STAGE_22_PL.md) · [Konfiguracja prywatna i Client Secret](docs/QUEST_PRIVATE_SETUP_PL.md)
