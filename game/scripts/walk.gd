@@ -1,5 +1,8 @@
 extends RefCounted
 
+var hunter
+var chamber:=false
+var pieces:=0
 var gear := preload("res://scripts/grapple.gd").new()
 var held := [false,false]
 var prior := [Vector3.ZERO,Vector3.ZERO]
@@ -35,9 +38,13 @@ var hidden := false
 
 func _init(path: String, kind: int, id := 0):
 	stage_id = id
+	hunter=preload("res://scripts/haunt.gd").new(id)
+	if id>0 and path==preload("res://scripts/atlas.gd").PATHS[id][2]:
+		path=["NNENWN","NWNNEN","NENNWN","NWNENN","NNWNEEN","NENWWNN"][id%6]+path
 	sector = preload("res://scripts/atlas.gd").world(id)
 	points = preload("res://scripts/atlas.gd").route(path)
 	mode = kind
+	hunter.position=hunter.patrol(self)
 
 func pull(hands: Array, grips: Array, valid: Array, dt: float, basis := Basis.IDENTITY) -> Vector3:
 	gear.update(self,hands,grips,valid,basis,dt)
@@ -97,6 +104,7 @@ func callout() -> int:
 	return sector
 
 func allowed(at: Vector3) -> bool:
+	if at.z>=0 and at.z<=6.65 and (absf(at.x)<.94 or (at.z>3.32 and absf(at.x)<2.12)): return true
 	for i in range(1,points.size()):
 		if Geometry3D.get_closest_point_to_segment(at,points[i-1],points[i]).distance_squared_to(at)<1.50: return true
 	return false
@@ -108,17 +116,10 @@ func lit() -> bool:
 	return mode!=4 or fmod(time,2.4)<1.6
 
 func sentry() -> Vector3:
-	var mid := points.size()/2
-	var cross := (points[mid]-points[mid-1]).normalized().cross(Vector3.UP)
-	var t := danger_angle()
-	var center := points[mid]
-	match sector:
-		1: return center+Vector3.UP*(1.64+1.6*sin(t*1.35))
-		2: return center+Vector3(sin(t),0,cos(t))*1.56
-		3: return center+cross*snappedf(1.7*sin(t),.4)
-		4: return center-cross*(1.65*cos(t))
-		5: return center+Vector3(sin(t*1.25)*2,0,sin(2.5*t)*.95)
-	return center+cross*2.35*sin(t*1.35)
+	return hunter.position
+
+func seal()->Vector3:
+	return Vector3([-1.28,0.,1.28][(pieces+stage_id)%3],1.13,6.22)
 
 func relic() -> Vector3:
 	var i := points.size()/2
@@ -158,6 +159,13 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 		noise += dt
 	else:
 		noise = maxf(0,noise-2*dt)
+	hunter.tick(self,dt,delta.length()/maxf(dt,.001))
+	if not chamber and pos.z>3.45:
+		for hand in palms:
+			if hand is Vector3 and (pos+hand).distance_to(seal())<.59:
+				pieces+=1
+				chamber=pieces==3
+				return "chamber" if chamber else "seal"
 	var near_monster := pos.distance_to(sentry())<.54
 	if lift>.41 and sector in [0,2,5]: near_monster=false
 	if shield<=0 and decoy<=0 and (noise>.32 or near_monster or (trap and pos.distance_to(target())<1.6)):
@@ -185,6 +193,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 			which = i
 			break
 	if which<0: return ""
+	hunter.last_touch=time
 	last_hand = which
 	count += 1
 	if record.size()<48 and time<=12: record.append([time,goal,which])

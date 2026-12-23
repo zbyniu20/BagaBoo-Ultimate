@@ -8,6 +8,8 @@ var ink
 var batches := {}
 var token: Node3D
 var monster: Node3D
+var seals:=[]
+var shade:Node3D
 var lens: Node3D
 var socket: Node3D
 var gem: Node3D
@@ -19,10 +21,12 @@ var friend: Node3D
 var dials := []
 var station
 var lantern: OmniLight3D
+var glow:=Color.WHITE
 func light(tint: String):
 	lantern=OmniLight3D.new()
 	add_child(lantern)
-	lantern.light_color=Color(tint)
+	glow=Color(tint)
+	lantern.light_color=glow
 	lantern.light_energy=2.2
 	lantern.omni_range=6.2
 	lantern.position=Vector3(0,2.7,-1.7)
@@ -178,7 +182,31 @@ func trail(walk, world: int):
 	lens=ink.shape(self,rope.LENS,Vector3.ONE*.2,LIGHT,"gem")
 	socket=ink.shape(self,rope.SOCKET,Vector3(.3,.08,.3),GOLD,"pole")
 	block(rope.SOCKET-Vector3.UP*.56,Vector3(.1,1.1,.1),BLACK,"pole")
+	# A second room behind the spawn. Follow the three lit ivory keys.
+	block(Vector3(0,-.12,2.3),Vector3(2.3,.22,2.4),BLACK)
+	block(Vector3(0,-.13,5),Vector3(4.95,.25,4.1),tone)
+	for s in [-1,1]:
+		block(Vector3(s*2.41,1.68,5.1),Vector3(.22,3.5,4.2),BLACK)
+		block(Vector3(s*1.1,.4,2.15),Vector3(.09,.8,1.9),tone)
+		block(Vector3(s*1.1,.87,2.15),Vector3(.09,.09,1.9),LIGHT)
+	block(Vector3(0,1.7,7),Vector3(4.92,3.4,.13),BLACK)
+	block(Vector3(0,3.45,5),Vector3(4.92,.1,4.2),BLACK)
+	for k in 3:
+		var at:=Vector3((k-1)*1.28,1.13,6.22)
+		block(at+Vector3.BACK*.25,Vector3(.93,2.25,.25),"24314a")
+		for i in 4: block(at+Vector3.UP*(.46+i*.18),Vector3(.64-i*.12,.063,.12),tone)
+		seals.append(ink.shape(self,at,Vector3(.51,.48,.21),GOLD,"gem"))
+	shade=stalker()
+	shade.hide()
 	monster = stalker()
+	var style:int=walk.hunter.kind
+	for s in [-1,1]:
+		var color:String=[RED,"37eed1","ffbf57","ce9bff"][style%4]
+		var signet=ink.shape(monster,Vector3(s*.35,1.86,.02),Vector3(.07,.38+.115*(style%4),.15),color,"roof")
+		signet.rotation.z=s*(.25+.29*(style/4))
+		for j in 1+style/4:
+			ink.shape(monster,Vector3(s*(.29-j*.04),.62+j*.21,.19),Vector3(.18,.044,.08),color).rotation.z=s*.48
+		ink.shape(monster,Vector3(s*.12,1.71,.245),Vector3(.048,.18,.04),"fff6ac","roof").rotation.z=PI
 	match world:
 		1:
 			for side_sign in [-1,1]:

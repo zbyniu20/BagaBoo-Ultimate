@@ -642,8 +642,10 @@ func redraw():
 		if walk.pos.length()<2.3 and not walk.gear.installed:
 			extra = line("Lina • wspinaj się po soczewkę","Rope • climb for the lens")
 		if walk.gear.carrying>=0: extra=line("Puść nad złotym gniazdem","Release above the gold socket")
+		if walk.hunter.hunting and walk.decoy<=0: extra=walk.hunter.skin[en]+" • "+walk.hunter.skin[2+en]
+		if walk.pos.z>1.2: extra=line("Dotknij trzech złotych pieczęci","Touch three gold seals")+"  %d/3"%walk.pieces
 		if walk.trap: extra = line("Słuchacz! A • zwab go echem","Listener! A • send a decoy")
-		if walk.callout()>=0 and not walk.trap and not walk.warning() and walk.mode not in [4,5]:
+		if not walk.hunter.hunting and walk.callout()>=0 and not walk.trap and not walk.warning() and walk.mode not in [4,5]:
 			extra = line("A odwraca uwagę   •   ładunek co 4 s","A distracts   •   recharge 4 s")
 		if walk.warning(): extra = line("STÓJ • nasłuchuje","STOP • listening")
 		hints = line("Chwyć i ciągnij   •   A  echo   •   B  pauza","Grip and pull   •   A  echo   •   B  pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
@@ -800,6 +802,7 @@ func _physics_process(dt: float):
 			world.friend.scale = Vector3(.42,.31,.27)*(1+.12*journal.data.pet)
 			if journal.has("bike"): add_bike()
 			for i in 6:
+				world.dials[i].visible=panel=="music"
 				world.dials[i].position.y = .8+(.13 if panel=="music" and cursor==i else 0.)
 		elif panel=="":
 			if walk: trail_tick(dt,move_axis,palms,grips,tracked)
@@ -831,8 +834,21 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			if walk.pos.distance_to(Vector3(p[0],p[1],p[2]))<=6:
 				walk.decoy = maxf(.16,walk.decoy)
 				walk.trap = false
+	var episodes:int=walk.hunter.total
+	walk.hunter.crowd=0
+	for other in crew.actors.values():
+		if other.root.position.distance_to(walk.pos)<2.8: walk.hunter.crowd+=1
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
+	for i in 3:
+		world.seals[i].material_override=island.paint(Island.MINT if walk.chamber else (Island.BRASS if i==(walk.pieces+zone)%3 else Island.DARK))
+	if episodes!=walk.hunter.total:
+		sound.ring([4,1,0,2][walk.hunter.last_scare],walk.pos+Vector3(1,1,2))
+		world.shade.position=walk.pos+rig.basis*Vector3(1.7,0,-3.3)
+		world.shade.rotation.y=rig.rotation.y
+	world.shade.visible=walk.hunter.sudden>0 and walk.hunter.last_scare in [0,1]
+	if walk.hunter.sudden>0 and walk.hunter.last_scare==2: world.lantern.light_color=Color("f64553")
+	else: world.lantern.light_color=world.glow
 	var gear = walk.gear
 	if gear.tapped and xr:
 		for i in 2:
@@ -856,6 +872,11 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	if close and not was_close: sound.ring(4,walk.sentry())
 	was_close = close
 	match result:
+		"seal": sound.ring(1+walk.pieces,walk.seal())
+		"chamber":
+			journal.mark("vault"+str(zone))
+			sound.ring(5,walk.pos)
+			notice("Odkryto tajną audycję","Secret broadcast discovered")
 		"core":
 			sound.ring(walk.count%4,rig.position)
 			if xr: controllers[walk.last_hand].trigger_haptic_pulse("haptic",0,.28,.05,0)
