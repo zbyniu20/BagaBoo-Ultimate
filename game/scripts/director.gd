@@ -36,6 +36,7 @@ var world
 var walk
 var city
 var street
+var ritual
 var dash: Node3D
 var cam: Camera3D
 const Txt=preload("res://scripts/phrases.gd")
@@ -297,6 +298,7 @@ func enter(id: int, custom := "", resume_run:=false):
 		gallery=null
 	if city and hunt: hunt.shell.free()
 	street=null
+	ritual=null
 	if world: world.free()
 	world = null
 	if dash: dash.free()
@@ -404,6 +406,9 @@ func enter(id: int, custom := "", resume_run:=false):
 		var b=journal.data.get("checkpoint")
 		var resuming:bool=resume_run and not room.guest and Bookmark.valid(b,id)
 		init_trail(id,resuming)
+		if not room.active:
+			ritual=preload("res://scripts/ritual.gd").new()
+			ritual.build(world,walk,journal)
 		world.compass=Lanterns.new()
 		world.compass.build(world,walk,journal.data.seed,setting("quiet_effects"),journal.has("light"+str(id)))
 		if resuming and Bookmark.restore(b,walk,world.compass):
@@ -767,7 +772,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62)] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62)] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -1191,6 +1196,10 @@ func select():
 				guided_pad=not guided_pad
 				journal.data.guided_pad=guided_pad
 				if not journal.save(): notice("Błąd zapisu","Save failed")
+				return
+			if cursor==4 and ritual and not ritual.done:
+				ritual.toggle(self)
+				go("")
 				return
 			if cursor>=4 and city and hunt:
 				hunt.leave(self)
@@ -1730,6 +1739,8 @@ func redraw():
 			sub="▰".repeat(walk.scene_lock.index)+"▱".repeat(3-walk.scene_lock.index)
 			extra=line("Zatrzymaj gest • obie dłonie widoczne","Hold the pose • both hands tracked")
 			hints=line("Podnoś dłonie na wysokość klatki","Raise hands to chest height") if xr else line("Q/E • trzymaj, aby opuścić lewą/prawą","Hold Q/E to lower left/right")
+	if ritual and ritual.enabled and panel=="" and ritual.eye.visible:
+		hints=ritual.hint(self)
 	if room.invites and city and panel=="": extra = line("B • wsiądź do auta #","B • ride with #")+str(room.invites[0])
 	if flash_time>0 and panel!="key" and not (walk and (walk.scene_lock.active or (walk.boss and walk.boss.active))): extra = flash
 	if panel=="network" and room.profile: sub+="    •    ID %d"%room.profile
@@ -2213,6 +2224,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed,setting("blink_step") and not room.guest and delta.length()>.7)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
 	sound.footsteps(walk,previous.distance_to(walk.pos),setting("quiet_effects"))
+	if ritual and result not in ["caught","win"]: ritual.tick(self,dt,contact,previous.distance_to(walk.pos))
 	world.tune(walk.scene_lock,contact)
 	if result=="caught" and walk.replay: walk.replay.clear_history()
 	else: loop_tick(dt,contact)

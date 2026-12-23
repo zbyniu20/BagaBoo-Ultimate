@@ -94,7 +94,23 @@ const TEXT:=[
 "Drop off|Dostarcz|Abliefern|Entrega|Livrer|Afleveren|Consegna|Entregar",
 "Take the cipher|Zabierz szyfr|Code nehmen|Toma la clave|Prends le code|Neem de code|Prendi il codice|Pegue a cifra",
 "Stop job|Przerwij zlecenie|Abbrechen|Cancelar tarea|Annuler|Klus stoppen|Annulla|Cancelar",
-"Break line of sight|Zniknij z pola widzenia|Außer Sicht gehen|Sal de su vista|Hors de vue|Blijf uit zicht|Non farti vedere|Saia de vista"
+"Break line of sight|Zniknij z pola widzenia|Außer Sicht gehen|Sal de su vista|Hors de vue|Blijf uit zicht|Non farti vedere|Saia de vista",
+"Night ritual|Nocny rytuał|Nachtritual|Ritual nocturno|Rituel nocturne|Nachtritueel|Rituale notturno|Ritual noturno",
+"Lower left hand|Opuść lewą dłoń|Linke Hand senken|Baja la izquierda|Baisse la main gauche|Linkerhand omlaag|Abbassa la sinistra|Baixe a esquerda",
+"Lower right hand|Opuść prawą dłoń|Rechte Hand senken|Baja la derecha|Baisse la main droite|Rechterhand omlaag|Abbassa la destra|Baixe a direita",
+"Lift both hands|Unieś obie dłonie|Beide Hände heben|Sube las manos|Lève les mains|Handen omhoog|Alza le mani|Erga as mãos",
+"Shield both lights|Zasłoń oba światła|Beide abdecken|Cubre ambas luces|Couvre les lumières|Bedek beide lichten|Copri le due luci|Cubra as duas luzes",
+"Freeze in the ring|Zastygnij w kręgu|Im Kreis anhalten|Para en el círculo|Reste immobile|Sta stil in de cirkel|Fermati nel cerchio|Pare no círculo",
+"Cast an echo|Wywołaj echo|Echo auslösen|Usa el eco|Lance un écho|Maak een echo|Lancia l’eco|Use o eco",
+"Alternate low hands|Opuszczaj dłonie na zmianę|Hände abwechseln|Alterna las manos|Alterne les mains|Wissel handen|Alterna le mani|Alterne as mãos",
+"Follow the wisp|Podążaj za ognikiem|Irrlicht folgen|Sigue la luz|Suis la lueur|Volg het licht|Segui la luce|Siga a luz",
+"Raise on gold|Unieś na złotym|Bei Gold heben|Eleva en dorado|Lève au doré|Hef bij goud|Alza con l’oro|Erga no dourado",
+"Hide on blue|Schowaj dłonie na niebieskim|Bei Blau senken|Baja en azul|Baisse au bleu|Laag bij blauw|Abbassa sul blu|Abaixe no azul",
+"Back away from the eye|Cofnij się od oka|Vom Auge zurück|Aléjate del ojo|Recule devant l’œil|Wijk voor het oog|Arretra dall’occhio|Afaste-se do olho",
+"Face the eye|Spójrz na oko|Zum Auge schauen|Mira al ojo|Regarde l’œil|Kijk naar het oog|Guarda l’occhio|Olhe para o olho",
+"Look away|Odwróć wzrok|Wegsehen|Aparta la mirada|Détourne le regard|Kijk weg|Distogli lo sguardo|Desvie o olhar",
+"Enter without echo|Wejdź bez echa|Ohne Echo eintreten|Entra sin eco|Entre sans écho|Ga zonder echo|Entra senza eco|Entre sem eco",
+"Catch the falling spark|Złap opadającą iskrę|Funken fangen|Atrapa la chispa|Attrape l’étincelle|Vang de vonk|Afferra la scintilla|Pegue a faísca"
 ]
 static func t(id:int)->String:
 	return TEXT[id].split("|")[Book.index]
