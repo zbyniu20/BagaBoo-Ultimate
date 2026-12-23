@@ -21,3 +21,19 @@ dist/
 *.pass
 *.sqlite3*
 game/assets/station_bank.res
+
+# Quest online. Keep vendor distributions and client settings outside source control.
+/.quest-private/
+/integrations/quest/local/
+*.aar
+*.so
+*.pfx
+*.properties.local
+*.client.json
+*.deployment.json
+*.meta.json
+**/quest.json
+**/probe.txt
+/integrations/quest/client.json
+/integrations/quest/deployment.json
+/integrations/quest/diagnostic/meta.json

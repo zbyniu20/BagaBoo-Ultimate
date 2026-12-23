@@ -1,0 +1,212 @@
+package game.bagaboo.quest
+
+import android.app.Activity
+import android.media.AudioRecord
+import android.media.AudioFormat
+import android.media.MediaRecorder
+import android.app.AlertDialog
+import android.widget.EditText
+import android.view.WindowManager
+import android.text.InputType
+import android.content.pm.PackageManager
+import org.godotengine.godot.Godot
+import org.godotengine.godot.plugin.GodotPlugin
+import org.godotengine.godot.plugin.UsedByGodot
+import org.json.JSONObject
+
+/** All JNI state is serialized. No access tokens, config or provider IDs cross into Godot. */
+class BagaQuest(godot: Godot) : GodotPlugin(godot) {
+    private var loaded = false
+    private var ticket = -1
+    private var voiceProfile = false
+    private var pending = false
+    private external fun open(ctx: Activity, ticket: Int, path: String, config: Array<String>): Boolean
+    private external fun dispatch(ticket: Int, op: Int, peer: Int, data: ByteArray): Boolean
+    private external fun pump(ticket: Int): String
+    private external fun shutdown()
+    private external fun readFrame(ticket: Int, sound: Boolean): ByteArray?
+    private external fun localCode(ticket: Int): String
+    private var recorder: AudioRecord? = null
+    private var dialog: AlertDialog? = null
+    private var inviteTarget: ByteArray? = null
+    private external fun connected(ticket: Int): Boolean
+
+    @Synchronized @UsedByGodot
+    fun private_session(generation: Int): Boolean = ticket>0 && ticket==generation && connected(ticket)
+    private var written = 0
+    private val frame = ByteArray(960)
+
+    @Synchronized @UsedByGodot
+    fun pull(generation: Int, sound: Boolean): ByteArray {
+        if (generation != ticket || ticket < 0) return byteArrayOf()
+        return readFrame(ticket,sound) ?: byteArrayOf()
+    }
+
+    // Only the two operators in the closed deployment exchange the temporary
+    // pairing input. No Meta ID, user proof, or identifier in the Godot scene.
+    @Synchronized @UsedByGodot
+    fun pairing(generation: Int, host: Boolean) {
+        val ctx=activity ?: return
+        if (generation != ticket || ticket < 0) return
+        val local=if (host) "" else localCode(ticket)
+        ctx.runOnUiThread {
+            synchronized(this) {
+                if (ticket != generation || dialog != null || ctx.isFinishing) return@synchronized
+                val builder=AlertDialog.Builder(ctx).setTitle("EOS • " + if (host) "A → B" else "B")
+                if (host) {
+                    val field=EditText(ctx)
+                    field.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
+                    field.importantForAutofill=android.view.View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
+                    builder.setView(field).setPositiveButton(android.R.string.ok) { _,_ ->
+                        synchronized(this) {
+                            if (generation==ticket && inviteTarget==null) inviteTarget=field.text.toString().trim().take(33).toByteArray()
+                            field.text.clear()
+                        }
+                    }
+                } else builder.setMessage(local)
+                dialog=builder.setNegativeButton(android.R.string.cancel,null).create()
+                dialog?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
+                dialog?.setOnDismissListener { synchronized(this) { if (it===dialog) dialog=null } }
+                dialog?.show()
+            }
+        }
+    }
+
+    @Synchronized @UsedByGodot
+    fun request_mic(generation: Int): Boolean {
+        val ctx=activity ?: return false
+        if (!voiceProfile || generation!=ticket || ticket<0) return false
+        if (allowed()) return true
+        ctx.runOnUiThread {
+            synchronized(this) {
+                if (generation==ticket && voiceProfile && !ctx.isFinishing)
+                    ctx.requestPermissions(arrayOf("android.permission.RECORD_AUDIO"),9231)
+            }
+        }
+        return false // another explicit action is required after Android approval
+    }
+
+    private fun releaseMic() {
+        val active=recorder
+        recorder=null
+        pending=false
+        written=0
+        frame.fill(0)
+        if (active!=null) {
+            try { active.stop() } catch (_: IllegalStateException) {} finally { active.release() }
+        }
+        if (loaded && ticket>=0) dispatch(ticket,8,0,byteArrayOf())
+    }
+
+    private fun press(): Boolean {
+        if (!allowed()) return false
+        if (pending) return true
+        if (!dispatch(ticket,7,0,byteArrayOf())) return false
+        try {
+            val mono=AudioFormat.CHANNEL_IN_MONO
+            val pcm=AudioFormat.ENCODING_PCM_16BIT
+            val size=AudioRecord.getMinBufferSize(48000,mono,pcm)
+            if (size>0) {
+                recorder=AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION,48000,mono,pcm,maxOf(size,5760))
+                recorder?.startRecording()
+                pending=recorder?.recordingState==AudioRecord.RECORDSTATE_RECORDING
+            }
+        } catch (_: RuntimeException) { pending=false }
+        if (!pending) releaseMic()
+        return pending
+    }
+
+    private fun drain() {
+        val active=recorder ?: return
+        if (!allowed()) { releaseMic(); return }
+        try {
+            repeat(3) {
+                val n=active.read(frame,written,frame.size-written,AudioRecord.READ_NON_BLOCKING)
+                if (n<0) { releaseMic(); return }
+                written+=n
+                if (written<frame.size) return
+                written=0
+                if (!allowed() || !dispatch(ticket,13,0,frame)) { releaseMic(); return }
+                frame.fill(0)
+            }
+        } catch (_: RuntimeException) { releaseMic() }
+    }
+
+    @Synchronized @UsedByGodot
+    fun talking(): Boolean = pending && allowed()
+
+    override fun getPluginName() = "BagaQuest"
+
+    @Synchronized @UsedByGodot
+    fun begin(generation: Int): Boolean {
+        val ctx = activity ?: return false
+        if (generation <= 0 || ticket != -1) return false
+        return try {
+            val cfg = ctx.assets.open("quest.json").bufferedReader().use { JSONObject(it.readText()) }
+            if (!loaded) {
+                System.loadLibrary("EOSSDK")
+                // Staging discovers the class name in the exact, operator-provided AAR.
+                val sdk = Class.forName(cfg.getString("EOS_JAVA_CLASS"))
+                val init = sdk.methods.single { it.name == "init" && it.parameterCount == 1 && it.parameterTypes[0].isInstance(ctx) }
+                init.invoke(null, ctx)
+                System.loadLibrary("ovrplatformloader")
+                System.loadLibrary("bagaquest")
+                loaded = true
+            }
+            voiceProfile = cfg.getBoolean("VOICE")
+            val params = arrayOf("META_APP_ID","EOS_PRODUCT_ID","EOS_SANDBOX_ID","EOS_DEPLOYMENT_ID","EOS_CLIENT_ID","EOS_CLIENT_SECRET").map { cfg.getString(it) }.toTypedArray()
+            ticket = generation
+            if (open(ctx,generation,ctx.filesDir.path,params)) true else { stop_session(); false }
+        } catch (_: Exception) {
+            stop_session()
+            false
+        } catch (_: LinkageError) {
+            ticket = -1
+            loaded = false
+            false
+        }
+    }
+
+    @Synchronized @UsedByGodot
+    fun step(generation: Int): String {
+        if (ticket < 0 || generation != ticket) return ""
+        inviteTarget?.let {
+            inviteTarget=null
+            val sent=dispatch(ticket,10,0,it)
+            it.fill(0)
+            if (!sent) return "invite_error"
+        }
+        val event=pump(ticket)
+        if (event=="denied" || event=="renew") releaseMic()
+        else if (pending) drain()
+        return event
+    }
+
+    @UsedByGodot
+    fun allowed(): Boolean = voiceProfile && activity?.checkSelfPermission("android.permission.RECORD_AUDIO") == PackageManager.PERMISSION_GRANTED
+
+    @Synchronized @UsedByGodot
+    fun command(generation: Int, op: Int, peer: Int, data: ByteArray): Boolean {
+        if (ticket < 0 || generation != ticket || data.size>1100 || op !in 1..12 || op==10 || peer !in 0..30) return false
+        if (op==7) return press()
+        if (op==8 || op==4 || op==9 || op==12) releaseMic()
+        if (op==8) return true
+        return dispatch(ticket,op,peer,data)
+    }
+
+    @Synchronized @UsedByGodot
+    fun stop_session() {
+        inviteTarget?.fill(0)
+        inviteTarget=null
+        val old=dialog
+        dialog=null
+        if (old!=null) activity?.runOnUiThread { old.dismiss() }
+        if (loaded && ticket >= 0) { releaseMic(); shutdown() }
+        ticket = -1
+        pending = false
+        voiceProfile = false
+    }
+
+    override fun onMainPause() { stop_session(); super.onMainPause() }
+    override fun onMainDestroy() { stop_session(); super.onMainDestroy() }
+}

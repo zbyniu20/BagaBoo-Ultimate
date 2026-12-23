@@ -1,0 +1,226 @@
+"""Private Quest test staging. No HTTP, portal changes, signing keys or printed values."""
+from pathlib import Path
+import io, argparse, json, os, re, shutil, struct, sys, zipfile
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+PROFILE = json.loads((HERE / "profile.json").read_text())
+DIAG = json.loads((HERE / "diagnostic/profile.json").read_text())
+FIELDS = tuple(json.loads((HERE / "client.example.json").read_text()))
+EVIDENCE = set(json.loads((HERE / "deployment.example.json").read_text()))
+LOBBY = {"connect","readLobby","findLobbies","findLobbiesByUserId","findInvitesByUserId"}
+
+class Blocked(ValueError):
+    pass
+
+def require(test, label):
+    if not test:
+        raise Blocked(label)
+
+def outside(path):
+    path = Path(path)
+    require(path.is_absolute() and not path.is_symlink() and not path.resolve().is_relative_to(ROOT), "external directory required")
+    return path.resolve()
+
+def unique(items):
+    result = dict(items)
+    require(len(items)==len(result), "duplicate keys")
+    return result
+
+def private(path):
+    path = outside(path)
+    require(path.is_file() and path.stat().st_size<=8192, "missing or oversized local file")
+    if os.name == "posix":
+        require(not path.stat().st_mode & 0o077 and path.stat().st_uid == os.getuid(), "private file permissions")
+    try:
+        value = json.loads(path.read_text(),object_pairs_hook=unique)
+    except (ValueError,RecursionError):
+        raise Blocked("invalid local JSON") from None
+    require(type(value) is dict, "object required")
+    return value
+
+def validate(data, review, voice):
+    require(set(data)==set(FIELDS) and set(review)==EVIDENCE, "unexpected or missing fields")
+    for k in FIELDS:
+        v=data[k]
+        require(type(v) is str and v.isascii() and len(set(v))>1 and not re.search("example|change.?me|placeholder",v,re.I), k)
+        pattern = r"[0-9]{5,32}" if k=="META_APP_ID" else r"[!-~]{16,256}" if k=="EOS_CLIENT_SECRET" else r"[a-zA-Z0-9_-]{8,128}"
+        require(re.fullmatch(pattern,v), k)
+        if k!="EOS_CLIENT_SECRET": require(review[k]==v, "private mapping " + k)
+    require(len(set(data.values()))==6, "duplicate credentials")
+    public=review["PUBLIC_DEPLOYMENT_ID"]
+    require(type(public) is str and re.fullmatch(r"[a-zA-Z0-9_-]{8,128}",public) and public!=data["EOS_DEPLOYMENT_ID"], "public deployment")
+    for k in ("sandbox","deployment","visibility","client","policy"):
+        require(review[k]==PROFILE[k], k)
+    require(review["platform"]=="Oculus Quest" and review["trusted_server"] is False, "wrong platform or policy")
+    for k in ("mapping_verified","user_id_granted","requires_user","data_review","two_adult_accounts_authorized","exclusive_adult_player_group","sdk_licenses_confirmed"):
+        require(review[k] is True,k)
+    actions=review["actions"]
+    require(type(actions) is list and all(type(a) is str for a in actions), "actions")
+    require(LOBBY <= set(actions) <= LOBBY | {"createLobbyConference"} and len(actions)==len(set(actions)), "unreviewed policy")
+    require(not voice or "createLobbyConference" in actions,"missing voice policy")
+
+def arm64(blob):
+    if len(blob)<64 or blob[:6]!=b'\x7fELF\x02\x01' or struct.unpack_from("<H",blob,18)[0]!=183:
+        return False
+    start=struct.unpack_from("<Q",blob,32)[0]
+    size,n=struct.unpack_from("<HH",blob,54)
+    if size<56 or start+size*n>len(blob): return False
+    aligns=[struct.unpack_from("<Q",blob,i+48)[0] for i in range(start,start+n*size,size)
+            if struct.unpack_from("<I",blob,i)[0]==1]
+    return bool(aligns) and min(aligns)>=16384
+
+def java_class(aar):
+    with zipfile.ZipFile(aar) as z:
+        require("classes.jar" in z.namelist() and not any(n.endswith(".so") for n in z.namelist()),"review AAR contents and duplicate native libraries")
+        with zipfile.ZipFile(io.BytesIO(z.read("classes.jar"))) as classes:
+            names=[n[:-6].replace("/",".") for n in classes.namelist() if n.endswith("/EOSSDK.class")]
+    require(len(names)==1 and re.fullmatch(r"[a-zA-Z0-9_$.]+",names[0]),"EOSSDK Java entry point")
+    return names[0]
+
+def validate_meta(data):
+    fields=json.loads((HERE/"diagnostic/meta.example.json").read_text())
+    require(set(data)==set(fields),"Meta diagnostic fields")
+    require(type(data["META_APP_ID"]) is str and re.fullmatch(r"[1-9][0-9]{4,31}",data["META_APP_ID"]),"META_APP_ID")
+    require(all(v is True for k,v in data.items() if k!="META_APP_ID"),"Meta diagnostic review")
+
+def sdk_check(base,voice,diagnostic=False):
+    base=outside(base)
+    headers=["eos_sdk.h","eos_connect.h","eos_lobby.h","eos_p2p.h","eos_android.h","OVR_Platform.h"]
+    if diagnostic: headers=["OVR_Platform.h"]
+    if voice: headers+=["eos_rtc.h","eos_rtc_audio.h"]
+    for name in headers: require((base/"include"/name).is_file(),"missing "+name)
+    if not diagnostic:
+        require((base/"eos-sdk.aar").is_file(),"missing EOS Android AAR")
+        java_class(base/"eos-sdk.aar")
+    for name in (["libovrplatformloader.so"] if diagnostic else ["libEOSSDK.so","libovrplatformloader.so"]):
+        f=base/"arm64-v8a"/name
+        require(f.is_file() and arm64(f.read_bytes()),"missing or incompatible "+name)
+    require((base/"godot-android-source.zip").is_file(),"Godot Android source template")
+    ndk=Path(os.environ.get("ANDROID_NDK_ROOT","/nonexistent"))
+    require((ndk/"build/cmake/android.toolchain.cmake").is_file(),"Android NDK")
+    if diagnostic: return
+    text=(base/"include/eos_lobby_types.h").read_text()
+    limit=re.search(r"#define\s+EOS_LOBBY_MAX_LOBBY_MEMBERS\s+\(?(\d+)",text)
+    require(limit and int(limit[1])>=PROFILE["max_players"],"verify SDK lobby cap")
+    if voice:
+        types=(base/"include/eos_rtc_audio_types.h").read_text()
+        require("bUnmixedAudio" in types,"no individual streams")
+
+def preset(voice,diagnostic=False):
+    profile=DIAG if diagnostic else PROFILE
+    require(not (diagnostic and voice),"diagnostic has no audio")
+    old=(ROOT/"game/export_presets.cfg").read_text()
+    match=re.search(r"^version/code=(\d+)$",old,re.M)
+    require(match and int(match[1])<profile["code"],"non-increasing build")
+    result=re.sub(r'^version/code=.*$',"version/code="+str(profile["code"]),old,flags=re.M)
+    result=re.sub(r'^version/name=.*$','version/name="'+profile["version"]+'"',result,flags=re.M)
+    result=result.replace('name="Meta Quest"','name="'+profile["profile"]+'"').replace('custom_features=""','custom_features="quest_private"')
+    result=result.replace("use_gradle_build=false","use_gradle_build=true").replace("internet=false","internet=true")
+    if voice: result=result.replace("record_audio=false","record_audio=true")
+    require("permissions/internet=true" in result and "permissions/record_audio="+str(voice).lower() in result,"permission profile")
+    return result
+
+def wire(game,diagnostic=False):
+    if diagnostic:
+        (game/"quest").mkdir()
+        shutil.copy(HERE/"diagnostic/entry.gd",game/"quest")
+        shutil.copy(HERE/"runtime/labels.gd",game/"quest")
+    else:
+        shutil.copytree(HERE/"runtime",game/"quest")
+    scene=game/"scenes/station.tscn"
+    require("scripts/director.gd" in scene.read_text(),"unexpected station")
+    scene.write_text(scene.read_text().replace("scripts/director.gd","quest/entry.gd"))
+    director=game/"scripts/director.gd"
+    src=director.read_text()
+    start=src.index('\t\t\t"network":',src.index("func redraw()"))
+    end=src.index('\t\t\t"type":',start)
+    director.write_text(src[:start]+'\t\t\t"network": extra=call("hint_ab")\n'+src[end:])
+
+def stage(dest,sdk,data,voice,diagnostic=False):
+    profile=DIAG if diagnostic else PROFILE
+    plugin="BagaProbe" if diagnostic else "BagaQuest"
+    dest=outside(dest)
+    require(not dest.exists(),"fresh private output directory required")
+    dest.mkdir(mode=0o700)
+    try:
+        game=dest/"game"
+        shutil.copytree(ROOT/"game",game,ignore=shutil.ignore_patterns(".godot","android","*.apk","*.keystore"))
+        (game/"export_presets.cfg").write_text(preset(voice,diagnostic))
+        proj=game/"project.godot"
+        proj.write_text(re.sub(r'^config/version=.*$','config/version="'+profile["version"]+'"',proj.read_text(),flags=re.M))
+        wire(game,diagnostic)
+        build=game/"android/build"
+        with zipfile.ZipFile(sdk/"godot-android-source.zip") as z:
+            require(all((build/n).resolve().is_relative_to(build) for n in z.namelist()),"template path")
+            z.extractall(build)
+        require((build/"build.gradle").is_file() and (build/"AndroidManifest.xml").is_file(),"unexpected template")
+        if (build/"gradlew").exists(): (build/"gradlew").chmod(0o700)
+        (game/"android/.build_version").write_text("4.8.stable")
+        (game/"android/.gdignore").touch()
+        (build/"private").mkdir()
+        if diagnostic:
+            shutil.copy(HERE/"diagnostic/BagaProbe.kt",build/"private")
+            (build/"native").mkdir()
+            for fn in ("CMakeLists.txt","probe.cpp","probe.hpp"):
+                shutil.copy(HERE/"diagnostic"/fn,build/"native")
+        else:
+            shutil.copy(HERE/"android/BagaQuest.kt",build/"private")
+            shutil.copytree(HERE/"native",build/"native")
+        shutil.copytree(sdk/"include",build/"native/include")
+        libs=build/"vendor/arm64-v8a"
+        libs.mkdir(parents=True)
+        for lib in (["libovrplatformloader.so"] if diagnostic else ["libEOSSDK.so","libovrplatformloader.so"]):
+            shutil.copy(sdk/"arm64-v8a"/lib,libs)
+        if voice:
+            with (build/"native/CMakeLists.txt").open("a") as out:
+                out.write("\ntarget_compile_definitions(bagaquest PRIVATE BAGA_RTC=1)\n")
+        (build/"config").mkdir()
+        gradle=(HERE/"android/profile.gradle").read_text()
+        if diagnostic:
+            gradle=gradle.split("dependencies {")[0]
+            (build/"config/probe.txt").write_text(data["META_APP_ID"])
+        else:
+            shutil.copy(sdk/"eos-sdk.aar",build/"vendor")
+            cfg={**data,"VOICE":voice,"EOS_JAVA_CLASS":java_class(sdk/"eos-sdk.aar")}
+            (build/"config/quest.json").write_text(json.dumps(cfg,separators=(',',':')))
+        with (build/"build.gradle").open("a") as out:
+            out.write("\n"+gradle)
+        manifest=build/"AndroidManifest.xml"
+        require("</application>" in manifest.read_text(),"application element")
+        manifest.write_text(manifest.read_text().replace("</application>",'<meta-data android:name="org.godotengine.plugin.v2.'+plugin+'" android:value="game.bagaboo.quest.'+plugin+'" /></application>'))
+    except Exception:
+        shutil.rmtree(dest)
+        raise
+
+def main():
+    parser=argparse.ArgumentParser()
+    for arg in ("sdk","client","review","out"): parser.add_argument("--"+arg,type=Path)
+    parser.add_argument("--voice",action="store_true")
+    parser.add_argument("--diagnostic",action="store_true")
+    args=parser.parse_args()
+    if args.diagnostic:
+        require(not args.voice and not args.review,"diagnostic rejects online configuration")
+        if args.sdk: sdk_check(args.sdk,False,True)
+        require(args.client,"local Meta configuration required")
+        data=private(args.client)
+        validate_meta(data)
+        if args.out:
+            require(args.sdk,"missing Meta SDK")
+            stage(args.out,args.sdk,data,False,True)
+        print("Private Meta profile validated. No EOS.")
+        return
+    if args.sdk: sdk_check(args.sdk,args.voice)
+    require(args.client and args.review and args.client.resolve()!=args.review.resolve(),"separate local client and deployment review required")
+    data=private(args.client)
+    validate(data,private(args.review),args.voice)
+    if args.out:
+        require(args.sdk,"missing vendor kit")
+        stage(args.out,args.sdk,data,args.voice)
+    print("Local profile validated. Portal status is not inferred.")
+
+if __name__=="__main__":
+    os.umask(0o077)
+    try: main()
+    except Blocked as e: print("BLOCKED:",e,file=sys.stderr);sys.exit(2)
+    except (OSError,ValueError,zipfile.BadZipFile): print("BLOCKED: input or archive",file=sys.stderr);sys.exit(2)

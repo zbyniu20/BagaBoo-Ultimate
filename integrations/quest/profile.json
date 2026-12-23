@@ -1,0 +1,15 @@
+{
+  "profile": "Quest Online",
+  "package": "com.zbyniu20.bagabooultimate",
+  "version": "20.1.0-alpha.1",
+  "code": 113,
+  "protocol": 1,
+  "deployment": "BagaBooQuestTest",
+  "sandbox": "Live",
+  "client": "BagaBooUltimateQuest",
+  "policy": "BagaBooQuestPlayer",
+  "visibility": "Private",
+  "audience": "adult-testers-only",
+  "max_players": 30,
+  "voice_default": false
+}

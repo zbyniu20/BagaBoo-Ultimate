@@ -1,0 +1,9 @@
+{
+  "sandbox": "Live", "deployment": "BagaBooQuestTest", "visibility": "Private",
+  "client": "BagaBooUltimateQuest", "policy": "BagaBooQuestPlayer",
+  "META_APP_ID": "", "EOS_PRODUCT_ID": "", "EOS_SANDBOX_ID": "",
+  "EOS_DEPLOYMENT_ID": "", "EOS_CLIENT_ID": "", "PUBLIC_DEPLOYMENT_ID": "",
+  "platform": "Oculus Quest", "requires_user": true, "trusted_server": false,
+  "actions": [], "mapping_verified": false, "user_id_granted": false,
+  "two_adult_accounts_authorized": false, "exclusive_adult_player_group": false, "data_review": false, "sdk_licenses_confirmed": false
+}
