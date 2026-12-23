@@ -1,4 +1,5 @@
 extends RefCounted
+const Lang=preload("res://scripts/locale_book.gd")
 
 # A gesture lock uses relative hand height. Hands stay below shoulder level.
 const LINES := [
@@ -59,5 +60,5 @@ func step(dt:float,palms:Array)->bool:
 
 func prompt(en:int)->String:
 	if not active: return ""
-	if sector==3 and fmod(watch,2.4)>=1.9: return ["Iskra! Czekaj","Spark! Wait"][en]
-	return "%s   %d/3   •   %s"%[NAMES[sector][en],index+1,PROMPT[pattern[index]][en]]
+	if sector==3 and fmod(watch,2.4)>=1.9: return Lang.word(["Iskra! Czekaj","Spark! Wait"][en])
+	return "%s   %d/3   •   %s"%[Lang.word(NAMES[sector][en]),index+1,Lang.word(PROMPT[pattern[index]][en])]

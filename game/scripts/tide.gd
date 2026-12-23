@@ -1,4 +1,5 @@
 extends RefCounted
+const Lang=preload("res://scripts/locale_book.gd")
 
 const GARAGE := Vector3.ZERO
 const CARGO := [Vector3(-12,0,-12),Vector3(12,0,-24),Vector3(0,0,-36)]
@@ -32,14 +33,14 @@ static func duration(idx:int)->int:
 
 func hint(en:int)->String:
 	if job==5 and not seals:
-		if not deciphered: return ["Zatrzymaj się na 2 s   ","Stop for 2 seconds   "][en]+"▰".repeat(mini(4,int(tuning_time*2)))
-		return ["Prawdziwy kurs • ","Real fare • "][en]+["I","II","III"][maxi(actual,0)]
+		if not deciphered: return Lang.word(["Zatrzymaj się na 2 s   ","Stop for 2 seconds   "][en])+"▰".repeat(mini(4,int(tuning_time*2)))
+		return Lang.word(["Prawdziwy kurs • ","Real fare • "][en])+["I","II","III"][maxi(actual,0)]
 	if job==6:
-		if not racing: return ["Drugi konwój • czekam na rywala","Waiting for a rival convoy"][en]
+		if not racing: return Lang.word(["Drugi konwój • czekam na rywala","Waiting for a rival convoy"][en])
 		var side:String=[["Bursztyn","Amber"],["Turkus","Teal"]][maxi(0,team)][en]
 		var cargo:int=0 if not seals else (1 if seals==1 else (2 if seals==2 else 3))
-		return "%s   %d : %d    "%[side,scores[team],scores[1-team]]+ (["+%d • Do bazy","+%d • Return"][en]%cargo if cargo else ["Cel 6 • 1/2/3 pkt","Goal 6 • 1/2/3 pts"][en])
-	if job==4: return ["Syreny %d/3","Sirens %d/3"][en]%[int(seals&1)+int((seals>>1)&1)+int((seals>>2)&1)]
+		return "%s   %d : %d    "%[Lang.word(side),scores[team],scores[1-team]]+ (Lang.word(["+%d • Do bazy","+%d • Return"][en])%cargo if cargo else Lang.word(["Cel 6 • 1/2/3 pkt","Goal 6 • 1/2/3 pts"][en]))
+	if job==4: return Lang.word(["Syreny %d/3","Sirens %d/3"][en])%[int(seals&1)+int((seals>>1)&1)+int((seals>>2)&1)]
 	return ""
 
 var owned:=1

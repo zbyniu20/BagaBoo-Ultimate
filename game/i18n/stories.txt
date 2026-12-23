@@ -1,0 +1,194 @@
+Wedge|Keil|Cuña|Cale|Wig|Cuneo|Cunha
+Longer light window|Längere Lichtphase|Más tiempo de luz|Lumière prolongée|Langer licht|Luce più lunga|Luz prolongada
+Chalk|Kreide|Tiza|Craie|Krijt|Gesso|Giz
+More checkpoints|Mehr Speicherpunkte|Más puntos de control|Plus de points de passage|Meer controlepunten|Più punti di controllo|Mais pontos de controle
+Glass|Lupe|Lupa|Loupe|Loep|Lente|Lupa
+Larger shard radius|Splitter leichter greifen|Más alcance para fragmentos|Éclats plus accessibles|Bereik scherven van verder|Frammenti più accessibili|Maior alcance de fragmentos
+Compass|Kompass|Brújula|Boussole|Kompas|Bussola|Bússola
+Hunter range|Jägerentfernung|Distancia al cazador|Distance du chasseur|Afstand tot jager|Distanza dal cacciatore|Distância do caçador
+Mirror|Spiegel|Espejo|Miroir|Spiegel|Specchio|Espelho
+Hidden tape marker|Verstecktes Band markieren|Marca la cinta oculta|Marque la bande cachée|Markeert verborgen band|Segna il nastro nascosto|Marca fita oculta
+Rattle|Rassel|Sonajero|Hochet|Ratel|Sonaglio|Chocalho
+Longer decoy|Längere Ablenkung|Señuelo más duradero|Leurre prolongé|Langere afleiding|Diversivo più lungo|Distração prolongada
+Silencer|Dämpfer|Silenciador|Silencieux|Demper|Silenziatore|Silenciador
+Slower noise build-up|Lärm steigt langsamer|Ruido más gradual|Bruit moins rapide|Langzamere geluidsopbouw|Rumore più graduale|Ruído aumenta devagar
+Projector|Projektor|Proyector|Projecteur|Projector|Proiettore|Projetor
+Four repeats before the trap|Falle nach vier Wiederholungen|Trampa tras cuatro repeticiones|Piège après quatre répétitions|Val na vier herhalingen|Trappola dopo quattro ripetizioni|Armadilha após quatro repetições
+Alarm|Alarm|Alarma|Alarme|Alarm|Allarme|Alarme
+Faster solo decoy recharge|Ablenkung solo schneller bereit|Recarga rápida en solitario|Leurre solo plus rapide|Snellere afleiding solo|Diversivo più rapido in solo|Recarga rápida a sós
+Lifeline|Rettungsleine|Cuerda de rescate|Corde de secours|Reddingslijn|Fune di salvezza|Corda de resgate
+Longer core reach|Kerne weiter erreichen|Más alcance para núcleos|Noyaux plus accessibles|Kernen verder bereikbaar|Più portata per i nuclei|Maior alcance dos núcleos
+Bell|Glocke|Campana|Cloche|Bel|Campana|Sino
+Earlier hunter alert|Frühere Jägerwarnung|Alerta temprana del cazador|Alerte chasseur anticipée|Eerder alarm voor jager|Avviso anticipato del cacciatore|Alerta antecipado do caçador
+Flare|Leuchtfeuer|Bengala|Fusée|Lichtkogel|Bengala|Sinalizador
+Larger target markers|Größere Zielmarken|Objetivos más grandes|Cibles plus grandes|Grotere doelmarkeringen|Bersagli più grandi|Alvos maiores
+Cushion|Polster|Cojín|Coussin|Kussen|Cuscino|Almofada
+Longer respawn protection|Längerer Schutz nach Rückkehr|Protección más larga al volver|Protection prolongée au retour|Langer beschermd na terugkeer|Più protezione al ritorno|Mais proteção ao voltar
+Jack|Wagenheber|Gato|Cric|Krik|Cric|Macaco
+Quicker acceleration|Schneller beschleunigen|Más aceleración|Accélération accrue|Sneller optrekken|Più accelerazione|Mais aceleração
+Brake kit|Bremsensatz|Kit de frenos|Kit de freinage|Remset|Kit freni|Kit de freios
+Shorter braking distance|Kürzerer Bremsweg|Frenada más corta|Freinage plus court|Kortere remweg|Frenata più breve|Frenagem mais curta
+Sonar|Sonar|Sonar|Sonar|Sonar|Sonar|Sonar
+Early flood alarm|Frühere Flutwarnung|Alerta de marea anticipada|Alerte de crue anticipée|Eerder vloedalarm|Allerta anticipata di piena|Alerta antecipado de cheia
+Steering|Lenkung|Dirección|Direction|Stuur|Sterzo|Direção
+Tighter turns|Engere Kurven|Giros más cerrados|Virages plus serrés|Krappere bochten|Curve più strette|Curvas mais fechadas
+Empty|Leer|Vacío|Vide|Leeg|Vuoto|Vazio
+Listener tooth|Zahn des Lauschers|Diente del Oyente|Dent de l’Écouteur|Tand van de Luisteraar|Dente dell’Ascoltatore|Dente do Ouvinte
+Aerial|Antenne|Antena|Antenne|Antenne|Antenna|Antena
+Gardener eye|Gärtnerauge|Ojo del jardinero|Œil du jardinier|Tuinmansoog|Occhio del giardiniere|Olho do jardineiro
+Studio key|Studioschlüssel|Llave del estudio|Clé du studio|Studiosleutel|Chiave dello studio|Chave do estúdio
+Archive cube|Archivwürfel|Cubo del archivo|Cube des archives|Archiefkubus|Cubo dell’archivio|Cubo do arquivo
+Ferris wheel|Riesenrad|Noria|Grande roue|Reuzenrad|Ruota panoramica|Roda-gigante
+Hourglass|Sanduhr|Reloj de arena|Sablier|Zandloper|Clessidra|Ampulheta
+Mist crown|Nebelkrone|Corona de niebla|Couronne de brume|Mistkroon|Corona di nebbia|Coroa de neblina
+Cap|Kappe|Gorra|Casquette|Pet|Berretto|Boné
+Headphones|Kopfhörer|Auriculares|Casque audio|Koptelefoon|Cuffie|Fones
+Diver|Taucher|Buzo|Plongeur|Duiker|Sub|Mergulhador
+Signal|Signal|Señal|Signal|Signaal|Segnale|Sinal
+Owl|Eule|Búho|Hibou|Uil|Gufo|Coruja
+Magician|Zauberer|Mago|Magicien|Goochelaar|Mago|Mágico
+Firefighter|Feuerwehr|Bombero|Pompier|Brandweer|Pompiere|Bombeiro
+Horns|Hörner|Cuernos|Cornes|Hoorns|Corna|Chifres
+Propeller|Propeller|Hélice|Hélice|Propeller|Elica|Hélice
+Crown|Krone|Corona|Couronne|Kroon|Corona|Coroa
+Look below the aerial. A second room in the puddle.|Unter der Antenne liegt ein Raum in der Pfütze.|Bajo la antena hay otra sala en el charco.|Sous l’antenne, une salle dans la flaque.|Onder de antenne ligt een kamer in de plas.|Sotto l’antenna c’è una stanza nella pozza.|Sob a antena há uma sala na poça.
+Something scratches under the bark. Read the rings.|Es kratzt unter der Rinde. Lies die Ringe.|Algo rasca la corteza. Lee los anillos.|Ça gratte sous l’écorce. Lis les cernes.|Het krast onder de schors. Lees de ringen.|Qualcosa gratta la corteccia. Leggi gli anelli.|Algo raspa a casca. Leia os anéis.
+Who sits in carriage number thirteen?|Wer sitzt in Wagen dreizehn?|¿Quién va en el vagón trece?|Qui est dans le wagon treize ?|Wie zit in wagon dertien?|Chi siede nel vagone tredici?|Quem está no vagão treze?
+The blank page leaves tracks in the dust.|Die leere Seite hinterlässt Spuren im Staub.|La página en blanco deja huellas en el polvo.|La page blanche laisse des traces dans la poussière.|De blanco pagina laat sporen in het stof.|La pagina bianca lascia tracce nella polvere.|A página em branco deixa marcas na poeira.
+Another dressing room lies beyond the mirror.|Hinter dem Spiegel ist eine zweite Garderobe.|Tras el espejo hay otro camerino.|Une autre loge derrière le miroir.|Achter de spiegel is nog een kleedkamer.|Oltre lo specchio c’è un altro camerino.|Há outro camarim atrás do espelho.
+There is a day after midnight on the tape.|Auf dem Band folgt Mitternacht ein Tag.|Hay un día tras la medianoche en la cinta.|Sur la bande, un jour suit minuit.|Op de band volgt een dag na middernacht.|Sul nastro c’è un giorno dopo mezzanotte.|Na fita há um dia após a meia-noite.
+Someone holds keys in the photo. An engine below the cliff.|Schlüssel im Foto. Ein Motor unter der Klippe.|Llaves en la foto. Un motor bajo el acantilado.|Des clés sur la photo. Un moteur sous la falaise.|Sleutels op de foto. Een motor onder de klif.|Chiavi nella foto. Un motore sotto la scogliera.|Chaves na foto. Um motor sob a falésia.
+Count the drops|Tropfen zählen|Cuenta las gotas|Compte les gouttes|Tel de druppels|Conta le gocce|Conte as gotas
+Which digit is missing?|Welche Ziffer fehlt?|¿Qué cifra falta?|Quel chiffre manque ?|Welk cijfer ontbreekt?|Quale cifra manca?|Qual dígito falta?
+Add the tickets|Tickets addieren|Suma los billetes|Additionne les billets|Tel de kaartjes op|Somma i biglietti|Some os bilhetes
+Pages left?|Übrige Seiten?|¿Cuántas páginas quedan?|Pages restantes ?|Pagina’s over?|Pagine rimaste?|Páginas restantes?
+Read from the right. Pick the second sign|Zweites Zeichen von rechts wählen|Elige el segundo símbolo desde la derecha|Choisis le deuxième signe depuis la droite|Kies het tweede teken van rechts|Scegli il secondo segno da destra|Escolha o segundo símbolo da direita
+Pick the larger number|Größere Zahl wählen|Elige el número mayor|Choisis le plus grand nombre|Kies het grootste getal|Scegli il numero maggiore|Escolha o maior número
+Match the key symbol to its number|Zahl zum Schlüsselsymbol finden|Busca el número del símbolo de la llave|Trouve le numéro du symbole de la clé|Zoek het nummer bij het sleutelsymbool|Trova il numero del simbolo della chiave|Ache o número do símbolo da chave
+The call comes from an empty booth.|Der Anruf kommt aus einer leeren Kabine.|La llamada sale de una cabina vacía.|L’appel vient d’une cabine vide.|De oproep komt uit een lege cabine.|La chiamata arriva da una cabina vuota.|A ligação vem de uma cabine vazia.
+The mast broadcasts a second ahead.|Der Mast sendet eine Sekunde voraus.|La antena emite un segundo antes.|L’antenne a une seconde d’avance.|De mast zendt één seconde vooruit.|L’antenna trasmette un secondo prima.|A antena transmite um segundo antes.
+The third voice is a warning.|Die dritte Stimme warnt dich.|La tercera voz te avisa.|La troisième voix te prévient.|De derde stem waarschuwt je.|La terza voce ti avvisa.|A terceira voz é um aviso.
+Someone stitched a radio into a seed.|Jemand nähte ein Radio in einen Kern.|Cosieron una radio en una semilla.|Une radio cousue dans une graine.|Een radio is in een pit genaaid.|Una radio cucita in un seme.|Costuraram um rádio numa semente.
+Each fruit remembers a name.|Jede Frucht erinnert sich an einen Namen.|Cada fruta recuerda un nombre.|Chaque fruit retient un nom.|Elke vrucht onthoudt een naam.|Ogni frutto ricorda un nome.|Cada fruta lembra um nome.
+The roots reach beneath the carousel.|Wurzeln reichen unters Karussell.|Las raíces llegan bajo el carrusel.|Les racines passent sous le manège.|Wortels reiken onder de draaimolen.|Le radici arrivano sotto la giostra.|As raízes chegam sob o carrossel.
+The poster carries tomorrow’s date.|Das Plakat trägt das Datum von morgen.|El cartel lleva fecha de mañana.|L’affiche est datée de demain.|De poster heeft de datum van morgen.|Il manifesto porta la data di domani.|O cartaz tem a data de amanhã.
+The ticket clerk counted one too many.|Ein Ticket zu viel gezählt.|Contaron una entrada de más.|Un billet de trop au guichet.|Er is één kaartje te veel geteld.|Un biglietto di troppo alla cassa.|Contaram um ingresso a mais.
+The ticket leads to the Archive.|Das Ticket führt zum Archiv.|El billete lleva al archivo.|Le billet mène aux archives.|Het kaartje leidt naar het archief.|Il biglietto porta all’archivio.|O bilhete leva ao arquivo.
+One second is missing from the records.|In den Akten fehlt eine Sekunde.|Falta un segundo en el archivo.|Une seconde manque aux archives.|Er mist een seconde in het archief.|Manca un secondo negli atti.|Falta um segundo no arquivo.
+Someone recorded our goodbye.|Jemand nahm unseren Abschied auf.|Alguien grabó nuestra despedida.|On a enregistré nos adieux.|Iemand nam ons afscheid op.|Qualcuno ha registrato il saluto.|Alguém gravou nossa despedida.
+Play it on the empty stage.|Spiel es auf der leeren Bühne ab.|Ponlo en el escenario vacío.|Passe-le sur la scène vide.|Speel het af op het lege podium.|Riproducilo sul palco vuoto.|Toque no palco vazio.
+The double remembers an earlier night.|Das Double kennt eine frühere Nacht.|El doble recuerda otra noche.|Le double se souvient d’une autre nuit.|De dubbelganger herinnert zich een andere nacht.|Il sosia ricorda un’altra notte.|O sósia lembra de outra noite.
+One face vanishes with each note.|Mit jedem Ton verschwindet ein Gesicht.|Cada nota borra un rostro.|Chaque note efface un visage.|Bij elke noot verdwijnt een gezicht.|Ogni nota cancella un volto.|Cada nota apaga um rosto.
+Leave the last beat unfinished.|Lass den letzten Schlag aus.|Omite el último pulso.|Saute le dernier temps.|Sla de laatste tel over.|Salta l’ultimo battito.|Pule a última batida.
+The Listener is the echo of the lost.|Der Lauscher ist das Echo der Verlorenen.|El Oyente es el eco de los perdidos.|L’Écouteur est l’écho des disparus.|De Luisteraar is de echo van de vermisten.|L’Ascoltatore è l’eco dei perduti.|O Ouvinte é o eco dos perdidos.
+Do not answer the final bell.|Antworte nicht auf die letzte Glocke.|No respondas a la última campana.|Ne réponds pas à la dernière cloche.|Beantwoord de laatste bel niet.|Non rispondere all’ultima campana.|Não responda ao último sino.
+Stay silent. Someone will finish the gesture.|Bleib still. Jemand beendet die Geste.|Silencio. Alguien completará el gesto.|Silence. Quelqu’un finira le geste.|Wees stil. Iemand maakt het gebaar af.|Silenzio. Qualcuno finirà il gesto.|Silêncio. Alguém terminará o gesto.
+Transmitter|Sender|Transmisor|Émetteur|Zender|Trasmettitore|Transmissor
+Scales|Waage|Balanza|Balance|Weegschaal|Bilancia|Balança
+Parade|Parade|Desfile|Parade|Optocht|Parata|Desfile
+Insulator|Isolator|Aislante|Isolateur|Isolator|Isolante|Isolante
+Pendulum|Pendel|Péndulo|Pendule|Slinger|Pendolo|Pêndulo
+Raise left hand|Linke Hand heben|Sube la mano izquierda|Lève la main gauche|Linkerhand omhoog|Alza la sinistra|Erga a mão esquerda
+Raise right hand|Rechte Hand heben|Sube la mano derecha|Lève la main droite|Rechterhand omhoog|Alza la destra|Erga a mão direita
+Raise both hands|Beide Hände heben|Sube ambas manos|Lève les deux mains|Beide handen omhoog|Alza entrambe le mani|Erga as duas mãos
+Lower both hands|Beide Hände senken|Baja ambas manos|Baisse les deux mains|Beide handen omlaag|Abbassa entrambe le mani|Abaixe as duas mãos
+Spark! Wait|Funke! Warte|¡Chispa! Espera|Étincelle ! Attends|Vonk! Wacht|Scintilla! Aspetta|Faísca! Espere
+Time relay|Zeitstaffel|Relevo temporal|Relais du temps|Tijdestafette|Staffetta del tempo|Revezamento do tempo
+Record 4 taps. Answer the replay with the opposite hand.|4 Schläge aufnehmen. Mit der anderen Hand antworten.|Graba 4 golpes. Responde con la otra mano.|Enregistre 4 coups. Réponds de l’autre main.|Neem 4 tikken op. Antwoord met de andere hand.|Registra 4 colpi. Rispondi con l’altra mano.|Grave 4 toques. Responda com a outra mão.
+Silent conductor|Stiller Dirigent|Director silencioso|Chef silencieux|Stille dirigent|Direttore silenzioso|Maestro silencioso
+Remember the pattern. Repeat it after the cue.|Merke dir das Muster. Nach dem Signal wiederholen.|Memoriza la serie. Repítela tras la señal.|Retiens la suite. Répète après le signal.|Onthoud de reeks. Herhaal na het teken.|Ricorda la serie. Ripeti dopo il segnale.|Memorize a sequência. Repita após o sinal.
+Whose hand?|Wessen Hand?|¿De quién es la mano?|À qui est cette main ?|Wiens hand?|Di chi è la mano?|De quem é a mão?
+Pick the side that changed in the reflection.|Welche Seite änderte sich im Spiegel?|Elige el lado que cambió en el reflejo.|Choisis le côté qui a changé dans le reflet.|Kies de kant die in de spiegel veranderde.|Scegli il lato cambiato nel riflesso.|Escolha o lado que mudou no reflexo.
+Coffin carriers|Sargträger|Portadores del ataúd|Porteurs du cercueil|Kistdragers|Portatori della bara|Carregadores do caixão
+Level the coffin. Tap the higher side.|Halte den Sarg gerade. Tippe auf die höhere Seite.|Equilibra el ataúd. Toca el lado más alto.|Équilibre le cercueil. Touche le côté haut.|Houd de kist recht. Tik op de hoge kant.|Bilancia la bara. Tocca il lato più alto.|Nivele o caixão. Toque no lado mais alto.
+Pipe whisper|Rohrflüstern|Susurro en la tubería|Murmure des tuyaux|Fluisterbuizen|Sussurro nei tubi|Sussurro nos canos
+Left turns the valve. Right releases steam at the arrow.|Links Ventil drehen, rechts am Pfeil Dampf ablassen.|Izquierda gira la válvula, derecha suelta vapor en la flecha.|Gauche tourne la vanne, droite libère la vapeur à la flèche.|Links draait de klep, rechts laat stoom bij de pijl vrij.|Sinistra gira la valvola, destra sfoga alla freccia.|Esquerda gira a válvula, direita solta vapor na seta.
+Behind you|Hinter dir|Detrás de ti|Derrière toi|Achter je|Dietro di te|Atrás de você
+The sign faces away. Mirror the arrow.|Das Schild ist umgedreht. Spiegle den Pfeil.|El cartel está de espaldas. Invierte la flecha.|Panneau de dos. Inverse la flèche.|Het bord staat omgekeerd. Spiegel de pijl.|Cartello girato. Inverti la freccia.|Placa de costas. Inverta a seta.
+Gap stitchers|Näher der Lücke|Costura del vacío|Couture du vide|Gatendichters|Sarti del vuoto|Costura do vazio
+Choose the shorter thread. Save the spool.|Kürzeren Faden wählen. Spule retten.|Elige el hilo más corto. Salva el carrete.|Prends le fil le plus court. Sauve la bobine.|Kies de kortste draad. Red de spoel.|Scegli il filo più corto. Salva la bobina.|Escolha o fio mais curto. Salve o carretel.
+Don't feed the floor|Füttere den Boden nicht|No alimentes el suelo|Ne nourris pas le sol|Voer de vloer niet|Non nutrire il pavimento|Não alimente o chão
+Keep it up. Alternate hands before it falls.|Oben halten. Vor dem Fall die Hand wechseln.|Mantenlo arriba. Alterna antes de que caiga.|Garde-le en l’air. Alterne avant la chute.|Houd hoog. Wissel van hand voor het valt.|Tienilo in aria. Alterna prima che cada.|Mantenha no ar. Alterne antes de cair.
+Night shift|Nachtschicht|Turno nocturno|Service de nuit|Nachtdienst|Turno di notte|Turno da noite
+Still parcels left. Breathing parcels right.|Ruhige Pakete links, atmende rechts.|Paquetes quietos a la izquierda, los que respiran a la derecha.|Colis inertes à gauche, ceux qui respirent à droite.|Stille pakjes links, ademende rechts.|Pacchi fermi a sinistra, quelli che respirano a destra.|Pacotes imóveis à esquerda, os que respiram à direita.
+Shadow theft|Schattendiebstahl|Robo de sombra|Vol d’ombre|Schaduwdiefstal|Furto d’ombra|Roubo de sombra
+Pin the shadow opposite the moving light.|Schatten gegenüber dem Licht festhalten.|Fija la sombra opuesta a la luz móvil.|Bloque l’ombre à l’opposé de la lumière.|Zet de schaduw tegenover het licht vast.|Blocca l’ombra opposta alla luce.|Prenda a sombra oposta à luz.
+Broken reel|Defekte Rolle|Carrete roto|Bobine cassée|Kapotte rol|Bobina rotta|Bobina quebrada
+Choose the earlier film frame.|Früheres Filmbild wählen.|Elige el fotograma anterior.|Choisis l’image la plus ancienne.|Kies het eerdere filmbeeld.|Scegli il fotogramma precedente.|Escolha o quadro anterior.
+Stuck lift|Aufzug klemmt|Ascensor atascado|Ascenseur bloqué|Lift vast|Ascensore bloccato|Elevador preso
+Left down, right up. Reach the requested floor.|Links runter, rechts hoch. Zielstock erreichen.|Izquierda baja, derecha sube. Llega al piso.|Gauche descend, droite monte. Vise l’étage.|Links omlaag, rechts omhoog. Bereik de verdieping.|Sinistra giù, destra su. Raggiungi il piano.|Esquerda desce, direita sobe. Chegue ao andar.
+Red thread|Roter Faden|Hilo rojo|Fil rouge|Rode draad|Filo rosso|Fio vermelho
+Retrace the path in reverse and swap directions.|Weg rückwärts gehen und Richtungen tauschen.|Recorre la ruta al revés e invierte los sentidos.|Refais le trajet à l’envers et inverse les sens.|Ga terug en verwissel de richtingen.|Ripercorri al contrario e scambia le direzioni.|Refaça ao contrário e inverta as direções.
+Cursed market|Verfluchter Markt|Mercado maldito|Marché maudit|Vervloekte markt|Mercato maledetto|Mercado maldito
+Left passes, right buys. Take only intact masks.|Links weiter, rechts kaufen. Nur ganze Masken.|Izquierda pasa, derecha compra. Solo máscaras enteras.|Gauche passe, droite achète. Masques intacts seulement.|Links passen, rechts kopen. Alleen hele maskers.|Sinistra passa, destra compra. Solo maschere integre.|Esquerda passa, direita compra. Só máscaras inteiras.
+Nightmare builder|Albtraumbauer|Creador de pesadillas|Bâtisseur de cauchemars|Nachtmerriebouwer|Creatore di incubi|Criador de pesadelos
+Place 5 barriers. Dodge each on the opposite side.|5 Sperren setzen. Jeweils gegenüber ausweichen.|Pon 5 barreras. Esquiva por el lado opuesto.|Pose 5 barrières. Esquive par l’autre côté.|Plaats 5 hekken. Wijk uit naar de andere kant.|Piazza 5 barriere. Evita dal lato opposto.|Coloque 5 barreiras. Desvie pelo lado oposto.
+Orchestra burial|Begrabenes Orchester|Orquesta enterrada|Orchestre enterré|Begraven orkest|Orchestra sepolta|Orquestra enterrada
+Left plays, right banks. Escape with 5 notes before the alarm.|Links spielen, rechts sichern. 5 Töne vor dem Alarm.|Izquierda toca, derecha guarda. 5 notas antes de la alarma.|Gauche joue, droite garde. 5 notes avant l’alarme.|Links spelen, rechts bewaren. 5 noten voor het alarm.|Sinistra suona, destra salva. 5 note prima dell’allarme.|Esquerda toca, direita guarda. 5 notas antes do alarme.
+Left|Links|Izquierda|Gauche|Links|Sinistra|Esquerda
+Right|Rechts|Derecha|Droite|Rechts|Destra|Direita
+• touch the teal light   %d/3|• Türkises Licht berühren %d/3|• toca la luz turquesa %d/3|• touche la lumière turquoise %d/3|• raak turquoise licht aan %d/3|• tocca la luce turchese %d/3|• toque na luz turquesa %d/3
+There are three hands on the tape. Only two are yours.|Drei Hände auf dem Band. Nur zwei sind deine.|Hay tres manos en la cinta. Solo dos son tuyas.|Trois mains sur la bande. Seules deux sont à toi.|Drie handen op de band. Maar twee zijn van jou.|Tre mani sul nastro. Solo due sono tue.|Há três mãos na fita. Só duas são suas.
+The birds on the wires look down. Another sky lies below.|Vögel blicken vom Draht auf einen zweiten Himmel.|Las aves miran desde el cable a otro cielo debajo.|Sous les oiseaux perchés, un autre ciel.|De vogels op de draad zien een tweede hemel beneden.|Gli uccelli sul filo guardano un altro cielo in basso.|As aves no fio olham para outro céu lá embaixo.
+I locked the door from inside. Who pocketed the handle?|Von innen abgeschlossen. Wer nahm die Klinke mit?|Cerré por dentro. ¿Quién se llevó el pomo?|J’ai fermé de l’intérieur. Qui a pris la poignée ?|Ik deed de deur op slot. Wie nam de klink mee?|Ho chiuso da dentro. Chi ha preso la maniglia?|Tranquei por dentro. Quem levou a maçaneta?
+Tomorrow’s forecast mentions you by name.|Die Wettervorhersage für morgen nennt deinen Namen.|El pronóstico de mañana te nombra.|La météo de demain te cite par ton nom.|Het weerbericht van morgen noemt je naam.|Le previsioni di domani fanno il tuo nome.|A previsão de amanhã diz seu nome.
+The radio is off. Somebody turns your breathing down.|Radio aus. Jemand dreht deinen Atem leiser.|Radio apagada. Alguien baja el volumen de tu respiración.|Radio éteinte. On baisse le son de ton souffle.|De radio is uit. Iemand zet je adem zachter.|Radio spenta. Qualcuno abbassa il volume del tuo respiro.|Rádio desligado. Alguém abaixa o som da sua respiração.
+Keys to every home you sleep in hang from the roots.|An den Wurzeln hängen alle Schlüssel deiner Schlaforte.|De las raíces cuelgan las llaves de donde duermes.|Aux racines pendent les clés des lieux où tu dors.|Aan de wortels hangen de sleutels van waar je slaapt.|Dalle radici pendono le chiavi dei posti dove dormi.|Das raízes pendem as chaves de onde você dorme.
+The fruit has baby teeth. The fairy has already been here.|Die Frucht hat Milchzähne. Die Zahnfee war schon da.|La fruta tiene dientes de leche. El hada ya pasó.|Le fruit a des dents de lait. La fée est déjà passée.|De vrucht heeft melktanden. De fee is al geweest.|Il frutto ha denti da latte. La fatina è già passata.|A fruta tem dentes de leite. A fada já passou.
+The thread broke yesterday. Today it mends the sky.|Gestern riss der Faden. Heute flickt er den Himmel.|Ayer se rompió el hilo. Hoy remienda el cielo.|Le fil a cassé hier. Il raccommode le ciel aujourd’hui.|Gisteren brak de draad. Vandaag herstelt hij de hemel.|Ieri il filo si è rotto. Oggi ricuce il cielo.|Ontem o fio partiu. Hoje costura o céu.
+Shadows sprout in the greenhouse. Water yours before leaving.|Hier wachsen Schatten. Gieß deinen, bevor du gehst.|Aquí brotan sombras. Riega la tuya antes de irte.|Les ombres poussent ici. Arrose la tienne avant de partir.|Hier groeien schaduwen. Geef de jouwe nog water.|Qui crescono ombre. Annaffia la tua prima di uscire.|Aqui brotam sombras. Regue a sua antes de sair.
+The last basket is empty. The scale shows your weight.|Der letzte Korb ist leer. Die Waage zeigt dein Gewicht.|La última cesta está vacía. La báscula marca tu peso.|Le dernier panier est vide. La balance donne ton poids.|De laatste mand is leeg. De weegschaal toont je gewicht.|L’ultimo cesto è vuoto. La bilancia segna il tuo peso.|A última cesta está vazia. A balança mostra seu peso.
+Footsteps beyond the gate. Every ticket is one way.|Schritte hinter dem Tor. Nur Hinfahrkarten.|Pasos tras la puerta. Solo billetes de ida.|Des pas derrière la grille. Allers simples seulement.|Stappen achter de poort. Alleen enkele reizen.|Passi oltre il cancello. Solo andata.|Passos atrás do portão. Só passagens de ida.
+The horses fled at dawn. Only their reflections returned.|Die Pferde flohen früh. Nur die Spiegelbilder kamen zurück.|Los caballos huyeron al alba. Solo volvieron sus reflejos.|Les chevaux ont fui à l’aube. Seuls leurs reflets sont revenus.|De paarden vluchtten. Alleen hun spiegelbeelden kwamen terug.|I cavalli fuggirono all’alba. Tornarono solo i riflessi.|Os cavalos fugiram ao amanhecer. Só os reflexos voltaram.
+I won a golden duck. Now I dream underwater.|Ich gewann eine goldene Ente. Jetzt träume ich unter Wasser.|Gané un pato de oro. Ahora sueño bajo el agua.|J’ai gagné un canard d’or. Je rêve sous l’eau.|Ik won een gouden eend. Nu droom ik onder water.|Ho vinto un’anatra d’oro. Ora sogno sott’acqua.|Ganhei um pato de ouro. Agora sonho debaixo d’água.
+When the lights go out my shadow takes an encore.|Im Dunkeln gibt mein Schatten eine Zugabe.|A oscuras mi sombra repite la función.|Dans le noir mon ombre revient pour un rappel.|In het donker geeft mijn schaduw een toegift.|Al buio la mia ombra fa il bis.|No escuro minha sombra faz bis.
+The parade passes a third time. We are marching in it.|Die Parade zieht zum dritten Mal vorbei. Wir laufen mit.|Tercer desfile. Ahora marchamos en él.|La parade repasse pour la troisième fois. On défile aussi.|De optocht komt voor de derde keer. We lopen mee.|La parata passa per la terza volta. Ci siamo anche noi.|O desfile passa pela terceira vez. Estamos nele.
+Lightning writes backwards. The last word is RETURN.|Der Blitz schreibt rückwärts. Letztes Wort: ZURÜCK.|El rayo escribe al revés. Termina con VUELVE.|L’éclair écrit à l’envers. Il finit par REVIENS.|Bliksem schrijft achterstevoren. Het eindigt met TERUG.|Il fulmine scrive al contrario. Finisce con TORNA.|O raio escreve ao contrário. Termina com VOLTE.
+Silence is on loan until midnight. Keep your receipt.|Stille bis Mitternacht ausgeliehen. Quittung aufheben.|Silencio prestado hasta medianoche. Guarda el recibo.|Silence prêté jusqu’à minuit. Garde le reçu.|Stilte geleend tot middernacht. Bewaar de bon.|Silenzio in prestito fino a mezzanotte. Tieni la ricevuta.|Silêncio emprestado até meia-noite. Guarde o recibo.
+Your steps were returned. Two pairs remain on the shelf.|Deine Schritte sind zurück. Zwei Paar bleiben im Regal.|Devolvieron tus pasos. Quedan dos pares en la estantería.|Tes pas sont rendus. Il reste deux paires sur l’étagère.|Je stappen zijn terug. Nog twee paar op de plank.|Passi restituiti. Restano due paia sullo scaffale.|Seus passos voltaram. Restam dois pares na estante.
+Every drop remembers the puddle it fell up from.|Jeder Tropfen kennt die Pfütze, aus der er hochfiel.|Cada gota recuerda el charco del que cayó hacia arriba.|Chaque goutte connaît la flaque d’où elle est tombée vers le haut.|Elke druppel kent de plas waaruit hij omhoog viel.|Ogni goccia ricorda la pozza da cui è caduta in alto.|Cada gota lembra a poça de onde caiu para cima.
+The glass was intact when the storm walked out.|Das Glas blieb ganz, als der Sturm hinausging.|El cristal seguía intacto cuando salió la tormenta.|Le verre était intact quand l’orage est sorti.|Het glas bleef heel toen de storm naar buiten liep.|Il vetro era intatto quando uscì la tempesta.|O vidro ficou intacto quando a tempestade saiu.
+A note in the script. The audience knows the ending.|Im Skript steht, dass das Publikum das Ende kennt.|El guion dice que el público conoce el final.|Le script dit que le public connaît la fin.|Volgens het script kent het publiek het einde.|Il copione dice che il pubblico conosce il finale.|O roteiro diz que o público conhece o final.
+Applause beneath the stage keeps time with your heart.|Applaus unter der Bühne folgt deinem Herzschlag.|Aplausos bajo la escena al ritmo de tu corazón.|Sous la scène on applaudit au rythme de ton cœur.|Applaus onder het podium volgt je hartslag.|Gli applausi sotto il palco seguono il tuo cuore.|Palmas sob o palco acompanham seu coração.
+Empty seats rise. A warm coat lies on the last one.|Leere Sitze stehen auf. Ein warmer Mantel auf dem letzten.|Se levantan las butacas vacías. Hay un abrigo tibio en la última.|Les sièges vides se lèvent. Un manteau chaud sur le dernier.|Lege stoelen staan op. Een warme jas op de laatste.|Le poltrone vuote si alzano. Un cappotto caldo sull’ultima.|As cadeiras vazias se levantam. Um casaco quente na última.
+The double got the day off. So who went home?|Das Double hat frei. Wer ging also heim?|El doble libra hoy. ¿Quién volvió a casa?|Le double est en congé. Qui est rentré ?|De dubbelganger heeft vrij. Wie ging naar huis?|Il sosia è in ferie. Chi è tornato a casa?|O sósia está de folga. Quem foi para casa?
+The curtain falls upwards, revealing another audience.|Der Vorhang fällt nach oben. Dahinter noch ein Publikum.|El telón cae hacia arriba. Hay otro público.|Le rideau tombe vers le haut. Un autre public apparaît.|Het doek valt omhoog. Nog een publiek verschijnt.|Il sipario cade verso l’alto. Appare un altro pubblico.|A cortina cai para cima. Surge outro público.
+There is a sea beneath the platform. The clock takes its pulse.|Unter dem Bahnsteig ist ein Meer. Die Uhr fühlt seinen Puls.|Bajo el andén hay un mar. El reloj le toma el pulso.|Sous le quai, une mer. L’horloge prend son pouls.|Een zee onder het perron. De klok voelt haar pols.|Un mare sotto la banchina. L’orologio ne sente il polso.|Um mar sob a plataforma. O relógio mede seu pulso.
+Six breaths in the booth. Yours is the seventh.|Sechs Atemzüge in der Kabine. Deiner ist der siebte.|Seis respiraciones en la cabina. La séptima es tuya.|Six souffles dans la cabine. Le septième est le tien.|Zes ademhalingen in de cabine. De zevende is van jou.|Sei respiri in cabina. Il settimo è tuo.|Seis respirações na cabine. A sétima é sua.
+The scattered minutes find their way into passengers’ pockets.|Verstreute Minuten landen in den Taschen der Passagiere.|Los minutos dispersos caen en bolsillos de viajeros.|Les minutes éparses glissent dans les poches des voyageurs.|Losse minuten glijden in de zakken van reizigers.|I minuti sparsi finiscono nelle tasche dei passeggeri.|Minutos soltos caem nos bolsos dos passageiros.
+Repeat after me. Repeat after me. Now you start.|Sprich mir nach. Sprich mir nach. Jetzt fang du an.|Repite conmigo. Repite conmigo. Ahora empieza tú.|Répète après moi. Répète après moi. À toi de commencer.|Zeg me na. Zeg me na. Nu begin jij.|Ripeti con me. Ripeti con me. Ora inizia tu.|Repita comigo. Repita comigo. Agora comece você.
+The lost second has your voice. It kept saying HERE.|Die verlorene Sekunde rief mit deiner Stimme HIER.|El segundo perdido repetía AQUÍ con tu voz.|La seconde perdue répétait ICI avec ta voix.|De verloren seconde bleef HIER zeggen met jouw stem.|Il secondo perduto ripeteva QUI con la tua voce.|O segundo perdido repetia AQUI com sua voz.
+The room has minus one window. Night slipped through it.|Das Zimmer hat minus ein Fenster. Die Nacht schlüpfte hindurch.|La habitación tiene menos una ventana. Entró la noche.|La pièce a moins une fenêtre. La nuit s’y est glissée.|De kamer heeft min één raam. De nacht glipte erdoor.|La stanza ha meno una finestra. È entrata la notte.|A sala tem menos uma janela. A noite passou por ela.
+A tiny city sleeps beneath the bark. Do not knock.|Eine Stadt schläft unter der Rinde. Nicht klopfen.|Una ciudad duerme bajo la corteza. No llames.|Une ville dort sous l’écorce. Ne frappe pas.|Een stadje slaapt onder de schors. Niet kloppen.|Una città dorme sotto la corteccia. Non bussare.|Uma cidade dorme sob a casca. Não bata.
+Car thirteen carries no people. It carries returns.|Wagen dreizehn trägt nur Rückreisen.|El vagón trece solo lleva regresos.|Le wagon treize ne transporte que des retours.|Wagon dertien vervoert alleen terugreizen.|Il vagone tredici trasporta solo ritorni.|O vagão treze só leva retornos.
+The blank page is snow. Footprints finish the sentence.|Die leere Seite ist Schnee. Spuren beenden den Satz.|La página vacía es nieve. Las huellas terminan la frase.|La page blanche est de neige. Des pas finissent la phrase.|De blanco pagina is sneeuw. Sporen maken de zin af.|La pagina bianca è neve. Le orme finiscono la frase.|A página em branco é neve. Pegadas terminam a frase.
+Yesterday’s smile hangs on the coat rack.|Am Haken hängt das Lächeln von gestern.|La sonrisa de ayer cuelga del perchero.|Le sourire d’hier pend au portemanteau.|De glimlach van gisteren hangt aan de kapstok.|Il sorriso di ieri è sull’attaccapanni.|O sorriso de ontem está no cabide.
+Tomorrow at this hour you will open this tape again.|Morgen um diese Zeit öffnest du das Band wieder.|Mañana a esta hora abrirás esta cinta de nuevo.|Demain à cette heure tu rouvriras cette bande.|Morgen om deze tijd open je deze band weer.|Domani a quest’ora riaprirai il nastro.|Amanhã a esta hora você abrirá esta fita de novo.
+A watcher on the platform is now on your side of the clock.|Der Beobachter am Bahnsteig ist jetzt auf deiner Seite der Uhr.|El observador del andén está ahora a tu lado del reloj.|L’observateur du quai est de ton côté de l’horloge.|De wachter op het perron staat aan jouw kant van de klok.|L’osservatore è ora dal tuo lato dell’orologio.|O observador da plataforma está do seu lado do relógio.
+The third meal vanishes. Your pet fed something below.|Das dritte Futter verschwindet. Dein Tier füttert etwas unten.|La tercera comida desaparece. Tu mascota alimenta algo abajo.|Le troisième repas disparaît. Ton animal nourrit une chose en bas.|De derde maaltijd is weg. Je maatje voedt iets beneden.|Il terzo pasto sparisce. Il tuo animale nutre qualcosa sotto.|A terceira refeição sumiu. Seu mascote alimenta algo lá embaixo.
+Play the tune backwards. A key falls out of the speaker.|Spiel rückwärts. Ein Schlüssel fällt aus dem Lautsprecher.|Toca al revés. Del altavoz cae una llave.|Joue à l’envers. Une clé tombe du haut-parleur.|Speel achterstevoren. Een sleutel valt uit de luidspreker.|Suona al contrario. Cade una chiave dall’altoparlante.|Toque ao contrário. Uma chave cai do alto-falante.
+The drowned cinema shows the way you will go home.|Das versunkene Kino zeigt deinen Heimweg.|El cine sumergido muestra tu camino a casa.|Le cinéma englouti montre ton chemin de retour.|De gezonken bioscoop toont de weg naar huis.|Il cinema sommerso mostra la via di casa.|O cinema submerso mostra o caminho de casa.
+Flawless duet|Perfektes Duett|Dúo perfecto|Duo parfait|Perfect duet|Duetto perfetto|Dueto perfeito
+Answer the first echo|Auf das erste Echo antworten|Responde al primer eco|Réponds au premier écho|Beantwoord de eerste echo|Rispondi alla prima eco|Responda ao primeiro eco
+Watcher|Beobachter|Observador|Observateur|Toeschouwer|Osservatore|Observador
+Look right on the platform when the hour strikes|Zur vollen Stunde am Bahnsteig nach rechts sehen|Mira a la derecha del andén a la hora en punto|Regarde à droite sur le quai quand l’heure sonne|Kijk rechts op het perron als de klok slaat|Guarda a destra in stazione allo scoccare dell’ora|Olhe à direita na plataforma quando der a hora
+Below the floor|Unter dem Boden|Bajo el suelo|Sous le plancher|Onder de vloer|Sotto il pavimento|Sob o piso
+Fill the bowl three times|Napf dreimal füllen|Llena el cuenco tres veces|Remplis le bol trois fois|Vul de kom drie keer|Riempi la ciotola tre volte|Encha a tigela três vezes
+B-side|B-Seite|Cara B|Face B|B-kant|Lato B|Lado B
+Play the solo melody backwards|Solomelodie rückwärts spielen|Toca la melodía al revés en solitario|Joue la mélodie solo à l’envers|Speel de solo achterstevoren|Suona la melodia al contrario da solo|Toque a melodia solo ao contrário
+Drowned cinema|Versunkenes Kino|Cine sumergido|Cinéma englouti|Gezonken bioscoop|Cinema sommerso|Cinema submerso
+At low tide stop under the lighthouse for two seconds|Bei Ebbe 2 s unter dem Leuchtturm halten|Con marea baja para 2 s bajo el faro|À marée basse arrête-toi 2 s sous le phare|Sta bij eb 2 s onder de vuurtoren|Con la bassa marea fermati 2 s sotto il faro|Na maré baixa pare 2 s sob o farol
+Look for twin gold spools on the edge of the final bridge.|Zwei goldene Spulen am Rand der letzten Brücke suchen.|Busca dos carretes de oro al borde del último puente.|Cherche deux bobines dorées au bord du dernier pont.|Zoek twee gouden spoelen aan de rand van de laatste brug.|Cerca due bobine dorate sul bordo dell’ultimo ponte.|Busque dois carretéis dourados na borda da última ponte.
+Invited #%d • %d/3|Eingeladen #%d • %d/3|Invitado #%d • %d/3|Invitation #%d • %d/3|Uitgenodigd #%d • %d/3|Invitato #%d • %d/3|Convite #%d • %d/3
+Voice restriction #|Sprachsperre #|Voz bloqueada #|Blocage vocal #|Stemblokkade #|Blocco voce #|Bloqueio de voz #
+Connected • profile|Verbunden • Profil|Conectado • perfil|Connecté • profil|Verbonden • profiel|Connesso • profilo|Conectado • perfil
+Disconnected •|Getrennt •|Desconectado •|Déconnecté •|Verbinding verbroken •|Disconnesso •|Desconectado •
+Light rescued •|Licht gerettet •|Luz salvada •|Lumière sauvée •|Licht gered •|Luce salvata •|Luz salva •
+Lights %d/3|Lichter %d/3|Luces %d/3|Lumières %d/3|Lichten %d/3|Luci %d/3|Luzes %d/3
+A   •   Resume|A • Fortsetzen|A • Continuar|A • Reprendre|A • Hervatten|A • Riprendi|A • Continuar
+Try|Versuch|Prueba|Essaie|Probeer|Prova|Tente
+Language|Sprache|Idioma|Langue|Taal|Lingua|Idioma
+Station 59|Station 59|Estación 59|Gare 59|Station 59|Stazione 59|Estação 59
+ON|AN|SÍ|OUI|AAN|SÌ|SIM
+OFF|AUS|NO|NON|UIT|NO|NÃO
+MUTE|STUMM|SILENCIO|MUET|DEMPEN|MUTO|MUDO

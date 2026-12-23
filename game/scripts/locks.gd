@@ -1,4 +1,5 @@
 extends RefCounted
+const Lang=preload("res://scripts/locale_book.gd")
 
 const SIGNS := ["▲","●","◆","■","★","♥","☀","☾"]
 const RUMORS := [
@@ -74,7 +75,7 @@ func press(value: int) -> bool:
 
 func help(en: int) -> String:
 	if step >= 6: return ""
-	var result: String = RULES[index][en] + "    " + str(step+1)+"/6\n" + str(clues[step])
+	var result: String = Lang.word(RULES[index][en]) + "    " + str(step+1)+"/6\n" + str(clues[step])
 	if index == 6: result += "\n"+grid
-	if misses >= 2: result += ("\nTry " if en else "\nSpróbuj ")+answer[step]
+	if misses >= 2: result += ("\n"+Lang.word("Try")+" " if en else "\nSpróbuj ")+answer[step]
 	return result

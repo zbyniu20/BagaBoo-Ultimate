@@ -8,11 +8,12 @@ mkdir -p build
 work=$(mktemp -d "$PWD/build/check.XXXXXXXX")
 echo "Validation directory $work"
 unzip -q "$apk" 'assets/*' -d "$work"
-for test in check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights action_map; do
+for test in check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages action_map; do
   echo "Packaged assets / $test"
   timeout 180 godot --headless --path "$work/assets" --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |leaked at exit' "$work/$test.log"; then exit 1; fi
 done
+python3 tests/languages.py
 python3 tests/usb.py
 for test in isolation invites port raid night reconnect tls cup network; do
   echo "Server / $test"

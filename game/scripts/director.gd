@@ -84,6 +84,8 @@ func _ready():
 	kit=Kit.loadout(journal.data)
 	if journal.data.get("draft") is String and Atlas.valid_edit(journal.data.draft): draft=journal.data.draft
 	worn=clampi(int(journal.data.get("hat",0)),0,200)
+	Lang.select(journal.data.get("language","en"))
+	english=Lang.index!=1
 	super._ready()
 	if not (sim or xr): return
 	cam = rig.get_child(0)
@@ -110,7 +112,6 @@ func _ready():
 	env.sky.sky_material.sky_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_bottom_color = Color("161333")
-	english = journal.data.get("language","pl")=="en"
 	if has_badge: journal.mark("level0")
 	if has_badge or journal.has("level0"): enter(-1)
 	equip(int(journal.data.get("equipped",0)))
@@ -178,7 +179,7 @@ func go(menu: String, at := 0):
 	redraw()
 
 func notice(pl: String, en: String):
-	flash = line(pl,en)
+	flash = (Lang.word(en) if Lang.words.has(en.strip_edges()) else en) if english else pl
 	flash_time = 2.8
 
 func enter(id: int, custom := ""):
@@ -305,7 +306,7 @@ func network_event(p: Array):
 			chord_held=false
 			if not blocked and not (xr and checkin.locked): sound.ring(2,rig.position)
 		"offer_sent":
-			notice("Zaproszono #%d • %d/3"%[p[1],p[2]],"Invited #%d • %d/3"%[p[1],p[2]])
+			notice("Zaproszono #%d • %d/3"%[p[1],p[2]],Lang.word("Invited #%d • %d/3")%[p[1],p[2]])
 		"offer_error":
 			room.awaiting=0
 			var why:Array={
@@ -317,7 +318,7 @@ func network_event(p: Array):
 		"offer_result":
 			var state:Array={"accepted":["Dołącza","Joining"],"declined":["Odmowa","Declined"],"timeout":["Minęło 10 s","Timed out"]}.get(p[2],["Anulowano","Cancelled"])
 			var info:=" #%d • %d/3"%[p[3],p[4]]
-			notice(state[0]+info,state[1]+info)
+			notice(state[0]+info,Lang.word(state[1])+info)
 		"join_level":
 			if not room.awaiting or int(p[1])!=room.awaiting: return
 			room.awaiting=0
@@ -393,18 +394,18 @@ func network_event(p: Array):
 				-2: notice("Zaproszenie wysłane","Passenger invited")
 				_: go("")
 		"reported": notice("Zgłoszono i wyciszono","Reported and muted")
-		"moderated": notice("Blokada głosu #"+str(p[1])+" "+on_off(p[2]),"Voice restriction #"+str(p[1])+" "+on_off(p[2]))
+		"moderated": notice("Blokada głosu #"+str(p[1])+" "+on_off(p[2]),Lang.word("Voice restriction #")+str(p[1])+" "+on_off(p[2]))
 		"reports":
 			var info:=""
 			for item in p[1].slice(0,5): info+=" #%d ×%d%s"%[int(item[0]),int(item[1])," M" if item[2] else ""]
-			notice("Zgłoszenia"+info,"Reports"+info)
+			notice("Zgłoszenia"+info,Lang.word("Reports")+info)
 		"lit": notice("Latarnia chroni ekipę","Beacon shields the team")
 		"welcome":
 			room.send(["look",worn])
 			for id in room.ticket: journal.mark("lock"+str(id))
 			if zone>=30: enter(-1)
 			go("network")
-			if room.saved: notice("Połączono • profil "+str(room.profile),"Connected • profile "+str(room.profile))
+			if room.saved: notice("Połączono • profil "+str(room.profile),Lang.word("Connected • profile ")+str(room.profile))
 			else: notice("Nie zapisano profilu urządzenia","Unable to save device profile")
 		"offline":
 			if tournament:
@@ -414,7 +415,7 @@ func network_event(p: Array):
 			voice.listen(false)
 			voice.muted.clear()
 			if panel in ["key","wait","admin","mute","kick","gag","report","ride","follow","contract","invite"]: go("network")
-			notice("Rozłączono • "+str(p[1]),"Disconnected • "+str(p[1]))
+			notice("Rozłączono • "+str(p[1]),Lang.word("Disconnected • ")+str(p[1]))
 		"role":
 			go("admin" if room.admin else "network")
 			if not room.admin: notice("Brak uprawnień","No access")
@@ -433,6 +434,19 @@ func setting(key:String)->bool:
 func snap_angle()->float:
 	return PI/4 if setting("wide_turn") else PI/6
 
+func apply_language(idx:int):
+	Lang.select(Lang.CODES[idx])
+	english=Lang.index!=1
+	journal.data.language=Lang.CODES[Lang.index]
+	journal.save()
+	flash_time=0.
+	if world and zone==-1: world.station.localize(int(english))
+	update_text()
+	hud_delay=0.
+
+func switch_language():
+	apply_language((Lang.index+1)%Lang.CODES.size())
+
 func network_choices()->Array:
 	var choices:=[line("Dołącz do pokoju","Join room"),line("Wróć","Back")]
 	if room.endpoint!="": choices.append(line("Połącz ponownie","Reconnect"))
@@ -442,46 +456,47 @@ func network_choices()->Array:
 
 func menu_list() -> Array:
 	match panel:
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status"),line("Fonoteka • 40","Tape library • 40")]
+		"languages": return Lang.NAMES
+		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),line("Język","Language")+" • "+Lang.NAMES[Lang.index],line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status"),line("Fonoteka • 40","Tape library • 40")]
 		"tapes":
 			var names:=[]
 			for i in Reels.LINES.size():
-				var title:String=Reels.title(i,int(english))
-				if i>=30 and i<=35 and not journal.has("lock"+str(i-30)): title=Locks.RUMORS[i-30][int(english)]
+				var title:String=Lang.word(Reels.title(i,int(english)))
+				if i>=30 and i<=35 and not journal.has("lock"+str(i-30)): title=Lang.word(Locks.RUMORS[i-30][int(english)])
 				names.append(("★ " if journal.has(Reels.key(i)) else "")+title)
 			return names
-		"guide": return checkin.GUIDE.map(func(row): return row[int(english)])
+		"guide": return checkin.GUIDE.map(func(row): return Lang.word(row[int(english)]))
 		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back")]
 		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows")),line("Wróć","Back")]
-		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return row[int(english)])
+		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return Lang.word(row[int(english)]))
 		"dye":
 			var choices:=[]
-			for i in 20: choices.append(Wardrobe.MODELS[cap_type][int(english)]+"  %02d"%(i+1))
+			for i in 20: choices.append(Lang.word(Wardrobe.MODELS[cap_type][int(english)])+"  %02d"%(i+1))
 			return choices
 		"log": return [line("Poziom","Level"),line("Dzisiaj","Daily"),line("Ten tydzień","Weekly"),line("Osiągnięcia","Achievements"),line("Rzadkie znaleziska","Rare finds"),line("Wróć","Back")]
 		"finale": return [line("Cisza","Silence"),line("Drugi głos","Second voice"),line("Ostatni prom","The last ferry")]
 		"broadcast": return [line("Powrót na stację","Back to station")]
-		"relics": return Relics.COLLECTION.map(func(row): return row[int(english)])
-		"garage": return Tide.FLEET.map(func(row): return row[int(english)])
-		"tune": return Tide.MODS.map(func(row): return row[int(english)])
-		"mission": return Tide.JOBS.map(func(row): return row[int(english)])
+		"relics": return Relics.COLLECTION.map(func(row): return Lang.word(row[int(english)]))
+		"garage": return Tide.FLEET.map(func(row): return Lang.word(row[int(english)]))
+		"tune": return Tide.MODS.map(func(row): return Lang.word(row[int(english)]))
+		"mission": return Tide.JOBS.map(func(row): return Lang.word(row[int(english)]))
 		"contract": return [line("Kooperacja","Co-op"),line("Swobodna gra","Free roam")]
 		"arcade","cup":
-			return Arcade.CARDS.map(func(row): return row[int(english)])
+			return Arcade.CARDS.map(func(row): return Lang.word(row[int(english)]))
 		"lobby","standings": return [line("Opuść turniej","Leave cup")]
 		"score": return [line("Rewanż","Rematch"),line("Inna gra","Change game"),line("Baza","Base")]
 		"world":
 			var all := []
-			for item in Atlas.WORLD: all.append(item[int(english)])
+			for item in Atlas.WORLD: all.append(Lang.word(item[int(english)]))
 			return all
 		"level":
 			var levels := []
-			for k in 5: levels.append(Atlas.PATHS[next_door*5+k][int(english)])
+			for k in 5: levels.append(Lang.word(Atlas.PATHS[next_door*5+k][int(english)]))
 			return levels
 		"rumors":
 			var result := []
 			for i in 7:
-				result.append(Atlas.PATHS[30+i][int(english)] if journal.has("lock"+str(i)) else (line("Odbitka z budki","Photo strip") if i==6 else Atlas.WORLD[i][int(english)]))
+				result.append(Lang.word(Atlas.PATHS[30+i][int(english)]) if journal.has("lock"+str(i)) else (line("Odbitka z budki","Photo strip") if i==6 else Lang.word(Atlas.WORLD[i][int(english)])))
 			return result
 		"key": return ["1","2","3","4","5","6","7","8"]
 		"home": return [line("Zmień światło","Change lighting"),line("Nakarm stworka","Feed companion"),line("Motocykl Zbynia","Zbyniu's bike"),line("Rozbuduj schron","Upgrade shelter")]
@@ -503,7 +518,7 @@ func menu_list() -> Array:
 			var chars := HOST_CHARS if prompt=="host" else DIGITS
 			for c in chars: items.append(c)
 			return items+["⌫","OK"]
-		"kit": return Kit.GEAR.map(func(item): return item[int(english)])
+		"kit": return Kit.GEAR.map(func(item): return Lang.word(item[int(english)]))
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
@@ -511,7 +526,7 @@ func menu_list() -> Array:
 	return []
 
 func on_off(value: bool) -> String:
-	return "ON" if value else "OFF"
+	return line("TAK","ON") if value else line("NIE","OFF")
 
 func typing(kind: String):
 	input = ""
@@ -559,6 +574,7 @@ func parent_menu():
 	input = ""
 	match panel:
 		"top","break": go("")
+		"languages": go("top",7)
 		"edit": go("post",2)
 		"dye": go("caps",cap_type+1)
 		"level": go("world",next_door)
@@ -581,6 +597,9 @@ func select():
 	cursor = posmod(cursor,items.size())
 	var choice: String = items[cursor]
 	match panel:
+		"languages":
+			apply_language(cursor)
+			go("top",7)
 		"top":
 			match cursor:
 				0: go("world")
@@ -590,11 +609,7 @@ func select():
 				4: go("home")
 				5: go("post")
 				6: calibrate()
-				7:
-					english = not english
-					for i in 7: world.station.labels[i].text=world.station.STOPS[i][int(english)]
-					journal.data.language="en" if english else "pl"
-					journal.save()
+				7: go("languages",Lang.index)
 				8: go("")
 				9: go("arcade")
 				10: go("relics",int(journal.data.get("equipped",0)))
@@ -874,7 +889,7 @@ func add_bike():
 
 func redraw():
 	var hints := line("Gałka  ‹ ›     A  wybierz     B  wstecz","Stick  ‹ ›     A  select     B  back") if xr else line("← →   wybór      Enter   OK      Esc   wstecz","← →   select      Enter   OK      Esc   back")
-	var top := "STACJA 59    /    23  59  59" if not english else "STATION 59    /    23  59  59"
+	var top := line("Stacja 59","Station 59").to_upper()+"    /    23  59  59"
 	if room.guest:
 		top = ("★ BoyIsGamer" if room.admin else "#%d"%room.guest)+"    •    %d / 30    •    MIC %s"%[room.count,on_off(voice.live)]
 	var title := ""
@@ -890,9 +905,9 @@ func redraw():
 		match panel:
 			"kit":
 				var wearing:=[]
-				for id in kit: wearing.append(Kit.GEAR[id][en])
+				for id in kit: wearing.append(Lang.word(Kit.GEAR[id][en]))
 				sub=(" + ".join(wearing) if wearing else "0 / 2")
-				extra=Kit.GEAR[cursor][2+en]+"   •   "+(line("Zdejmij","Remove") if cursor in kit else (line("Załóż","Equip") if journal.progress()>=cursor*2 else "%d / %d"%[journal.progress(),cursor*2]))
+				extra=Lang.word(Kit.GEAR[cursor][2+en])+"   •   "+(line("Zdejmij","Remove") if cursor in kit else (line("Załóż","Equip") if journal.progress()>=cursor*2 else "%d / %d"%[journal.progress(),cursor*2]))
 			"edit":
 				var arrows:=""
 				for ch in draft: arrows+=["↑","→","←","↓"]["NEWS".find(ch)]
@@ -910,8 +925,8 @@ func redraw():
 				extra=line("Odtwórz audycję","Play broadcast") if cursor<journal.ending() else [line("Ukończ finał","Finish the last chapter"),line("Finał i 3 taśmy lub 3 soczewki","Final chapter and 3 tapes or 3 lenses"),line("36 tras, 6 komnat i napad","36 trails, 6 vaults and the heist")][cursor]
 			"broadcast":
 				var story:Array=STORIES[clampi(int(journal.data.get("story",0)),0,3)]
-				title=story[en]
-				extra=story[2+en]
+				title=Lang.word(story[en])
+				extra=Lang.word(story[2+en])
 			"caps","dye":
 				var item:int=(1+cap_type*20+cursor) if panel=="dye" else (0 if cursor==0 else 1+(cursor-1)*20)
 				if item>0:
@@ -953,17 +968,17 @@ func redraw():
 				elif panel=="tune":
 					extra=line("Zamontowano","Installed") if city.tuning&(1<<cursor) else line("Kup","Buy")+" %d"%Tide.MODS[cursor][2]
 				else:
-					extra=Tide.DETAILS[cursor][en]
+					extra=Lang.word(Tide.DETAILS[cursor][en])
 					if cursor: extra+="\n%d s   •   %d"%[Tide.duration(cursor),Tide.JOBS[cursor][2]]
 					if cursor==6: extra+=line("   •   2–30 graczy","   •   2–30 players") if room.guest else line("   •   Rywal na czas","   •   Timed rival")
 			"contract":
 				extra = line("3 wspólne skrzynie. 900 monet do podziału.","3 shared crates. Split a 900 coin pot.") if cursor==0 else line("Własne skrzynie i zarobki. Wspólne miasto.","Personal cargo and pay. Same city.")
 			"cup":
 				extra=line("Zapisz się • minimum 2 osoby","Join • minimum 2 players")
-				if room.cup: extra=line("Otwarta gra • ","Current game • ")+Arcade.CARDS[int(room.cup[1])][en]
+				if room.cup: extra=line("Otwarta gra • ","Current game • ")+Lang.word(Arcade.CARDS[int(room.cup[1])][en])
 			"lobby","standings":
 				if room.cup:
-					title=Arcade.CARDS[int(room.cup[1])][en]
+					title=Lang.word(Arcade.CARDS[int(room.cup[1])][en])
 					sub=line("Gracze  ","Players  ")+str(room.cup[4].size())
 					if panel=="lobby":
 						extra=line("Czekasz na graczy","Waiting for players") if room.cup[3]>8 else "START  %d"%ceili(room.cup[3])
@@ -973,11 +988,11 @@ func redraw():
 						if extra.is_empty(): extra=line("Wyniki w drodze","Waiting for scores")
 				hints=line("B • wyjdź","B • leave")
 			"arcade":
-				extra = Arcade.CARDS[cursor][2+en]+"\n"+line("Rekord   ","Best   ")+journal.best("arcade"+str(cursor))
+				extra = Lang.word(Arcade.CARDS[cursor][2+en])+"\n"+line("Rekord   ","Best   ")+journal.best("arcade"+str(cursor))
 			"round":
 				title = mini.cue
 				sub = "%d / %d      •      %d s      •      %d / 3"%[mini.hits,mini.target,mini.age,mini.missed]
-				extra = Arcade.CARDS[game_id][2+en]
+				extra = Lang.word(Arcade.CARDS[game_id][2+en])
 				if mini.kind==0 and mini.phase==1: extra = line("Czekaj na echo. Uderz po drugiej stronie.","Wait for the echo. Hit the other side.")
 				hints = line("Dotknij krążków     •     B  wyjście","Tap the disks     •     B  exit") if xr else "Q    /    E        •       ESC"
 			"score":
@@ -986,36 +1001,36 @@ func redraw():
 			"tapes":
 				sub="%02d / 40   •   %d ★"%[cursor+1,Reels.count(journal)]
 				if journal.has(Reels.key(cursor)):
-					extra=Reels.LINES[cursor][en]
+					extra=Lang.word(Reels.LINES[cursor][en])
 				else:
-					extra=Reels.clue(cursor,en)+"\n"+line("A • Idź do tropu","A • Follow clue")
+					extra=Lang.word(Reels.clue(cursor,en))+"\n"+line("A • Idź do tropu","A • Follow clue")
 			"guide":
-				extra=checkin.GUIDE[cursor][2+en]
+				extra=Lang.word(checkin.GUIDE[cursor][2+en])
 			"stats":
 				match cursor:
 					0:
 						sub="%.1f FPS    •    %.1f s"%[checkin.frames/maxf(.001,checkin.elapsed),checkin.elapsed]
 						extra=line("Najdłuższa klatka %.1f ms • ponad 20 ms × %d","Longest frame %.1f ms • over 20 ms × %d")%[checkin.peak*1000,checkin.slow]
 					1: extra="OpenXR %s   •   L %s   R %s   •   %d"%[on_off(xr),on_off(checkin.left),on_off(checkin.right),checkin.losses]
-					2: extra="%s   •   %d/30   •   MIC %s"%[room.status if room.guest else "OFFLINE",room.count,on_off(voice.live)]
+					2: extra="%s   •   %d/30   •   MIC %s"%[room.status if room.guest else line("BRAK SIECI","OFFLINE"),room.count,on_off(voice.live)]
 			"comfort":
 				extra="%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
 			"break":
 				extra = line("Chwytaj i pociągaj. Prawa gałka obraca.","Grip and pull. Right stick turns.")
 			"top":
 				extra = line("Ślady","Traces")+"   %d    •    "%journal.stars()+line("Mikrofon domyślnie wyłączony","Microphone off by default")
-				if cursor==1: extra = Locks.RUMORS[6][en]
+				if cursor==1: extra = Lang.word(Locks.RUMORS[6][en])
 				if cursor==14: extra=line("Turniej na żywo • 2–30 osób","Live cup • 2–30 people")
 			"world":
 				var n := 0
 				for i in 5:
 					if journal.has("level"+str(5*cursor+i)) or (cursor==0 and i==0 and has_badge): n+=1
-				extra = "%d / 5     •     "%n+Locks.RUMORS[cursor][en]
+				extra = "%d / 5     •     "%n+Lang.word(Locks.RUMORS[cursor][en])
 			"level":
 				var id := next_door*5+cursor
-				extra = (line("Duet z echem","Echo duet") if id==0 else Atlas.GOAL[Atlas.PATHS[id][3]][en])+"\n"+line("Rekord   ","Best   ")+journal.best("level"+str(id))
+				extra = (line("Duet z echem","Echo duet") if id==0 else Lang.word(Atlas.GOAL[Atlas.PATHS[id][3]][en]))+"\n"+line("Rekord   ","Best   ")+journal.best("level"+str(id))
 			"rumors":
-				extra = Locks.RUMORS[cursor][en]+"\n"+line("Każdy rozwiązuje swoją zagadkę","Each player solves their own puzzle")
+				extra = Lang.word(Locks.RUMORS[cursor][en])+"\n"+line("Każdy rozwiązuje swoją zagadkę","Each player solves their own puzzle")
 			"key":
 				sub = "1    2    3    4    5    6    7    8"
 				extra = puzzle.help(en)
@@ -1047,7 +1062,7 @@ func redraw():
 				extra = ("●".repeat(input.length()) if prompt=="pair" else input)+"_"
 			"invite":
 				title=line("Brak innych graczy","No other players") if items.is_empty() else line("Zaproś #","Invite #")+items[cursor]
-				sub="Stacja 59" if zone==-1 else (line("Pocztówka","Postcard") if walk and current_id.begins_with("card") else Atlas.PATHS[zone][en])
+				sub=line("Stacja 59","Station 59") if zone==-1 else (line("Pocztówka","Postcard") if walk and current_id.begins_with("card") else Lang.word(Atlas.PATHS[zone][en]))
 				if not items.is_empty() and int(items[cursor]) not in room.roster: extra=line("Gracz opuścił pokój","Player left")
 				else: extra=line("10 s na odpowiedź • 3 próby na osobę","10 s to reply • 3 attempts per player")
 			"mute","kick","ride","follow":
@@ -1057,8 +1072,8 @@ func redraw():
 					for row in room.team:
 						if int(row[0])==int(items[cursor]):
 							var where := int(row[1])
-							extra = "Stacja 59" if where==-1 else (Atlas.PATHS[where][en] if where<30 else line("Tajna trasa","Hidden trail"))
-				elif panel=="mute": extra = "MUTE   "+on_off(voice.muted.get(int(items[cursor]),false))
+							extra = line("Stacja 59","Station 59") if where==-1 else (Lang.word(Atlas.PATHS[where][en]) if where<30 else line("Tajna trasa","Hidden trail"))
+				elif panel=="mute": extra = line("WYCISZ","MUTE")+"   "+on_off(voice.muted.get(int(items[cursor]),false))
 			"admin":
 				if cursor<3: extra = on_off(room.powers[cursor])
 			"win":
@@ -1071,12 +1086,12 @@ func redraw():
 	elif zone==-1:
 		var stop: int = world.station.near
 		if stop>=0:
-			title=world.station.STOPS[stop][en]
+			title=Lang.word(world.station.STOPS[stop][en])
 			extra=line("A • otwórz","A • open") if xr else "ENTER"
 		else: extra=line("Podejdź do stanowiska","Walk to a booth")
 		hints = "B" if xr else "ESC"
 	elif city:
-		title = Tide.AREAS[city.district()][en]
+		title = Lang.word(Tide.AREAS[city.district()][en])
 		var drift: Vector3 = rig.basis.inverse()*(city.target()-city.pos)
 		var heading := ("→" if drift.x>0 else "←") if absf(drift.x)>absf(drift.z) else ("↑" if drift.z<0 else "↓")
 		title += "   •   "+heading+" %dm"%drift.length()
@@ -1084,11 +1099,11 @@ func redraw():
 		extra = line("Wróć pod turkusowy dach","Return to the teal roof") if city.load_mask else line("Zabierz złotą skrzynię","Recover a gold crate")
 		if city.mode==1:
 			var delivered := int(city.banked&1)+int((city.banked>>1)&1)+int((city.banked>>2)&1)
-			sub += "    •    CO-OP %d/3"%delivered
-		else: sub+="    •    FREE"
+			sub += "    •    "+line("Wspólnie","Co-op")+" %d/3"%delivered
+		else: sub+="    •    "+line("Swobodnie","Free roam")
 		sub += "    •    $%d"%city.coins
 		if city.job:
-			extra=Tide.JOBS[city.job][en]+"  %ds"%ceili(city.deadline)
+			extra=Lang.word(Tide.JOBS[city.job][en])+"  %ds"%ceili(city.deadline)
 			if city.job>=4:
 				sub+="    %ds"%ceili(city.deadline)
 				extra=city.hint(en) if city.hint(en)!="" else line("Wróć do garażu","Return to garage")
@@ -1101,17 +1116,17 @@ func redraw():
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 	elif walk:
-		title = Atlas.PATHS[zone][en] if not current_id.begins_with("card") else post
+		title = Lang.word(Atlas.PATHS[zone][en]) if not current_id.begins_with("card") else post
 		var d: Vector3 = rig.basis.inverse()*(walk.target()-walk.pos)
 		var arrow := ("→" if d.x>0 else "←") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓")
 		sub = "%s   %.1f m    •    %d / %d    •    %ds"%[arrow,d.length(),walk.goal,walk.points.size()-1,int(walk.time)]
-		extra = Atlas.GOAL[walk.mode][en]
+		extra = Lang.word(Atlas.GOAL[walk.mode][en])
 		if walk.mode==5: extra = line("Lewa dłoń","Left hand") if walk.goal%2 else line("Prawa dłoń","Right hand")
-		if walk.mode==6 and walk.goal<walk.points.size()-1: extra=Atlas.GOAL[0][en]
+		if walk.mode==6 and walk.goal<walk.points.size()-1: extra=Lang.word(Atlas.GOAL[0][en])
 		if walk.pos.length()<2.3 and not walk.gear.installed:
 			extra = line("Lina • wspinaj się po soczewkę","Rope • climb for the lens")
 		if walk.gear.carrying>=0: extra=line("Puść nad złotym gniazdem","Release above the gold socket")
-		if walk.hunter.hunting and walk.decoy<=0: extra=walk.hunter.skin[en]+" • "+walk.hunter.skin[2+en]
+		if walk.hunter.hunting and walk.decoy<=0: extra=Lang.word(walk.hunter.skin[en])+" • "+Lang.word(walk.hunter.skin[2+en])
 		if walk.pos.z>1.2: extra=line("Dotknij trzech złotych pieczęci","Touch three gold seals")+"  %d/3"%walk.pieces
 		if walk.trap: extra = line("Słuchacz! A • zwab go echem","Listener! A • send a decoy")
 		if not walk.hunter.hunting and walk.callout()>=0 and not walk.trap and not walk.warning() and walk.mode not in [4,5]:
@@ -1136,7 +1151,7 @@ func redraw():
 	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
 	if room.can_answer():
 		var level:=int(room.offer[2])
-		var name_level:String= "Stacja 59" if level==-1 else (Atlas.PATHS[level][en] if level>=0 and level<37 else line("Pocztówka","Postcard"))
+		var name_level:String= line("Stacja 59","Station 59") if level==-1 else (Lang.word(Atlas.PATHS[level][en]) if level>=0 and level<37 else line("Pocztówka","Postcard"))
 		top="#%d  •  %s  •  %d s  •  %d/3"%[room.offer[1],name_level,room.seconds_left(),room.offer[4]]
 		hints=line("Przytrzymaj X  •  A dołącz   B odrzuć","Hold X  •  A join   B decline") if xr else line("J dołącz • N odrzuć","J join • N decline")
 	if journal.failed: extra = line("Błąd zapisu","Save error")
@@ -1144,6 +1159,9 @@ func redraw():
 
 func _unhandled_key_input(e: InputEvent):
 	if not sim or not e is InputEventKey or not e.pressed or e.echo: return
+	if e.keycode==KEY_L and panel!="type":
+		switch_language()
+		return
 	if room.can_answer() and e.keycode in [KEY_J,KEY_N]:
 		room.answer_level(e.keycode==KEY_J)
 		return
@@ -1260,11 +1278,7 @@ func check_controllers(dt:float,tracked:Array)->bool:
 	for hand in hands: hand.hide()
 	if not gate_buttons and checkin.first:
 		if x and tracked[0]:
-			english=not english
-			journal.data.language="en" if english else "pl"
-			if world and zone==-1:
-				for i in 7: world.station.labels[i].text=world.station.STOPS[i][int(english)]
-			journal.save()
+			switch_language()
 		if b and tracked[1]:
 			var gentle:=not setting("quiet_effects")
 			journal.data.quiet_effects=gentle
@@ -1275,11 +1289,11 @@ func check_controllers(dt:float,tracked:Array)->bool:
 	var info:=line("Zostaw wokół siebie wolne miejsce.
 Graj w miejscu, lewa gałka porusza.","Clear the space around you.
 Stay in place. Move with the left stick.")
-	var controls:="X   PL / EN      B   "+line("Łagodne efekty","Gentle effects")+"  "+on_off(setting("quiet_effects"))
+	var controls:String="X   "+Lang.NAMES[Lang.index]+"  ‹ ›     B   "+line("Łagodne efekty","Gentle effects")+"  "+on_off(setting("quiet_effects"))
 	if not checkin.first:
 		info=line("Sprawdź otoczenie. Mikrofon jest wyłączony.","Check your surroundings. Microphone is off.")
 		controls=line("Pokój online może nadal działać","Online play may continue")
-	hud.show_text([tagline,"BagaBoo Ultimate",checkin.reason(int(english)),info,controls],true)
+	hud.show_text([tagline,"BagaBoo Ultimate",Lang.word(checkin.reason(int(english))),info,controls],true)
 	return false
 
 func _notification(what: int):
@@ -1481,8 +1495,8 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			sound.ring(compass.lit+1,compass.mark.position)
 			if compass.finished:
 				journal.mark("light"+str(zone))
-				notice("Ocalone światło • "+str(journal.total("light"))+"/35","Light rescued • "+str(journal.total("light"))+"/35")
-			else: notice("Światła %d/3"%compass.lit,"Lights %d/3"%compass.lit)
+				notice("Ocalone światło • "+str(journal.total("light"))+"/35",Lang.word("Light rescued • ")+str(journal.total("light"))+"/35")
+			else: notice("Światła %d/3"%compass.lit,Lang.word("Lights %d/3")%compass.lit)
 	for i in 3:
 		world.seals[i].material_override=island.paint(Island.MINT if walk.chamber else (Island.BRASS if i==(walk.pieces+zone)%3 else Island.DARK))
 	if episodes!=walk.hunter.total:

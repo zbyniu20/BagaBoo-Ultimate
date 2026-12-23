@@ -1,4 +1,5 @@
 extends RefCounted
+const Lang=preload("res://scripts/locale_book.gd")
 
 # A moving trio of optional waymarks in the player's own version of each trail.
 # Sensor coordinates and the visible housing share the same transform.
@@ -90,7 +91,7 @@ func step(w,dt:float,hands:Array)->bool:
 func prompt(w,en:int)->String:
 	if finished or w.returning or w.goal<lights[lit] or w.pos.distance_to(roots[lit]-Vector3.UP*1.14)>1.75: return ""
 	var hand:String=[["Lewa","Left"],["Prawa","Right"]][int(sides[lit]>0)][en]
-	return hand+[" • dotknij turkusowego światła   %d/3"," • touch the teal light   %d/3"][en]%lit
+	return Lang.word(hand)+Lang.word([" • dotknij turkusowego światła   %d/3"," • touch the teal light   %d/3"][en])%lit
 
 static func trophies(w,journal):
 	for world in 6:

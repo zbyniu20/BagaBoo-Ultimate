@@ -26,7 +26,8 @@ var blocked := false
 var reset_down := false
 var has_badge := false
 var save_error := false
-var english := false
+const Lang=preload("res://scripts/locale_book.gd")
+var english := true
 var reply := 0.0
 
 func _ready() -> void:
@@ -99,7 +100,7 @@ func _unhandled_key_input(event: InputEvent) -> void:
 		KEY_R: restart()
 		KEY_C: game.cancel()
 		KEY_P: toggle_pause()
-		KEY_L: english = not english
+		KEY_L: switch_language()
 
 func restart() -> void:
 	game.reset()
@@ -129,7 +130,7 @@ func _physics_process(dt: float) -> void:
 		if not reset_down:
 			if reset: restart()
 			elif action: toggle_pause()
-			elif lang: english = not english
+			elif lang: switch_language()
 			elif cancel: game.cancel()
 		reset_down = action or reset or lang or cancel
 		for i in 2:
@@ -196,8 +197,13 @@ func check_contact(i: int, point: Vector3) -> void:
 		else:
 			sound.ring(0 if success else 4,target)
 
+func switch_language():
+	Lang.select(Lang.CODES[(Lang.index+1)%Lang.CODES.size()])
+	english=Lang.index!=1
+	update_text()
+
 func line(pl: String, en: String) -> String:
-	return en if english else pl
+	return Lang.word(en) if english else pl
 
 func update_text() -> void:
 	var title := ""

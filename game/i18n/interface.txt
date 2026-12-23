@@ -1,0 +1,210 @@
+Paused|Pause|Pausa|Pause|Pauze|Pausa|Pausa
+Touch the left pad|Linkes Feld berühren|Toca el disco izquierdo|Touche le disque gauche|Raak de linkerschijf aan|Tocca il disco sinistro|Toque no disco esquerdo
+Pull the rail or use the left stick|Zieh am Geländer oder nutze den linken Stick|Tira de la barra o usa la palanca izquierda|Tire la barre ou utilise le stick gauche|Trek aan de rail of gebruik de linker pook|Tira la barra o usa la levetta sinistra|Puxe a barra ou use o analógico esquerdo
+W / S   move      Q   left hand      L   language|W/S bewegen   Q links   L Sprache|W/S mover   Q izquierda   L idioma|W/S bouger   Q gauche   L langue|W/S bewegen   Q links   L taal|W/S muovi   Q sinistra   L lingua|W/S mover   Q esquerda   L idioma
+NOW!  Right pad|JETZT! Rechts|¡YA! Derecha|VITE ! À droite|NU! Rechts|ORA! A destra|AGORA! Direita
+Right pad in|Rechts in|Derecha en|À droite dans|Rechts over|A destra tra|Direita em
+Lift and tap in time with your echo|Hebe und senke die Hand im Takt|Sube y baja la mano al ritmo del eco|Suis le rythme de ton écho avec la main|Beweeg je hand op het ritme van de echo|Alza e abbassa la mano a tempo|Mova a mão no ritmo do eco
+E   strike      C   cancel echo|E Schlag   C Echo löschen|E tocar   C borrar eco|E frapper   C effacer|E tikken   C echo wissen|E colpisci   C cancella eco|E bater   C apagar eco
+Duet!  Meet the Keeper|Duett! Geh zum Wächter|¡Dúo! Busca al guardián|Duo ! Va voir le gardien|Duet! Ga naar de wachter|Duetto! Vai dal custode|Dueto! Vá até o guardião
+Who played the third note?|Wer spielte den dritten Ton?|¿Quién tocó la tercera nota?|Qui a joué la troisième note ?|Wie speelde de derde noot?|Chi ha suonato la terza nota?|Quem tocou a terceira nota?
+Bell Tower badge earned|Glockenturm-Abzeichen erhalten|Insignia del campanario|Badge du clocher obtenu|Toreninsigne verdiend|Distintivo del campanile|Distintivo da torre
+Bell Tower cleared|Glockenturm geschafft|Campanario completado|Clocher terminé|Klokkentoren voltooid|Campanile completato|Torre concluída
+Save failed|Speichern fehlgeschlagen|Error al guardar|Échec de sauvegarde|Opslaan mislukt|Salvataggio fallito|Falha ao salvar
+play again|erneut spielen|repetir|rejouer|opnieuw|rigioca|jogar de novo
+Move back to the pad|Geh zurück zum Feld|Vuelve al disco|Recule vers le disque|Ga terug naar de schijf|Torna al disco|Volte ao disco
+S   move back to the pad|S zurück zum Feld|S volver al disco|S reculer|S terug naar schijf|S torna al disco|S voltar ao disco
+The lost second|Die verlorene Sekunde|El segundo perdido|La seconde perdue|De verloren seconde|Il secondo perduto|O segundo perdido
+Finish Heart of a Minute to hear the final transmission.|Schließe das Herz der Minute ab.|Completa Corazón del minuto.|Termine le Cœur de la minute.|Voltooi Hart van de minuut.|Completa Cuore del minuto.|Conclua Coração do minuto.
+Silence|Stille|Silencio|Silence|Stilte|Silenzio|Silêncio
+The clock ticks. One set of footprints remains. Yours.|Die Uhr tickt. Nur deine Spur bleibt.|El reloj avanza. Solo quedan tus huellas.|L’horloge tourne. Seuls tes pas restent.|De klok tikt. Alleen jouw spoor blijft.|L’orologio va. Restano solo le tue orme.|O relógio anda. Só restam suas pegadas.
+Second voice|Zweite Stimme|Segunda voz|Seconde voix|Tweede stem|Seconda voce|Segunda voz
+Rescued tapes answer in your voice. Who is hosting now?|Die Bänder antworten mit deiner Stimme. Wer moderiert?|Las cintas usan tu voz. ¿Quién presenta?|Les bandes ont ta voix. Qui anime ?|De banden antwoorden met jouw stem. Wie presenteert?|I nastri usano la tua voce. Chi conduce?|As fitas usam sua voz. Quem apresenta?
+The last ferry|Letzte Fähre|Último ferry|Dernier ferry|Laatste veerboot|Ultimo traghetto|Última balsa
+Every door opens. Footsteps on the radio. They made it back.|Alle Türen auf. Schritte im Radio. Sie sind zurück.|Puertas abiertas. Pasos en la radio. Han vuelto.|Portes ouvertes. Des pas à la radio. Ils sont de retour.|Deuren open. Stappen op de radio. Ze zijn terug.|Porte aperte. Passi alla radio. Sono tornati.|Portas abertas. Passos no rádio. Voltaram.
+Limit of 3 attempts for this player|Limit von 3 Versuchen erreicht|Límite de 3 intentos alcanzado|Limite de 3 essais atteinte|Limiet van 3 pogingen bereikt|Limite di 3 tentativi raggiunto|Limite de 3 tentativas atingido
+Invitation pending|Einladung ausstehend|Invitación pendiente|Invitation en attente|Uitnodiging in afwachting|Invito in attesa|Convite pendente
+Personal puzzle required first|Erst das eigene Rätsel lösen|Primero resuelve tu acertijo|Résous d’abord ton énigme|Los eerst je eigen raadsel op|Prima risolvi il tuo enigma|Resolva seu enigma primeiro
+Invitation expired|Einladung abgelaufen|Invitación caducada|Invitation expirée|Uitnodiging verlopen|Invito scaduto|Convite expirado
+Player unavailable|Spieler nicht verfügbar|Jugador no disponible|Joueur indisponible|Speler niet beschikbaar|Giocatore non disponibile|Jogador indisponível
+Joining|Tritt bei|Se une|Arrive|Doet mee|In arrivo|Entrando
+Declined|Abgelehnt|Rechazada|Refusée|Geweigerd|Rifiutato|Recusado
+Timed out|Zeit abgelaufen|Tiempo agotado|Temps écoulé|Tijd voorbij|Tempo scaduto|Tempo esgotado
+Cancelled|Abgebrochen|Cancelada|Annulée|Geannuleerd|Annullato|Cancelado
+Joined the level|Level beigetreten|Te has unido al nivel|Niveau rejoint|Level betreden|Livello raggiunto|Entrou na fase
+Round in progress|Runde läuft|Ronda en curso|Manche en cours|Ronde bezig|Turno in corso|Rodada em andamento
+Contract complete!|Auftrag erfüllt!|¡Contrato cumplido!|Contrat rempli !|Opdracht voltooid!|Contratto completato!|Contrato concluído!
+Crate banked|Kiste gesichert|Caja entregada|Caisse déposée|Kist afgeleverd|Cassa consegnata|Caixa entregue
+Return to the garage empty|Leer zur Garage zurück|Vuelve al garaje sin carga|Retourne au garage à vide|Ga leeg terug naar de garage|Torna al garage senza carico|Volte à garagem sem carga
+Move closer • within 4 m|Komm näher • bis 4 m|Acércate • hasta 4 m|Approche • 4 m max.|Kom dichterbij • tot 4 m|Avvicinati • entro 4 m|Aproxime-se • até 4 m
+Passenger invited|Fahrgast eingeladen|Pasajero invitado|Passager invité|Passagier uitgenodigd|Passeggero invitato|Passageiro convidado
+Reported and muted|Gemeldet und stummgeschaltet|Denunciado y silenciado|Signalé et mis en sourdine|Gemeld en gedempt|Segnalato e silenziato|Denunciado e silenciado
+Beacon shields the team|Das Signal schützt die Gruppe|La baliza protege al grupo|La balise protège le groupe|Het baken beschermt de groep|Il faro protegge il gruppo|O sinal protege a equipe
+Unable to save device profile|Profil nicht gespeichert|Perfil sin guardar|Profil non enregistré|Profiel niet opgeslagen|Profilo non salvato|Perfil não salvo
+No access|Kein Zugriff|Sin acceso|Accès refusé|Geen toegang|Accesso negato|Sem acesso
+Group concert!|Gruppenkonzert!|¡Concierto en grupo!|Concert en groupe !|Groepsconcert!|Concerto di gruppo!|Concerto em grupo!
+Another note|Falscher Ton|Nota incorrecta|Fausse note|Verkeerde noot|Nota sbagliata|Nota errada
+Join room|Raum beitreten|Entrar en sala|Rejoindre un salon|Kamer betreden|Entra nella stanza|Entrar na sala
+Back|Zurück|Volver|Retour|Terug|Indietro|Voltar
+Reconnect|Neu verbinden|Reconectar|Reconnecter|Opnieuw verbinden|Riconnetti|Reconectar
+New device profile|Neues Geräteprofil|Nuevo perfil de dispositivo|Nouveau profil local|Nieuw apparaatprofiel|Nuovo profilo locale|Novo perfil local
+Room over USB|Raum über USB|Sala por USB|Salon par USB|Kamer via USB|Stanza via USB|Sala por USB
+Expeditions|Expeditionen|Expediciones|Expéditions|Expedities|Spedizioni|Expedições
+Rumours • 7|Gerüchte • 7|Rumores • 7|Rumeurs • 7|Geruchten • 7|Voci • 7|Rumores • 7
+Crew & voice|Team und Sprache|Grupo y voz|Équipe et voix|Team en stem|Squadra e voce|Equipe e voz
+Cloud orchestra|Wolkenorchester|Orquesta de nubes|Orchestre des nuages|Wolkenorkest|Orchestra delle nuvole|Orquestra das nuvens
+My shelter|Mein Versteck|Mi refugio|Mon refuge|Mijn schuilplaats|Il mio rifugio|Meu abrigo
+Tomorrow's postcards|Post aus der Zukunft|Postales del mañana|Cartes de demain|Post uit de toekomst|Cartoline dal futuro|Cartões do futuro
+Calibrate|Kalibrieren|Calibrar|Calibrer|Kalibreren|Calibra|Calibrar
+Look around|Umsehen|Mirar alrededor|Explorer|Rondkijken|Guardati intorno|Olhar ao redor
+Arcade • 16 trials|Spielhalle • 16 Spiele|Arcade • 16 retos|Arcade • 16 défis|Speelhal • 16 spellen|Sala giochi • 16 sfide|Arcade • 16 desafios
+Wrist collection|Armbandsammlung|Pulseras|Bracelets|Armbandcollectie|Bracciali|Pulseiras
+Wardrobe|Garderobe|Vestuario|Garde-robe|Kledingkast|Guardaroba|Guarda-roupa
+Journal|Tagebuch|Diario|Journal|Dagboek|Diario|Diário
+Finale|Finale|Final|Finale|Finale|Finale|Final
+Station cup|Stationspokal|Copa de la estación|Coupe de la gare|Stationsbeker|Coppa della stazione|Copa da estação
+Equipment|Ausrüstung|Equipo|Équipement|Uitrusting|Equipaggiamento|Equipamento
+Comfort|Komfort|Comodidad|Confort|Comfort|Comfort|Conforto
+How to play|Spielhilfe|Cómo jugar|Comment jouer|Speluitleg|Come si gioca|Como jogar
+Game status|Spielstatus|Estado de la partida|État du jeu|Spelstatus|Stato del gioco|Estado do jogo
+Tape library • 40|Tonarchiv • 40|Fonoteca • 40|Phonothèque • 40|Geluidsarchief • 40|Fonoteca • 40|Fonoteca • 40
+Performance|Leistung|Rendimiento|Performances|Prestaties|Prestazioni|Desempenho
+Tracking|Erfassung|Seguimiento|Suivi|Tracking|Tracciamento|Rastreamento
+Connection|Verbindung|Conexión|Connexion|Verbinding|Connessione|Conexão
+Reset counters|Zähler zurücksetzen|Reiniciar contadores|Réinitialiser|Tellers wissen|Azzera contatori|Zerar contadores
+Turn|Drehung|Giro|Rotation|Draaien|Rotazione|Giro
+Gentle driving|Sanft fahren|Conducción suave|Conduite douce|Rustig rijden|Guida dolce|Direção suave
+Gentle effects|Sanfte Effekte|Efectos suaves|Effets doux|Milde effecten|Effetti lievi|Efeitos suaves
+Lamp shadows|Lampenschatten|Sombras|Ombres|Lampschaduwen|Ombre|Sombras
+Remove|Ablegen|Quitar|Retirer|Afdoen|Rimuovi|Remover
+Level|Stufe|Nivel|Niveau|Niveau|Livello|Nível
+Daily|Täglich|Diario|Quotidien|Dagelijks|Giornaliero|Diário
+Weekly|Wöchentlich|Semanal|Hebdomadaire|Wekelijks|Settimanale|Semanal
+Achievements|Erfolge|Logros|Succès|Prestaties|Obiettivi|Conquistas
+Rare finds|Seltene Funde|Hallazgos raros|Trouvailles rares|Zeldzame vondsten|Reperti rari|Achados raros
+Back to station|Zur Station|Volver a la estación|Retour à la gare|Terug naar station|Torna alla stazione|Voltar à estação
+Co-op|Koop|Cooperativo|Coopération|Samen|Cooperativa|Cooperativo
+Free roam|Freie Fahrt|Modo libre|Mode libre|Vrij rijden|Guida libera|Modo livre
+Leave cup|Pokal verlassen|Salir de la copa|Quitter la coupe|Beker verlaten|Lascia la coppa|Sair da copa
+Rematch|Revanche|Revancha|Revanche|Opnieuw|Rivincita|Revanche
+Change game|Spiel wechseln|Cambiar juego|Changer de jeu|Ander spel|Cambia gioco|Trocar jogo
+Base|Basis|Base|Base|Basis|Base|Base
+Photo strip|Fotostreifen|Tira de fotos|Bande de photos|Fotostrook|Striscia di foto|Tira de fotos
+Change lighting|Licht ändern|Cambiar luz|Changer l’éclairage|Licht wijzigen|Cambia luce|Mudar luz
+Feed companion|Begleiter füttern|Alimentar mascota|Nourrir le compagnon|Maatje voeren|Nutri il compagno|Alimentar mascote
+Zbyniu's bike|Zbynius Motorrad|Moto de Zbyniu|Moto de Zbyniu|Motor van Zbyniu|Moto di Zbyniu|Moto de Zbyniu
+Upgrade shelter|Versteck ausbauen|Mejorar refugio|Améliorer le refuge|Schuilplaats uitbreiden|Migliora rifugio|Melhorar abrigo
+Listen|Zuhören|Escuchar|Écouter|Luisteren|Ascolta|Ouvir
+Microphone|Mikrofon|Micrófono|Micro|Microfoon|Microfono|Microfone
+Mute player|Spieler stummschalten|Silenciar jugador|Couper un joueur|Speler dempen|Silenzia giocatore|Silenciar jogador
+Disconnect|Trennen|Desconectar|Se déconnecter|Verbinding verbreken|Disconnetti|Desconectar
+Follow a player|Spieler folgen|Seguir a un jugador|Suivre un joueur|Speler volgen|Segui un giocatore|Seguir jogador
+Report and mute|Melden und stummschalten|Denunciar y silenciar|Signaler et couper le son|Melden en dempen|Segnala e silenzia|Denunciar e silenciar
+Invite to this level|Ins Level einladen|Invitar a este nivel|Inviter à ce niveau|Uitnodigen voor dit level|Invita al livello|Convidar para esta fase
+Cancel|Abbrechen|Cancelar|Annuler|Annuleren|Annulla|Cancelar
+Forget account access|Zugang entfernen|Olvidar acceso|Oublier l’accès|Toegang vergeten|Dimentica accesso|Esquecer acesso
+Giant|Riese|Gigante|Géant|Reus|Gigante|Gigante
+Invisible|Unsichtbar|Invisible|Invisible|Onzichtbaar|Invisibile|Invisível
+Speed ×2|Tempo ×2|Velocidad ×2|Vitesse ×2|Snelheid ×2|Velocità ×2|Velocidade ×2
+Hammer • kick|Hammer • entfernen|Martillo • expulsar|Marteau • exclure|Hamer • verwijderen|Martello • espelli|Martelo • expulsar
+Restrict voice|Sprachsperre|Bloquear voz|Bloquer la voix|Stem blokkeren|Blocca voce|Bloquear voz
+Reports|Meldungen|Denuncias|Signalements|Meldingen|Segnalazioni|Denúncias
+New trail|Neue Strecke|Nueva ruta|Nouveau parcours|Nieuwe route|Nuovo percorso|Nova rota
+Enter code|Code eingeben|Introducir código|Saisir le code|Code invoeren|Inserisci codice|Inserir código
+Route editor|Streckeneditor|Editor de rutas|Éditeur de parcours|Routebouwer|Editor percorsi|Editor de rotas
+Undo|Rückgängig|Deshacer|Annuler|Ongedaan maken|Annulla|Desfazer
+Playtest|Testen|Probar|Tester|Testen|Prova|Testar
+Share code|Code teilen|Compartir código|Partager le code|Code delen|Condividi codice|Compartilhar código
+Start over|Neu beginnen|Reiniciar|Recommencer|Opnieuw beginnen|Ricomincia|Recomeçar
+Next|Weiter|Siguiente|Suite|Volgende|Avanti|Próximo
+Retry|Wiederholen|Reintentar|Réessayer|Opnieuw|Riprova|Tentar de novo
+Resume|Fortsetzen|Continuar|Reprendre|Hervatten|Riprendi|Continuar
+Invite / ride|Einladen / mitfahren|Invitar / subir|Inviter / monter|Uitnodigen / meerijden|Invita / sali|Convidar / entrar
+End shared ride|Mitfahrt beenden|Fin del viaje|Fin du trajet|Samenrit stoppen|Fine corsa|Encerrar carona
+Change contract|Auftrag wechseln|Cambiar contrato|Changer de contrat|Opdracht wisselen|Cambia contratto|Trocar contrato
+Garage|Garage|Garaje|Garage|Garage|Garage|Garagem
+Upgrades|Werkstatt|Mejoras|Améliorations|Werkplaats|Officina|Melhorias
+Missions|Missionen|Misiones|Missions|Missies|Missioni|Missões
+Get in|Einsteigen|Subir|Monter|Instappen|Sali|Entrar
+Get out|Aussteigen|Bajar|Descendre|Uitstappen|Scendi|Sair
+Recover at garage|Zur Garage zurück|Volver al garaje|Retour au garage|Terug naar garage|Torna al garage|Voltar à garagem
+Enter a six-digit room code|Raumcode mit 6 Ziffern eingeben|Introduce 6 cifras de sala|Entre le code à 6 chiffres|Voer 6 cijfers in|Inserisci 6 cifre della stanza|Digite 6 dígitos da sala
+Enter a ten-digit owner code|Inhabercode mit 10 Ziffern|Código del dueño de 10 cifras|Code propriétaire à 10 chiffres|Eigenaarscode van 10 cijfers|Codice proprietario di 10 cifre|Código do dono de 10 dígitos
+Check the number|Nummer prüfen|Revisa el número|Vérifie le numéro|Controleer het nummer|Verifica il numero|Confira o número
+Equipped!|Ausgerüstet!|¡Equipado!|Équipé !|Uitgerust!|Equipaggiato!|Equipado!
+Melody recovered!|Melodie gefunden!|¡Melodía recuperada!|Mélodie retrouvée !|Melodie hersteld!|Melodia ritrovata!|Melodia recuperada!
+Occupied tile or boundary|Feld belegt oder Rand erreicht|Casilla ocupada o límite|Case prise ou bord atteint|Vak bezet of grens bereikt|Casella occupata o limite|Casa ocupada ou limite
+Build at least 5 sections|Baue mindestens 5 Abschnitte|Crea al menos 5 tramos|Crée au moins 5 sections|Bouw minstens 5 delen|Crea almeno 5 tratti|Crie ao menos 5 trechos
+Height calibrated|Höhe kalibriert|Altura calibrada|Hauteur réglée|Hoogte ingesteld|Altezza calibrata|Altura calibrada
+Stick  ‹ ›     A  select     B  back|Stick ‹ ›   A wählen   B zurück|Palanca ‹ ›   A elegir   B volver|Stick ‹ ›   A choisir   B retour|Pook ‹ ›   A kiezen   B terug|Levetta ‹ ›   A scegli   B indietro|Analógico ‹ ›   A escolher   B voltar
+← →   select      Enter   OK      Esc   back|← → wählen   Enter OK   Esc zurück|← → elegir   Enter OK   Esc volver|← → choisir   Entrée OK   Esc retour|← → kiezen   Enter OK   Esc terug|← → scegli   Invio OK   Esc indietro|← → escolher   Enter OK   Esc voltar
+Equip|Anlegen|Equipar|Équiper|Uitrusten|Equipaggia|Equipar
+5–16 tiles • clear to share|5–16 Felder • zum Teilen abschließen|5–16 casillas • termina para compartir|5–16 cases • termine pour partager|5–16 vakken • voltooi om te delen|5–16 caselle • finisci per condividere|5–16 casas • conclua para compartilhar
+Clear routes|Strecken schaffen|Completa rutas|Termine des parcours|Voltooi routes|Completa percorsi|Conclua rotas
+Win arcade rounds|Spielrunden gewinnen|Gana partidas|Gagne à l’arcade|Win spellen|Vinci in sala giochi|Vença no arcade
+Finish drives|Fahrten beenden|Completa viajes|Termine des trajets|Voltooi ritten|Completa corse|Conclua viagens
+Different activities|Verschiedene Aufgaben|Actividades distintas|Activités variées|Verschillende taken|Attività diverse|Atividades diferentes
+Trails %d/36   •   Games %d/16   •   Medals %d|Strecken %d/36 • Spiele %d/16 • Medaillen %d|Rutas %d/36 • Juegos %d/16 • Medallas %d|Parcours %d/36 • Jeux %d/16 • Médailles %d|Routes %d/36 • Spellen %d/16 • Medailles %d|Percorsi %d/36 • Giochi %d/16 • Medaglie %d|Rotas %d/36 • Jogos %d/16 • Medalhas %d
+Rescued lights|Gerettete Lichter|Luces salvadas|Lumières sauvées|Geredde lichten|Luci salvate|Luzes salvas
+Tapes %d   •   Lenses %d   •   Vaults %d|Bänder %d • Linsen %d • Kammern %d|Cintas %d • Lentes %d • Cámaras %d|Bandes %d • Lentilles %d • Salles %d|Banden %d • Lenzen %d • Kamers %d|Nastri %d • Lenti %d • Sale %d|Fitas %d • Lentes %d • Câmaras %d
+Play broadcast|Sendung abspielen|Emitir grabación|Lire l’émission|Uitzending afspelen|Riproduci trasmissione|Ouvir transmissão
+Finish the last chapter|Letztes Kapitel abschließen|Completa el capítulo final|Termine le dernier chapitre|Voltooi het slothoofdstuk|Completa l’ultimo capitolo|Termine o capítulo final
+Final chapter and 3 tapes or 3 lenses|Finale und 3 Bänder oder 3 Linsen|Final y 3 cintas o 3 lentes|Finale et 3 bandes ou 3 lentilles|Finale en 3 banden of 3 lenzen|Finale e 3 nastri o 3 lenti|Final e 3 fitas ou 3 lentes
+36 trails, 6 vaults and the heist|36 Strecken, 6 Kammern und der Raub|36 rutas, 6 cámaras y el golpe|36 parcours, 6 salles et le casse|36 routes, 6 kamers en de overval|36 percorsi, 6 sale e il colpo|36 rotas, 6 câmaras e o assalto
+Progress|Fortschritt|Progreso|Progression|Voortgang|Progresso|Progresso
+Wear|Tragen|Ponerse|Porter|Dragen|Indossa|Vestir
+Traces|Spuren|Huellas|Traces|Sporen|Tracce|Pistas
+Find traces on trails|Finde Spuren unterwegs|Busca huellas en las rutas|Cherche des traces en chemin|Vind sporen op routes|Cerca tracce sul percorso|Busque pistas nas rotas
+Select|Wählen|Elegir|Choisir|Kiezen|Scegli|Escolher
+Buy|Kaufen|Comprar|Acheter|Kopen|Compra|Comprar
+Installed|Eingebaut|Instalado|Installé|Gemonteerd|Installato|Instalado
+•   2–30 players|• 2–30 Spieler|• 2–30 jugadores|• 2–30 joueurs|• 2–30 spelers|• 2–30 giocatori|• 2–30 jogadores
+•   Timed rival|• Zeitrennen|• Contrarreloj|• Contre la montre|• Tijdrit|• A tempo|• Contra o tempo
+3 shared crates. Split a 900 coin pot.|3 Kisten fürs Team. 900 Münzen teilen.|3 cajas en equipo. Repartid 900 monedas.|3 caisses en équipe. Partagez 900 pièces.|3 kisten samen. Verdeel 900 munten.|3 casse insieme. Dividete 900 monete.|3 caixas em equipe. Dividam 900 moedas.
+Personal cargo and pay. Same city.|Eigene Fracht und Bezahlung. Eine Stadt.|Carga y pago propios. Misma ciudad.|Ta cargaison, ta paie. Même ville.|Eigen vracht en loon. Dezelfde stad.|Carico e paga personali. Stessa città.|Carga e pagamento próprios. Mesma cidade.
+Join • minimum 2 players|Mitmachen • ab 2 Spielern|Unirse • mínimo 2 jugadores|Participer • 2 joueurs min.|Meedoen • minimaal 2 spelers|Partecipa • minimo 2 giocatori|Participar • mínimo 2 jogadores
+Current game •|Aktuelles Spiel •|Juego actual •|Jeu actuel •|Huidig spel •|Gioco attuale •|Jogo atual •
+Players|Spieler|Jugadores|Joueurs|Spelers|Giocatori|Jogadores
+Waiting for players|Warte auf Spieler|Esperando jugadores|En attente de joueurs|Wachten op spelers|In attesa di giocatori|Aguardando jogadores
+Waiting for scores|Warte auf Ergebnisse|Esperando resultados|En attente des scores|Wachten op scores|In attesa dei risultati|Aguardando resultados
+B • leave|B • verlassen|B • salir|B • quitter|B • verlaten|B • esci|B • sair
+Best|Bestzeit|Récord|Record|Record|Record|Recorde
+Wait for the echo. Hit the other side.|Warte aufs Echo. Tippe gegenüber.|Espera el eco. Toca el otro lado.|Attends l’écho. Frappe en face.|Wacht op de echo. Tik aan de overkant.|Aspetta l’eco. Tocca l’altro lato.|Espere o eco. Toque do outro lado.
+Tap the disks     •     B  exit|Scheiben antippen • B Ende|Toca los discos • B salir|Touche les disques • B quitter|Tik de schijven • B stoppen|Tocca i dischi • B esci|Toque nos discos • B sair
+Success|Geschafft|Victoria|Réussite|Gewonnen|Vittoria|Vitória
+Try again|Noch einmal|Inténtalo otra vez|Réessaie|Probeer opnieuw|Riprova|Tente de novo
+A • Follow clue|A • Spur folgen|A • Seguir pista|A • Suivre l’indice|A • Volg spoor|A • Segui indizio|A • Seguir pista
+Longest frame %.1f ms • over 20 ms × %d|Längstes Bild %.1f ms • über 20 ms × %d|Máximo %.1f ms • más de 20 ms × %d|Maximum %.1f ms • plus de 20 ms × %d|Langste frame %.1f ms • boven 20 ms × %d|Massimo %.1f ms • oltre 20 ms × %d|Máximo %.1f ms • acima de 20 ms × %d
+Grip and pull. Right stick turns.|Greifen und ziehen. Rechter Stick dreht.|Agarra y tira. Gira con la derecha.|Saisis et tire. Stick droit pour tourner.|Grijp en trek. Draai met rechts.|Afferra e tira. Ruota con la destra.|Segure e puxe. Gire com o direito.
+Microphone off by default|Mikrofon anfangs aus|Micrófono apagado por defecto|Micro coupé par défaut|Microfoon standaard uit|Microfono spento di base|Microfone desligado por padrão
+Live cup • 2–30 people|Live-Pokal • 2–30 Spieler|Copa en vivo • 2–30 personas|Coupe en direct • 2–30 joueurs|Live beker • 2–30 spelers|Coppa dal vivo • 2–30 giocatori|Copa ao vivo • 2–30 pessoas
+Echo duet|Echo-Duett|Dúo con eco|Duo en écho|Echoduet|Duetto con eco|Dueto com eco
+Each player solves their own puzzle|Jeder löst sein eigenes Rätsel|Cada uno resuelve su enigma|Chacun résout son énigme|Iedereen lost een eigen raadsel op|Ognuno risolve il suo enigma|Cada um resolve seu enigma
+Companion level|Begleiterstufe|Nivel de mascota|Niveau du compagnon|Niveau maatje|Livello compagno|Nível do mascote
+Play the bracketed note|Spiele die markierte Note|Toca la nota marcada|Joue la note encadrée|Speel de gemarkeerde noot|Suona la nota indicata|Toque a nota marcada
+Private server   •   2–30 players|Privater Server • 2–30 Spieler|Servidor privado • 2–30 jugadores|Serveur privé • 2–30 joueurs|Privéserver • 2–30 spelers|Server privato • 2–30 giocatori|Servidor privado • 2–30 jogadores
+Requires a USB link to the host computer|USB-Verbindung zum Host erforderlich|Conecta por USB al anfitrión|Relie ton casque à l’hôte par USB|USB naar de host vereist|Collega via USB al computer host|Conecte via USB ao anfitrião
+OFFLINE|OFFLINE|SIN RED|HORS LIGNE|OFFLINE|OFFLINE|SEM REDE
+Check room code and server version|Raumcode und Serverversion prüfen|Comprueba código y versión|Vérifie le code et la version|Controleer code en serverversie|Controlla codice e versione|Confira o código e a versão
+Room is full|Raum voll|Sala llena|Salon complet|Kamer vol|Stanza piena|Sala cheia
+Removed from room|Aus Raum entfernt|Expulsado de la sala|Exclu du salon|Uit kamer verwijderd|Espulso dalla stanza|Removido da sala
+Profile in use or unavailable|Profil belegt oder nicht verfügbar|Perfil ocupado o no disponible|Profil occupé ou indisponible|Profiel bezet of niet beschikbaar|Profilo occupato o non disponibile|Perfil ocupado ou indisponível
+Check host address, server and connection|Adresse, Server und Verbindung prüfen|Comprueba dirección, servidor y conexión|Vérifie adresse, serveur et connexion|Controleer adres, server en verbinding|Verifica indirizzo, server e connessione|Confira endereço, servidor e conexão
+Turning on shares your voice with nearby players|Spieler in der Nähe hören dich|Los jugadores cercanos te oirán|Les joueurs proches t’entendront|Spelers in de buurt horen je|Chi è vicino ti sentirà|Jogadores próximos vão ouvir você
+Server address|Serveradresse|Dirección del servidor|Adresse du serveur|Serveradres|Indirizzo server|Endereço do servidor
+Room number|Raumnummer|Número de sala|Numéro du salon|Kamernummer|Numero stanza|Número da sala
+Trail code|Streckencode|Código de ruta|Code du parcours|Routecode|Codice percorso|Código da rota
+No other players|Keine anderen Spieler|No hay otros jugadores|Aucun autre joueur|Geen andere spelers|Nessun altro giocatore|Sem outros jogadores
+Invite #|Einladen #|Invitar a #|Inviter #|Nodig uit #|Invita #|Convidar #
+Postcard|Postkarte|Postal|Carte postale|Ansichtkaart|Cartolina|Cartão postal
+Player left|Spieler weg|Jugador ausente|Joueur parti|Speler vertrokken|Giocatore uscito|Jogador saiu
+10 s to reply • 3 attempts per player|10 s Antwortzeit • 3 Versuche pro Spieler|10 s para responder • 3 intentos por jugador|10 s pour répondre • 3 essais par joueur|10 s bedenktijd • 3 pogingen per speler|10 s per rispondere • 3 tentativi a testa|10 s para responder • 3 tentativas por pessoa
+Nobody else here|Niemand hier|No hay nadie|Personne ici|Niemand hier|Nessun altro|Ninguém aqui
+Accept ride|Mitfahren|Aceptar viaje|Accepter le trajet|Meerijden|Accetta passaggio|Aceitar carona
+Invite passenger|Fahrgast einladen|Invitar pasajero|Inviter un passager|Passagier uitnodigen|Invita passeggero|Convidar passageiro
+Hidden trail|Geheime Strecke|Ruta secreta|Parcours secret|Geheime route|Percorso segreto|Rota secreta
+00:00:00    •    The Listener finished your gesture.|00:00:00 • Der Lauscher vollendete deine Geste.|00:00:00 • El Oyente completó tu gesto.|00:00:00 • L’Écouteur a fini ton geste.|00:00:00 • De Luisteraar maakte je gebaar af.|00:00:00 • L’Ascoltatore ha finito il gesto.|00:00:00 • O Ouvinte concluiu seu gesto.
+Menu & base|Menü und Basis|Menú y base|Menu et base|Menu en basis|Menu e base|Menu e base
+A • open|A • öffnen|A • abrir|A • ouvrir|A • open|A • apri|A • abrir
+Walk to a booth|Geh zu einem Stand|Acércate a un puesto|Approche d’un stand|Loop naar een kraam|Vai a uno stand|Vá a uma cabine
+High tide|Flut|Pleamar|Marée haute|Vloed|Alta marea|Maré alta

@@ -51,12 +51,38 @@ func show_text(lines: Array, panel: bool):
 	for i in 5:
 		var label: Label3D = labels[i]
 		var value: String = lines[i]
-		if label.text!=value:
-			label.text = value
-			var width := 1
-			for s in value.split("\n"): width = maxi(width,s.length())
-			label.pixel_size = minf(.00158,3.54/(width*label.font_size))
+		if label.get_meta("original","")!=value or label.get_meta("panel",false)!=panel:
+			label.set_meta("original",value)
+			label.set_meta("panel",panel)
+			fit(label,value,i==3 and panel)
 		if panel:
 			label.position.y = [.54,.31,.112,-.205,-.60][i]
 		else:
 			label.position.y = [.71,.57,.417,-.44,-.59][i]
+
+# Measure real glyph advances. Uppercase, accented text and narrow letters
+# have very different widths. Split long paragraphs without breaking codes.
+const SAFE_WIDTH:=2.17
+func measure(text:String,size:int)->float:
+	return ThemeDB.fallback_font.get_string_size(text,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x
+
+func fit(label:Label3D,text:String,paragraph:bool):
+	var rows:=text.split("\n")
+	var size:=label.font_size
+	if paragraph and rows.size()==1 and measure(text,size)>SAFE_WIDTH/.00158:
+		var words:=text.split(" ",false)
+		var best:=-1
+		var distance:=text.length()
+		var cursor:=0
+		for i in range(1,words.size()):
+			cursor+=words[i-1].length()+1
+			var diff:=absi(text.length()-2*cursor)
+			if diff<distance:
+				distance=diff
+				best=i
+		if best>0:
+			rows=PackedStringArray([" ".join(words.slice(0,best))," ".join(words.slice(best))])
+	var width:=1.
+	for row in rows: width=maxf(width,measure(row,size))
+	label.text="\n".join(rows)
+	label.pixel_size=minf(.00158,SAFE_WIDTH/width)

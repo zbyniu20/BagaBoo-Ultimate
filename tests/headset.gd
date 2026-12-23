@@ -49,6 +49,12 @@ func run():
 	for i in 2:
 		trackers[i].set_pose(&"grip",Transform3D(Basis.IDENTITY,Vector3(.32*(i*2-1),1.1,-.38)),Vector3.ZERO,Vector3.ZERO,XRPose.XR_TRACKING_CONFIDENCE_HIGH)
 	await process_frame
+	for language in ["pl","de"]:
+		trackers[0].set_input("ax_button",true)
+		pulse(2)
+		trackers[0].set_input("ax_button",false)
+		pulse()
+		check(app.journal.data.get("language","")==language and app.checkin.locked,"X selects "+language)
 	trackers[1].set_input("ax_button",true)
 	pulse(40)
 	check(app.checkin.locked and app.checkin.right and app.checkin.left,"held button rejected")

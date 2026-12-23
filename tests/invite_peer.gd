@@ -81,7 +81,7 @@ func _process(_dt):
 			var n:=int(room.offer[4])
 			if n==1 or n==3:
 				app.redraw()
-				if not app.hud.labels[0].text.contains("Szklarnia"):
+				if not app.hud.labels[0].text.contains("Glasshouse"):
 					quit(4)
 					return true
 				app.invite_keys(true,false,false)

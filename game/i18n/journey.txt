@@ -1,0 +1,210 @@
+Low tide|Ebbe|Bajamar|Marée basse|Eb|Bassa marea|Maré baixa
+Return to the teal roof|Zurück zum türkisen Dach|Vuelve al techo turquesa|Retourne au toit turquoise|Terug naar het turquoise dak|Torna al tetto turchese|Volte ao teto turquesa
+Recover a gold crate|Hol eine goldene Kiste|Recoge una caja dorada|Récupère une caisse dorée|Haal een gouden kist|Prendi una cassa dorata|Pegue uma caixa dourada
+Return to garage|Zur Garage|Al garaje|Retour au garage|Naar garage|Al garage|À garagem
+•   Patrol %d m|• Streife %d m|• Patrulla %d m|• Patrouille %d m|• Politie %d m|• Pattuglia %d m|• Patrulha %d m
+Sonar • flood in %d s|Sonar • Flut in %d s|Sonar • marea en %d s|Sonar • crue dans %d s|Sonar • vloed over %d s|Sonar • piena tra %d s|Sonar • cheia em %d s
+Convoys • result|Konvois • Ergebnis|Convoyes • resultado|Convois • résultat|Konvooien • uitslag|Convogli • risultato|Comboios • placar
+On foot • return to the car|Zu Fuß • zurück zum Auto|A pie • vuelve al coche|À pied • retourne à la voiture|Te voet • terug naar auto|A piedi • torna all’auto|A pé • volte ao carro
+Passenger|Fahrgast|Pasajero|Passager|Passagier|Passeggero|Passageiro
+Left stick • drive   A • brake   B • pause|Linker Stick fahren • A bremsen • B Pause|Palanca izquierda • A freno • B pausa|Stick gauche • A frein • B pause|Links rijden • A rem • B pauze|Levetta sinistra • A freno • B pausa|Analógico esquerdo • A freio • B pausa
+Left hand|Linke Hand|Mano izquierda|Main gauche|Linkerhand|Mano sinistra|Mão esquerda
+Right hand|Rechte Hand|Mano derecha|Main droite|Rechterhand|Mano destra|Mão direita
+Rope • climb for the lens|Am Seil zur Linse klettern|Trepa por la cuerda hasta la lente|Grimpe à la corde vers la lentille|Klim via het touw naar de lens|Sali sulla corda fino alla lente|Suba pela corda até a lente
+Release above the gold socket|Über der goldenen Fassung loslassen|Suelta sobre el soporte dorado|Lâche sur le socle doré|Laat boven de gouden houder los|Lascia sopra la base dorata|Solte sobre a base dourada
+Touch three gold seals|Drei goldene Siegel berühren|Toca tres sellos dorados|Touche trois sceaux dorés|Raak drie gouden zegels aan|Tocca tre sigilli dorati|Toque em três selos dourados
+Listener! A • send a decoy|Lauscher! A • ablenken|¡Oyente! A • distraer|Écouteur ! A • leurre|Luisteraar! A • afleiden|Ascoltatore! A • distrai|Ouvinte! A • distrair
+A distracts   •   recharge 4 s|A lenkt ab • 4 s Ladezeit|A distrae • recarga en 4 s|A distrait • recharge 4 s|A leidt af • 4 s herladen|A distrae • ricarica 4 s|A distrai • recarga 4 s
+STOP • listening|STOPP • er lauscht|ALTO • escucha|STOP • il écoute|STOP • hij luistert|FERMO • ascolta|PARE • ele escuta
+Grip and pull   •   A  echo   •   B  pause|Greifen und ziehen • A Echo • B Pause|Agarra y tira • A eco • B pausa|Saisis et tire • A écho • B pause|Grijp en trek • A echo • B pauze|Afferra e tira • A eco • B pausa|Segure e puxe • A eco • B pausa
+Stop moving for 3 seconds|3 Sekunden stillstehen|No te muevas durante 3 s|Reste immobile 3 s|Sta 3 seconden stil|Resta fermo per 3 s|Fique parado por 3 s
+Hold the pose • both hands tracked|Pose halten • beide Hände sichtbar|Mantén la postura • manos visibles|Garde la pose • mains visibles|Houd vol • beide handen zichtbaar|Mantieni la posa • mani visibili|Mantenha a pose • mãos visíveis
+Raise hands to chest height|Hände auf Brusthöhe heben|Sube las manos hasta el pecho|Lève les mains à hauteur de poitrine|Hef je handen tot borsthoogte|Alza le mani al petto|Erga as mãos até o peito
+Hold Q/E to lower left/right|Q/E halten • links/rechts senken|Mantén Q/E para bajar izq./der.|Garde Q/E pour baisser gauche/droite|Houd Q/E vast • links/rechts omlaag|Tieni Q/E per abbassare sx/dx|Segure Q/E para baixar esq./dir.
+B • ride with #|B • mitfahren bei #|B • subir con #|B • monter avec #|B • meerijden met #|B • sali con #|B • carona com #
+Discoveries|Entdeckungen|Descubrimientos|Découvertes|Ontdekkingen|Scoperte|Descobertas
+Movement, puzzles, voice and controls • 9 tips|Bewegung, Rätsel, Sprache • 9 Tipps|Movimiento, enigmas y voz • 9 consejos|Mouvement, énigmes, voix • 9 conseils|Bewegen, puzzels, stem • 9 tips|Movimento, enigmi e voce • 9 consigli|Movimento, enigmas e voz • 9 dicas
+Gameplay frame times • controllers • room|Bildzeiten • Controller • Raum|Fotogramas • mandos • sala|Temps d’image • manettes • salon|Frametijden • controllers • kamer|Tempi fotogrammi • controller • stanza|Tempo de quadro • controles • sala
+You lose access to this wallet and role|Du verlierst Zugriff auf Geld und Rolle|Perderás acceso al saldo y al rol|Tu perdras ton solde et ton rôle|Je verliest toegang tot geld en rol|Perderai accesso a saldo e ruolo|Você perde o acesso ao saldo e à função
+Hold X  •  A join   B decline|X halten • A beitreten   B ablehnen|Mantén X • A unirse   B rechazar|Maintiens X • A rejoindre   B refuser|Houd X vast • A meedoen   B weigeren|Tieni X • A entra   B rifiuta|Segure X • A entrar   B recusar
+J join • N decline|J beitreten • N ablehnen|J unirse • N rechazar|J rejoindre • N refuser|J meedoen • N weigeren|J entra • N rifiuta|J entrar • N recusar
+Save error|Speicherfehler|Error al guardar|Erreur de sauvegarde|Opslagfout|Errore di salvataggio|Erro ao salvar
+STATION 59   /   THE LOST SECOND|STATION 59 / DIE VERLORENE SEKUNDE|ESTACIÓN 59 / EL SEGUNDO PERDIDO|GARE 59 / LA SECONDE PERDUE|STATION 59 / DE VERLOREN SECONDE|STAZIONE 59 / IL SECONDO PERDUTO|ESTAÇÃO 59 / O SEGUNDO PERDIDO
+Clear the space around you.\nStay in place. Move with the left stick.|Schaffe Platz um dich herum.\nBleib stehen. Nutze den linken Stick.|Despeja tu entorno.\nNo camines. Usa la palanca izquierda.|Dégage l’espace autour de toi.\nReste sur place. Utilise le stick gauche.|Maak ruimte om je heen.\nBlijf staan. Gebruik de linker pook.|Libera lo spazio intorno a te.\nResta sul posto. Usa la levetta sinistra.|Libere o espaço ao redor.\nFique no lugar. Use o analógico esquerdo.
+Check your surroundings. Microphone is off.|Umgebung prüfen. Mikrofon aus.|Revisa tu entorno. Micrófono apagado.|Regarde autour de toi. Micro coupé.|Kijk om je heen. Microfoon uit.|Controlla lo spazio. Microfono spento.|Confira o espaço. Microfone desligado.
+Online play may continue|Online-Spiel läuft eventuell weiter|La partida en línea puede continuar|La partie en ligne peut continuer|Online spel kan doorgaan|La partita online può continuare|O jogo online pode continuar
+Bell Tower badge!|Turm-Abzeichen!|¡Insignia de la torre!|Badge du clocher !|Toreninsigne!|Distintivo della torre!|Distintivo da torre!
+Lens restored|Linse wiederhergestellt|Lente restaurada|Lentille restaurée|Lens hersteld|Lente ripristinata|Lente restaurada
+Secret broadcast discovered|Geheimsendung entdeckt|Emisión secreta descubierta|Émission secrète découverte|Geheime uitzending ontdekt|Trasmissione segreta trovata|Transmissão secreta descoberta
+Postcard trace|Postkartenspur|Huella postal|Trace postale|Kaartspoor|Traccia postale|Pista do cartão
+Secret shard!|Geheimer Splitter!|¡Fragmento secreto!|Éclat secret !|Geheime scherf!|Frammento segreto!|Fragmento secreto!
+Caught • A sends a decoy|Erwischt • A lenkt ab|Atrapado • A distrae|Attrapé • A distrait|Gepakt • A leidt af|Preso • A distrae|Pegaram você • A distrai
+Delivered!|Geliefert!|¡Entregado!|Livré !|Bezorgd!|Consegnato!|Entregue!
+Low town flooded!|Unterstadt überflutet!|¡Zona baja inundada!|Ville basse inondée !|Benedenstad overstroomd!|Città bassa allagata!|Cidade baixa alagada!
+False address • escape the patrol|Falsche Adresse • Streife abhängen|Dirección falsa • huye de la patrulla|Fausse adresse • fuis la patrouille|Fout adres • schud politie af|Indirizzo falso • semina la pattuglia|Endereço falso • fuja da patrulha
+Mission failed • try again|Mission gescheitert • erneut versuchen|Misión fallida • reintenta|Échec • réessaie|Missie mislukt • probeer opnieuw|Missione fallita • riprova|Missão falhou • tente de novo
+Brake before exiting|Vor dem Aussteigen bremsen|Frena antes de bajar|Freine avant de sortir|Rem voor je uitstapt|Frena prima di scendere|Freie antes de sair
+Return empty without a mission|Leer und ohne Auftrag zurückkehren|Vuelve sin carga ni misión|Reviens à vide sans mission|Kom leeg en zonder missie terug|Torna senza carico né missioni|Volte sem carga nem missão
+Not enough coins|Zu wenig Münzen|Faltan monedas|Pas assez de pièces|Te weinig munten|Monete insufficienti|Faltam moedas
+Approach the car|Zum Auto gehen|Acércate al coche|Approche de la voiture|Loop naar de auto|Avvicinati all’auto|Aproxime-se do carro
+Find more traces|Mehr Spuren finden|Busca más huellas|Trouve plus de traces|Zoek meer sporen|Cerca altre tracce|Encontre mais pistas
+Outfit saved|Outfit gespeichert|Atuendo guardado|Tenue enregistrée|Outfit opgeslagen|Abito salvato|Traje salvo
+Move both controllers in front of you|Beide Controller vor dich halten|Mueve ambos mandos delante de ti|Tiens les deux manettes devant toi|Houd beide controllers voor je|Porta entrambi i controller davanti a te|Mova os dois controles à sua frente
+Check left controller|Linken Controller prüfen|Revisa el mando izquierdo|Vérifie la manette gauche|Controleer linker controller|Controlla il controller sinistro|Verifique o controle esquerdo
+Check right controller|Rechten Controller prüfen|Revisa el mando derecho|Vérifie la manette droite|Controleer rechter controller|Controlla il controller destro|Verifique o controle direito
+Release sticks, grips and buttons|Sticks, Griffe und Tasten loslassen|Suelta palancas, agarres y botones|Relâche sticks, poignées et boutons|Laat poken, grepen en knoppen los|Rilascia leve, impugnature e tasti|Solte analógicos, gatilhos e botões
+A   •   Begin|A • Start|A • Empezar|A • Commencer|A • Beginnen|A • Inizia|A • Começar
+Getting started|Erste Schritte|Primeros pasos|Premiers pas|Eerste stappen|Primi passi|Primeiros passos
+Pull a rail or use the left stick.\nTouch the left pad. After 4 beats touch the right one.|Zieh am Geländer oder nutze den linken Stick.\nTippe links, nach 4 Schlägen rechts.|Tira de la barra o usa la palanca izquierda.\nToca a la izquierda y 4 pulsos después a la derecha.|Tire la barre ou utilise le stick gauche.\nTouche à gauche puis à droite après 4 temps.|Trek aan de rail of gebruik de linker pook.\nTik links en na 4 tellen rechts.|Tira la barra o usa la levetta sinistra.\nTocca a sinistra e dopo 4 battiti a destra.|Puxe a barra ou use o analógico esquerdo.\nToque à esquerda e após 4 batidas à direita.
+Movement|Bewegung|Movimiento|Mouvement|Bewegen|Movimento|Movimento
+Left stick moves. Right stick turns.\nGrip and pull with both hands. B or Y opens the menu.|Links bewegen, rechts drehen.\nMit beiden Händen ziehen. B oder Y für Menü.|Izquierda mueve, derecha gira.\nTira con ambas manos. B o Y abre el menú.|Gauche pour bouger, droite pour tourner.\nTire des deux mains. B ou Y pour le menu.|Links bewegen, rechts draaien.\nTrek met beide handen. B of Y voor menu.|Sinistra muove, destra gira.\nTira con due mani. B o Y per il menu.|Esquerdo move, direito gira.\nPuxe com as duas mãos. B ou Y abre o menu.
+Bell tower|Glockenturm|Campanario|Clocher|Klokkentoren|Campanile|Torre do sino
+A clears echo. B restarts. X pauses.\nY opens the menu. After the duet cross the bridge.|A löscht, B Neustart, X Pause, Y Menü.\nNach dem Duett über die Brücke.|A borra, B reinicia, X pausa, Y menú.\nTras el dúo cruza el puente.|A efface, B relance, X pause, Y menu.\nAprès le duo traverse le pont.|A wist, B herstart, X pauze, Y menu.\nNa het duet steek je de brug over.|A cancella, B riavvia, X pausa, Y menu.\nDopo il duetto attraversa il ponte.|A apaga, B reinicia, X pausa, Y menu.\nApós o dueto atravesse a ponte.
+On the trail|Unterwegs|En ruta|En chemin|Onderweg|In cammino|Na rota
+Touch gold markers. A lures the hunter away.\nAt gates, raise and lower your hands as shown.|Berühre Gold. A lenkt den Jäger ab.\nHebe und senke die Hände am Tor wie gezeigt.|Toca el oro. A distrae al cazador.\nEn la puerta mueve las manos como se indica.|Touche l’or. A distrait le chasseur.\nÀ la porte, suis les gestes indiqués.|Raak goud aan. A leidt de jager af.\nVolg de handgebaren bij de poort.|Tocca l’oro. A distrae il cacciatore.\nAl cancello muovi le mani come indicato.|Toque no ouro. A distrai o caçador.\nNo portão, imite os gestos indicados.
+Lens|Linse|Lente|Lentille|Lens|Lente|Lente
+Grip the rope and climb. Take the lens with your free hand.\nRelease it over the gold socket for group protection.|Klettere am Seil, nimm die Linse mit der freien Hand.\nLege sie zum Schutz ins goldene Fach.|Trepa y toma la lente con la mano libre.\nSuéltala en la base dorada para proteger al grupo.|Grimpe et prends la lentille de la main libre.\nPose-la sur le socle doré pour protéger le groupe.|Klim en pak de lens met je vrije hand.\nLeg hem op de gouden voet voor bescherming.|Sali e prendi la lente con la mano libera.\nPosala sulla base dorata per proteggere tutti.|Suba e pegue a lente com a mão livre.\nSolte na base dourada para proteger o grupo.
+Secrets|Geheimnisse|Secretos|Secrets|Geheimen|Segreti|Segredos
+Look behind you. Read Rumours at the station.\nEveryone solves their own puzzle, one step at a time.|Schau zurück. Lies die Gerüchte.\nJeder löst sein eigenes Rätsel.|Mira detrás. Lee los rumores.\nCada jugador resuelve su enigma.|Regarde derrière toi. Lis les rumeurs.\nChacun résout sa propre énigme.|Kijk achter je. Lees de geruchten.\nIedereen lost een eigen raadsel op.|Guarda dietro di te. Leggi le voci.\nOgnuno risolve il proprio enigma.|Olhe para trás. Leia os rumores.\nCada um resolve seu próprio enigma.
+Crew and voice|Team und Sprache|Grupo y voz|Équipe et voix|Team en stem|Squadra e voce|Equipe e voz
+Join a private room. Microphone is optional.\nSelect a player to mute or report them.|Privater Raum. Mikrofon freiwillig.\nSpieler wählen, um zu melden oder stummzuschalten.|Sala privada. Micrófono opcional.\nElige a alguien para silenciarlo o denunciarlo.|Salon privé. Micro facultatif.\nChoisis un joueur pour le couper ou le signaler.|Privékamer. Microfoon optioneel.\nKies een speler om te dempen of te melden.|Stanza privata. Microfono facoltativo.\nScegli chi silenziare o segnalare.|Sala privada. Microfone opcional.\nEscolha quem silenciar ou denunciar.
+Driving|Fahren|Conducción|Conduite|Rijden|Guida|Direção
+Drive with the left stick. A brakes. B opens missions.\nReturn to the teal roof before the road floods.|Links fahren, A bremsen, B Missionen.\nVor der Flut zum türkisen Dach zurück.|Izquierda conduce, A frena, B misiones.\nVuelve al techo turquesa antes de la marea.|Stick gauche, A frein, B missions.\nReviens au toit turquoise avant la crue.|Links rijden, A rem, B missies.\nTerug naar het turquoise dak voor de vloed.|Sinistra guida, A frena, B missioni.\nTorna al tetto turchese prima della piena.|Esquerdo dirige, A freia, B missões.\nVolte ao teto turquesa antes da cheia.
+Use calibration and comfort in the menu.\nTake a break if you feel uncomfortable.|Kalibrierung und Komfort im Menü.\nMach bei Unwohlsein eine Pause.|Calibración y comodidad en el menú.\nDescansa si sientes malestar.|Calibrage et confort dans le menu.\nFais une pause en cas de malaise.|Kalibratie en comfort in het menu.\nPauzeer als je je niet goed voelt.|Calibrazione e comfort nel menu.\nFai una pausa se provi disagio.|Calibração e conforto no menu.\nFaça uma pausa se sentir desconforto.
+Dead Air|Funkstille|Silencio de radio|Silence radio|Radiostilte|Silenzio radio|Silêncio no rádio
+Hanging Orchard|Hängender Obstgarten|Huerto colgante|Verger suspendu|Hangende boomgaard|Frutteto sospeso|Pomar suspenso
+Silent Fair|Stiller Jahrmarkt|Feria silenciosa|Foire silencieuse|Stille kermis|Fiera silenziosa|Feira silenciosa
+Storm Archive|Sturmarchiv|Archivo de tormentas|Archives des orages|Stormarchief|Archivio delle tempeste|Arquivo das tempestades
+The Second Face|Das zweite Gesicht|El segundo rostro|Le second visage|Het tweede gezicht|Il secondo volto|O segundo rosto
+Heart of a Minute|Herz der Minute|Corazón del minuto|Cœur de la minute|Hart van de minuut|Cuore del minuto|Coração do minuto
+Bell Tower|Glockenturm|Campanario|Clocher|Klokkentoren|Campanile|Torre do sino
+Wires over the void|Drähte über dem Abgrund|Cables sobre el vacío|Fils au-dessus du vide|Draden boven de afgrond|Fili sul vuoto|Fios sobre o abismo
+Sealed cabin|Versiegelte Kabine|Cabina sellada|Cabine scellée|Verzegelde cabine|Cabina sigillata|Cabine lacrada
+Tomorrow on air|Morgen auf Sendung|Mañana en antena|Demain à l’antenne|Morgen in de ether|Domani in onda|Amanhã no ar
+Transmission|Übertragung|Transmisión|Transmission|Uitzending|Trasmissione|Transmissão
+Roots overhead|Wurzeln über uns|Raíces en lo alto|Racines au plafond|Wortels boven je|Radici in alto|Raízes no alto
+Toothed fruit|Frucht mit Zähnen|Fruta con dientes|Fruit à dents|Fruit met tanden|Frutto dentato|Fruta com dentes
+Weaver|Weberin|Tejedora|Tisseuse|Weefster|Tessitrice|Tecelã
+Glasshouse|Gewächshaus|Invernadero|Serre|Kas|Serra|Estufa
+Last harvest|Letzte Ernte|Última cosecha|Dernière récolte|Laatste oogst|Ultimo raccolto|Última colheita
+Staff entrance|Personaleingang|Entrada de personal|Entrée du personnel|Personeelsingang|Ingresso personale|Entrada de serviço
+Empty carousel|Leeres Karussell|Carrusel vacío|Manège vide|Lege draaimolen|Giostra vuota|Carrossel vazio
+Prize booth|Preisstand|Puesto de premios|Stand des prix|Prijzenkraam|Banco dei premi|Banca de prêmios
+Shadow rehearsal|Schattenprobe|Ensayo de sombras|Répétition des ombres|Schaduwrepetitie|Prova d’ombre|Ensaio de sombras
+Final parade|Letzte Parade|Último desfile|Dernière parade|Laatste optocht|Ultima parata|Último desfile
+Lightning script|Blitzschrift|Escritura de rayos|Écriture des éclairs|Bliksemschrift|Scrittura di fulmini|Escrita dos raios
+Quiet room|Ruheraum|Sala de silencio|Salle du silence|Stilteruimte|Sala del silenzio|Sala do silêncio
+Step index|Schrittverzeichnis|Índice de pasos|Index des pas|Stappenregister|Indice dei passi|Índice de passos
+Upward rain|Regen nach oben|Lluvia ascendente|Pluie inversée|Opwaartse regen|Pioggia al contrario|Chuva invertida
+Storm under glass|Sturm unter Glas|Tormenta bajo cristal|Orage sous verre|Storm onder glas|Tempesta sotto vetro|Tempestade sob vidro
+Dress rehearsal|Generalprobe|Ensayo general|Répétition générale|Generale repetitie|Prova generale|Ensaio geral
+Under the stage|Unter der Bühne|Bajo el escenario|Sous la scène|Onder het podium|Sotto il palco|Sob o palco
+False audience|Falsches Publikum|Público falso|Faux public|Vals publiek|Finto pubblico|Falso público
+Runaway double|Geflohenes Double|Doble fugitivo|Double en fuite|Gevluchte dubbelganger|Sosia in fuga|Sósia em fuga
+No actors|Ohne Schauspieler|Sin actores|Sans acteurs|Zonder acteurs|Senza attori|Sem atores
+Beneath the station|Unter der Station|Bajo la estación|Sous la gare|Onder het station|Sotto la stazione|Sob a estação
+Six breaths|Sechs Atemzüge|Seis respiraciones|Six souffles|Zes ademhalingen|Sei respiri|Seis respirações
+Broken minute|Zerbrochene Minute|Minuto roto|Minute brisée|Gebroken minuut|Minuto spezzato|Minuto partido
+The repeater|Der Wiederholer|El repetidor|Le répétiteur|De herhaler|Il ripetitore|O repetidor
+Negative room|Minusraum|Sala negativa|Salle négative|Minkamer|Stanza negativa|Sala negativa
+Under the bark|Unter der Rinde|Bajo la corteza|Sous l’écorce|Onder de schors|Sotto la corteccia|Sob a casca
+Car thirteen|Wagen dreizehn|Vagón trece|Wagon treize|Wagon dertien|Vagone tredici|Vagão treze
+Blank page|Leere Seite|Página en blanco|Page blanche|Blanco pagina|Pagina bianca|Página em branco
+Dressing room zero|Garderobe null|Camerino cero|Loge zéro|Kleedkamer nul|Camerino zero|Camarim zero
+Same time tomorrow|Morgen um diese Zeit|Mañana a esta hora|Demain à la même heure|Morgen om deze tijd|Domani a quest’ora|Amanhã a esta hora
+Scary GTA • Dead Tide|Scary GTA • Tote Flut|Scary GTA • Marea muerta|Scary GTA • Marée morte|Scary GTA • Doodtij|Scary GTA • Marea morta|Scary GTA • Maré morta
+Touch amber cores|Berühre die Bernsteinkerne|Toca los núcleos ámbar|Touche les noyaux ambrés|Raak de amberkernen aan|Tocca i nuclei d’ambra|Toque nos núcleos de âmbar
+Collect cores and return to start|Kerne sammeln und zurück zum Start|Recoge los núcleos y vuelve al inicio|Prends les noyaux et reviens au départ|Verzamel kernen en keer terug|Raccogli i nuclei e torna alla partenza|Colete os núcleos e volte ao início
+Red eyes? Stop moving|Rote Augen? Stillstehen|¿Ojos rojos? No te muevas|Yeux rouges ? Ne bouge plus|Rode ogen? Sta stil|Occhi rossi? Non muoverti|Olhos vermelhos? Pare
+Carry cargo. Avoid the sentinel|Fracht tragen. Wächter meiden|Lleva la carga. Evita al guardia|Porte le colis. Évite la sentinelle|Draag de vracht. Ontwijk de wacht|Porta il carico. Evita la sentinella|Leve a carga. Evite o guarda
+Tap the core while lit|Leuchtenden Kern antippen|Toca el núcleo cuando brille|Touche le noyau quand il brille|Tik op de verlichte kern|Tocca il nucleo acceso|Toque no núcleo aceso
+Alternate hands. Left first|Hände wechseln. Links zuerst|Alterna las manos. Izquierda primero|Alterne les mains. Gauche d’abord|Wissel af. Eerst links|Alterna le mani. Prima la sinistra|Alterne as mãos. Esquerda primeiro
+At the end, stand still for 3 seconds|Am Ende 3 Sekunden stillstehen|Al final no te muevas durante 3 s|À la fin reste immobile 3 s|Sta aan het einde 3 s stil|Alla fine resta fermo per 3 s|No fim, fique parado por 3 s
+Control room|Regie|Sala de control|Régie|Regiekamer|Regia|Sala de controle
+Radio mast|Funkmast|Antena|Antenne|Zendmast|Antenna|Antena
+Dressing room|Maske|Maquillaje|Maquillage|Schminkkamer|Trucco|Maquiagem
+Dispatch|Leitstelle|Central|Dispatching|Centrale|Centrale|Central
+Shelter|Versteck|Refugio|Refuge|Schuilplaats|Rifugio|Abrigo
+Cutting room|Schnittplatz|Montaje|Montage|Montage|Montaggio|Edição
+Archive|Archiv|Archivo|Archives|Archief|Archivio|Arquivo
+High Wall|Hoher Wall|Muralla alta|Muraille|Hoge dijk|Alte mura|Muralha
+Market|Markt|Mercado|Marché|Markt|Mercato|Mercado
+Flats|Wohnblöcke|Bloques|Immeubles|Flats|Palazzi|Prédios
+Ferries|Fähren|Ferris|Ferries|Veerboten|Traghetti|Balsas
+Searchlights|Scheinwerfer|Reflectores|Projecteurs|Zoeklichten|Riflettori|Holofotes
+Below|Tiefe|Fondo|Fond|Diepte|Fondo|Fundo
+Spark|Funke|Chispa|Étincelle|Vonk|Scintilla|Faísca
+Ghost GT|Geist GT|Fantasma GT|Spectre GT|Spook GT|Spettro GT|Fantasma GT
+Scout|Späher|Explorador|Éclaireur|Verkenner|Esploratore|Explorador
+Van|Lieferwagen|Furgoneta|Fourgon|Bestelbus|Furgone|Furgão
+Tow truck|Abschleppwagen|Grúa|Dépanneuse|Sleepwagen|Carro attrezzi|Guincho
+Amphibian|Amphibie|Anfibio|Amphibie|Amfibie|Anfibio|Anfíbio
+Supercharger|Kompressor|Compresor|Compresseur|Compressor|Compressore|Compressor
+Brakes|Bremsen|Frenos|Freins|Remmen|Freni|Freios
+Armour|Panzerung|Blindaje|Blindage|Pantser|Corazza|Blindagem
+Crates|Kisten|Cajas|Caisses|Kisten|Casse|Caixas
+Night courier|Nachtkurier|Mensajero nocturno|Coursier de nuit|Nachtkoerier|Corriere notturno|Entrega noturna
+Ghost run|Geisterfahrt|Viaje fantasma|Course fantôme|Spookrit|Corsa fantasma|Corrida fantasma
+Yesterday's heist|Der Raub von gestern|El golpe de ayer|Le casse d’hier|De overval van gisteren|Il colpo di ieri|O assalto de ontem
+Black tide|Schwarze Flut|Marea negra|Marée noire|Zwarte vloed|Marea nera|Maré negra
+Empty seat|Leerer Sitz|Asiento vacío|Siège vide|Lege stoel|Sedile vuoto|Assento vazio
+Two convoys|Zwei Konvois|Dos convoyes|Deux convois|Twee konvooien|Due convogli|Dois comboios
+Freelance cargo|Freie Lieferung|Carga libre|Livraison libre|Vrij vervoer|Consegna libera|Carga livre
+Collect one parcel and return|Ein Paket holen und zurück|Recoge un paquete y vuelve|Prends un colis et reviens|Haal één pakket en keer terug|Prendi un pacco e torna|Pegue um pacote e volte
+Two pickups and a chase|Zwei Abholungen und eine Jagd|Dos recogidas y una persecución|Deux colis et une poursuite|Twee pakketten en een achtervolging|Due ritiri e un inseguimento|Duas coletas e uma perseguição
+Visit three sites and escape with the loot|Drei Orte besuchen und mit Beute fliehen|Visita tres sitios y huye con el botín|Visite trois lieux et fuis avec le butin|Bezoek drie plekken en vlucht met de buit|Visita tre posti e fuggi col bottino|Visite três locais e fuja com o saque
+Sound three sirens and return in one cycle|Drei Sirenen und zurück in einem Zyklus|Activa tres sirenas y vuelve en un ciclo|Trois sirènes et retour en un cycle|Drie sirenes en terug in één cyclus|Attiva tre sirene e torna in un ciclo|Ative três sirenes e volte em um ciclo
+Stop for 2 s to identify the true fare|Halte 2 s für das echte Ziel|Para 2 s para ver el destino real|Arrête-toi 2 s pour voir le vrai trajet|Sta 2 s stil voor de juiste rit|Fermati 2 s per la vera meta|Pare 2 s para descobrir a rota real
+Race to 6 points • 1, 2 or 3 per delivery|Bis 6 Punkte • 1, 2 oder 3 pro Fahrt|Gana 6 puntos • 1, 2 o 3 por viaje|Vise 6 points • 1, 2 ou 3 par trajet|Tot 6 punten • 1, 2 of 3 per rit|Fai 6 punti • 1, 2 o 3 a corsa|Faça 6 pontos • 1, 2 ou 3 por viagem
+Stop for 2 seconds|2 Sekunden halten|Para 2 segundos|Arrête-toi 2 s|Sta 2 seconden stil|Fermati per 2 s|Pare por 2 segundos
+Real fare •|Echtes Ziel •|Destino real •|Vrai trajet •|Juiste rit •|Vera meta •|Destino real •
+Waiting for a rival convoy|Warte auf Gegenkonvoi|Esperando convoy rival|Attente du convoi rival|Wachten op tegenstander|In attesa del convoglio rivale|Aguardando comboio rival
+Amber|Bernstein|Ámbar|Ambre|Amber|Ambra|Âmbar
+Teal|Türkis|Turquesa|Turquoise|Turkoois|Turchese|Turquesa
++%d • Return|+%d • Zurück|+%d • Vuelve|+%d • Retour|+%d • Terug|+%d • Torna|+%d • Volte
+Goal 6 • 1/2/3 pts|Ziel 6 • 1/2/3 Pkt.|Meta 6 • 1/2/3 pts|But 6 • 1/2/3 pts|Doel 6 • 1/2/3 pnt|Meta 6 • 1/2/3 pt|Meta 6 • 1/2/3 pts
+Sirens %d/3|Sirenen %d/3|Sirenas %d/3|Sirènes %d/3|Sirenes %d/3|Sirene %d/3|Sirenes %d/3
+Listener|Lauscher|Oyente|Écouteur|Luisteraar|Ascoltatore|Ouvinte
+Alternate hands|Hände wechseln|Alterna las manos|Alterne les mains|Wissel handen|Alterna le mani|Alterne as mãos
+Tuner|Stimmer|Afinador|Accordeur|Stemmer|Accordatore|Afinador
+Release rope|Seil loslassen|Suelta la cuerda|Lâche la corde|Laat het touw los|Lascia la corda|Solte a corda
+Long Hand|Großer Zeiger|Manecilla larga|Grande aiguille|Grote wijzer|Lancetta lunga|Ponteiro longo
+Walk in light|Im Licht gehen|Camina por la luz|Marche dans la lumière|Loop in het licht|Cammina nella luce|Ande na luz
+Gardener|Gärtner|Jardinero|Jardinier|Tuinman|Giardiniere|Jardineiro
+Back away after touching|Nach Berührung zurück|Retrocede tras tocar|Recule après contact|Stap terug na aanraken|Arretra dopo il tocco|Recue após tocar
+Stay grounded|Am Boden bleiben|No saltes|Ne saute pas|Spring niet|Non saltare|Não pule
+Orchard keeper|Obstwart|Frutero|Gardien du verger|Boomgaardwachter|Frutticoltore|Guardião do pomar
+Mask the shard with echo|Splitter mit Echo tarnen|Oculta el fragmento con eco|Cache l’éclat avec l’écho|Verberg scherf met echo|Nascondi il frammento con l’eco|Oculte o fragmento com eco
+Ringmaster|Zirkusdirektor|Maestro de pista|Monsieur Loyal|Circusdirecteur|Direttore del circo|Mestre de pista
+Move on beat|Im Takt bewegen|Muévete al ritmo|Bouge en rythme|Beweeg op de maat|Muoviti a tempo|Siga o ritmo
+Cashier|Kassierer|Cajero|Caissier|Kassier|Cassiere|Caixa
+Spread out|Verteilt euch|Separaos|Écartez-vous|Ga uit elkaar|Disperdetevi|Espalhem-se
+Prize|Preis|Premio|Prix|Prijs|Premio|Prêmio
+Slow down|Langsamer|Más despacio|Ralentis|Langzamer|Rallenta|Devagar
+Archivist|Archivar|Archivero|Archiviste|Archivaris|Archivista|Arquivista
+Stay quiet|Leise sein|Guarda silencio|Garde le silence|Wees stil|Fai silenzio|Faça silêncio
+Storm eater|Sturmfresser|Come tormentas|Mange-orage|Stormvreter|Mangiatempeste|Come-tempestades
+Stay in the middle|In der Mitte bleiben|Sigue por el centro|Reste au milieu|Blijf in het midden|Resta al centro|Fique no centro
+Double|Double|Doble|Double|Dubbelganger|Sosia|Sósia
+Change your leading hand|Führende Hand wechseln|Cambia de mano guía|Change de main dominante|Wissel van leidende hand|Cambia mano guida|Troque a mão principal
+Usher|Platzanweiser|Acomodador|Ouvreur|Bode|Maschera|Lanterninha
+Avoid the light|Licht meiden|Evita la luz|Évite la lumière|Vermijd licht|Evita la luce|Evite a luz
+Prompter|Souffleur|Apuntador|Souffleur|Souffleur|Suggeritore|Ponto
+Stay on course|Auf Kurs bleiben|Sigue el rumbo|Garde le cap|Blijf op koers|Mantieni la rotta|Siga a rota
+Timer|Zeitmesser|Temporizador|Minuteur|Timer|Timer|Cronômetro
+Watch your return|Vorsicht auf dem Rückweg|Cuidado al volver|Attention au retour|Pas op bij terugkeer|Attento al ritorno|Cuidado na volta
+Keep moving|In Bewegung bleiben|Sigue en movimiento|Continue à bouger|Blijf bewegen|Continua a muoverti|Continue andando
+Clamp|Klemme|Pinza|Pince|Klem|Pinza|Grampo
+Reach the rope farther|Seil aus größerer Entfernung greifen|Agarra la cuerda desde más lejos|Attrape la corde de plus loin|Pak het touw van verder weg|Afferra la corda da più lontano|Pegue a corda de mais longe
+Spring|Feder|Muelle|Ressort|Veer|Molla|Mola
+Higher palm jumps|Höhere Handsprünge|Saltos de mano más altos|Sauts de main plus hauts|Hogere handsprongen|Salti di mano più alti|Saltos de mão mais altos
+Hook|Haken|Gancho|Crochet|Haak|Gancio|Gancho
+Reach distant lenses|Entfernte Linsen greifen|Alcanza lentes lejanas|Atteins les lentilles éloignées|Bereik verre lenzen|Raggiungi lenti lontane|Alcance lentes distantes
+Mat|Matte|Esterilla|Tapis|Mat|Tappeto|Tapete
+Softer descent|Sanfter sinken|Descenso suave|Descente douce|Zachter dalen|Discesa morbida|Descida suave
+Lamp|Lampe|Lámpara|Lampe|Lamp|Lampada|Lâmpada
+Wider pool of light|Größerer Lichtkreis|Más luz alrededor|Lumière plus large|Grotere lichtkring|Luce più ampia|Luz mais ampla
+Probe|Sonde|Sonda|Sonde|Sonde|Sonda|Sonda
+Red-eye countdown|Countdown für rote Augen|Cuenta atrás de ojos rojos|Décompte des yeux rouges|Aftellen tot rode ogen|Conto per gli occhi rossi|Contagem dos olhos vermelhos
+Crank|Kurbel|Manivela|Manivelle|Slinger|Manovella|Manivela
+Shorter station holds|Gesten kürzer halten|Mantén menos los gestos|Gestes plus courts|Korter vasthouden|Gesti più brevi|Gestos mais curtos
