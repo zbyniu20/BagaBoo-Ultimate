@@ -1,4 +1,10 @@
-# BagaBoo Ultimate 7.1.0-alpha.1
+# BagaBoo Ultimate 13.0.0-alpha.1
+
+23 grudnia 2026 · Android 110 · [Raport A–O i zakres 8–13](../BagaBoo_Meta_Mixed_Ages_Compliance.md) · [Instalacja](QUEST_USB.md)
+
+Grupa docelowa 13+. Podpisana alfa solo. Kolekcja 238 poprzednich celów pozostaje odrębna od nowych rozdziałów i dzielnicy. Pomiarów 72 Hz na urządzeniach jeszcze nie ma. Wersja nie udostępnia połączeń z pokojami, mikrofonu ani głosu. Procedury historyczne dla sieci nie mają zastosowania do APK 110.
+
+## Archiwum po 7.1
 
 23 grudnia 2026 · Android 109 · [Raport 7.1](MULTI_STAGE_7_1.md) · [Instalacja](QUEST_USB.md) · [Sterowanie](../README.md)
 
