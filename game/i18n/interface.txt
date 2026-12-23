@@ -243,3 +243,38 @@ Crew rescued|Crew gerettet|Tripulación rescatada|Équipage sauvé|Bemanning ger
 Finish deliveries and leave passenger seats|Beende Lieferungen und verlasse den Beifahrersitz|Termina los repartos y deja el asiento de pasajero|Termine les livraisons et quitte le siège passager|Rond ritten af en verlaat de passagiersstoel|Termina le consegne e lascia il posto passeggero|Conclua as entregas e saia do banco de passageiro
 Back up two metres|Fahr zwei Meter zurück|Retrocede dos metros|Recule de deux mètres|Ga twee meter terug|Indietreggia di due metri|Recue dois metros
 High tide • wait for low tide|Flut • warte auf Ebbe|Pleamar • espera la bajamar|Marée haute • attends la marée basse|Vloed • wacht op eb|Alta marea • attendi la bassa marea|Maré alta • espere a maré baixa
+Salt Flats|Salzebene|Salinas|Salines|Zoutvlakte|Saline|Salinas
+Shipyard|Werft|Astillero|Chantier naval|Scheepswerf|Cantiere|Estaleiro
+Night Market|Nachtmarkt|Mercado nocturno|Marché de nuit|Nachtmarkt|Mercato notturno|Mercado noturno
+Incinerator|Verbrennungsanlage|Incineradora|Incinérateur|Verbrandingsoven|Inceneritore|Incinerador
+Citadel|Zitadelle|Ciudadela|Citadelle|Citadel|Cittadella|Cidadela
+Fog Cathedral|Nebelkathedrale|Catedral de la niebla|Cathédrale de brume|Mistkathedraal|Cattedrale della nebbia|Catedral da névoa
+West Pier|Westpier|Muelle oeste|Jetée ouest|Westpier|Molo ovest|Cais oeste
+Old Port|Alter Hafen|Puerto viejo|Vieux port|Oude haven|Porto antico|Porto antigo
+Glass Gardens|Glasgärten|Jardines de cristal|Jardins de verre|Glazen tuinen|Giardini di vetro|Jardins de vidro
+Harbour Sprint|Hafensprint|Esprint del puerto|Sprint du port|Havensprint|Sprint al porto|Sprint do porto
+Ember Arc|Glutbogen|Arco de brasas|Arc de braises|Vuurboog|Arco di brace|Arco de brasas
+Northern Crown|Nordkrone|Corona del norte|Couronne du nord|Noorderkroon|Corona del nord|Coroa do norte
+Radio and racing|Funk und Rennen|Radio y carreras|Radio et courses|Radio en races|Radio e gare|Rádio e corridas
+Beacon network|Leuchtfeuernetz|Red de faros|Réseau de phares|Bakennetwerk|Rete di fari|Rede de faróis
+Stop activity|Aktivität beenden|Terminar actividad|Arrêter l’activité|Activiteit stoppen|Termina attività|Encerrar atividade
+All beacons restored|Alle Leuchtfeuer brennen|Todos los faros brillan|Tous les phares sont allumés|Alle bakens branden|Tutti i fari sono accesi|Todos os faróis estão acesos
+Enter from the south and touch the lamp|Von Süden eintreten und Lampe berühren|Entra por el sur y toca la lámpara|Entre par le sud et touche la lampe|Ga via het zuiden naar binnen en raak de lamp aan|Entra da sud e tocca la lampada|Entre pelo sul e toque na lâmpada
+Start at the garage • drive through the rings|Start an der Garage • durch die Ringe fahren|Sal del garaje y cruza los aros|Pars du garage et traverse les anneaux|Start bij de garage • rij door de ringen|Parti dal garage e attraversa i cerchi|Saia da garagem e passe pelos arcos
+9 beacons and 3 time trials|9 Leuchtfeuer und 3 Zeitfahren|9 faros y 3 contrarrelojes|9 phares et 3 contre-la-montre|9 bakens en 3 tijdritten|9 fari e 3 gare a tempo|9 faróis e 3 provas de tempo
+Substation 13|Umspannwerk 13|Subestación 13|Poste électrique 13|Onderstation 13|Sottostazione 13|Subestação 13
+Light three pads • solo or 2–30 players|Drei Felder aktivieren • solo oder 2–30 Spieler|Activa tres placas • solo o 2–30 jugadores|Active trois dalles • solo ou 2–30 joueurs|Activeer drie tegels • solo of 2–30 spelers|Attiva tre piastre • solo o 2–30 giocatori|Ative três placas • solo ou 2–30 jogadores
+Hunter|Jäger|Cazador|Chasseur|Jager|Cacciatore|Caçador
+Crew|Team|Equipo|Équipe|Team|Squadra|Equipe
+Stay on the gold pad|Bleib auf dem Goldfeld|Quédate en la placa dorada|Reste sur la dalle dorée|Blijf op de gouden tegel|Resta sulla piastra dorata|Fique na placa dourada
+Waiting for a second player|Warte auf zweiten Spieler|Esperando al segundo jugador|En attente du deuxième joueur|Wachten op tweede speler|In attesa del secondo giocatore|Esperando o segundo jogador
+Roles assigned shortly|Rollenvergabe in Kürze|Pronto se asignarán los roles|Attribution des rôles imminente|Rollen worden zo verdeeld|Ruoli assegnati a breve|Papéis definidos em breve
+Hunter wins|Jäger gewinnt|Gana el cazador|Le chasseur gagne|Jager wint|Vince il cacciatore|O caçador venceu
+Crew wins|Team gewinnt|Gana el equipo|L’équipe gagne|Team wint|Vince la squadra|A equipe venceu
+Next round shortly|Gleich nächste Runde|Próxima ronda en breve|Manche suivante imminente|Volgende ronde begint zo|Prossimo turno a breve|Próxima rodada em breve
+Spectating until the next round|Zuschauen bis zur nächsten Runde|Observa hasta la próxima ronda|Spectateur jusqu’à la prochaine manche|Kijk mee tot de volgende ronde|Osserva fino al prossimo turno|Assista até a próxima rodada
+Caught! A teammate can free you|Gefangen! Dein Team kann dich befreien|¡Te atraparon! Tu equipo puede liberarte|Pris ! Un allié peut te libérer|Gepakt! Een teamgenoot kan je bevrijden|Preso! Un compagno può liberarti|Pegaram você! Um colega pode libertar você
+Get close to catch a player|Geh nah ran, um Spieler zu fangen|Acércate para atrapar a un jugador|Approche pour capturer un joueur|Kom dichtbij om iemand te vangen|Avvicinati per catturare un giocatore|Chegue perto para pegar um jogador
+Reach the blue player when the hunter moves away|Geh zum blauen Spieler, wenn der Jäger weg ist|Ve al jugador azul cuando se aleje el cazador|Rejoins le joueur bleu quand le chasseur s’éloigne|Ga naar de blauwe speler als de jager weg is|Raggiungi il giocatore blu quando il cacciatore si allontana|Vá ao jogador azul quando o caçador se afastar
+Left stick • move   Right • turn   B • menu|Links • gehen   Rechts • drehen   B • Menü|Izq. • andar   Der. • girar   B • menú|Gauche • marcher   Droite • tourner   B • menu|Links • lopen   Rechts • draaien   B • menu|Sinistra • muovi   Destra • gira   B • menu|Esq. • andar   Dir. • girar   B • menu
+Drive through the gold rings|Fahre durch die goldenen Ringe|Atraviesa los aros dorados|Passe dans les anneaux dorés|Rij door de gouden ringen|Attraversa gli anelli dorati|Passe pelos anéis dourados

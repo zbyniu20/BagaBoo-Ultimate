@@ -40,9 +40,9 @@ func build(w):
 	for s in [-1,1]:
 		ink.shape(carriage,Vector3(s*7.7,.1,0),Vector3(.1,.38,1.4),RED)
 	# A striped harbour light, tidal markers and flood barriers.
-	var tower:=Vector3(0,0,-69)
+	var tower:=Vector3(6,0,-66)
 	for i in 7:
-		w.block(tower+Vector3.UP*(1.15+i*2.3),Vector3(5.-i*.39,2.32,5.-i*.39),"e6d6c3" if i%2 else "8f304c","pole")
+		w.block(tower+Vector3.UP*(1.15+i*2.3),Vector3(4.36-i*.29,2.32,4.36-i*.29),"e6d6c3" if i%2 else "8f304c","pole")
 	w.block(tower+Vector3.UP*16.1,Vector3(4.55,.34,4.55),NAVY,"pole")
 	w.block(tower+Vector3.UP*17.4,Vector3(2.82,2.3,2.82),GOLD,"pole")
 	w.block(tower+Vector3.UP*19.31,Vector3(4.29,1.68,4.29),NAVY,"roof")
@@ -64,7 +64,7 @@ func build(w):
 			w.block(Vector3(x,4.94,z),Vector3(7.85,.06,.34),LIME if z==-6 else RED)
 			for k in 7: w.block(Vector3(x,4.5+.18*sin(float(k)*PI/3),z+.15)+Vector3.RIGHT*(k-3)*.26,Vector3(.2,.095,.07),LIME)
 	for i in 5:
-		var base:=Vector3(-32-i*2.7,0,-8-i*12)
+		var base:=Vector3(-30,0,-6-i*12)
 		w.block(base+Vector3.UP*6,Vector3(.7,12,.7),"728492","pole")
 		var rotor:=Node3D.new()
 		w.add_child(rotor)
@@ -77,8 +77,8 @@ func build(w):
 		ink.shape(rotor,Vector3.ZERO,Vector3.ONE*.88,RED,"gem")
 	for s in [-1,1]:
 		for i in 6:
-			var base:=Vector3(s*32.,0,-39-i*4.)
-			w.block(base,Vector3(5,2.5,3.8),"442949","gem")
+			var base:=Vector3(s*365.,0,-42-i*12.)
+			w.block(base,Vector3(4.2,2.5,3.8),"442949","gem")
 			w.block(base+Vector3.UP*1.25,Vector3(3.2,1.4,3.45),"725985")
 			for k in 4: w.block(base+Vector3(-s*1.62,1.36,k*.76-1.11),Vector3(.1,.31,.52),GOLD)
 	# Repeat a row of ivory sleepers to distinguish the market and garage at speed.
@@ -97,7 +97,7 @@ func dashboard(dash):
 	for i in 5: ink.shape(panel,Vector3((i-2)*.048,0,.011),Vector3(.005,.25,.002),"557298")
 	for i in 6: ink.shape(panel,Vector3(0,(i-2.5)*.048,.011),Vector3(.20,.005,.002),"557298")
 	ink.combine(panel,"city_plan")
-	ink.shape(root,chart(Vector3.ZERO),Vector3(.024,.024,.004),LIME)
+	garage_dot=ink.shape(root,chart(Vector3.ZERO),Vector3(.024,.024,.004),LIME)
 	radio_dot=ink.shape(root,Vector3.ZERO,Vector3.ONE*.021,"ce9bff","gem")
 	pointer=ink.shape(root,Vector3.ZERO,Vector3(.021,.032,.006),"fff6ac","roof")
 	cop=ink.shape(root,Vector3.ZERO,Vector3.ONE*.016,RED,"gem")
@@ -109,18 +109,25 @@ func dashboard(dash):
 	ink.shape(mirror,Vector3(0,0,.015),Vector3(.124,.114,.05),"5d6484","gem")
 	for s in [-1,1]: ink.shape(mirror,Vector3(s*.024,0,.04),Vector3(.021,.009,.006),RED)
 
+var garage_dot:Node3D
+var overview:=false
+
 func chart(at:Vector3)->Vector3:
-	return Vector3(at.x*.004,-(at.z+30)*.004,.016)
+	var d:=Vector2(at.x,-at.z-(192. if overview else 30.))*(.00035 if overview else .004)
+	var factor:=maxf(1.,maxf(absf(d.x)/.13,absf(d.y)/.142))
+	return Vector3(d.x/factor,d.y/factor,.016)
 
 func update(city,stamp:float):
 	if stamp<ticker: return
 	ticker=stamp+.04
+	overview=absf(city.pos.x)>31. or city.pos.z< -64. or city.pos.z>5.
+	garage_dot.position=chart(Vector3.ZERO)
 	radio_dot.visible=radio_step<4 and not city.job and not city.load_mask
 	if radio_dot.visible: radio_dot.position=chart(STATIONS[radio_step])+Vector3.BACK*.012
 	for i in 4:
 		flags[i].visible=i==radio_step and radio_dot.visible
 		flags[i].position.y=2.7+.12*sin(stamp*2.)
-	ferry.position=Vector3(sin(city.time*TAU/90.)*27.,.31+.14*sin(city.time),-65.)
+	ferry.position=Vector3(sin(city.time*TAU/90.)*27.,.31+.14*sin(city.time),-437.)
 	if radio_step==4: lamp.rotation.z=.35
 	carriage.position=Vector3(fposmod(city.time*5.2,90.)-45,7.36,-18)
 	lamp.rotation.y=city.time*.82

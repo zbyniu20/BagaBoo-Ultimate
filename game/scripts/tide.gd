@@ -1,6 +1,7 @@
 extends RefCounted
 const Lang=preload("res://scripts/locale_book.gd")
 
+const Coast=preload("res://scripts/coast.gd")
 const GARAGE := Vector3.ZERO
 const CARGO := [Vector3(-12,0,-12),Vector3(12,0,-24),Vector3(0,0,-36)]
 const AREAS := [["Górny Wał","High Wall"],["Targ","Market"],["Białe Bloki","Flats"],["Promy","Ferries"],["Reflektory","Searchlights"],["Dno","Below"]]
@@ -82,7 +83,7 @@ func district() -> int:
 	return (3 if pos.z < -17 else 1)+int(pos.x>0)
 
 func road(p: Vector3) -> bool:
-	return absf(p.x)<=27.58 and p.z>=-63.58 and p.z<=4 and (absf(wrapf(p.x,-6,6))<3.6 or absf(wrapf(p.z,-6,6))<3.6)
+	return Coast.road(p,foot)
 
 # The deck is a union of four-metre half-width roads. Sweep a capsule
 # enclosing the chassis so rounding a junction cannot put a bonnet in a wall.
@@ -93,7 +94,8 @@ func clearance(at:Vector3,angle:float)->bool:
 	var forward:=Vector3.FORWARD.rotated(Vector3.UP,angle)*arm
 	for k in range(-1,2):
 		var p:=at+forward*k
-		if absf(p.x)>27.5-radius or p.z< -64.+radius or p.z>4.-radius: return false
+		if absf(p.x)>Coast.EAST-radius or p.z<Coast.NORTH+radius or p.z>Coast.SOUTH-radius: return false
+		if foot and Coast.house(p): return true
 		# Distance to the nearest island including its corner light posts.
 		var dx:=maxf(0.,3.72-absf(wrapf(p.x,-6.,6.)))
 		var dz:=maxf(0.,3.72-absf(wrapf(p.z,-6.,6.)))
@@ -148,7 +150,7 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]+(1.7 if 20 in kit else 0.)))
 		heading=wrapf(yaw-steer*dt*(float(spec[5])+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
 	drive_step(speed*dt,heading)
-	if flooded and pos.z < -29 and (vehicle!=5 or foot):
+	if flooded and Coast.basin(pos) and (vehicle!=5 or foot):
 		reset_job()
 		foot=false
 		pos = GARAGE

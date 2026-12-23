@@ -58,6 +58,7 @@ var stamp := 0.0
 var prize := ""
 var next_door := 0
 var current_id := ""
+var hunt
 var case_model:Node3D
 var last_result:=[]
 var visits:=0
@@ -232,6 +233,7 @@ func go(menu: String, at := 0):
 	if court and menu!="court":
 		court.root.free()
 		court=null
+	if hunt: hunt.palms=[null,null]
 	panel = menu
 	if is_instance_valid(preview): preview.free()
 	preview=null
@@ -246,6 +248,7 @@ func go(menu: String, at := 0):
 		right_safe=false
 	if city and menu!="":
 		world.strand.hold=0.
+		world.tour.hold=0.
 		city.speed=0
 		sound.motor.stop()
 	if zone==-1 and world: world.station.hands=[null,null]
@@ -265,10 +268,11 @@ func enter(id: int, custom := "", resume_run:=false):
 	if dash: dash.free()
 	dash = null
 	city = null
+	hunt=null
 	walk = null
 	zone = id
 	cinema_hold=0
-	sound.ambience(-1 if id<=0 else (6 if id==36 else Atlas.world(id)))
+	sound.ambience(-1 if id<=0 or id==38 else (6 if id==36 else Atlas.world(id)))
 	contract_pending=0
 	island.visible = id==0
 	hint.visible = id==0
@@ -303,6 +307,14 @@ func enter(id: int, custom := "", resume_run:=false):
 		if journal.has("bike"): add_bike()
 		go("top")
 		return
+	if id==38:
+		hunt=preload("res://scripts/blackout.gd").new()
+		room.blackout=[]
+		hunt.build(world,room.guest!=0)
+		env.fog_light_color=Color("192936")
+		env.fog_density=.039
+		go("")
+		return
 	if id==36:
 		city = Tide.new()
 		city.kit=kit.duplicate()
@@ -320,6 +332,8 @@ func enter(id: int, custom := "", resume_run:=false):
 		world.port_view.dashboard(dash)
 		world.strand=preload("res://scripts/strand.gd").new()
 		world.strand.build(world,journal)
+		world.tour=preload("res://scripts/frequency.gd").new()
+		world.tour.build(world,journal)
 		if journal.has("lighthouse"): world.port_view.radio_step=4
 		island.shape(dash,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
 		island.shape(dash,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
@@ -418,7 +432,7 @@ func network_event(p: Array):
 			if room.quiet or not room.awaiting or int(p[1])!=room.awaiting: return
 			room.awaiting=0
 			var where:=int(p[2])
-			if where< -1 or where>37: return
+			if where< -1 or where>38: return
 			if 30<=where and where<=36 and not room.ticket.has(where-30): return
 			if where==37 and (not p[3] is String or Atlas.from_card(p[3])==""): return
 			if tournament:
@@ -507,7 +521,7 @@ func network_event(p: Array):
 			if tournament:
 				tournament=0
 				go("top")
-			if city: enter(-1)
+			if city or hunt: enter(-1)
 			voice.listen(false)
 			voice.muted.clear()
 			if panel in ["key","wait","admin","mute","kick","gag","report","ride","follow","contract","invite"]: go("network")
@@ -551,7 +565,7 @@ func network_choices()->Array:
 	choices.append(line("Pokój przez USB","Room over USB"))
 	return choices
 
-const GROUPS:=[[20,0,1,5,8],[9,14,3,23],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const GROUPS:=[[20,0,1,5,8],[9,14,3,23,24],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -580,6 +594,7 @@ func destination(id:int)->String:
 		20: return line("Wznów trasę","Resume trail")
 		21: return line("Lustro","Mirror")
 		22: return line("Rękawice","Gloves")
+		24: return line("Podstacja 13","Substation 13")
 	return line("Arena ruchu","Motion arena")
 
 func glove_unlocked(i:int)->bool:
@@ -624,6 +639,11 @@ func menu_list() -> Array:
 		"finale": return [line("Cisza","Silence"),line("Drugi głos","Second voice"),line("Ostatni prom","The last ferry")]
 		"broadcast": return [line("Powrót na stację","Back to station")]
 		"relics": return Relics.COLLECTION.map(func(row): return Lang.word(row[int(english)]))
+		"tour":
+			var rows:=[line("Sieć latarni","Beacon network")+"  %d/9"%world.tour.count]
+			for entry in world.tour.CUPS: rows.append(Lang.word(entry[int(english)]))
+			rows.append(line("Zakończ próbę","Stop activity"))
+			return rows
 		"garage": return Tide.FLEET.map(func(row): return Lang.word(row[int(english)]))
 		"tune": return Tide.MODS.map(func(row): return Lang.word(row[int(english)]))
 		"mission": return Tide.JOBS.map(func(row): return Lang.word(row[int(english)]))
@@ -669,7 +689,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled)] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing")] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -731,7 +751,7 @@ func parent_menu():
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
 		"admin","mute","kick","follow","gag","report","invite": go("network")
-		"ride","garage","tune","mission": go("break")
+		"tour","ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
 			contract_pending=0
@@ -778,6 +798,7 @@ func select():
 					go("mirror")
 				22: go("gloves",glove_id)
 				23: go("motion")
+				24: enter(38)
 				0: go("world")
 				1: go("rumors")
 				2: go("network")
@@ -834,6 +855,13 @@ func select():
 				journal.save()
 				sound.ring(3,rig.position)
 				notice("Założono!","Equipped!")
+		"tour":
+			if (cursor==4 or not room.seat) and world.tour.start(cursor,city):
+				world.strand.enabled=false
+				world.strand.reset()
+				go("")
+			elif cursor==0 and world.tour.count==9: notice("Wszystkie latarnie świecą","All beacons restored")
+			else: notice("Wróć pustym autem do garażu","Return to the garage empty")
 		"garage","tune","mission":
 			city_action("vehicle" if panel=="garage" else panel,cursor)
 		"contract":
@@ -942,7 +970,7 @@ func select():
 							if int(pid)!=room.guest: invite_people.append(str(int(pid)))
 						go("invite")
 					4:
-						if city: enter(-1)
+						if city or hunt: enter(-1)
 						voice.listen(false)
 						voice.muted.clear()
 						room.leave()
@@ -968,7 +996,8 @@ func select():
 		"follow":
 			for row in room.team:
 				if int(row[0])==int(choice):
-					if int(row[1])==37: go("")
+					if int(row[1])==38: enter(38)
+					elif int(row[1])==37: go("")
 					elif int(row[1])>=30: begin_gate(int(row[1])-30)
 					else: enter(int(row[1]))
 					break
@@ -1038,11 +1067,15 @@ func select():
 					1: go("tune")
 					2: go("mission",city.job)
 					3: city_action("park")
-					4: city_action("rescue")
+					4:
+						world.tour.end()
+						city_action("rescue")
+					6: go("tour")
 					5:
 						var search=world.strand
 						if search.step==3: notice("Załoga uratowana","Crew rescued")
 						elif search.enabled or (not city.job and not city.load_mask and not room.seat):
+							world.tour.end()
 							search.enabled=not search.enabled
 							search.reset()
 							go("")
@@ -1225,9 +1258,13 @@ func redraw():
 					2: extra="%s   •   %d/30   •   MIC %s"%[room.status if room.guest else line("BRAK SIECI","OFFLINE"),room.count,on_off(voice.live)]
 			"comfort":
 				extra="%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
+			"tour":
+				if cursor==0: extra=line("Wejdź od południa i dotknij lampy","Enter from the south and touch the lamp")
+				elif cursor<4: extra=line("Start w garażu • przejedź przez obręcze","Start at the garage • drive through the rings")+"\n"+line("Rekord   ","Best   ")+journal.best("circuit"+str(cursor))
 			"break":
 				extra = line("Chwytaj i pociągaj. Prawa gałka obraca.","Grip and pull. Right stick turns.")
-				if city and cursor==(12 if room.guest else 9):
+				if city and cursor==(13 if room.guest else 10): extra=line("9 latarni i 3 trasy na czas","9 beacons and 3 time trials")
+				elif city and cursor==(12 if room.guest else 9):
 					extra=line("Idź pieszo do różowego znaku. Powtórz gesty.","Walk to the pink marker. Mirror the signals.")
 				elif city: extra=line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause")
 			"top":
@@ -1237,7 +1274,8 @@ func redraw():
 			"section":
 				var chosen:int=GROUPS[group][cursor]
 				sub=destination(GROUP_TITLES[group])+"   •   "+sub
-				if chosen==20:
+				if chosen==24: extra=line("Rozświetl trzy pola • solo lub 2–30 osób","Light three pads • solo or 2–30 players")
+				elif chosen==20:
 					var last:=clampi(int(journal.data.get("last_trail",1)),1,35)
 					extra=Lang.word(Atlas.PATHS[last][en])
 					var b=journal.data.get("checkpoint")
@@ -1306,7 +1344,7 @@ func redraw():
 				extra = ("●".repeat(input.length()) if prompt=="pair" else input)+"_"
 			"invite":
 				title=line("Brak innych graczy","No other players") if items.is_empty() else line("Zaproś #","Invite #")+items[cursor]
-				sub=line("Stacja 59","Station 59") if zone==-1 else (line("Pocztówka","Postcard") if walk and current_id.begins_with("card") else Lang.word(Atlas.PATHS[zone][en]))
+				sub=destination(24) if hunt else line("Stacja 59","Station 59") if zone==-1 else (line("Pocztówka","Postcard") if walk and current_id.begins_with("card") else Lang.word(Atlas.PATHS[zone][en]))
 				if not items.is_empty() and int(items[cursor]) not in room.roster: extra=line("Gracz opuścił pokój","Player left")
 				else: extra=line("10 s na odpowiedź • 3 próby na osobę","10 s to reply • 3 attempts per player")
 			"mute","kick","ride","follow":
@@ -1316,7 +1354,7 @@ func redraw():
 					for row in room.team:
 						if int(row[0])==int(items[cursor]):
 							var where := int(row[1])
-							extra = line("Stacja 59","Station 59") if where==-1 else (Lang.word(Atlas.PATHS[where][en]) if where<30 else line("Tajna trasa","Hidden trail"))
+							extra = destination(24) if where==38 else line("Stacja 59","Station 59") if where==-1 else (Lang.word(Atlas.PATHS[where][en]) if where<30 else line("Tajna trasa","Hidden trail"))
 				elif panel=="mute": extra = line("WYCISZ","MUTE")+"   "+on_off(voice.muted.get(int(items[cursor]),false))
 			"admin":
 				if cursor<3: extra = on_off(room.powers[cursor])
@@ -1334,11 +1372,36 @@ func redraw():
 			extra=line("A • otwórz","A • open") if xr else "ENTER"
 		else: extra=line("Podejdź do stanowiska","Walk to a booth")
 		hints = "B" if xr else "ESC"
+	elif hunt:
+		top=destination(24)+"   •   "+("SOLO" if not hunt.online else "#%d"%room.guest)
+		title=line("Łowca","Hunter") if hunt.pursuit else line("Ekipa","Crew")
+		sub="%ds    •    %d/3    •    %d%%"%[hunt.seconds,hunt.step,hunt.charge]
+		extra=line("Zatrzymaj się na złotym polu","Stay on the gold pad")
+		if hunt.phase==0: extra=line("Czekam na drugiego gracza","Waiting for a second player")
+		elif hunt.phase==1: extra=line("Za chwilę przydział ról","Roles assigned shortly")
+		elif hunt.phase==3:
+			title=line("Łowca wygrywa","Hunter wins") if hunt.winner==1 else line("Ekipa wygrywa","Crew wins")
+			extra=line("Kolejna runda za chwilę","Next round shortly")
+		elif hunt.online and not hunt.players.has(float(room.guest)): extra=line("Obserwujesz do następnej rundy","Spectating until the next round")
+		elif hunt.frozen: extra=line("Złapano! Sojusznik może cię uwolnić","Caught! A teammate can free you")
+		elif hunt.pursuit: extra=line("Podejdź do gracza, aby go złapać","Get close to catch a player")
+		elif hunt.step<3:
+			var delta:Vector3=rig.basis.inverse()*(hunt.PADS[hunt.step]-hunt.pos)
+			sub+="    %s %.1f m"%[("→" if delta.x>0 else "←") if absf(delta.x)>absf(delta.z) else ("↑" if delta.z<0 else "↓"),delta.length()]
+			if hunt.caught: extra=line("Podejdź do niebieskiego gracza, gdy łowca odejdzie","Reach the blue player when the hunter moves away")
+		if hunt.phase==2 and hunt.grace>0: sub+="   ◈ %d"%hunt.grace
+		hints=line("Lewa gałka • ruch   Prawa • obrót   B • menu","Left stick • move   Right • turn   B • menu") if xr else "WASD   •   ← →   •   ESC"
 	elif city:
 		title = Lang.word(Tide.AREAS[city.district()][en])
+		if absf(city.pos.x)>30 or city.pos.z< -65 or city.pos.z>6:
+			title=Lang.word(world.coast.NAMES[world.coast.area][en])
 		var search=world.strand
 		var searching:bool=search.active(city,room.seat!=0)
 		var destination_point:Vector3=search.target() if searching else city.target()
+		var tour=world.tour
+		if tour.mode>=0: destination_point=tour.guide
+		var returning:bool=tour.mode==0 and city.foot and city.pos.distance_to(destination_point)>30.
+		if returning: destination_point=city.parking
 		var drift: Vector3 = rig.basis.inverse()*(destination_point-city.pos)
 		var heading := ("→" if drift.x>0 else "←") if absf(drift.x)>absf(drift.z) else ("↑" if drift.z<0 else "↓")
 		title += "   •   "+heading+" %dm"%drift.length()
@@ -1373,6 +1436,16 @@ func redraw():
 			elif city.foot and drift.length()<1.15: extra=line("Cofnij się o dwa metry","Back up two metres")
 			else: extra=line("Idź pieszo do różowego znaku. Powtórz gesty.","Walk to the pink marker. Mirror the signals.")
 			if search.step==2 and city.remaining()<30: extra=line("Przypływ • zaczekaj na odpływ","High tide • wait for low tide")
+		if tour.mode==0:
+			sub=line("Sieć latarni","Beacon network")+"  %d/9   •   "%tour.count+Lang.word(world.coast.NAMES[tour.ORDER[tour.count]][en])
+			extra=line("Wejdź od południa i dotknij lampy","Enter from the south and touch the lamp")
+			if tour.in_range: extra+="   "+"▰".repeat(int(tour.hold*20))
+			elif not city.foot and drift.length()<5: extra="B   •   "+line("Wysiądź","Get out")
+			elif returning and drift.length()<=2.6: extra="B   •   "+line("Wsiądź","Get in")
+			elif returning: extra=line("Pieszo • wróć do auta","On foot • return to the car")+"  %.0f m"%city.pos.distance_to(city.parking)
+		if tour.mode>0:
+			sub=Lang.word(tour.CUPS[tour.mode-1][en])+"   %d/%d   •   %.1f s"%[tour.next,tour.LAPS[tour.mode-1].size(),tour.time]
+			extra=line("Przejedź przez złote obręcze","Drive through the gold rings")
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 	elif walk:
@@ -1425,11 +1498,12 @@ func redraw():
 	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
 	if room.can_answer():
 		var level:=int(room.offer[2])
-		var name_level:String= line("Stacja 59","Station 59") if level==-1 else (Lang.word(Atlas.PATHS[level][en]) if level>=0 and level<37 else line("Pocztówka","Postcard"))
+		var name_level:String= destination(24) if level==38 else line("Stacja 59","Station 59") if level==-1 else (Lang.word(Atlas.PATHS[level][en]) if level>=0 and level<37 else line("Pocztówka","Postcard"))
 		top="#%d  •  %s  •  %d s  •  %d/3"%[room.offer[1],name_level,room.seconds_left(),room.offer[4]]
 		hints=line("Przytrzymaj X  •  A dołącz   B odrzuć","Hold X  •  A join   B decline") if xr else line("J dołącz • N odrzuć","J join • N decline")
 	if journal.failed: extra = line("Błąd zapisu","Save error")
 	hud.categories(menu_list() if panel=="top" else [],cursor)
+	hud.gentle=setting("quiet_effects")
 	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"])
 
 func _unhandled_key_input(e: InputEvent):
@@ -1462,6 +1536,7 @@ func _unhandled_key_input(e: InputEvent):
 		if e.keycode==KEY_LEFT: rig.rotate_y(snap_angle())
 		if e.keycode==KEY_RIGHT: rig.rotate_y(-snap_angle())
 	elif zone==0: super._unhandled_key_input(e)
+	elif hunt and e.keycode in [KEY_LEFT,KEY_RIGHT]: hunt.turn(rig,cam,snap_angle()*(1 if e.keycode==KEY_LEFT else -1))
 	elif walk:
 		if e.keycode==KEY_LEFT: turn(1)
 		elif e.keycode==KEY_RIGHT: turn(-1)
@@ -1510,6 +1585,7 @@ func _process(dt:float):
 func halt_motion():
 	if court: court.interrupt()
 	if walk and walk.replay: walk.replay.clear_history()
+	if hunt: hunt.palms=[null,null]
 	if walk:
 		walk.scene_lock.hold=0.
 		walk.quiet=0.
@@ -1521,6 +1597,7 @@ func halt_motion():
 	if voice: voice.stop()
 	if city:
 		world.strand.hold=0.
+		world.tour.hold=0.
 		city.speed=0
 		sound.motor.stop()
 	if walk: walk.release()
@@ -1583,6 +1660,7 @@ Stay in place. Move with the left stick.")
 	if not checkin.first:
 		info=line("Sprawdź otoczenie. Mikrofon jest wyłączony.","Check your surroundings. Microphone is off.")
 		controls=line("Pokój online może nadal działać","Online play may continue")
+	hud.gentle=setting("quiet_effects")
 	hud.show_text([tagline,"BagaBoo Ultimate",Lang.word(checkin.reason(int(english))),info,controls],true)
 	return false
 
@@ -1678,6 +1756,7 @@ func _physics_process(dt: float):
 			stick=true
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if panel!="": cursor+=shift
+			elif hunt and absf(axis.x)>.65: hunt.turn(rig,cam,-shift*snap_angle())
 			elif walk and absf(axis.x)>.65: turn(-shift)
 			elif zone==-1 and absf(axis.x)>.65: turn_station(-shift)
 		for i in 2:
@@ -1739,12 +1818,13 @@ func _physics_process(dt: float):
 				world.dials[i].visible=panel=="music"
 				world.dials[i].position.y = .8+(.13 if panel=="music" and cursor==i else 0.)
 		elif panel=="":
-			if walk: trail_tick(dt,move_axis,palms,grips,tracked)
+			if hunt: hunt.tick(self,dt,move_axis,palms,grips,tracked)
+			elif walk: trail_tick(dt,move_axis,palms,grips,tracked)
 			elif city: city_tick(dt,move_axis,accept,palms,tracked)
 	if zone==0 and panel=="":
 		hint.show()
 		status.show()
-	if world: world.animate(stamp,rig.position)
+	if world: world.animate(stamp,rig.position,setting("quiet_effects"))
 	if world and world.horizon and panel=="":
 		var danger:bool=walk.hunter.hunting if walk else city.chasing
 		world.horizon.tick(stamp,rig.position,env,danger,setting("quiet_effects"))
@@ -1906,7 +1986,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 		sound.ring(search.step+2,city.pos)
 		if search.step==3: notice("Załoga uratowana","Crew rescued")
 		else: notice("Rozbitkowie","Castaways")
-	if not search.active(city,room.seat!=0) and world.port_view.radio(city,dt,room.seat!=0):
+	if world.tour.mode<0 and not search.active(city,room.seat!=0) and world.port_view.radio(city,dt,room.seat!=0):
 		sound.ring(world.port_view.radio_step,city.pos)
 		if world.port_view.radio_step==4:
 			journal.mark("lighthouse")
@@ -1915,7 +1995,20 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 	rig.position = city.pos+Vector3.UP*offset
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask
-	if not city.flooded and city.pos.z< -56 and absf(city.pos.x)<3 and absf(city.speed)<.35:
+	world.coast.update(city.pos)
+	var city_hands:=[rig.basis*palms[0],rig.basis*palms[1]]
+	var event:String=world.tour.tick(world,journal,city,room.seat!=0,dt,city_hands,tracked)
+	if event!="": sound.ring(4 if event=="cancel" else 3,city.pos)
+	match event:
+		"cancel": notice("Misja przerwana • spróbuj ponownie","Mission failed • try again")
+		"wave": notice("Ocalone światła","Rescued lights")
+		"restored": notice("Wszystkie latarnie świecą","All beacons restored")
+		"finish":
+			prize="%.2f s"%world.tour.time
+			flash=prize
+			flash_time=4.
+	world.horizon.rest=Color(world.coast.HAZE[world.coast.area])
+	if not city.flooded and city.pos.z< -56 and city.pos.z> -64 and absf(city.pos.x)<3 and absf(city.speed)<.35:
 		cinema_hold+=dt
 		if cinema_hold>=2 and not journal.has(Reels.key(39)): discover(39)
 	else: cinema_hold=0.

@@ -38,7 +38,7 @@ func build(scene,w,audio):
 		var at:=Vector3(rng.randf_range(-11,11),rng.randf_range(-3,9),rng.randf_range(-11,11))
 		mm.set_instance_transform(i,Transform3D(Basis(Vector3.FORWARD,rng.randf_range(-.24,.24)),at))
 	particles.multimesh=mm
-	particles.custom_aabb=AABB(Vector3(-80,-10,-98),Vector3(160,28,150))
+	particles.custom_aabb=AABB(Vector3(-380,-10,-452),Vector3(760,28,530))
 	particles.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	weather=ShaderMaterial.new()
 	weather.shader=preload("res://scripts/drift.gdshader")

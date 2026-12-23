@@ -3,6 +3,8 @@ var labels := []
 var palette := ["37eed1","fff0cf","ffbf57","e7e8ee","a5d9ec"]
 var board := Node3D.new()
 var gauge := []
+var strips:=[]
+var gentle:=false
 
 func plate(x: float, y: float, w: float, h: float, color: String, depth: float):
 	var tile := BoxMesh.new()
@@ -26,6 +28,10 @@ func _ready():
 	plate(0,-.55,2.38,.006,"31485c",.01)
 	plate(0,.708,2.38,.012,"b45b34",.01)
 	for x in [-1,1]:
+		for y in [-1,1]:
+			plate(x*1.155,y*.643,.013,.089,"ce9057",.012)
+			plate(x*1.107,y*.687,.108,.009,"ce9057",.012)
+	for x in [-1,1]:
 		for i in 12:
 			var bar = plate(x*(1.09-i*.032),.554,.014,.026,"39d5bc",.02)
 			gauge.append(bar)
@@ -42,12 +48,18 @@ func _ready():
 		label.position.z = -1.79
 		label.modulate = Color(palette[i])
 		labels.append(label)
+		var bar=plate(0,0,1,.115,"0b1322",.022)
+		bar.reparent(self,false)
+		bar.material_override.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+		bar.material_override.albedo_color=Color("090f20ba")
+		bar.hide()
+		strips.append(bar)
 
 func show_text(lines: Array, panel: bool):
 	board.visible = panel
 	if panel:
 		for i in gauge.size():
-			gauge[i].scale.y = 1+absf(sin(.8*i+Time.get_ticks_msec()*.002))*2
+			gauge[i].scale.y = 1.+(i%4)*.43 if gentle else 1+absf(sin(.8*i+Time.get_ticks_msec()*.002))*2
 	for i in 5:
 		var label: Label3D = labels[i]
 		var value: String = lines[i]
@@ -55,10 +67,18 @@ func show_text(lines: Array, panel: bool):
 			label.set_meta("original",value)
 			label.set_meta("panel",panel)
 			fit(label,value,i==3 and panel)
+			strips[i].visible=not panel and not value.strip_edges().is_empty()
+			if strips[i].visible:
+				var span:=0.
+				var rows:=label.text.split("\n")
+				for row in rows: span=maxf(span,measure(row,label.font_size))
+				strips[i].scale.x=span*label.pixel_size+.105
+				strips[i].scale.y=(label.font_size*label.pixel_size*1.15*rows.size()+.026)/.115
 		if panel:
 			label.position.y = [.54,.31,.112,-.205,-.60][i]
 		else:
-			label.position.y = [.71,.57,.417,-.44,-.59][i]
+			label.position.y = [.777,.624,.472,-.52,-.65][i]
+			strips[i].position.y=label.position.y
 
 # Measure real glyph advances. Uppercase, accented text and narrow letters
 # have very different widths. Split long paragraphs without breaking codes.

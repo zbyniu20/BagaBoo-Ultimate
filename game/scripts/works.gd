@@ -6,6 +6,8 @@ const RED := "ff6162"
 const PALETTE := ["20747b","397263","902d47","32557c","752853","84532a"]
 var ink
 var batches := {}
+const Craft=preload("res://scripts/craft.gd")
+var region:=-1
 var token: Node3D
 var apparition
 var monster: Node3D
@@ -23,6 +25,8 @@ var parked: Node3D
 var siren: Node3D
 var jobs:=[]
 var strand
+var tour
+var coast
 var port_view
 var water: Node3D
 var cargo := []
@@ -46,10 +50,11 @@ func light(tint: String):
 	lantern.shadow_enabled=cast_shadows
 	lantern.shadow_normal_bias=.06
 
-func animate(stamp: float, at: Vector3):
+func animate(stamp: float, at: Vector3, gentle:=false):
 	if not lantern: return
-	lantern.light_energy=1.85+.22*sin(stamp*3)+.04*sin(stamp*13)
+	lantern.light_energy=1.85 if gentle else 1.85+.22*sin(stamp*3)+.04*sin(stamp*13)
 	if station:
+		if gentle: return
 		station.pulse.rotation.z=-stamp
 		station.pulse.position=Vector3(.65*sin(stamp),3.7+.65*cos(stamp),-5.24)
 	else: lantern.position=at+Vector3(0,2.4,.3)
@@ -66,7 +71,8 @@ func bake():
 		mm.transform_format = MultiMesh.TRANSFORM_3D
 		var m = ink.shape(self,Vector3.ZERO,Vector3.ONE,key.left(6),key.substr(6))
 		mm.mesh = m.mesh
-		inst.material_override = m.material_override
+		var style:=Craft.layer(key.left(6),region)
+		inst.material_override = Craft.material(key.left(6),style) if style>=0 and key.substr(6)=="box" else m.material_override
 		m.free()
 		mm.instance_count = batches[key].size()
 		for i in mm.instance_count: mm.set_instance_transform(i,batches[key][i])
@@ -94,6 +100,7 @@ func hub(style: int,en:=0,journal=null):
 	light("ffe099")
 	station=preload("res://scripts/terminal.gd").new()
 	station.build(self,en)
+	Craft.station(self)
 	moon(style)
 	var tone: String = PALETTE[style]
 	for i in 35:
@@ -139,6 +146,8 @@ func stalker() -> Node3D:
 	return body
 
 func trail(walk, world: int):
+	region=world
+	Craft.trail(self,walk)
 	preload("res://scripts/scenery.gd").build(self,walk)
 	preload("res://scripts/horizon.gd").landmark(self,walk)
 	moon(world,walk)
@@ -164,6 +173,8 @@ func trail(walk, world: int):
 			var out: Vector3 = q+side*sg*1.05
 			# Keep chunky props away from adjacent bridges and inside turns.
 			if walk.near_path(out,1.96): continue
+			if absf(out.z+4.)<1.6 and absf(out.x)<4.6: continue
+			if i in [1,2,3,walk.points.size()/2,walk.points.size()-2] or (i+walk.stage_id)%4==0: continue
 			match world:
 				0:
 					for k in [-1,1]:
@@ -252,31 +263,8 @@ func city():
 	port_view=preload("res://scripts/harbour_view.gd").new()
 	port_view.build(self)
 	light("a2dafa")
-	block(Vector3(10,19,-64),Vector3.ONE*11,"fff6ac","gem")
-	for x in range(-2,3):
-		block(Vector3(12*x,-.23,-30),Vector3(8,.44,69),"233042")
-		for i in range(34): block(Vector3(12*x,.015,3-i*2),Vector3(.09,.025,1),GOLD)
-	for z in 6: block(Vector3(0,-.26,-12*z),Vector3(55,.48,8),"253547")
-	for x in [-18,-6,6,18]:
-		for z in range(-54,0,12):
-			var h := 10+sin(x+z*.3)*4
-			block(Vector3(x,h*.5,z),Vector3(4.1,h,4.1),BLACK)
-			block(Vector3(x,h,z),Vector3(4.35,.13,4.35),RED)
-			for i in range(1,int(h)):
-				for j in [-1,1]:
-					block(Vector3(x+j,i,z+2.07),Vector3(.78,.32,.04),GOLD if (i+j)%3==0 else "32667a")
-					block(Vector3(x+2.07*j,i,z),Vector3(.04,.32,2.9),LIGHT if i%4==0 else "32667a")
-			var col: String=[LIGHT,"ff6162","72bdff","fb90c4","ffbf57"][absi(z)/12]
-			for signum in [-1,1]:
-				var curb:=Vector3(x+signum*2.15,0,z)
-				block(curb+Vector3.UP*2.86,Vector3(.11,.18,4.35),col)
-				block(curb+Vector3.UP*1.1,Vector3(.12,2.2,1.05),"33496b")
-				for k in 6:
-					block(curb+Vector3(signum*.04,3.5+k*.28,1.7),Vector3(.14,.1,.48),col)
-				for k in [-1,1]:
-					var lamp:=Vector3(x+signum*2.17,0,z+k*2.17)
-					block(lamp+Vector3.UP*1.72,Vector3(.075,3.44,.075),BLACK)
-					block(lamp+Vector3.UP*3.48,Vector3(.28,.11,.28),"fff6ac","pole")
+	coast=preload("res://scripts/coast.gd").new()
+	coast.build(self)
 	for i in 3:
 		var mark=ink.shape(self,Vector3.ZERO,Vector3(.86,1.5,.86),LIGHT,"roof")
 		for k in 3: ink.shape(mark,Vector3.UP*(.88+.23*k),Vector3(.95,.05,.95),GOLD,"pole")
@@ -286,8 +274,8 @@ func city():
 		var box = ink.shape(self,p+Vector3.UP*.66,Vector3.ONE*1.2,GOLD)
 		ink.shape(box,Vector3.ZERO,Vector3(1.02,.16,1.02),RED)
 		cargo.append(box)
-	block(Vector3(0,2.95,2),Vector3(7,.5,4),LIGHT)
-	for x in [-3,3]: block(Vector3(x,1.5,4.2),Vector3(.28,3,.28),LIGHT)
+	block(Vector3(0,2.95,2.55),Vector3(9.35,.5,6),LIGHT)
+	for x in [-4.4,4.4]: block(Vector3(x,1.5,5.4),Vector3(.28,3,.28),LIGHT)
 	bake()
 
 func furnish(tier:int,vaults:int):

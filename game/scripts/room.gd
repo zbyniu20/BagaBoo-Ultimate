@@ -7,6 +7,7 @@ var identity_path := ""
 var profile := 0
 var hunts := {}
 var relays := []
+var blackout:=[]
 var cup:=[]
 var endpoint := ""
 var retry_code := ""
@@ -116,6 +117,7 @@ func leave() -> void:
 	if active: wire.close()
 	active = false
 	guest = 0
+	blackout=[]
 	offer=[]
 	outcome=[]
 	roster=[]
@@ -191,6 +193,7 @@ func poll() -> void:
 				count = int(p[6])
 				team = p[7]
 				tide = float(p[8])
+				blackout=p[15] if p.size()>=16 and p[15] is Array and p[15].size()==10 else []
 				if p.size()>=12: cup=p[11]
 				if p.size()>=13: mutes.emit(p[12])
 				if p.size()>=15:

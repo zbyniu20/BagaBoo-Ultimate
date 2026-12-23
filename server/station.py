@@ -1,6 +1,7 @@
 """Private Station 59 session. Run one instance per session. Optional per-device persistence."""
 import argparse
 import harbor
+from blackout import Blackout
 from convoy import Convoy
 from relay import Relay
 from pathlib import Path
@@ -92,6 +93,7 @@ class Station:
     def __init__(self, room, secure=False, database=':memory:'):
         self.room = room
         self.relay=Relay()
+        self.blackout=Blackout()
         self.invitations=Invitations()
         self.store = Profiles(database)
         self.require_profile=database!=":memory:"
@@ -180,7 +182,7 @@ class Station:
     def drive(self,g,dt=.1):
         if not g.mode or g.riding: return
         x,_,z = g.position
-        if self.tide()>66 and z < -29 and (g.vehicle!=5 or g.foot):
+        if self.tide()>66 and harbor.basin(x,z) and (g.vehicle!=5 or g.foot):
             g.freight = 0
             return
         if g.job:
@@ -438,18 +440,19 @@ class Station:
                 return
         if op == "pose" and len(args)==15:
             zone, *values = args
-            if type(zone) is not int or not (-1<=zone<=36 or (zone==37 and route)):
+            if type(zone) is not int or not (-1<=zone<=36 or zone==38 or (zone==37 and route)):
                 return
             if 30<=zone<=36 and zone-30 not in g.solved:
                 return
-            if not all(type(v) in (float,int) and -90 <= v <= 90 and math.isfinite(v) for v in values):
+            if not all(type(v) in (float,int) and abs(v)<=(432 if zone==36 and i in (0,2) else 90)
+                       and math.isfinite(v) for i,v in enumerate(values)):
                 return
             if any(abs(x)>3 for x in values[3:-2]) or any(abs(x)>3.15 for x in values[-2:]):
                 return
+            if zone==38 and not self.blackout.accept(g,values[:3],now): return
             if zone==36:
                 x,_,z=values[:3]
-                if not g.riding and (abs(x)>27.61 or not -63.61<=z<=4.01 or
-                        (abs((x+6)%12-6)>3.61 and abs((z+6)%12-6)>3.61)): return
+                if not g.riding and not harbor.accessible(x,z,g.foot): return
                 if g.zone!=36 and math.hypot(x,z)>2: return
                 if not g.riding and g.zone==36:
                     dist=math.dist((g.position[0],g.position[2]),(x,z))
@@ -459,7 +462,7 @@ class Station:
                     elapsed=max(0,now-g.seen)
                     available=min(4+limit*max(0,elapsed-.25),g.travel_budget+limit*min(1.,elapsed))
                     if dist > available:
-                        if math.hypot(x,z)>2 or not (self.tide()>65 and g.position[2]<-25):
+                        if math.hypot(x,z)>2 or not (self.tide()>65 and abs(g.position[0])<34 and -69<g.position[2]<-25):
                             if elapsed>1.5 and g.mode:
                                 # Reuse the empty garage recovery, never credit a skip.
                                 g.seen=now
@@ -471,6 +474,7 @@ class Station:
                         harbor.reset(g)
                         g.freight = 0
                         g.mileage = 0
+                        g.position=[0,0,0]
                     else:
                         g.travel_budget = min(4,available-dist)
                         g.mileage += dist
@@ -513,6 +517,7 @@ class Station:
     def snapshot(self):
         self.invitations.expire(self.guests,time.monotonic())
         self.convoy.update(self,time.monotonic())
+        self.blackout.update(self.guests,time.monotonic())
         # No private clues, pairing codes, network addresses or microphone data.
         actors = [[g.number,g.zone,g.position,g.pose,g is self.admin,g.giant,g.riding,g.invite,
                    g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode,g.style,g.vehicle,g.foot,g.heat,g.real if g.job==5 and not g.seals else -1,self.convoy.teams.get(g.number,-1)]
@@ -585,6 +590,7 @@ class Station:
         msg.append(sorted(guest.silenced))
         msg.append(private or self.invitations.private(guest,time.monotonic()))
         msg.append([p.number for p in self.guests.values() if p.active and not p.hidden])
+        if guest.zone==38: msg.append(self.blackout.state(time.monotonic()))
         return json.dumps(msg,separators=(',',':'))
 
     async def deliver(self, guest, raw):
@@ -606,7 +612,7 @@ class Station:
             outgoing=[]
             for guest in list(self.guests.values()):
                 private=self.invitations.private(guest,time.monotonic())
-                key=(guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
+                key=(guest.zone==38,guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
                 if key not in packets: packets[key]=self.view(guest,snapshot,private)
                 outgoing.append(self.deliver(guest,packets[key]))
             # A stalled socket must not add its delay to every other delivery.

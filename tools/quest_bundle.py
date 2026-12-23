@@ -6,7 +6,7 @@ import sys
 import quest_usb
 
 ROOT=Path(__file__).resolve().parents[1]
-NAME="BagaBoo-Ultimate-Quest-2.1.0-alpha.1.apk"
+NAME="BagaBoo-Ultimate-Quest-3.0.0-alpha.1.apk"
 
 def pack(apk,dest):
     quest_usb.verify(apk)
@@ -16,7 +16,7 @@ def pack(apk,dest):
         kit.write(apk,NAME,compress_type=ZIP_STORED)
         kit.write(ROOT/"tools/quest_usb.py","tools/quest_usb.py")
         kit.write(ROOT/"docs/QUEST_USB.md","START.md")
-        for item in ["convoy","harbor","profiles","relay","station","invitations"]:
+        for item in ["blackout","convoy","harbor","profiles","relay","station","invitations"]:
             kit.write(ROOT/f"server/{item}.py",f"server/{item}.py")
         # Pure Python fallback works without native modules or an online pip install.
         for f in dist.files:

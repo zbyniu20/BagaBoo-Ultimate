@@ -36,7 +36,7 @@ class USB(unittest.TestCase):
     @patch("quest_usb.time.sleep")
     @patch("quest_usb.verify")
     def test_update(self,verify,sleep):
-        version="versionCode=105 versionName=2.1.0-alpha.1"
+        version="versionCode=106 versionName=3.0.0-alpha.1"
         self.adb.side_effect=["Success",version,version,"Status: ok","1521"]
         usb.install("ABC",Path("test.apk"))
         usb.launch("ABC")
@@ -61,8 +61,8 @@ class USB(unittest.TestCase):
                     over_72_hz=30,over_90_hz=310,interruptions=1)
 
     def test_select_latest_valid(self):
-        valid="BBU105_FRAMES "+usb.json.dumps(self.sample())
-        invalid="BBU105_FRAMES "+usb.json.dumps(dict(self.sample(),name="private"))
+        valid="BBU106_FRAMES "+usb.json.dumps(self.sample())
+        invalid="BBU106_FRAMES "+usb.json.dumps(dict(self.sample(),name="private"))
         self.assertEqual(usb.read_counters("debug\n"+valid+"\n"+invalid),self.sample())
 
     def test_invalid_export(self):
@@ -70,19 +70,19 @@ class USB(unittest.TestCase):
                     dict(self.sample(),frames=-2),dict(self.sample(),p95_ms=1000),
                     dict(self.sample(),over_72_hz=500),dict(self.sample(),seconds=0),dict(self.sample(),ip="x")):
             with self.assertRaises(ValueError):
-                usb.read_counters("BBU105_FRAMES "+usb.json.dumps(row))
+                usb.read_counters("BBU106_FRAMES "+usb.json.dumps(row))
 
     def test_process_changed(self):
-        self.adb.side_effect=["versionCode=105 versionName=2.1.0-alpha.1","12",
-                              "BBU105_FRAMES "+usb.json.dumps(self.sample()),"13"]
+        self.adb.side_effect=["versionCode=106 versionName=3.0.0-alpha.1","12",
+                              "BBU106_FRAMES "+usb.json.dumps(self.sample()),"13"]
         with self.assertRaisesRegex(RuntimeError,"Session changed"): usb.report("ABC")
         self.assertIn("--pid=12",self.adb.call_args_list[2].args)
 
     def test_private_export(self):
         from tempfile import TemporaryDirectory
         from contextlib import chdir
-        self.adb.side_effect=["versionCode=105 versionName=2.1.0-alpha.1","17",
-                              "private\nBBU105_FRAMES "+usb.json.dumps(self.sample()),"17"]
+        self.adb.side_effect=["versionCode=106 versionName=3.0.0-alpha.1","17",
+                              "private\nBBU106_FRAMES "+usb.json.dumps(self.sample()),"17"]
         with TemporaryDirectory() as work, chdir(work):
             usb.report("PRIVATE")
             result,=Path(".").glob("*.json")

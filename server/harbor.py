@@ -13,6 +13,24 @@ POINTS = {1: ((-24,-12),), 2: ((24,-24), (12,-48)), 3: ((-24,-36),(24,-48),(0,-6
 PRIZE = (0, 190, 450, 1200, 900, 520, 700)
 
 
+SIGNALS=((-330,-402),(-6,-390),(318,-402),(-294,-186),(6,-210),
+         (294,-186),(-294,18),(42,-6),(318,18))
+
+
+def basin(x,z):
+    return abs(x)<=30 and -65<=z< -29
+
+
+def accessible(x,z,walking):
+    if abs(x)>360 or not -432<=z<=48: return False
+    if abs((x+6)%12-6)<=3.61 or abs((z+6)%12-6)<=3.61: return True
+    if not walking: return False
+    for px,pz in SIGNALS:
+        if abs(x-px)<=1.80 and abs(z-pz)<=1.80: return True
+        if abs(x-px)<=.66 and 1.59<=z-pz<=3.11: return True
+    return False
+
+
 def duration(job):
     return 90 if job in (4,6) else 150
 

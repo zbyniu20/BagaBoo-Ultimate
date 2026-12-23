@@ -86,11 +86,22 @@ func build(w,region:int,style:int):
 			part(wheel,Vector3.ZERO,Vector3.ONE*.12,BONE,"gem")
 	# Asymmetric torn hems and brass clasps. The jaws open independently.
 	jaw=pivot(face,Vector3(0,-.19,.259))
+	# A second row of teeth, ribs and hanging signal wires follow the jaw and chest.
+	for side in [-1,1]:
+		for j in 4:
+			part(torso,Vector3(side*(.226-j*.016),.32-j*.144,.256),Vector3(.34-j*.016,.049,.079),BRASS if j==0 else BONE,"box",-side*(.18+.09*j))
+		part(face,Vector3(.34*side,-.036,.14),Vector3(.065,.29,.094),BRASS,"pole",side*.2)
+		for j in 5:
+			part(face,Vector3(side*(.35+.026*sin(j+kind)),-.24-.064*j,.14),Vector3.ONE*(.105 if j==4 else .06),accent if j==4 else coat,"gem")
+	part(torso,Vector3(0,.1,.325),Vector3(.127,.35,.095),BLACK,"gem")
+	part(torso,Vector3(0,.1,.36),Vector3(.051,.26,.06),accent,"gem")
 	var mouth_width:float=[.61,.24,.34,.45,.34,.38][sector]
 	part(jaw,Vector3.ZERO,Vector3(mouth_width,.088,.1),BLACK)
 	for j in 7:
 		var len_tooth:=.054+.024*sin(j*3.84+kind)
 		part(jaw,Vector3((j-3)*mouth_width*.124,.052,.059),Vector3(mouth_width*.11,len_tooth,.034),BONE,"roof")
+	for j in 6:
+		part(jaw,Vector3((j-2.5)*mouth_width*.124,-.026,.061),Vector3(mouth_width*.094,.066,.029),BONE,"roof",PI)
 	ink.combine(jaw,tag+"jaw")
 	for k in range(-3,4):
 		var length:=.24+.15*sin(kind*.71+k*7.)
@@ -129,11 +140,13 @@ func animate(stamp:float,chase:bool,calm:bool):
 	torso.rotation.z=amount*beat*(.045 if chase else .085)
 	torso.rotation.x=amount*(.19 if chase else .032*cos(phase))
 	torso.rotation.y=.17*amount*cos(phase)
-	torso.position.y=.95+.074*sin(phase)
+	torso.position.y=.95+amount*.074*sin(phase)
+	torso.scale.x=1.+amount*.041*sin(phase*1.76)
+	torso.scale.z=1.+amount*.055*sin(phase*1.76)
 	torso.position.x=amount*.068*beat
 	face.rotation.x=amount*(.054*sin(phase*1.8)-(.15 if chase else 0.))
 	face.rotation.z=sin(phase*.47)*(.13 if calm else .31)
-	face.rotation.y=.27*sin(phase*.73)
+	face.rotation.y=amount*.27*sin(phase*.73)
 	jaw.position.y=-.19-(.065 if chase else .016)*(.5+.5*sin(phase*1.82))
 	for i in 2:
 		cuffs[i].rotation.x=-.26-.26*cos(phase+i*PI)-(.38 if chase else 0.)
