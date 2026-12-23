@@ -1,14 +1,23 @@
 # BagaBoo Ultimate
 
-**13.0.0-alpha.1 · Android 110 · Quest 3 / 3S · dla osób od 13 lat**
+**20.0.0-alpha.1 · Android 111 · Quest 3 / 3S · dla osób od 13 lat**
 
-[Raport zmian, bezpieczeństwo i odbiór A–O](BagaBoo_Meta_Mixed_Ages_Compliance.md) · [Instalacja prywatna](docs/QUEST_USB.md) · [Model gracza](docs/AVATAR_B.md) · [Archiwum 7.1](docs/MULTI_STAGE_7_1.md)
+[Multi-Stage 14–20](docs/MULTI_STAGE_14_20.md) · [Archiwum 8–13 i A–O](BagaBoo_Meta_Mixed_Ages_Compliance.md) · [Instalacja prywatna](docs/QUEST_USB.md) · [Model gracza](docs/AVATAR_B.md) · [Archiwum 7.1](docs/MULTI_STAGE_7_1.md)
 
-To kandydat do prób jednoosobowych. Plik APK 110 działa bez serwera i nie ma uprawnień internetu ani nagrywania dźwięku. Nie można z niego dołączyć do pokoju, nawet przez USB. Kod współpracy i głosu pozostaje w oddzielnym środowisku testowym na komputerze. Przed przywróceniem połączeń potrzebne są wiarygodne uprawnienia, moderacja i próby usług na kontach testowych. Próg 13+ opisuje odbiorców. Klasyfikacja IARC pozostaje do ustalenia.
+To kandydat do prób jednoosobowych. Plik APK 111 działa bez serwera i nie ma uprawnień internetu ani nagrywania dźwięku. Nie można z niego dołączyć do pokoju, nawet przez USB. Kod współpracy i głosu pozostaje w oddzielnym środowisku testowym na komputerze. Przed przywróceniem połączeń potrzebne są wiarygodne uprawnienia, moderacja i próby usług na kontach testowych. Próg 13+ opisuje odbiorców. Klasyfikacja IARC pozostaje do ustalenia.
 
 ![Nabrzeże Latarni, latarnia migawkowa, ostatni tramwaj i szklany przypływ. Obraz z zasobów APK w Godot na komputerze.](docs/alpha13/worlds.jpg)
 
-## Co odkryć
+## Nowości w 20.0
+
+![Port, palmiarnia, kolejka, rytuały i gry na molo. Kadry z zasobów APK na komputerze.](docs/alpha20/visual.jpg)
+
+* **Wyprawy → pauza → Nocny rytuał**. Na każdej z 35 tras czeka inna kolejność trzech zadań. Rytuały można wyłączyć. Nie zmieniają licznika 238 pierwotnych celów.
+* **Salon**. Kręgle na molo, Księżycowe kosze i Ruchome tarcze. Przesuń celownik w bok lewą gałką albo klawiszami A i D. Rzuć przyciskiem A na kontrolerze, spacją lub gestem chwytu i puszczenia.
+* **Odblokowany port**. Wysiądź po zakończeniu zleceń. Przy drzwiach od południa użyj A lub spacji. Odkrywaj sześć typów wnętrz, zbierz 54 pieczęcie, skorzystaj z windy i kolejki. Spotkaj mieszkańców lub wybierz zlecenie dzielnicy w pauzie.
+* [Jak sprawdzić nowe mechaniki](docs/QUEST_USB.md) · [Zakres testów i ograniczenia](docs/MULTI_STAGE_14_20.md)
+
+## Co odkryć w poprzednich rozdziałach
 
 * **Wyprawy** mają trzy dodatkowe rozdziały. Przy latarni zatrzymaj się na czerwone. W tramwaju przełączaj tor przyciskiem A, dopóki numer po lewej nie będzie pasował do prawego. Przy szklanej fali dotrzyj do kolejnych dzwonów i użyj A. Na komputerze rolę A pełni spacja.
 * **Zagubiona częstotliwość** w Wyprawach pozwala zmieniać wygląd strażnika. Każdy wybór widać po wejściu do nowego rozdziału. Aby poznać jego tajemnicę, odnajdź na zachodnim dachu ślad i ukończ trzy rozdziały.

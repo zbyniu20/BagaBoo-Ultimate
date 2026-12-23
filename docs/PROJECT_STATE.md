@@ -1,4 +1,10 @@
-# BagaBoo Ultimate 13.0.0-alpha.1
+# BagaBoo Ultimate 20.0.0-alpha.1
+
+23 grudnia 2026 · Android 111 · [Multi-Stage 14–20](MULTI_STAGE_14_20.md) · [Instalacja prywatna](QUEST_USB.md)
+
+Zaawansowana alfa solo 13+ przygotowana do próby w goglach. Port ma dodatkowe wnętrza, kolejkę, lokalny ruch i pracę dla dzielnic. Wyprawy mają opcjonalny rytuał, a salon trzy gry rzutowe. Dane zapisują się w dotychczasowym profilu. APK nie prosi o internet ani mikrofon. Brakuje pomiarów w goglach i odbioru z udziałem graczy. Epic pozostaje poza tym wydaniem.
+
+## Archiwum po 13.0
 
 23 grudnia 2026 · Android 110 · [Raport A–O i zakres 8–13](../BagaBoo_Meta_Mixed_Ages_Compliance.md) · [Instalacja](QUEST_USB.md)
 
