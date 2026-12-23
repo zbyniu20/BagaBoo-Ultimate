@@ -36,13 +36,40 @@ class USB(unittest.TestCase):
     @patch("quest_usb.time.sleep")
     @patch("quest_usb.verify")
     def test_update(self,verify,sleep):
-        version="versionCode=106 versionName=3.0.0-alpha.1"
-        self.adb.side_effect=["Success",version,version,"Status: ok","1521"]
-        usb.install("ABC",Path("test.apk"))
+        version="versionCode=107 versionName=3.1.0-alpha.1"
+        self.adb.side_effect=["35","arm64-v8a","versionCode=106","/dev/data 200000 100 199900 1% /data","Success",version,version,"Status: ok","1521"]
+        usb.install("ABC",Path(__file__))
         usb.launch("ABC")
         verify.assert_called_once()
-        self.assertEqual(self.adb.call_args_list[0].args[2:4],("install","-r"))
+        self.assertEqual(self.adb.call_args_list[4].args[2:4],("install","-r"))
         self.assertEqual(self.adb.call_args_list[-1].args[-2:],("pidof",usb.APP))
+
+    @patch("quest_usb.verify")
+    def test_no_downgrade(self,verify):
+        self.adb.side_effect=["35","arm64-v8a","versionCode=108"]
+        with self.assertRaisesRegex(ValueError,"Newer"): usb.install("ABC",Path(__file__))
+        self.assertEqual(self.adb.call_count,3)
+
+    @patch("quest_usb.verify")
+    def test_storage_and_abi(self,verify):
+        for inputs in [["28","arm64-v8a"],["35","x86"],["35","arm64-v8a","","data 100 100 0 100% /data"]]:
+            self.adb.side_effect=inputs
+            with self.assertRaises(ValueError): usb.install("ABC",Path(__file__))
+        self.assertFalse(any("install" in c.args for c in self.adb.call_args_list))
+
+    @patch("quest_usb.installed",return_value=True)
+    def test_startup(self,installed):
+        import io
+        from contextlib import redirect_stdout
+        self.adb.side_effect=["82","PRIVATE\nBBU107_XR\nBBU107_READY","82"]
+        out=io.StringIO()
+        with redirect_stdout(out): usb.startup("HEADSET")
+        self.assertNotIn("PRIVATE",out.getvalue())
+        self.assertNotIn("HEADSET",out.getvalue())
+        self.assertIn("--pid=82",self.adb.call_args_list[1].args)
+        for inputs in [["82","BBU107_XR","82"],["82","BBU107_READY","82"],["82","BBU107_XR\nBBU107_READY","99"]]:
+            self.adb.side_effect=inputs
+            with self.assertRaises(RuntimeError): usb.startup("ABC")
 
     def test_partial_bridge(self):
         self.adb.side_effect=["",RuntimeError("busy"),""]
@@ -61,8 +88,8 @@ class USB(unittest.TestCase):
                     over_72_hz=30,over_90_hz=310,interruptions=1)
 
     def test_select_latest_valid(self):
-        valid="BBU106_FRAMES "+usb.json.dumps(self.sample())
-        invalid="BBU106_FRAMES "+usb.json.dumps(dict(self.sample(),name="private"))
+        valid="BBU107_FRAMES "+usb.json.dumps(self.sample())
+        invalid="BBU107_FRAMES "+usb.json.dumps(dict(self.sample(),name="private"))
         self.assertEqual(usb.read_counters("debug\n"+valid+"\n"+invalid),self.sample())
 
     def test_invalid_export(self):
@@ -70,19 +97,19 @@ class USB(unittest.TestCase):
                     dict(self.sample(),frames=-2),dict(self.sample(),p95_ms=1000),
                     dict(self.sample(),over_72_hz=500),dict(self.sample(),seconds=0),dict(self.sample(),ip="x")):
             with self.assertRaises(ValueError):
-                usb.read_counters("BBU106_FRAMES "+usb.json.dumps(row))
+                usb.read_counters("BBU107_FRAMES "+usb.json.dumps(row))
 
     def test_process_changed(self):
-        self.adb.side_effect=["versionCode=106 versionName=3.0.0-alpha.1","12",
-                              "BBU106_FRAMES "+usb.json.dumps(self.sample()),"13"]
+        self.adb.side_effect=["versionCode=107 versionName=3.1.0-alpha.1","12",
+                              "BBU107_FRAMES "+usb.json.dumps(self.sample()),"13"]
         with self.assertRaisesRegex(RuntimeError,"Session changed"): usb.report("ABC")
         self.assertIn("--pid=12",self.adb.call_args_list[2].args)
 
     def test_private_export(self):
         from tempfile import TemporaryDirectory
         from contextlib import chdir
-        self.adb.side_effect=["versionCode=106 versionName=3.0.0-alpha.1","17",
-                              "private\nBBU106_FRAMES "+usb.json.dumps(self.sample()),"17"]
+        self.adb.side_effect=["versionCode=107 versionName=3.1.0-alpha.1","17",
+                              "private\nBBU107_FRAMES "+usb.json.dumps(self.sample()),"17"]
         with TemporaryDirectory() as work, chdir(work):
             usb.report("PRIVATE")
             result,=Path(".").glob("*.json")

@@ -131,6 +131,8 @@ var xr_focused:=true
 var gate_buttons:=false
 var left_safe:=true
 var right_safe:=true
+var guided_pad:=false
+var pad_pressed:=[true,true]
 
 func _ready():
 	if not journal: journal=Journal.new()
@@ -152,6 +154,7 @@ func _ready():
 		elif iface.has_signal("session_focused"): iface.connect("session_focused",xr_resume)
 		else: xr_focused=true
 		print("STATION59 XR initialized ",ProjectSettings.get_setting("application/config/version"))
+		if OS.has_feature("android"): print("BBU107_XR")
 	add_child(voice)
 	voice.room = room
 	add_child(crew)
@@ -167,6 +170,8 @@ func _ready():
 	env.sky.sky_material.sky_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_bottom_color = Color("161333")
+	var fresh_prologue:=not (has_badge or journal.has("level0"))
+	guided_pad=journal.data.get("guided_pad",fresh_prologue)==true
 	if has_badge: journal.mark("level0")
 	if has_badge or journal.has("level0"): enter(-1)
 	equip(int(journal.data.get("equipped",0)))
@@ -234,6 +239,7 @@ func go(menu: String, at := 0):
 		court.root.free()
 		court=null
 	if hunt: hunt.palms=[null,null]
+	pad_pressed=[true,true]
 	panel = menu
 	if is_instance_valid(preview): preview.free()
 	preview=null
@@ -689,7 +695,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing")] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing")] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -1060,6 +1066,11 @@ func select():
 			if cursor>=items.size()-3:
 				go(["stats","guide","comfort"][cursor-items.size()+3])
 				return
+			if zone==0 and xr and cursor==4:
+				guided_pad=not guided_pad
+				journal.data.guided_pad=guided_pad
+				if not journal.save(): notice("Błąd zapisu","Save failed")
+				return
 			var first:=7 if room.guest else 4
 			if city and cursor>=first:
 				match cursor-first:
@@ -1263,7 +1274,8 @@ func redraw():
 				elif cursor<4: extra=line("Start w garażu • przejedź przez obręcze","Start at the garage • drive through the rings")+"\n"+line("Rekord   ","Best   ")+journal.best("circuit"+str(cursor))
 			"break":
 				extra = line("Chwytaj i pociągaj. Prawa gałka obraca.","Grip and pull. Right stick turns.")
-				if city and cursor==(13 if room.guest else 10): extra=line("9 latarni i 3 trasy na czas","9 beacons and 3 time trials")
+				if zone==0 and xr and cursor==4: extra=line("Zatrzymaj przy stroiku i pozwól grać chwytem","Stop by each pad and allow a grip to play")
+				elif city and cursor==(13 if room.guest else 10): extra=line("9 latarni i 3 trasy na czas","9 beacons and 3 time trials")
 				elif city and cursor==(12 if room.guest else 9):
 					extra=line("Idź pieszo do różowego znaku. Powtórz gesty.","Walk to the pink marker. Mirror the signals.")
 				elif city: extra=line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause")
@@ -1365,6 +1377,22 @@ func redraw():
 	elif zone==0:
 		top = ("Y" if xr else "TAB")+"   •   "+line("Menu i baza","Menu & base")
 		hints = ""
+		if xr and guided_pad:
+			title=hint.text
+			if paused: extra="X   •   "+line("Wznów","Resume")
+		if xr and guided_pad and not paused and game.phase<Rules.Phase.BRIDGE:
+			var first:=game.phase==Rules.Phase.RECORD
+			var d:float=game.z-(Rules.LEFT.z if first else Rules.RIGHT.z)-.48
+			top+="   •   "+("1 / 3" if first else "2 / 3")
+			if absf(d)>.29:
+				extra=("↑" if d>0 else "↓")+"   %.1f m   •   "%absf(d)+line("Lewa gałka","Left stick")
+			elif first: extra=line("Dotknij stroika albo ściśnij lewy chwyt","Touch the pad or squeeze the left grip")
+			elif game.in_sync(): extra=line("Teraz ściśnij prawy chwyt","Squeeze the right grip now")
+			else: extra=line("Puść prawy chwyt i poczekaj na sygnał","Release the right grip and wait for the cue")
+			if not first: hints="● ".repeat(1+game.beat()%4)+"○ ".repeat(3-game.beat()%4)
+		elif xr and guided_pad and not paused and game.phase==Rules.Phase.BRIDGE:
+			top+="   •   3 / 3"
+			extra=line("Przejdź przez most lewą gałką","Cross the bridge with the left stick")
 	elif zone==-1:
 		var stop: int = world.station.near
 		if stop>=0:
@@ -1582,7 +1610,33 @@ func _process(dt:float):
 	if not blocked and (not xr or not checkin.locked) and panel in ["","round","court"]:
 		checkin.sample(dt)
 
+func assisted_step(dt:float,palms:Array,grips:Array,tracked:Array,distance:float):
+	var phase:int=game.phase
+	var side:=0 if phase==Rules.Phase.RECORD else 1
+	var near_pad:=false
+	var previous_z:float=game.z
+	var previous_misses:int=game.misses
+	if guided_pad and phase<Rules.Phase.BRIDGE:
+		var approach:float=(Rules.LEFT.z if side==0 else Rules.RIGHT.z)+.48
+		var gap:=approach-game.z
+		# Ease the stick into the target. Pulling on a rail stays manual.
+		if distance<0. and gap<=0. and gap>-.53: distance=maxf(gap,distance*.62)
+		near_pad=absf(gap)<=.29
+	step(dt,palms,grips,tracked,distance)
+	for i in 2:
+		if not tracked[i]: pad_pressed[i]=true
+		elif grips[i]<.32: pad_pressed[i]=false
+		elif grips[i]>.66:
+			if not pad_pressed[i] and guided_pad and near_pad and side==i and phase==game.phase and previous_misses==game.misses and absf(game.z-previous_z)<.1:
+				if game.strike(side):
+					sound.ring(0 if side==0 else 3,Rules.LEFT if side==0 else Rules.RIGHT)
+					if side==1: reply=.74
+					controllers[i].trigger_haptic_pulse("haptic",0,.32,.065,0)
+				else: sound.ring(4,Rules.RIGHT)
+			pad_pressed[i]=true
+
 func halt_motion():
+	pad_pressed=[true,true]
 	if court: court.interrupt()
 	if walk and walk.replay: walk.replay.clear_history()
 	if hunt: hunt.palms=[null,null]
@@ -1617,18 +1671,29 @@ func xr_resume():
 	xr_focused=true
 
 func neutral_hand(c)->bool:
-	return c.get_vector2("primary").length()<.2 and c.get_float("grip")<.32 and not c.is_button_pressed("ax_button") and not c.is_button_pressed("by_button")
+	return c.get_vector2("primary").length()<.15 and c.get_float("grip")<.32 and not c.is_button_pressed("ax_button") and not c.is_button_pressed("by_button")
+
+func sample_touch(controller)->bool:
+	if not controller.get_is_active() or not controller.get_has_tracking_data(): return false
+	if not controller.transform.is_finite() or not cam.transform.is_finite(): return false
+	# Physical reach is measured from the head, not the initial stage origin.
+	if controller.position.distance_to(cam.position)>2.35: return false
+	return controller.get_vector2("primary").is_finite() and is_finite(controller.get_float("grip"))
 
 func check_controllers(dt:float,tracked:Array)->bool:
 	var was_locked:=checkin.locked
 	var centered:=true
 	for c in controllers:
-		if c.get_vector2("primary").length()>.24 or c.get_float("grip")>.32: centered=false
+		if c.get_vector2("primary").length()>=.15 or c.get_float("grip")>=.32: centered=false
 	var a:=controllers[1].is_button_pressed("ax_button")
 	var b:=controllers[1].is_button_pressed("by_button")
 	var x:=controllers[0].is_button_pressed("ax_button")
 	var y:=controllers[0].is_button_pressed("by_button")
 	if not xr_focused: return false
+	if not cam.transform.is_finite():
+		if not checkin.locked: halt_motion()
+		checkin.interrupt()
+		return false
 	if checkin.locked: hud.categories([],0)
 	if checkin.poll(dt,tracked,centered and not (b or x or y),a):
 		if not was_locked: return true
@@ -1640,13 +1705,16 @@ func check_controllers(dt:float,tracked:Array)->bool:
 		hud_delay=0
 		redraw()
 		print("STATION59 controls ready")
+		if OS.has_feature("android"): print("BBU107_READY")
 		return false
 	if not was_locked: halt_motion()
 	for hand in hands: hand.hide()
+	hint.hide()
+	status.hide()
 	if not gate_buttons and checkin.first:
-		if x and tracked[0]:
+		if x and not (b or a or y) and tracked[0]:
 			switch_language()
-		if b and tracked[1]:
+		if b and not (x or a or y) and tracked[1]:
 			var gentle:=not setting("quiet_effects")
 			journal.data.quiet_effects=gentle
 			journal.data.gentle_drive=gentle
@@ -1657,6 +1725,9 @@ func check_controllers(dt:float,tracked:Array)->bool:
 Graj w miejscu, lewa gałka porusza.","Clear the space around you.
 Stay in place. Move with the left stick.")
 	var controls:String="X   "+Lang.NAMES[Lang.index]+"  ‹ ›     B   "+line("Łagodne efekty","Gentle effects")+"  "+on_off(setting("quiet_effects"))
+	var left_state:="✓" if tracked[0] else "–"
+	var right_state:="✓" if tracked[1] else "–"
+	tagline="L  "+left_state+"     •     "+tagline+"     •     R  "+right_state
 	if not checkin.first:
 		info=line("Sprawdź otoczenie. Mikrofon jest wyłączony.","Check your surroundings. Microphone is off.")
 		controls=line("Pokój online może nadal działać","Online play may continue")
@@ -1718,7 +1789,7 @@ func _physics_process(dt: float):
 				release_hands()
 		for i in 2:
 			var controller:=controllers[i]
-			tracked[i] = controller.get_is_active() and controller.get_has_tracking_data() and controller.transform.is_finite() and controller.position.length()<3.
+			tracked[i] = sample_touch(controller)
 		if not check_controllers(dt,tracked): return
 		if not tracked[0]: left_safe=false
 		if not tracked[1]: right_safe=false
@@ -1777,11 +1848,12 @@ func _physics_process(dt: float):
 			rig.position.y = offset
 			if not paused and not menu:
 				# Grab operates in calibrated space, render the palms in tracking space.
-				step(dt,palms,grips,tracked,-move_axis.y*dt*1.65)
+				assisted_step(dt,palms,grips,tracked,-move_axis.y*dt*1.65)
 				for k in 2:
 					if tracked[k]: hands[k].position = controllers[k].position
 			if not reset_down:
-				if back: restart()
+				if back:
+					restart()
 				elif accept: game.cancel()
 				elif not answering and tracked[0] and controllers[0].is_button_pressed("ax_button"): toggle_pause()
 			reset_down = down or controllers[0].is_button_pressed("ax_button")
@@ -1822,8 +1894,8 @@ func _physics_process(dt: float):
 			elif walk: trail_tick(dt,move_axis,palms,grips,tracked)
 			elif city: city_tick(dt,move_axis,accept,palms,tracked)
 	if zone==0 and panel=="":
-		hint.show()
-		status.show()
+		hint.visible=not (xr and guided_pad)
+		status.visible=hint.visible
 	if world: world.animate(stamp,rig.position,setting("quiet_effects"))
 	if world and world.horizon and panel=="":
 		var danger:bool=walk.hunter.hunting if walk else city.chasing

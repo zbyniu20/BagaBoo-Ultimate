@@ -67,6 +67,9 @@ func show_text(lines: Array, panel: bool):
 			label.set_meta("original",value)
 			label.set_meta("panel",panel)
 			fit(label,value,i==3 and panel)
+			if i==0 and panel:
+				var clear_edges:=measure(label.text,label.font_size)*label.pixel_size<1.38
+				for bar in gauge: bar.visible=clear_edges
 			strips[i].visible=not panel and not value.strip_edges().is_empty()
 			if strips[i].visible:
 				var span:=0.

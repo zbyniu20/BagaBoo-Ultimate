@@ -1,4 +1,4 @@
-"""Install the private Alpha 3.0 or bridge its room. No admin PIN or microphone grant."""
+"""Install the private Alpha 3.1 or bridge its room. No admin PIN or microphone grant."""
 import argparse
 import hashlib
 import json
@@ -13,13 +13,13 @@ from contextlib import contextmanager
 
 APP = "com.zbyniu20.bagabooultimate"
 COMPONENT = APP + "/com.godot.game.GodotApp"
-EXPECTED = "2c3554c52ce174013417612183d587d8873412692a738525070a537a9e7545ea"
+EXPECTED = "471358972b950e2dceaa2f2792871852cd993ad315da19d914d7c7ced0275f57"
 PORT = "tcp:18559"
 
 
 def verify(path):
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=EXPECTED:
-        raise ValueError("File differs from the signed BagaBoo Ultimate 3.0.0-alpha.1 APK.")
+        raise ValueError("File differs from the signed BagaBoo Ultimate 3.1.0-alpha.1 APK.")
 
 
 def find_adb():
@@ -55,21 +55,59 @@ def devices(wanted):
 
 def installed(serial):
     info=adb("-s",serial,"shell","dumpsys","package",APP)
-    return bool(re.search(r"\bversionCode=106\b",info) and "versionName=3.0.0-alpha.1" in info)
+    return bool(re.search(r"\bversionCode=107\b",info) and "versionName=3.1.0-alpha.1" in info)
+
+
+def preflight(serial,apk):
+    verify(apk)
+    api=adb("-s",serial,"shell","getprop","ro.build.version.sdk")
+    abis=adb("-s",serial,"shell","getprop","ro.product.cpu.abilist")
+    if not api.isdigit() or int(api)<29 or "arm64-v8a" not in abis.split(","):
+        raise ValueError("This APK needs Android API 29+ and arm64-v8a.")
+    info=adb("-s",serial,"shell","dumpsys","package",APP)
+    match=re.search(r"\bversionCode=(\d+)",info)
+    if match and int(match.group(1))>107:
+        raise ValueError("Newer version already installed. No downgrade or uninstall.")
+    mode="update" if match else "first installation"
+    storage=adb("-s",serial,"shell","df","-k","/data").splitlines()
+    if storage and len(storage[-1].split())>=4 and storage[-1].split()[3].isdigit():
+        free=int(storage[-1].split()[3])*1024
+        if free<apk.stat().st_size: raise ValueError("Not enough space for the APK on /data.")
+        print("Free space on /data:",free//1048576,"MiB")
+    else:
+        print("Free space unknown. Android will check during installation.")
+    print("Preflight:",mode,"API",api,"ARM64. Installation keeps existing data.")
+
+
+def startup(serial):
+    if not installed(serial): raise RuntimeError("Alpha 3.1 is missing.")
+    pid=adb("-s",serial,"shell","pidof",APP)
+    if not pid.isdigit(): raise RuntimeError("Open the game first.")
+    log=adb("-s",serial,"logcat","-d","--pid="+pid,"-v","raw","-e","BBU107_(XR|READY)")
+    if pid!=adb("-s",serial,"shell","pidof",APP):
+        raise RuntimeError("Session changed. Run the check again.")
+    # Report only two fixed markers. Never write raw logcat, identities or mic data.
+    events={line.strip() for line in log.splitlines()}
+    xr="BBU107_XR" in events
+    ready="BBU107_READY" in events
+    print("OpenXR init marker:",xr,"Controller confirmation marker:",ready)
+    if not xr or not ready:
+        raise RuntimeError("Startup not confirmed in current log. Put on the headset, release controls and press A when prompted. Check again.")
+    print("Startup signals found. Verify both eyes, sound and motion in the headset.")
 
 
 def install(serial, apk):
-    verify(apk)
+    preflight(serial,apk)
     out=adb("-s",serial,"install","-r",str(apk.resolve()))
     if "Success" not in out or not installed(serial):
-        raise RuntimeError("Could not verify the installed Alpha 3.0. Keep existing application data.")
-    print("BagaBoo Ultimate Alpha 3.0 installed and version verified.")
+        raise RuntimeError("Could not verify the installed Alpha 3.1. Keep existing application data.")
+    print("BagaBoo Ultimate Alpha 3.1 installed and version verified.")
 
 
 def launch(serial):
-    if not installed(serial): raise RuntimeError("Alpha 3.0 is missing.")
+    if not installed(serial): raise RuntimeError("Alpha 3.1 is missing.")
     out=adb("-s",serial,"shell","am","start","-W","-n",COMPONENT)
-    if "Error" in out: raise RuntimeError("Android did not start GodotApp.")
+    if "Status: ok" not in out or "Error" in out: raise RuntimeError("Android did not start GodotApp.")
     time.sleep(6)
     if not adb("-s",serial,"shell","pidof",APP):
         raise RuntimeError("Game process unavailable after launch.")
@@ -94,9 +132,9 @@ def bridge(serials):
 def read_counters(log):
     fields={"frames","seconds","p95_ms","p99_ms","peak_ms","over_72_hz","over_90_hz","interruptions"}
     for line in reversed(log.splitlines()):
-        if "BBU106_FRAMES " not in line: continue
+        if "BBU107_FRAMES " not in line: continue
         try:
-            row=json.loads(line.partition("BBU106_FRAMES ")[2])
+            row=json.loads(line.partition("BBU107_FRAMES ")[2])
         except ValueError:
             continue
         if not isinstance(row,dict) or set(row)!=fields: continue
@@ -110,13 +148,13 @@ def read_counters(log):
 
 
 def report(serial):
-    if not installed(serial): raise RuntimeError("Alpha 3.0 required.")
+    if not installed(serial): raise RuntimeError("Alpha 3.1 required.")
     pid=adb("-s",serial,"shell","pidof",APP)
     if not re.fullmatch(r"[1-9][0-9]*",pid): raise RuntimeError("Keep the game open.")
-    raw=adb("-s",serial,"logcat","-d","--pid="+pid,"-v","raw","-e","BBU106_FRAMES")
+    raw=adb("-s",serial,"logcat","-d","--pid="+pid,"-v","raw","-e","BBU107_FRAMES")
     sample=read_counters(raw)
     if adb("-s",serial,"shell","pidof",APP)!=pid: raise RuntimeError("Session changed. Retry.")
-    file=Path("BagaBoo-106-"+time.strftime("%Y%m%d-%H%M%S")+".json")
+    file=Path("BagaBoo-107-"+time.strftime("%Y%m%d-%H%M%S")+".json")
     with file.open("x",encoding="utf-8") as out:
         json.dump(sample,out,indent=2,allow_nan=False)
     print("Last exported counters from current game process:",file)
@@ -132,7 +170,17 @@ def main():
     parser.add_argument("--launch",action="store_true")
     parser.add_argument("--room",action="store_true")
     parser.add_argument("--report",action="store_true")
+    parser.add_argument("--preflight",type=Path,metavar="APK")
+    parser.add_argument("--startup",action="store_true")
     args=parser.parse_args()
+    if args.preflight or args.startup:
+        if args.install or args.launch or args.room or args.report or args.verify or (args.preflight and args.startup):
+            parser.error("Use --preflight or --startup separately.")
+        if args.preflight: verify(args.preflight)
+        for serial in devices(args.serial):
+            if args.preflight: preflight(serial,args.preflight)
+            else: startup(serial)
+        return
     if args.report:
         if args.install or args.launch or args.room or args.verify or len(args.serial or [])>1:
             parser.error("Use --report separately, with one headset.")
@@ -140,7 +188,7 @@ def main():
         return
     if args.verify:
         verify(args.verify)
-        print("Alpha 3.0 SHA-256 verified.")
+        print("Alpha 3.1 SHA-256 verified.")
     if not (args.install or args.launch or args.room):
         if not args.verify: parser.print_help()
         return
@@ -152,7 +200,7 @@ def main():
     if args.room:
         host=Path(__file__).resolve().parents[1]/"server"/"station.py"
         if not host.is_file(): raise RuntimeError("Use the repository copy with server/station.py.")
-        if not all(installed(s) for s in selected): raise RuntimeError("Alpha 3.0 required on each headset.")
+        if not all(installed(s) for s in selected): raise RuntimeError("Alpha 3.1 required on each headset.")
         with bridge(selected):
             print("Station > Crew & voice > Room over USB. Keep this window open. Ctrl+C to stop.",flush=True)
             subprocess.run([sys.executable,str(host),"--bind","127.0.0.1"],check=True)
