@@ -101,6 +101,13 @@ func run():
 	check(app.voice.voices.size()==1,"spatial voice")
 	app.voice.mute(2)
 	check(app.voice.voices.is_empty(),"silence")
+	app.enter(36)
+	app.room.team=[[2,36,[0,0,0],[0,1.6,0,-.45,1.1,-.4,.45,1.1,-.4,0],false,false,0,0,[],0,1]]
+	app._physics_process(.3)
+	check(app.crew.actors[2].coop and app.crew.actors[2].root.position.z>2,"garage sight line")
+	app.room.team[0][10]=2
+	app._physics_process(.02)
+	check(not app.crew.actors[2].coop,"car livery follows mode")
 	app.room.leave()
 	app._physics_process(.016)
 	check(app.crew.actors.is_empty(),"avatars removed")

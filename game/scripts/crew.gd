@@ -3,7 +3,8 @@ const COATS := ["422558","a53141","207e68","42508e","553545","171630"]
 var actors := {}
 var ink
 var voice
-var focus := -1
+var last_frame := -1
+var deferred_dt := 0.0
 
 func model(id: int, boss: bool) -> Dictionary:
 	var body := Node3D.new()
@@ -52,6 +53,14 @@ func drop(id: int):
 
 func update(room, zone: int, local: Vector3, dt: float):
 	if not room.guest and actors.is_empty(): return
+	# During physics catch-up interpolate visible avatars only once per rendered frame.
+	var frame := Engine.get_process_frames()
+	if room.guest and frame==last_frame and Engine.is_in_physics_frame():
+		deferred_dt += dt
+		return
+	last_frame = frame
+	dt += deferred_dt
+	deferred_dt = 0.0
 	var seen := {}
 	for row in room.team:
 		var id := int(row[0])
@@ -63,7 +72,11 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if not actors.has(id): actors[id] = model(id,row[4])
 		var a = actors[id]
 		var driving: bool = zone==36 and int(row[6])==0 and room.seat!=id
-		if driving and not a.has("car"): a.car = vehicle(a.root,int(row[10])==1)
+		var coop := int(row[10])==1
+		if driving and (not a.has("car") or a.coop!=coop):
+			if a.has("car"): a.car.free()
+			a.car = vehicle(a.root,coop)
+			a.coop = coop
 		if a.has("car"):
 			a.car.visible = driving
 			if driving: a.car.rotation.y=lerp_angle(a.car.rotation.y,row[9],1-exp(-14*dt))
@@ -73,10 +86,23 @@ func update(room, zone: int, local: Vector3, dt: float):
 		var near := at-local
 		if zone==36 and int(row[6])>0:
 			at+=Vector3.RIGHT.rotated(Vector3.UP,row[9])*.82
+		elif driving and near.length()<1.85:
+			# Keep the driver's view forward clear when everyone spawns in the garage.
+			var slot := (id-1)%30
+			at = local+Vector3((slot%10-4.5)*2.1,0,3.8+floori(slot/10.0)*3.3).rotated(Vector3.UP,row[9])
 		elif near.length()<.86:
 			var angle := TAU*(id%30)/30
 			at = local+Vector3(sin(angle),0,-cos(angle))*(1.3+.38*(id%3))
-		a.root.position = a.root.position.lerp(at,f)
+		if not a.root.position.is_equal_approx(at):
+			a.root.position = a.root.position.lerp(at,f)
+		# A stationary pose stays attached to its moving root without re-solving both arms.
+		if a.has("pose") and a.pose==q and a.giant==row[5]:
+			a.settle+=dt
+			if a.settle>.5: continue
+		else:
+			a.pose=q
+			a.settle=0.0
+			a.giant=row[5]
 		a.head.position = a.head.position.lerp(Vector3(q[0],q[1],q[2]),f)
 		a.head.rotation.y = lerp_angle(a.head.rotation.y,q[9],f)
 		a.chest.rotation.y = a.head.rotation.y
