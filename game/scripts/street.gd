@@ -38,7 +38,7 @@ func update(app,dt:float):
 	door.position=address+Vector3.BACK*2.15
 	if dt>0:
 		watch.tick(app,dt)
-		traffic.tick(app,dt,available(app) and watch.mode<0)
+		traffic.simulate(app,dt,available(app) and watch.mode<0)
 	active=watch.mode<0 and available(app) and traffic.guest<0 and Coast.building(x,z)
 	door.visible=active
 	near=active and c.pos.distance_to(door.position)<2.35

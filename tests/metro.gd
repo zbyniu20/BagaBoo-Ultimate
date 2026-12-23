@@ -67,13 +67,21 @@ func run():
 	for n in 600: street.update(app,.05)
 	print("Traffic ",[flow.corners,flow.stops,flow.visits])
 	check(flow.corners>10 and flow.stops>0 and flow.visits>1,"cars, lights and pedestrians")
-	app.dash.hide()
+	app.city_tick(.016,Vector2.ZERO,false)
+	check(coast.center==Vector2i.ZERO and not app.dash.visible,"return view refreshed")
+	check(flow.steps in range(899,902),"bounded update rate")
 	app.cam.global_position=Vector3(.77,1.68,-3.3)
 	app.cam.look_at(Vector3(-3,2.7,-14),Vector3.UP)
 	await shoot("port")
 	check(flow.fleet.size()==8 and flow.crowd.size()==12,"bounded traffic")
 	for a in flow.fleet:
 		check(coast.road(a.body.position,false),"inside road")
+	for x in [-360,360]:
+		for z in [-432,48]:
+			for car in flow.fleet:
+				flow.route(car,Vector3(x,0,z),false)
+				check(car.path.size()==4,"shore loop")
+				for point in car.path: check(coast.road(point,false),"shore waypoint")
 	var person=flow.crowd[0]
 	flow.route(person,Vector3.ZERO,true)
 	c.pos=person.body.position+Vector3.RIGHT*1.4

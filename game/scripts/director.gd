@@ -165,7 +165,7 @@ func _ready():
 		elif iface.has_signal("session_focused"): iface.connect("session_focused",xr_resume)
 		else: xr_focused=true
 		print("STATION59 XR initialized ",ProjectSettings.get_setting("application/config/version"))
-		if OS.has_feature("android"): print("BBU110_XR")
+		if OS.has_feature("android"): print("BBU111_XR")
 	add_child(voice)
 	voice.room = room
 	room.access.bind()
@@ -1699,7 +1699,9 @@ func redraw():
 				sub+="   SOS %d   %ds"%[phone.clears,ceili(phone.next_event-phone.clock)]
 				extra=line("Zatrzymaj się przy sygnale","Stop at the signal")
 			if phone.hold>0: extra="▰".repeat(1+mini(12,int(phone.hold*12)))
-		if street and street.label(self)!="": extra=street.label(self)
+		if street:
+			var prompt_street:String=street.label(self)
+			if not prompt_street.is_empty(): extra=prompt_street
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 	elif walk:
 		title = Lang.word(Atlas.PATHS[zone][en]) if not current_id.begins_with("card") else post
@@ -1961,7 +1963,7 @@ func check_controllers(dt:float,tracked:Array)->bool:
 		hud_delay=0
 		redraw()
 		print("STATION59 controls ready")
-		if OS.has_feature("android"): print("BBU110_READY")
+		if OS.has_feature("android"): print("BBU111_READY")
 		return false
 	if not was_locked: halt_motion()
 	for hand in hands: hand.hide()
@@ -2008,6 +2010,7 @@ func _physics_process(dt: float):
 	room.access.tick(dt)
 	gentle_haptics=setting("quiet_effects")
 	if room.access.category=="CHILD":
+		if city and hunt: hunt.shell.hide()
 		island.hide()
 		if world: world.hide()
 		if room.active or voice.hear or voice.live or voice.pending: end_session()

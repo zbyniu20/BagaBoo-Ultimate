@@ -7,6 +7,8 @@ var crowd:=[]
 var lamp:Node3D
 var signpost:Node3D
 var time:=0.
+var accumulator:=0.
+var steps:=0
 var guest:=-1
 var candidate:=-1
 var visits:=0
@@ -50,6 +52,10 @@ func route(a,p:Vector3,walking:bool):
 		path=[corner,corner-u*6.08,corner-u*12,corner-u*12+v*5.92,corner-u*12,corner-u*6.08]
 	else:
 		var span:=12 if i<4 else 24
+		# Translate the entire loop at the shore so all legs stay on the grid.
+		var reach:Vector3=(u+v)*span
+		first.x=clampf(first.x,-348+maxf(0,reach.x),348+minf(0,reach.x))
+		first.z=clampf(first.z,-420+maxf(0,reach.z),36+minf(0,reach.z))
 		var b:=first-(u+v)*1.25
 		path=[b,b-u*span,b-(u+v)*span,b-v*span]
 		for pt in path:
@@ -99,12 +105,20 @@ func yield_at(a,p:Vector3)->bool:
 		var ahead:Vector3=n.position+forward
 		if absf(wrapf(ahead.x if absf(d.x)>absf(d.z) else ahead.z,-6.,6.))<gap: return true
 	for b in fleet:
-		if b==a or not b.body.visible or b.i>a.i: continue
+		if b.i>=a.i or not b.body.visible: continue
 		var other:Vector3=b.body.position-n.position
 		if other.dot(forward)>0 and other.length()<3.35: return true
 	for b in crowd:
 		if b.body.visible and b.body.position.distance_squared_to(n.position+forward*2.)<2.8: return true
 	return false
+
+func simulate(app,dt:float,available:bool):
+	# A maximum of two traffic updates after a hitch. Never slow player input.
+	accumulator=minf(accumulator+dt,.06667)
+	while accumulator>=1./30.:
+		accumulator-=1./30.
+		steps+=1
+		tick(app,1./30.,available)
 
 func tick(app,dt:float,available:bool):
 	var c=app.city
@@ -119,7 +133,7 @@ func tick(app,dt:float,available:bool):
 	if guest>=0 and (not available or crowd[guest].body.position.distance_to(c.pos)>18): guest=-1
 	for a in crowd:
 		var n=a.body
-		if a.path.is_empty() or n.position.distance_to(c.pos)>46: route(a,c.pos,true)
+		if a.path.is_empty() or n.position.distance_squared_to(c.pos)>46*46: route(a,c.pos,true)
 		var dist:float=n.position.distance_to(c.pos)
 		var escort:bool=guest==a.i
 		n.visible=dist>1. and (not c.flooded or not Coast.basin(n.position))
@@ -142,7 +156,7 @@ func tick(app,dt:float,available:bool):
 	elif candidate>=0: signpost.position=crowd[candidate].body.position+Vector3.UP*2.24
 	for a in fleet:
 		var n=a.body
-		if a.path.is_empty() or n.position.distance_to(c.pos)>52: route(a,c.pos,false)
+		if a.path.is_empty() or n.position.distance_squared_to(c.pos)>58*58: route(a,c.pos,false)
 		if a.path.is_empty(): continue
 		n.visible=n.position.distance_to(c.pos)>2.35 and (not c.flooded or not Coast.basin(n.position))
 		var stopped:=yield_at(a,c.pos)
@@ -155,9 +169,12 @@ func hire()->bool:
 	var a=crowd[guest]
 	a.wait=0.
 	# Follow the pavement to the more distant endpoint.
-	if a.step>3 or a.body.position.distance_to(a.path[3])<5:
+	var forward:bool=a.body.position.distance_to(a.path[3])>a.body.position.distance_to(a.path[0])
+	var segment:int=[1,1,2,3,3,2][a.step]
+	if forward: a.step=segment
+	else:
 		a.path=[a.path[3],a.path[2],a.path[1],a.path[0],a.path[1],a.path[2]]
-		a.step=1 if a.step in [2,3,4] else (2 if a.step==5 else 3)
+		a.step=4-segment
 	return true
 
 func hint(c)->String:

@@ -1,4 +1,4 @@
-"""Install the private Alpha 13.0 for offline 13+ QA. No admin PIN or microphone grant."""
+"""Install the private Alpha 20.0 for offline 13+ QA. No admin PIN or microphone grant."""
 import argparse
 import hashlib
 import json
@@ -13,13 +13,13 @@ from contextlib import contextmanager
 
 APP = "com.zbyniu20.bagabooultimate"
 COMPONENT = APP + "/com.godot.game.GodotApp"
-EXPECTED = "433a43e46096c41d3b00825d4e9653d612521a07fd4fed0285128c9177d942d3"
+EXPECTED = "3c57b8808b1a79a65c350ecbf82fc5741ddd317ad4e66bd524d41ecca5e57c5f"
 PORT = "tcp:18559"
 
 
 def verify(path):
     if not path.is_file() or hashlib.sha256(path.read_bytes()).hexdigest()!=EXPECTED:
-        raise ValueError("File differs from the signed BagaBoo Ultimate 13.0.0-alpha.1 APK.")
+        raise ValueError("File differs from the signed BagaBoo Ultimate 20.0.0-alpha.1 APK.")
 
 
 def find_adb():
@@ -55,7 +55,7 @@ def devices(wanted):
 
 def installed(serial):
     info=adb("-s",serial,"shell","dumpsys","package",APP)
-    return bool(re.search(r"\bversionCode=110\b",info) and "versionName=13.0.0-alpha.1" in info)
+    return bool(re.search(r"\bversionCode=111\b",info) and "versionName=20.0.0-alpha.1" in info)
 
 
 def preflight(serial,apk):
@@ -66,7 +66,7 @@ def preflight(serial,apk):
         raise ValueError("This APK needs Android API 29+ and arm64-v8a.")
     info=adb("-s",serial,"shell","dumpsys","package",APP)
     match=re.search(r"\bversionCode=(\d+)",info)
-    if match and int(match.group(1))>110:
+    if match and int(match.group(1))>111:
         raise ValueError("Newer version already installed. No downgrade or uninstall.")
     mode="update" if match else "first installation"
     storage=adb("-s",serial,"shell","df","-k","/data").splitlines()
@@ -80,16 +80,16 @@ def preflight(serial,apk):
 
 
 def startup(serial):
-    if not installed(serial): raise RuntimeError("Alpha 13.0 is missing.")
+    if not installed(serial): raise RuntimeError("Alpha 20.0 is missing.")
     pid=adb("-s",serial,"shell","pidof",APP)
     if not pid.isdigit(): raise RuntimeError("Open the game first.")
-    log=adb("-s",serial,"logcat","-d","--pid="+pid,"-v","raw","-e","BBU110_(XR|READY)")
+    log=adb("-s",serial,"logcat","-d","--pid="+pid,"-v","raw","-e","BBU111_(XR|READY)")
     if pid!=adb("-s",serial,"shell","pidof",APP):
         raise RuntimeError("Session changed. Run the check again.")
     # Report only two fixed markers. Never write raw logcat, identities or mic data.
     events={line.strip() for line in log.splitlines()}
-    xr="BBU110_XR" in events
-    ready="BBU110_READY" in events
+    xr="BBU111_XR" in events
+    ready="BBU111_READY" in events
     print("OpenXR init marker:",xr,"Controller confirmation marker:",ready)
     if not xr or not ready:
         raise RuntimeError("Startup not confirmed in current log. Put on the headset, release controls and press A when prompted. Check again.")
@@ -100,12 +100,12 @@ def install(serial, apk):
     preflight(serial,apk)
     out=adb("-s",serial,"install","-r",str(apk.resolve()))
     if "Success" not in out or not installed(serial):
-        raise RuntimeError("Could not verify the installed Alpha 13.0. Keep existing application data.")
-    print("BagaBoo Ultimate Alpha 13.0 installed and version verified.")
+        raise RuntimeError("Could not verify the installed Alpha 20.0. Keep existing application data.")
+    print("BagaBoo Ultimate Alpha 20.0 installed and version verified.")
 
 
 def launch(serial):
-    if not installed(serial): raise RuntimeError("Alpha 13.0 is missing.")
+    if not installed(serial): raise RuntimeError("Alpha 20.0 is missing.")
     out=adb("-s",serial,"shell","am","start","-W","-n",COMPONENT)
     if "Status: ok" not in out or "Error" in out: raise RuntimeError("Android did not start GodotApp.")
     time.sleep(6)
@@ -132,9 +132,9 @@ def bridge(serials):
 def read_counters(log):
     fields={"frames","seconds","p95_ms","p99_ms","peak_ms","over_72_hz","over_90_hz","interruptions"}
     for line in reversed(log.splitlines()):
-        if "BBU110_FRAMES " not in line: continue
+        if "BBU111_FRAMES " not in line: continue
         try:
-            row=json.loads(line.partition("BBU110_FRAMES ")[2])
+            row=json.loads(line.partition("BBU111_FRAMES ")[2])
         except ValueError:
             continue
         if not isinstance(row,dict) or set(row)!=fields: continue
@@ -151,7 +151,7 @@ def interpret(sample):
     """Only numeric counters already approved by read_counters. No raw device log."""
     frames=sample["frames"]
     seconds=sample["seconds"]
-    lines=["# BagaBoo Ultimate 110 · pomiar sesji", "",
+    lines=["# BagaBoo Ultimate 111 · pomiar sesji", "",
            f'Próbka obejmuje {frames} klatek w ciągu {seconds:.1f} s. Średnio {frames/seconds:.1f} kl./s.',
            "", "| Budżet | Klatki ponad budżetem | Udział |", "| --- | ---: | ---: |"]
     for hz in [72,90]:
@@ -167,13 +167,13 @@ def interpret(sample):
 
 
 def report(serial):
-    if not installed(serial): raise RuntimeError("Alpha 13.0 required.")
+    if not installed(serial): raise RuntimeError("Alpha 20.0 required.")
     pid=adb("-s",serial,"shell","pidof",APP)
     if not re.fullmatch(r"[1-9][0-9]*",pid): raise RuntimeError("Keep the game open.")
-    raw=adb("-s",serial,"logcat","-d","--pid="+pid,"-v","raw","-e","BBU110_FRAMES")
+    raw=adb("-s",serial,"logcat","-d","--pid="+pid,"-v","raw","-e","BBU111_FRAMES")
     sample=read_counters(raw)
     if adb("-s",serial,"shell","pidof",APP)!=pid: raise RuntimeError("Session changed. Retry.")
-    file=Path("BagaBoo-110-"+time.strftime("%Y%m%d-%H%M%S")+".json")
+    file=Path("BagaBoo-111-"+time.strftime("%Y%m%d-%H%M%S")+".json")
     base=file.stem
     counter=1
     while file.exists() or file.with_suffix(".md").exists():
@@ -200,7 +200,7 @@ def main():
     parser.add_argument("--preflight",type=Path,metavar="APK")
     parser.add_argument("--startup",action="store_true")
     args=parser.parse_args()
-    if args.room: parser.error("APK 110 is offline. Room tests run on desktop only.")
+    if args.room: parser.error("APK 111 is offline. Room tests run on desktop only.")
     if args.workshop is not None and (not args.room or not re.fullmatch(r"[a-zA-Z0-9_-]{1,32}",args.workshop)):
         parser.error("--workshop requires --room and 1-32 letters, digits, - or _")
     if args.preflight or args.startup:
@@ -218,7 +218,7 @@ def main():
         return
     if args.verify:
         verify(args.verify)
-        print("Alpha 13.0 SHA-256 verified.")
+        print("Alpha 20.0 SHA-256 verified.")
     if not (args.install or args.launch or args.room):
         if not args.verify: parser.print_help()
         return

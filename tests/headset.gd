@@ -27,23 +27,7 @@ func run():
 	app.medal=preload("res://scripts/medal.gd").new(filename+".cfg")
 	root.add_child(app)
 	app.set_physics_process(false)
-	for i in 2:
-		var t:=XRControllerTracker.new()
-		t.name=&"left_hand" if i==0 else &"right_hand"
-		t.hand=XRPositionalTracker.TRACKER_HAND_LEFT if i==0 else XRPositionalTracker.TRACKER_HAND_RIGHT
-		XRServer.add_tracker(t)
-		trackers.append(t)
-		var c:=XRController3D.new()
-		c.tracker=t.name
-		c.pose=&"grip"
-		app.rig.add_child(c)
-		app.controllers.append(c)
-		t.set_input("primary",Vector2.ZERO)
-		t.set_input("ax_button",false)
-		t.set_input("by_button",false)
-		t.set_input("grip",0.)
-	app.xr=true
-	app.sim=false
+	attach_trackers()
 	pulse(50)
 	check(app.checkin.locked and not app.checkin.neutral,"missing controllers")
 	for i in 2:
@@ -157,3 +141,22 @@ func run():
 		if FileAccess.file_exists(filename+ext): DirAccess.remove_absolute(filename+ext)
 	print("Headset input ",passed,"/",passed+failed)
 	quit(int(failed>0))
+
+func attach_trackers():
+	for i in 2:
+		var t:=XRControllerTracker.new()
+		t.name=&"left_hand" if i==0 else &"right_hand"
+		t.hand=XRPositionalTracker.TRACKER_HAND_LEFT if i==0 else XRPositionalTracker.TRACKER_HAND_RIGHT
+		XRServer.add_tracker(t)
+		trackers.append(t)
+		var c:=XRController3D.new()
+		c.tracker=t.name
+		c.pose=&"grip"
+		app.rig.add_child(c)
+		app.controllers.append(c)
+		t.set_input("primary",Vector2.ZERO)
+		t.set_input("ax_button",false)
+		t.set_input("by_button",false)
+		t.set_input("grip",0.)
+	app.xr=true
+	app.sim=false

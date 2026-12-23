@@ -15,7 +15,11 @@ func run():
 		app.journal.data.garage=[63,4,5,1210,7,2]
 		app.journal.mark("level0")
 		app.journal.mark("lock6")
-		if args[1].begins_with("7."):
+		if args[1].begins_with("13."):
+			app.journal.data.brass=24
+			app.journal.data.mask1=2
+			app.journal.mark("quay2")
+		if args[1].begins_with("7.") or args[1].begins_with("13."):
 			app.journal.data.blocks={"10":2,"11":3}
 			app.journal.mark("film7")
 			app.journal.mark("whisper1")
@@ -36,7 +40,9 @@ func run():
 		check(app.city.coins==1210 and app.city.vehicle==4 and app.city.owned==63,"garage")
 		if OS.get_environment("BBU_WAVE_QA")=="1":
 			check(app.world.tour.count==1 and app.journal.best("circuit1")!="—","beacon and lap")
-		if OS.get_environment("BBU_PREVIOUS").begins_with("7."):
+		if OS.get_environment("BBU_PREVIOUS").begins_with("13."):
+			check(app.journal.has("quay2") and app.journal.data.brass==24 and app.journal.data.mask1==2,"district and design")
+		if OS.get_environment("BBU_PREVIOUS").begins_with("7.") or OS.get_environment("BBU_PREVIOUS").begins_with("13."):
 			check(app.phone.album==1 and app.journal.has("whisper1"),"album and passage")
 			app.enter(42)
 			check(app.hunt.tiles.get(10)==2 and app.hunt.tiles.get(11)==3,"solo board")
