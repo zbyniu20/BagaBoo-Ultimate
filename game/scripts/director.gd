@@ -632,6 +632,9 @@ func redraw():
 		extra = Atlas.GOAL[walk.mode][en]
 		if walk.mode==5: extra = line("Lewa dłoń","Left hand") if walk.goal%2 else line("Prawa dłoń","Right hand")
 		if walk.mode==6 and walk.goal<walk.points.size()-1: extra=Atlas.GOAL[0][en]
+		if walk.pos.length()<2.3 and not walk.gear.installed:
+			extra = line("Lina • wspinaj się po soczewkę","Rope • climb for the lens")
+		if walk.gear.carrying>=0: extra=line("Puść nad złotym gniazdem","Release above the gold socket")
 		if walk.trap: extra = line("Słuchacz! A • zwab go echem","Listener! A • send a decoy")
 		if walk.callout()>=0 and not walk.trap and not walk.warning() and walk.mode not in [4,5]:
 			extra = line("A odwraca uwagę   •   ładunek co 4 s","A distracts   •   recharge 4 s")
@@ -792,8 +795,8 @@ func _physics_process(dt: float):
 		redraw()
 
 func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked: Array):
-	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt)
-	if axis.length()>.2:
+	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt,rig.basis)
+	if axis.length()>.2 and not walk.gear.hanging:
 		walk.pace=Vector3.ZERO
 		delta = Vector3(axis.x,0,-axis.y)*dt*2.7
 	walk.shared_clock = room.guest!=0
@@ -810,6 +813,17 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 				walk.trap = false
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
+	var gear = walk.gear
+	if gear.tapped and xr:
+		for i in 2:
+			if tracked[i]: controllers[i].trigger_haptic_pulse("haptic",0,.14,.035,0)
+	if gear.installed:
+		world.lens.position=gear.SOCKET+Vector3.UP*.14
+		if journal.mark("lens"+str(zone)):
+			sound.ring(5,world.lens.position)
+			notice("Odzyskano soczewkę","Lens restored")
+	elif gear.carrying>=0: world.lens.position=walk.pos+contact[gear.carrying]
+	else: world.lens.position=gear.LENS
 	world.token.position = walk.target()+Vector3.UP*(1.1+.05*sin(stamp*3))
 	world.token.rotation.y = stamp*1.4
 	world.token.material_override = island.paint(Island.BRASS if walk.lit() else Island.DARK)

@@ -1,0 +1,80 @@
+extends RefCounted
+
+# A rope and a recessed cache at the first arch of every expedition.
+const ROPE := Vector3(.94,0,-1.45)
+const LENS := Vector3(.94,2.52,-1.45)
+const SOCKET := Vector3(-.84,1.12,-.32)
+var latched := [false,false]
+var previous := [Vector3.ZERO,Vector3.ZERO]
+var carrying := -1
+var last_velocity := 0.0
+var installed := false
+var bounce := Vector3.ZERO
+var hanging := false
+var tapped := false
+
+func reset():
+	latched.fill(false)
+	carrying = -1
+	hanging = false
+	bounce=Vector3.ZERO
+	last_velocity=0
+
+func update(w, hands: Array, grips: Array, tracked: Array, basis: Basis, dt: float):
+	tapped=false
+	var shift := 0.0
+	var anchors := 0
+	var was := hanging
+	var release := true
+	for i in 2:
+		var hand: Vector3 = basis*hands[i]
+		var point: Vector3 = w.pos+Vector3.UP*w.lift+hand
+		var ok: bool = tracked[i] and hand.is_finite() and hand.length()<3
+		var pressed: bool = ok and grips[i]>.48
+		var slip: Vector3 = previous[i]-hand
+		if not ok or (latched[i] and slip.length()>.23):
+			release=false
+			pressed=false
+		if carrying==i:
+			if not pressed:
+				if ok and point.distance_to(SOCKET)<.46: installed=true
+				carrying=-1
+		elif pressed and not installed and carrying==-1 and point.distance_to(LENS)<.36:
+			carrying=i
+			latched[i]=false
+			tapped=true
+		var reach := point-ROPE
+		var contact := Vector2(reach.x,reach.z).length()<(.45 if latched[i] else .26)
+		if pressed and carrying!=i and contact and point.y>.37 and point.y<3.12:
+			if latched[i]:
+				shift += clampf(slip.y,-3*dt,3*dt)
+			else: tapped=true
+			latched[i]=true
+			anchors+=1
+		else: latched[i]=false
+		previous[i]=hand
+	hanging=anchors>0
+	if hanging:
+		w.lift=clampf(w.lift+shift/anchors,0,1.9)
+		w.flight=0
+		w.motor=.22
+		last_velocity=shift/anchors/maxf(.001,dt)
+	elif was:
+		w.flight=clampf(last_velocity,-1.5,2.4) if release else 0.0
+
+func slide(w, delta: Vector3, dt: float):
+	var motion := delta+bounce*dt
+	bounce=bounce.move_toward(Vector3.ZERO,dt*6.8)
+	var slices := maxi(1,ceili(motion.length()/.075))
+	for step in slices:
+		for axis in [Vector3.RIGHT,Vector3.BACK]:
+			var span: Vector3 = motion*axis/slices
+			if span.is_zero_approx(): continue
+			if w.allowed(w.pos+span):
+				w.pos+=span
+			elif w.lift>.08 and absf(delta.dot(axis))>dt*.85 and bounce.length()<.05:
+				bounce=-span.normalized()*2.2
+				w.flight=maxf(w.flight,1.4)
+				tapped=true
+			else:
+				w.pace-=axis*w.pace.dot(axis)

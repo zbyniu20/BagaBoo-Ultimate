@@ -8,6 +8,8 @@ var ink
 var batches := {}
 var token: Node3D
 var monster: Node3D
+var lens: Node3D
+var socket: Node3D
 var gem: Node3D
 var egg: Node3D
 var water: Node3D
@@ -145,6 +147,14 @@ func trail(walk, world: int):
 						var a := TAU*j/12
 						block(out+Vector3.UP*(1.9+cos(a)*1.25)+d*1.25*sin(a),Vector3.ONE*(.53 if j%3 else .66),tone if j%3 else GOLD)
 					block(out+Vector3.UP*1.9,Vector3.ONE*.85,BLACK,"gem")
+	var rope := preload("res://scripts/grapple.gd")
+	block(rope.ROPE+Vector3.UP*1.6,Vector3(.048,3.2,.048),GOLD,"pole")
+	for i in 12:
+		block(rope.ROPE+Vector3.UP*(.20+i*.23),Vector3(.082,.045,.082),LIGHT if i%2 else BLACK,"pole")
+	block(rope.ROPE+Vector3.UP*3.23,Vector3(3.4,.15,.18),BLACK)
+	lens=ink.shape(self,rope.LENS,Vector3.ONE*.2,LIGHT,"gem")
+	socket=ink.shape(self,rope.SOCKET,Vector3(.3,.08,.3),GOLD,"pole")
+	block(rope.SOCKET-Vector3.UP*.56,Vector3(.1,1.1,.1),BLACK,"pole")
 	monster = stalker()
 	match world:
 		1:

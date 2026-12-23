@@ -1,5 +1,6 @@
 extends RefCounted
 
+var gear := preload("res://scripts/grapple.gd").new()
 var held := [false,false]
 var prior := [Vector3.ZERO,Vector3.ZERO]
 var points: Array[Vector3] = []
@@ -38,14 +39,15 @@ func _init(path: String, kind: int, id := 0):
 	points = preload("res://scripts/atlas.gd").route(path)
 	mode = kind
 
-func pull(hands: Array, grips: Array, valid: Array, dt: float) -> Vector3:
+func pull(hands: Array, grips: Array, valid: Array, dt: float, basis := Basis.IDENTITY) -> Vector3:
+	gear.update(self,hands,grips,valid,basis,dt)
 	var d := Vector3.ZERO
 	var n := 0
 	var missed_tracking := false
 	var force := 0.0
 	for i in 2:
 		var hand: Vector3 = hands[i]
-		var ok: bool = valid[i] and hand.is_finite() and hand.length()<3 and grips[i]>.45
+		var ok: bool = i!=gear.carrying and not gear.latched[i] and valid[i] and hand.is_finite() and hand.length()<3 and grips[i]>.45
 		if not valid[i] or not hand.is_finite(): missed_tracking=true
 		if held[i] and ok:
 			var delta: Vector3 = prior[i]-hand
@@ -62,6 +64,9 @@ func pull(hands: Array, grips: Array, valid: Array, dt: float) -> Vector3:
 	if missed_tracking:
 		pace=Vector3.ZERO
 		force=0
+	if gear.hanging:
+		pace=Vector3.ZERO
+		return pace
 	if force>1.45 and lift<=0 and motor<=0:
 		flight = clampf(force*1.8,2.7,3.8)
 		motor=.65
@@ -72,6 +77,7 @@ func pull(hands: Array, grips: Array, valid: Array, dt: float) -> Vector3:
 	return pace*dt
 
 func release():
+	gear.reset()
 	held.fill(false)
 	pace = Vector3.ZERO
 
@@ -140,16 +146,14 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	time += dt
 	if not shared_clock: beat_clock=time
 	motor -= dt
-	flight = maxf(-5,flight-9.81*dt)
+	flight = 0 if gear.hanging else maxf(-5,flight-9.81*dt)
 	lift = maxf(0,lift+flight*dt)
 	if lift<=0: flight=0
 	shield -= dt
 	decoy -= dt
 	delta = delta.limit_length(3.0*speed*dt)
 	delta.y = 0
-	for axis in [Vector3.RIGHT,Vector3.BACK]:
-		var next: Vector3 = pos+delta*axis
-		if allowed(next): pos = next
+	gear.slide(self,delta,dt)
 	if warning() and delta.length()>.3*dt:
 		noise += dt
 	else:
