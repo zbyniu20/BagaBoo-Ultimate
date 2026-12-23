@@ -1,5 +1,7 @@
 # BagaBoo Ultimate
 
+**Quest Online 114 • gałąź testowa** — [konfiguracja prywatna i Client Secret](docs/QUEST_PRIVATE_SETUP_PL.md) · [wyniki i ograniczenia](docs/QUEST_PRIVATE_114.md). Gra domyślnie uruchamia się po angielsku na każdym nowym profilu. Wybór w Comfort → Language pozostaje po restarcie. Próba A/B z EOS wymaga osobnego APK. Poniższe informacje o wersji 111 dotyczą gry solo.
+
 **20.0.0-alpha.1 · Android 111 · Quest 3 / 3S · dla osób od 13 lat**
 
 [Multi-Stage 14–20](docs/MULTI_STAGE_14_20.md) · [Archiwum 8–13 i A–O](BagaBoo_Meta_Mixed_Ages_Compliance.md) · [Instalacja prywatna](docs/QUEST_USB.md) · [Model gracza](docs/AVATAR_B.md) · [Archiwum 7.1](docs/MULTI_STAGE_7_1.md)
