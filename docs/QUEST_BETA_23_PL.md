@@ -1,3 +1,5 @@
+> Archiwum. Na tej gałęzi użyj [instrukcji dla wersji 24](QUEST_BETA_24_PL.md). Nie instaluj niższego kodu w celu odczytu ID.
+
 # BagaBoo Ultimate 23 • prywatna próba na Quest 3 i 3S
 
 **Status z 23 grudnia 2026 r.** Kod i próby laboratoryjne są dostępne. APK, dostęp do usług i dystrybucja pozostają do sprawdzenia. Właściciel wykonuje poniższe czynności na swoim Chromebooku. Testerom wystarczą własne konta, gogle i prywatny kanał Meta.

@@ -1,5 +1,15 @@
 # BagaBoo Ultimate
 
+**Multi-Stage 24.0 + 24.1 + 24.2 • Private Quest beta preparation**
+
+This branch contains source code and desktop tests. A signed 120 APK, Epic and Meta dashboard checks, headset acceptance and real voice calls are still pending. For a fresh install the language is English. Use **Crew & voice → First steps** in the online profile. The private test targets 2–6 authorized adults. Voice starts off. Do not mix builds 23 and 24.
+
+[Raport A–O](docs/MULTI_STAGE_24_PL.md) · [Chromebook i pierwszy test](docs/QUEST_BETA_24_PL.md) · [Privacy draft EN/PL](docs/PRIVACY_24_DRAFT.md)
+
+![Four station challenges in desktop Godot with simulated clients](docs/quest24.jpg)
+
+## Earlier releases • archived instructions
+
 **Multi-Stage 23 + 23.1 + 23.2 • Station 59 • private Quest test candidate**
 
 New profiles start in English. On the station, try **Expeditions → Last Run** solo. In a reviewed private online build choose **Crew & voice → Private test • adults** for the 2–6 player radio challenge. Voice is optional and off by default. The private online protocol is v5. Port co-op remains a separate two-player activity.

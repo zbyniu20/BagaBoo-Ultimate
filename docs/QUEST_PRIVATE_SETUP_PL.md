@@ -1,4 +1,4 @@
-> Archiwum wersji do 116. Dla tej gałęzi użyj [procedury 23](QUEST_BETA_23_PL.md). Nie instaluj starszej wersji w celu odczytu ID.
+> Archiwum. Na tej gałęzi użyj [instrukcji dla wersji 24](QUEST_BETA_24_PL.md). Nie instaluj niższego kodu w celu odczytu ID.
 
 # BagaBoo Ultimate 116 • prywatny test Quest
 
