@@ -86,7 +86,14 @@ func run():
 			app.street.use(app)
 			check(not app.journal.has("wire"+str(i)),"stay still")
 			n.tick(app,2.1)
-		for j in (3 if i in range(9,18) else 1): app.street.use(app)
+		if i in range(9,18):
+			n.tune=[-1,0,-1,-1,-1,2,-1,-1,1][i-9]
+			if i==12: app.rig.rotation.y=PI
+			if i in [13,17]: n.tick(app,3.2)
+			if i==15:
+				app.street.use(app)
+				n.tick(app,1.2)
+		for j in (3 if i==9 else 1): app.street.use(app)
 		check(app.journal.has("wire"+str(i)),"found "+str(i))
 		n.tick(app,1.)
 		check(n.focus==-1 and not n.marker.visible,"consumed")

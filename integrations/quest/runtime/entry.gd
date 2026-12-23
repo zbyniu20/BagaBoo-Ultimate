@@ -32,6 +32,7 @@ func city_tick(dt:float,axis:Vector2,brake:bool,palms:=[Vector3.ZERO,Vector3.ZER
 	var remote:=remote_ab()
 	var host:bool=link_ab.session.self_id==1
 	var now:=Time.get_ticks_msec()
+	street.night.apps.story.sync(trip,remote,now,host,journal)
 	if not street.night.idle(self): trip.release()
 	if not host and not remote.is_empty() and remote.until>now:
 		city.time=remote.car[4]
@@ -107,6 +108,8 @@ func stop_ab(reason_ab:=21):
 	var stayed:=port_ab()
 	if stayed:
 		street.night.paired=false
+		street.night.apps.story.pairing=false
+		street.night.apps.story.pending=0
 		street.night.team_status=""
 	if bridge_ab and ticket_ab>0: bridge_ab.stop_session()
 	ticket_ab=-1

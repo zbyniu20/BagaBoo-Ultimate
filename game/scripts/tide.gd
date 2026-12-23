@@ -101,7 +101,7 @@ func district() -> int:
 	return (3 if pos.z < -17 else 1)+int(pos.x>0)
 
 func road(p: Vector3) -> bool:
-	return Coast.road(p,foot)
+	return Coast.road(p,foot) if online else Coast.passage(p,foot,false)
 
 # The deck is a union of four-metre half-width roads. Sweep a capsule
 # enclosing the chassis so rounding a junction cannot put a bonnet in a wall.
@@ -169,7 +169,7 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]+(1.7 if 20 in kit else 0.)))
 		heading=wrapf(yaw-steer*dt*(float(spec[5])+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
 	drive_step(speed*dt,heading)
-	if flooded and Coast.basin(pos) and (vehicle not in [5,7] or foot):
+	if flooded and Coast.basin(pos) and not (not online and foot and Coast.deck(pos)) and (vehicle not in [5,7] or foot):
 		reset_job()
 		foot=false
 		pos = GARAGE

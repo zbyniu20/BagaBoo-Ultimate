@@ -3,6 +3,13 @@ const Coast=preload("res://scripts/coast.gd")
 const Dive=preload("res://scripts/undertow.gd")
 const Lang=preload("res://scripts/locale_book.gd")
 const Screen=preload("res://scripts/night_screen.gd")
+const Route=preload("res://scripts/harbor_map.gd")
+const T=preload("res://scripts/wire_text.gd")
+var navigation=Route.new()
+var apps=preload("res://scripts/wire_apps.gd").new()
+var lantern:Node3D
+var last_tap:=-10.
+var errors:={}
 const ORDER:=[7,6,3,0,1,2,5,8,4]
 const APPS:=[
 	"Night map|Mapa nocna|Nachtkarte|Mapa nocturno|Carte de nuit|Nachtkaart|Mappa notturna|Mapa noturno",
@@ -14,7 +21,7 @@ const APPS:=[
 	"Identities|Tożsamości|Identitäten|Identidades|Identités|Identiteiten|Identità|Identidades",
 	"Dispatch|Dyspozytornia|Leitstelle|Central|Centrale|Centrale|Centrale|Central",
 	"Night radio|Nocne radio|Nachtradio|Radio nocturna|Radio de nuit|Nachtradio|Radio notturna|Rádio noturna",
-	"Ghost dial|Telefon widmo|Geisterruf|Línea fantasma|Ligne fantôme|Spooklijn|Linea fantasma|Linha fantasma"]
+	"Ghost dial|Telefon widmo|Geisterruf|Línea fantasma|Ligne fantôme|Spooklijn|Linea fantasma|Linha fantasma",T.BOOK.inbox,T.BOOK.calls,T.BOOK.cases,T.BOOK.last,T.BOOK.base]
 const MAIL:=[
 	"01   I mailed this tomorrow. Check the west pier.",
 	"02   My shadow took the last tram. Follow the ash.",
@@ -88,6 +95,11 @@ static func hub(i:int)->Vector3:
 static func signal_at(i:int)->Vector3:
 	var d:int=ORDER[i%9]
 	var offset:Vector3=[Vector3.ZERO,Vector3(24,0,0),Vector3(-36,0,-12),Vector3(60,0,-36),Vector3(-72,0,24)][int(i/9)]
+	if d!=7:
+		offset.x*=1 if d%2==0 else -1
+		offset.z-=12*(d%3)
+		if i<9: offset.x=12*(d%3-1)
+		if d==8 and i>=36: offset.z=0
 	return hub(d)+offset
 
 static func gate(i:int)->Vector3:
@@ -130,7 +142,10 @@ func build(w,app):
 		w.ink.shape(whale,Vector3(2.55,.18,1.4*side),Vector3(.5,.57,.45),"ffd992","gem")
 	w.ink.combine(whale,"origami-whale")
 	whale.position=Vector3(0,12,-19)
-	whale.visible=journal.has("wireWhale")
+	whale.visible=journal.has("wireWhale") or journal.has("ferry22")
+	navigation.build(w,journal)
+	lantern=w.ink.shape(w,Route.MARKET+Vector3.UP*9,Vector3(1.7,7,1.7),"ffec91","gem")
+	lantern.visible=journal.has("tower22")
 	for i in 10:
 		var arch:=Node3D.new()
 		w.add_child(arch)
@@ -140,6 +155,7 @@ func build(w,app):
 			w.ink.shape(arch,Vector3(1.7*s,1.9,0),Vector3(.2,3.8,.24),Dive.COLORS[i])
 			w.ink.shape(arch,Vector3(1.7*s,3.92,0),Vector3(.48,.62,.48),"f7cc85","gem")
 		w.ink.shape(arch,Vector3(0,3.5,0),Vector3(3.4,.74,.15),"0d1730")
+		navigation.facade(w,arch,i)
 		w.ink.combine(arch,"night-gate"+str(i))
 		var label:=Label3D.new()
 		label.text=Dive.SITES[i]
@@ -155,6 +171,10 @@ func idle(app)->bool:
 	return not app.city.job and not app.city.load_mask and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0 and app.street.watch.mode<0 and app.street.traffic.guest<0
 
 func destination()->Vector3:
+	if target>=26: return points[target-26]
+	if target>=23: return apps.Series.STOPS[target-23]
+	if target>=20: return Route.JOBS[target-20]
+	if target==19: return Route.BASE
 	return hub(target) if target<9 else gate(target-9)
 
 func active(app)->bool:
@@ -166,14 +186,20 @@ func toast(app,text:String):
 func discoverable(i:int)->bool:
 	return (i>=9 or i==chapter) and not journal.has("wire"+str(i))
 
+func radius(i:int)->float:
+	return 30. if ORDER[i%9] in [6,7] else 16.+(i%4)*2.
+
+func visible_signal(i:int,p:Vector3)->bool:
+	return p.distance_squared_to(points[i])<=radius(i)*radius(i) and Coast.sight(p,points[i])
+
 func scan(app):
 	var p:Vector3=app.city.pos
-	var best:=26.*26.
+	var best:=31.*31.
 	var found:=-1
 	for i in 45:
 		if not discoverable(i) or memory.seen.has(i): continue
 		var distance:=points[i].distance_squared_to(p)
-		if distance<best:
+		if distance<best and visible_signal(i,p):
 			found=i
 			best=distance
 			if i==chapter: break
@@ -192,6 +218,7 @@ func scan(app):
 func tick(app,dt:float):
 	var p:Vector3=app.city.pos
 	stamp+=dt
+	for prop in navigation.props: prop.visible=prop.position.distance_squared_to(p)<10000.
 	if whale.visible and not app.setting("quiet_effects"):
 		whale.position=Vector3(18.*sin(.17*stamp),13.+sin(.47*stamp),-16.-18.*cos(.17*stamp))
 		whale.rotation.y=-.17*stamp
@@ -208,7 +235,7 @@ func tick(app,dt:float):
 		var dist:=entrances[i].distance_squared_to(p)
 		lights[i].visible=dist<78*78
 		if dist<2.6*2.6 and not paired: venue=i
-	if active(app) and p.distance_to(destination())<2.6: target=-1
+	if active(app) and (target<20 or target>=26) and p.distance_to(destination())<2.6: target=-1
 	still=still+dt if p.distance_to(last_point)<.004 else 0.
 	last_point=p
 	nearby=-1
@@ -223,7 +250,7 @@ func tick(app,dt:float):
 	var nearest:=9.*9.
 	for i in 45:
 		var dist:=p.distance_squared_to(points[i])
-		if dist<nearest and discoverable(i):
+		if dist<nearest and discoverable(i) and visible_signal(i,p):
 			nearest=dist
 			nearby=i
 	if nearby>=0:
@@ -235,17 +262,41 @@ func tick(app,dt:float):
 		taps=0
 		last_action=focus
 
+func trace(i:int)->String:
+	var n:=i%9
+	var guide:=["× 3","♫ 88","↑ N","↓ S","◷ 3s","♫ 93","× 2   Δ 1–3s","♫ ×","◷ 2s   +   ♫ FM"]
+	return guide[n] if errors.get(i,0)>0 else RECORDS[n]
+
+func egg(app)->bool:
+	var n:=focus%9
+	var front:Vector3=-app.cam.global_basis.z
+	var elapsed:=stamp-last_tap
+	last_tap=stamp
+	taps+=1
+	var ok:bool=[taps>=3,tune==0,front.z<-.65,front.z>.65,still>=3.,tune==2,taps>=2 and elapsed>=1 and elapsed<=3,tune<0,still>=2. and tune==1][n]
+	if not ok:
+		errors[focus]=int(errors.get(focus,0))+1
+		toast(app,trace(focus))
+		app.sound.ring(taps%6,app.city.pos)
+	return ok
+
 func hint(app)->String:
 	if not idle(app): return ""
+	if target>=23 and target<26: return apps.story.describe(journal)+"   ♫ "+str(apps.story.radio+1)+"   A"
+	if apps.task>=0: return "A   /   "+SHOPS[apps.task]
+	if app.city.pos.distance_to(Route.BASE)<2.5: return "A   /   "+T.t("base")
 	if venue>=0: return ("A / SPACE   " if app.city.foot else "On foot   ")+Dive.SITES[venue]
 	if focus>=0:
+		if focus in range(9,18): return "A   "+trace(focus)
 		return "A / SPACE    "+["Open letter","Echo %d/3"%taps,"Stay still %.1fs"%maxf(0.,2.-still),"Face north ↑","Face south ↓"][int(focus/9)]
 	if nearby>=0 and value("silent",1)==0: return "◈  "+CLUES[int(nearby/9)]+"    %dm"%ceili(app.city.pos.distance_to(signal_at(nearby)))
+	if active(app) and target>=19: return "GPS   /   "+T.t("base" if target==19 else "clue")
 	if active(app): return "GPS    "+(district(target) if target<9 else Dive.SITES[target-9])
 	return ""
 
 func use(app)->bool:
 	if not app.city.foot or not idle(app): return false
+	if apps.arrive(app,self): return true
 	if venue>=0:
 		app.city.speed=0
 		app.dash.hide()
@@ -256,11 +307,7 @@ func use(app)->bool:
 		return true
 	if focus<0: return false
 	var kind:=int(focus/9)
-	if kind==1:
-		taps+=1
-		if taps<3:
-			app.sound.ring(taps,app.city.pos)
-			return true
+	if kind==1 and not egg(app): return true
 	if kind==2 and still<2.: return true
 	var facing:float=-app.cam.global_basis.z.z
 	if (kind==3 and facing>-.65) or (kind==4 and facing<.65):
@@ -268,12 +315,13 @@ func use(app)->bool:
 		return true
 	var text:String=MAIL[focus] if kind==0 else EGGS[focus%9] if kind==1 else CLUES[kind]+"   +$18"
 	if kind==1: text+="   /   "+str(focus-8)+" → "+DIGITS[focus-9]
+	var before=journal.snapshot(app.city)
+	app.city.coins=mini(100000000,app.city.coins+18)
+	journal.data.marks["wire"+str(focus)]=true
+	if not journal.commit(before,app.city): return true
 	if kind==0: chapter+=1
 	total+=1
 	if total==45: text="45 / 45    •    Aurora theme unlocked"
-	app.city.coins=mini(100000000,app.city.coins+18)
-	journal.data.garage=app.city.config()
-	journal.mark("wire"+str(focus))
 	if sample==focus: hint_time=0.
 	marker.hide()
 	focus=-1
@@ -296,6 +344,7 @@ func rows(app)->Array:
 	match page:
 		-1:
 			for label in APPS: out.append(trn(label))
+			out[10]+="   "+str(apps.unread(journal))
 		0:
 			for i in 9: out.append(district(i))
 			out.append("Clear GPS")
@@ -318,12 +367,16 @@ func rows(app)->Array:
 		7: out=["District jobs","Police scanner","Reputation"]
 		8: out=["Mute","Docks 88","Salt FM","Neon 93"]+(["00   /   Tomorrow"] if chapter==9 else [])
 		9: out=PHONE_KEYS.duplicate()
+		_: return apps.rows(self)
 	return out
 
 func pin(i:int):
 	target=i
+	if target!=apps.task+20: apps.task=-1
 
 func detail(app,i:int)->String:
+	if page>=10: return apps.detail(self,i)
+	if page<0 and i>=10: return trn(APPS[i])
 	var watch=app.street.watch
 	match page:
 		-1: return ["Nine districts   /   GPS","The postmark says tomorrow","%d/45    •    Local only"%total,"Ten doors   /   On foot","Design the next encounter","Buy a shop and earn dividends","Change cover out of sight","Work, heat and reputation","Local synthesizer","Nine echoes hide a number"][i]
@@ -353,6 +406,9 @@ func choose(app,i:int):
 		page=i
 		app.go("handset")
 		return
+	if page>=10:
+		apps.choose(app,self,i)
+		return
 	var result:=""
 	match page:
 		0,3,1:
@@ -370,6 +426,7 @@ func choose(app,i:int):
 			hint_time=0.
 		4: journal.data["wire_"+LAB[i]]=(value(LAB[i],2)+1)%3
 		5:
+			var before=journal.snapshot(app.city)
 			var id:="lease"+str(i)
 			if not journal.has(id):
 				if app.city.coins<price(i):
@@ -383,7 +440,12 @@ func choose(app,i:int):
 				app.city.coins=mini(100000000,app.city.coins+amount)
 				journal.data["wire_due"+str(i)]=0
 				result="+$%d"%amount
-			journal.data.garage=app.city.config()
+			if not journal.commit(before,app.city):
+				app.redraw()
+				return
+			app.go("handset",i)
+			toast(app,result)
+			return
 		6:
 			if i==skin: return
 			if watch.pursuit and (watch.seen or watch.changed):
@@ -410,7 +472,7 @@ func choose(app,i:int):
 				secret_call=complete and digits==DIGITS
 				digits=""
 				if secret_call:
-					journal.mark("wireWhale")
+					if not journal.has("wireWhale") and not journal.mark("wireWhale"): return
 					whale.show()
 					app.sound.ring(4,app.city.pos)
 				else: result="Static   /   Find all nine echoes"

@@ -38,6 +38,23 @@ static func district(p:Vector3)->int:
 static func basin(p:Vector3)->bool:
 	return absf(p.x)<=30. and p.z< -29. and p.z>=-65.
 
+static func deck(p:Vector3)->bool:
+	return absf(p.x-12.)<=1.55 and p.z>=-72 and p.z<=-24
+
+static func passage(p:Vector3,foot:bool,flooded:bool)->bool:
+	if not road(p,foot): return false
+	if basin(p) and absf(p.x-12.)<3.6:
+		if foot and deck(p): return true
+		if absf(wrapf(p.z,-6.,6.))>3.: return false
+	return not flooded or not basin(p)
+
+static func sight(a:Vector3,b:Vector3)->bool:
+	if absf(a.y-b.y)>1.5: return false
+	var steps:=maxi(1,ceili(a.distance_to(b)*3))
+	for i in steps+1:
+		if not road(a.lerp(b,float(i)/steps),true): return false
+	return true
+
 static func annex(id:int)->Vector3:
 	return SPOTS[id]+Vector3.RIGHT*12.
 

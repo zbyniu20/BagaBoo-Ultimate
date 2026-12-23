@@ -291,6 +291,8 @@ func notice(pl: String, en: String):
 var signal_memory:={"seen":{},"wait":0.}
 var phone
 
+var device=preload("res://scripts/handset_input.gd").new()
+
 func toggle_handset():
 	if street and not hunt and panel in ["","handset","phone"]:
 		go("phone" if panel=="" else "")
@@ -655,7 +657,9 @@ func network_choices()->Array:
 
 const Undertow=preload("res://scripts/undertow.gd")
 var undertow_site:=0
-const GROUPS:=[[20,0,1,5,8,36,37,38,39,43],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const Run22=preload("res://scripts/last_run.gd")
+const Copy22=preload("res://scripts/wire_text.gd")
+const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -694,6 +698,8 @@ func destination(id:int)->String:
 		36,37,38: return Txt.t(41+id-36)
 		39: return Txt.t(52)
 		43: return "Undertow   /   10"
+		44: return Run22.chapter(journal)
+		45: return Copy22.t("clue")
 		40,41,42: return Txt.t(109+id-40)
 		29: return line("Piłka portowa","Harbour ball")
 	return line("Arena ruchu","Motion arena")
@@ -711,6 +717,8 @@ func gloves(i:int):
 
 func menu_list() -> Array:
 	match panel:
+		"run22": return ["♫   1","♫   2","♫   3"] if Run22.progress(journal)==0 else [Run22.chapter(journal)]
+		"board22": return ["Undertow   %d / 10"%journal.total("dive"),Run22.chapter(journal)]+(["Nightwire   %d / 45"%wire_count()] if journal.has("lock6") else [])
 		"undertow":
 			var sites:=[]
 			for i in 10: sites.append(("✓  " if journal.has("dive"+str(i)) else "")+Undertow.SITES[i])
@@ -845,6 +853,11 @@ func submit_text():
 			post = input
 			enter(1,path)
 
+func wire_count()->int:
+	var count:=0
+	for k in 45: count+=int(journal.has("wire"+str(k)))
+	return count
+
 func parent_menu():
 	if tournament:
 		room.send(["cup",-1])
@@ -853,6 +866,8 @@ func parent_menu():
 		return
 	input = ""
 	match panel:
+		"run22": go("section",10)
+		"board22": go("section",11)
 		"undertow": go("section",9)
 		"creature": go("section",8)
 		"top","break": go("")
@@ -884,6 +899,19 @@ func select():
 	cursor = posmod(cursor,items.size())
 	var choice: String = items[cursor]
 	match panel:
+		"run22":
+			if Run22.progress(journal)==0: Run22.intro(self)
+			elif journal.has("lock6") and not room.active and not room.guest:
+				enter(36)
+				street.night.page=13
+				go("handset")
+		"board22":
+			if cursor==1: go("run22")
+			elif cursor==0: go("undertow")
+			elif journal.has("lock6") and not room.active and not room.guest:
+				enter(36)
+				street.night.page=12
+				go("handset")
 		"languages":
 			apply_language(cursor)
 			go("top",5)
@@ -918,6 +946,8 @@ func select():
 		"section":
 			match GROUPS[group][cursor]:
 				43: go("undertow",undertow_site)
+				44: go("run22")
+				45: go("board22")
 				20:
 					var last:=clampi(int(journal.data.get("last_trail",1)),1,35)
 					if last>=30 and (room.guest or not journal.has("lock"+str(last-30))): begin_gate(last-30)
@@ -993,20 +1023,7 @@ func select():
 				sound.ring(3,rig.position)
 				notice("Założono!","Equipped!")
 		"district": street.watch.choose(self,cursor)
-		"handset": street.night.choose(self,cursor)
-		"phone":
-			if street and cursor>=4:
-				street.night.choose(self,cursor-4)
-				return
-			if street and street.watch.mode>=0:
-				notice(Txt.t(91),Txt.t(91))
-				return
-			if (cursor==3 or not room.seat) and phone.choose(cursor,city):
-				world.tour.end()
-				world.strand.enabled=false
-				go("")
-			elif cursor==0 and phone.album==9: notice("Album gotowy","Album complete")
-			else: notice("Wróć pustym autem do garażu","Return to the garage empty")
+		"handset","phone": device.select(self)
 		"tour":
 			if (cursor==4 or not room.seat) and world.tour.start(cursor,city):
 				world.strand.enabled=false
@@ -1347,6 +1364,9 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"run22":
+				extra="59   •   "+"♫ ".repeat(1+int(journal.data.seed)%3) if not Run22.progress(journal) else ("A   /   Nightwire" if journal.has("lock6") else "◈   6   /   ?")
+			"board22": extra=["← →   /   A","59   •   ♫","Nightwire   /   GPS"][cursor]
 			"undertow":
 				extra=Undertow.TASKS[cursor]+"   •   "+journal.best("dive"+str(cursor))
 				sub+="   /   "+Txt.t(52)
@@ -1685,7 +1705,7 @@ func redraw():
 		var tour=world.tour
 		if tour.mode>=0: destination_point=tour.guide
 		if phone.mode>=0: destination_point=phone.target
-		if street and street.night.active(self): destination_point=street.night.destination()
+		if street and street.night.active(self): destination_point=street.night.navigation.next(city,street.night.destination())
 		var returning:bool=tour.mode==0 and city.foot and city.pos.distance_to(destination_point)>30.
 		if returning: destination_point=city.parking
 		var drift: Vector3 = rig.basis.inverse()*(destination_point-city.pos)
@@ -1810,7 +1830,7 @@ func redraw():
 		var name_level:String= destination(level-14) if level>=38 else line("Stacja 59","Station 59") if level==-1 else (Lang.word(Atlas.PATHS[level][en]) if level>=0 and level<37 else line("Pocztówka","Postcard"))
 		top="#%d  •  %s  •  %d s  •  %d/3"%[room.offer[1],name_level,room.seconds_left(),room.offer[4]]
 		hints=line("Przytrzymaj X  •  A dołącz   B odrzuć","Hold X  •  A join   B decline") if xr else line("J dołącz • N odrzuć","J join • N decline")
-	if journal.failed: extra = line("Błąd zapisu","Save error")
+	if journal.failed: extra = Copy22.t("again")
 	hud.categories(menu_list() if panel=="top" else [],cursor)
 	hud.gentle=setting("quiet_effects")
 	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"])
@@ -2480,9 +2500,9 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 		"deliver":
 			reward_port(city.paid)
 			journal.data.garage=city.config()
-			journal.save()
+			journal.data.marks["cargo"+str(city.paid)]=true
+			if not journal.save(): return
 			sound.ring(3,rig.position)
-			journal.mark("cargo"+str(city.paid))
 			notice("Ładunek dostarczony!","Delivered!")
 		"alarm","water":
 			sound.ring(4,rig.position)
@@ -2506,10 +2526,10 @@ func city_action(op:String,idx:=-1):
 		room.send([op] if idx<0 else [op,idx])
 		go("")
 	else:
+		var before=journal.snapshot(city)
 		var msg:String=city.action(op,idx)
 		if msg=="ok":
-			journal.data.garage=city.config()
-			journal.save()
+			if not journal.commit(before,city): return
 			go("")
 		city_message(msg)
 

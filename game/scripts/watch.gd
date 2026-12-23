@@ -16,6 +16,8 @@ var patrol:Node3D
 var last_seen:=Vector3.ZERO
 var waypoint:=Vector3.ZERO
 var alarm:=0.
+var witness:=false
+const Words=preload("res://scripts/wire_text.gd")
 var price:=0
 var pay:=0
 var changed:=false
@@ -102,18 +104,19 @@ func choose(app,i:int):
 	price=q[0]
 	pay=q[1]
 	if price:
+		var before=app.journal.snapshot(c)
 		c.coins-=price
-		store(app)
+		if not app.journal.commit(before,c):
+			clear()
+			return
 	pin.show()
 	pin.position=goals[0]+Vector3.UP*1.32
 	app.go("")
 
-func store(app):
-	app.journal.data.garage=app.city.config()
-	if not app.journal.save(): app.notice(Txt.t(65),Txt.t(65))
-
 func finish(app,success:bool):
+	if mode<0: return
 	var c=app.city
+	var before=app.journal.snapshot(c)
 	var id:="supply"+str(zone)
 	var result:=0
 	if success:
@@ -131,21 +134,33 @@ func finish(app,success:bool):
 	elif pursuit: result=-mini(c.coins,25+5*int(alarm/12.))
 	c.coins=clampi(c.coins+result,0,100000000)
 	var msg:=Txt.t(36 if success else (87 if pursuit else 39))+"  $%d"%result
+	if not app.journal.commit(before,c):
+		phase=clampi(phase,0,goals.size()-1)
+		app.notice(Txt.t(65),Txt.t(65))
+		return
 	app.notice(msg,msg)
-	store(app)
 	clear()
 
 func visible_from(a:Vector3,b:Vector3)->bool:
 	if a.distance_to(b)>17: return false
-	for i in range(1,21):
-		if not Coast.road(a.lerp(b,i*.05),false): return false
-	return true
+	return Coast.sight(a,b)
 
 func chase(app,dt:float):
 	var p:Vector3=app.city.pos
 	alarm+=dt
 	var distance:=patrol.position.distance_to(p)
-	seen=visible_from(patrol.position,p)
+	seen=visible_from(patrol.position,p) and (not app.phone.storm or distance<9.)
+	witness=false
+	if not seen and not changed and hidden<1. and not app.phone.storm:
+		for passer in app.street.traffic.crowd:
+			var at:Vector3=passer.body.position
+			if at.distance_to(p)<6. and visible_from(at,p):
+				witness=true
+				break
+	if witness:
+		last_seen=p
+		alarm+=dt
+		hidden=minf(1.,hidden+dt*.65)
 	scout.visible=mode==3 or rank()>=3
 	if scout.visible:
 		scout.position=Vector3(last_seen.x+5*sin(alarm),3.7,last_seen.z+5*cos(alarm))
@@ -153,7 +168,7 @@ func chase(app,dt:float):
 	if seen:
 		last_seen=p
 		hidden=0.
-	else: hidden+=dt
+	elif not witness: hidden+=dt*(1.5 if app.phone.storm else 1.)
 	if patrol.position.distance_to(waypoint)<.1:
 		var dst:=last_seen.snapped(Vector3(12,1,12))
 		var delta:=dst-waypoint
@@ -162,7 +177,9 @@ func chase(app,dt:float):
 	var destination:=p if seen else waypoint
 	var step:=destination-patrol.position
 	if step.length()>.05: patrol.rotation.y=atan2(-step.x,-step.z)
-	patrol.position=patrol.position.move_toward(destination,dt*minf(3.15,1.64+.32*(rank()-1)))
+	var next:=patrol.position.move_toward(destination,dt*minf(3.15,1.64+.32*(rank()-1)))
+	if Coast.passage(next,false,app.city.flooded): patrol.position=next
+	else: waypoint=patrol.position.snapped(Vector3(12,1,12))+Vector3.RIGHT*12
 	caught=caught+dt if distance<3 and seen else 0.
 	if caught>=2.2:
 		finish(app,false)
@@ -201,7 +218,7 @@ func tick(app,dt:float):
 		last_seen=goals[0]
 
 func hint(app)->String:
-	if pursuit: return "★".repeat(rank())+"  "+Txt.t(92 if seen else 85)+"   ⚠ %.1f   %.1fs"%[caught,4-hidden]
+	if pursuit: return Words.t("witness" if witness else "patrol")+" "+"★".repeat(rank())+"  "+Txt.t(92 if seen else 85)+"   ⚠ %.1f   %.1fs"%[caught,4-hidden]
 	var d:Vector3=app.rig.basis.inverse()*(goals[phase]-app.city.pos)
 	var label:=Txt.t(89 if phase else (90 if mode>=2 else 83 if mode==0 else 89))
 	return "%s   %d/%d   %s %s %dm   %ds"%[label,phase,goals.size(),"←" if d.x< -1 else ("→" if d.x>1 else ""),"↑" if d.z<0 else "↓",ceili(d.length()),ceili(left)]

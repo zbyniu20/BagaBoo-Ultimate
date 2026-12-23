@@ -4,6 +4,20 @@ extends RefCounted
 var path: String
 var data := {}
 var failed := false
+var damaged := false
+
+# Snapshot both sides before changing the wallet. Never store a live object
+# in a save or carry a pending transaction into a different profile.
+func snapshot(city=null)->Array:
+	return [data.duplicate(true),city.config() if city else [],path]
+
+func commit(before:Array,city=null)->bool:
+	if path!=before[2]: return false
+	if city: data.garage=city.config()
+	if save(): return true
+	data=before[0]
+	if city: city.restore(before[1])
+	return false
 
 func _init(filename := "user://station59.json"):
 	path = filename
@@ -15,6 +29,8 @@ func _init(filename := "user://station59.json"):
 			if suffix==".new":
 				failed=DirAccess.rename_absolute(path+".new",path)!=OK
 			return
+	# Do not overwrite the only copy when none of the candidates parse.
+	damaged=FileAccess.file_exists(path) or FileAccess.file_exists(path+".bak")
 	data = {"schema":1,"seed":randi_range(1,2147483646),"marks":{},"best":{},"home":0,"pet":0}
 	save()
 
@@ -44,14 +60,25 @@ func read_file(filename: String) -> Dictionary:
 
 func save() -> bool:
 	failed = true
+	if damaged: return false
 	var tmp := path+".new"
 	var f := FileAccess.open(tmp,FileAccess.WRITE)
 	if not f: return false
 	f.store_string(JSON.stringify(data))
+	f.flush()
+	var written:=f.get_error()==OK
 	f.close()
-	if read_file(tmp).is_empty(): return false
-	if not read_file(path).is_empty() and DirAccess.rename_absolute(path,path+".bak") != OK: return false
+	if not written or read_file(tmp).is_empty():
+		DirAccess.remove_absolute(tmp)
+		return false
+	var moved:=not read_file(path).is_empty()
+	if moved and DirAccess.rename_absolute(path,path+".bak") != OK:
+		DirAccess.remove_absolute(tmp)
+		return false
 	failed = DirAccess.rename_absolute(tmp,path) != OK
+	if failed:
+		DirAccess.remove_absolute(tmp)
+		if moved: DirAccess.rename_absolute(path+".bak",path)
 	return not failed
 
 func has(id: String) -> bool:
@@ -60,8 +87,9 @@ func has(id: String) -> bool:
 func mark(id: String) -> bool:
 	if has(id): return false
 	data.marks[id] = true
-	save()
-	return true
+	if save(): return true
+	data.marks.erase(id)
+	return false
 
 func complete(category:int,id:String,seconds:float,clean:bool,found:bool,ranked:=true)->Array:
 	var before:=xp()

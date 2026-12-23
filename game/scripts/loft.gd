@@ -136,9 +136,10 @@ func action(app):
 		74: leave(app)
 		75:
 			if journal.has(key): return
+			var before=journal.snapshot(app.city)
 			app.city.coins+=15
-			journal.data.garage=app.city.config()
-			journal.mark(key)
+			journal.data.marks[key]=true
+			if not journal.commit(before,app.city): return
 			souvenir.hide()
 			app.sound.ring(3,pos)
 		76: stop=(stop+1)%9

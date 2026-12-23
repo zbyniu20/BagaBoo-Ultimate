@@ -260,12 +260,13 @@ func tick(app,dt,axis,hands,grips,valid):
 func action(app):
 	if pos.distance_to(center(order[stage]))>1.55: return
 	if stage==3:
+		var before=journal.snapshot(app.city)
 		if not app.city:
 			var id:="dive"+str(site)
 			var score:=maxi(1,roundi(clock*1000.)+hits*5000)
 			journal.data.best[id]=mini(score,int(journal.data.best.get(id,score)))
 			journal.data.marks[id]=true
-			journal.save()
+			if not journal.commit(before): return
 			app.enter(-1)
 			app.go("undertow",site)
 			app.notice("Ukończono   %.2f s"%(score*.001),"Clear   %.2f s"%(score*.001))
@@ -273,8 +274,8 @@ func action(app):
 		var token:="undertow"+str(site)
 		if not journal.has(token):
 			app.city.coins=mini(100000000,app.city.coins+95)
-			journal.data.garage=app.city.config()
-			journal.mark(token)
+			journal.data.marks[token]=true
+		if not journal.commit(before,app.city): return
 		leave(app)
 		return
 	match (site+stage)%3:
