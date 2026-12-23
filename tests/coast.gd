@@ -39,6 +39,8 @@ func run():
 	w.city()
 	var pool=w.coast
 	check(pool.changed==225,"initial")
+	for mm in [pool.walls,pool.roof,pool.detail,pool.things]:
+		for at in Coast.SPOTS: check(mm.custom_aabb.has_point(at+Vector3.UP*30),"bounds after recovery")
 	pool.update(Vector3(0,0,-2))
 	check(pool.changed==15,"strip")
 	pool.update(Vector3(0,0,-8))

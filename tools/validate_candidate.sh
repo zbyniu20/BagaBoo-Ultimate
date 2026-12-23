@@ -19,14 +19,14 @@ for test in blackout coast privacy isolation invites port raid night reconnect t
   echo "Server / $test"
   timeout 180 python3 "tests/$test.py" 2>&1 | tee "$work/$test.log"
 done
-for run in '2 blackout_peer.gd' '2 invite_peer.gd' '2 city_peer.gd' '2 cup_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
+for run in '2 blackout_peer.gd' '2 invite_peer.gd' '2 city_peer.gd' '2 cup_peer.gd' '30 blackout_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
   read -r count scenario <<< "$run"
   echo "Full sessions / $run"
   if command -v pulseaudio >/dev/null && command -v pactl >/dev/null; then
-    timeout 180 bash tools/quest_traffic.sh "$work/assets" "$scenario" 2>&1 | tee "$work/$scenario.log"
+    timeout 180 bash tools/quest_traffic.sh "$work/assets" "$scenario" "$count" 2>&1 | tee "$work/$count-$scenario.log"
   else
     echo "Using ALSA null output for $scenario"
-    STATION_QA_ASSETS="$work/assets" timeout 180 python3 tests/full_session.py "$count" "$scenario" 2>&1 | tee "$work/$scenario.log"
+    STATION_QA_ASSETS="$work/assets" timeout 180 python3 tests/full_session.py "$count" "$scenario" 2>&1 | tee "$work/$count-$scenario.log"
   fi
 done
 timeout 240 godot --headless --path "$work/assets" --xr-mode off --script "$PWD/tests/endurance.gd" -- 120 2>&1 | tee "$work/endurance.log"

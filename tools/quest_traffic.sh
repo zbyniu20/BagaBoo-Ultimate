@@ -8,7 +8,8 @@ test -s "$STATION_QA_ASSETS/project.binary"
 scenario=${2:-traffic.gd}
 case "$scenario" in
     traffic.gd|full_peer.gd) count=30 ;;
-    blackout_peer.gd|invite_peer.gd|city_peer.gd|cup_peer.gd) count=2 ;;
+    blackout_peer.gd) count=${3:-2} ;;
+    invite_peer.gd|city_peer.gd|cup_peer.gd) count=2 ;;
     *) exit 2 ;;
 esac
 scratch=$(mktemp -d)

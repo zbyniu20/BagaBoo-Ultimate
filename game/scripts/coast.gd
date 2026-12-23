@@ -54,6 +54,9 @@ static func pool(parent,material:Material)->MultiMesh:
 	mm.use_custom_data=true
 	mm.mesh=BoxMesh.new()
 	mm.instance_count=SLOTS
+	# Avoid a stale automatic bound on the first frame after a garage reset.
+	# All four pools follow the viewer and contain only the 15 x 15 local grid.
+	mm.custom_aabb=AABB(Vector3(WEST,-1.,NORTH),Vector3(EAST-WEST,36.,SOUTH-NORTH))
 	node.multimesh=mm
 	node.material_override=material
 	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

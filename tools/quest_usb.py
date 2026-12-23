@@ -13,7 +13,7 @@ from contextlib import contextmanager
 
 APP = "com.zbyniu20.bagabooultimate"
 COMPONENT = APP + "/com.godot.game.GodotApp"
-EXPECTED = "5620a46d79204bc2e8b6404a01a1e1aefe46c9c190a672c8c39954c6d27e2630"
+EXPECTED = "2c3554c52ce174013417612183d587d8873412692a738525070a537a9e7545ea"
 PORT = "tcp:18559"
 
 
