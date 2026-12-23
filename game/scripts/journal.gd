@@ -26,7 +26,9 @@ func read_file(filename: String) -> Dictionary:
 		if typeof(parsed.get(key)) not in [TYPE_INT, TYPE_FLOAT]: return {}
 		parsed[key] = int(parsed[key])
 	if parsed.seed < 1 or parsed.home not in range(6) or parsed.pet not in range(4): return {}
-	if typeof(parsed.get("equipped",0)) not in [TYPE_INT,TYPE_FLOAT]: return {}
+	for key in ["equipped","badges","hat","xp","shelter"]:
+		if typeof(parsed.get(key,0)) not in [TYPE_INT,TYPE_FLOAT] or parsed.get(key,0)<0 or parsed.get(key,0)>1000000000: return {}
+	if not parsed.get("garage",[]) is Array: return {}
 	for value in parsed.best.values():
 		if typeof(value) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(value) or value<0: return {}
 	return parsed
@@ -65,3 +67,58 @@ func stars() -> int:
 
 func best(id: String) -> String:
 	return "%.2f s" % (float(data.best[id])*.001) if data.best.has(id) else "—"
+
+# Local progression. UTC days, weeks starting Monday. Never use local XP as currency on the server.
+func rotate(day:=-1):
+	if day<0: day=floori(Time.get_unix_time_from_system()/86400.)
+	var week:=floori((day+3)/7.)
+	if not data.get("cycles") is Dictionary: data.cycles={}
+	if data.cycles.get("day",-1)!=day:
+		data.cycles.day=day
+		data.cycles.daily=0
+	if data.cycles.get("week",-1)!=week:
+		data.cycles.week=week
+		data.cycles.played=[]
+	if not data.cycles.get("played") is Array: data.cycles.played=[]
+	if typeof(data.cycles.get("daily")) not in [TYPE_INT,TYPE_FLOAT]: data.cycles.daily=0
+
+func daily()->int:
+	return (int(data.cycles.day)+int(data.seed))%3
+
+func award(category:int, key:String, day:=-1):
+	rotate(day)
+	var bonus:=0
+	var fresh:bool=not key in data.cycles.played
+	if category==daily() and data.cycles.daily<3:
+		data.cycles.daily+=1
+		if data.cycles.daily==3:
+			bonus+=100
+			data.badges=int(data.get("badges",0))+1
+	if fresh and data.cycles.played.size()<7:
+		data.cycles.played.append(key)
+		if data.cycles.played.size()==7:
+			bonus+=280
+			data.badges=int(data.get("badges",0))+3
+	data.xp=int(data.get("xp",0))+[35,20,45][category]+bonus
+	save()
+
+func xp()->int:
+	return int(data.get("xp",0))+stars()*10
+
+func rank()->int:
+	return 1+xp()/120
+
+func progress()->int:
+	return stars()+int(data.get("badges",0))*2+rank()-1
+
+func total(prefix:String)->int:
+	var n:=0
+	for key in data.marks:
+		if key.begins_with(prefix) and "/" not in key: n+=1
+	return n
+
+func ending()->int:
+	if not has("level29"): return 0
+	if total("level")==36 and total("vault")>=6 and has("heist"): return 3
+	if total("trace")>=3 or total("lens")>=3: return 2
+	return 1

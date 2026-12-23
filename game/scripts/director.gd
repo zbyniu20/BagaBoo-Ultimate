@@ -3,6 +3,15 @@ const Atlas = preload("res://scripts/atlas.gd")
 const Walk = preload("res://scripts/walk.gd")
 const Tide = preload("res://scripts/tide.gd")
 const Locks = preload("res://scripts/locks.gd")
+const Wardrobe=preload("res://scripts/wardrobe.gd")
+const STORIES := [
+	["Zaginiona sekunda","The lost second","Ostatnia transmisja wymaga ukończenia Serca Minuty.","Finish Heart of a Minute to hear the final transmission."],
+	["Cisza","Silence","Zegar ruszył. Na peronie została jedna para śladów. Twoja.","The clock ticks. One set of footprints remains. Yours."],
+	["Drugi głos","Second voice","Ocalone nagrania odpowiadają twoim głosem. Kto teraz prowadzi audycję?","Rescued tapes answer in your voice. Who is hosting now?"],
+	["Ostatni prom","The last ferry","Wszystkie drzwi są otwarte. W głośniku słychać kroki. Wrócili.","Every door opens. Footsteps on the radio. They made it back."]]
+var cap_type:=0
+var worn:=0
+var last_rotation:=-60.
 const Relics = preload("res://scripts/relics.gd")
 const Arcade = preload("res://scripts/arcade.gd")
 const Works = preload("res://scripts/works.gd")
@@ -54,6 +63,8 @@ var hud_delay := 0.0
 
 func _ready():
 	if not journal: journal=Journal.new()
+	journal.rotate()
+	worn=clampi(int(journal.data.get("hat",0)),0,200)
 	super._ready()
 	if not (sim or xr): return
 	cam = rig.get_child(0)
@@ -116,6 +127,7 @@ func round_tick(dt: float, palms: Array, tracked: Array):
 		circles[i].material_override = island.paint(Island.CORAL if mini.pulse==i else (Island.MINT if pads_down[i] else Island.BRASS))
 	if mini.closed:
 		if mini.victory:
+			journal.award(1,"arcade"+str(game_id))
 			journal.finish("arcade"+str(game_id),mini.age,mini.missed==0,false)
 			sound.ring(3,rig.position)
 		go("score")
@@ -166,6 +178,8 @@ func enter(id: int, custom := ""):
 	add_child(world)
 	if id==-1:
 		world.hub(journal.data.home,int(english))
+		world.furnish(int(journal.data.get("shelter",0)),journal.total("vault"))
+		if journal.has("bike"): add_bike()
 		go("top")
 		return
 	if id==36:
@@ -242,6 +256,7 @@ func network_event(p: Array):
 				contract_pending=0
 				go("")
 			if city.contracts>=0 and int(p[6])>city.contracts:
+				reward_port(int(p[7]))
 				journal.mark("port%d-%d"%[city.mode,int(p[7])])
 				sound.ring(3,rig.position)
 				notice("Zlecenie ukończone!","Contract complete!")
@@ -270,6 +285,7 @@ func network_event(p: Array):
 			notice("Zgłoszenia"+info,"Reports"+info)
 		"lit": notice("Latarnia chroni ekipę","Beacon shields the team")
 		"welcome":
+			room.send(["look",worn])
 			for id in room.ticket: journal.mark("lock"+str(id))
 			if zone>=30: enter(-1)
 			go("network")
@@ -292,7 +308,15 @@ func network_event(p: Array):
 
 func menu_list() -> Array:
 	match panel:
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection")]
+		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale")]
+		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return row[int(english)])
+		"dye":
+			var choices:=[]
+			for i in 20: choices.append(Wardrobe.MODELS[cap_type][int(english)]+"  %02d"%(i+1))
+			return choices
+		"log": return [line("Poziom","Level"),line("Dzisiaj","Daily"),line("Ten tydzień","Weekly"),line("Osiągnięcia","Achievements"),line("Rzadkie znaleziska","Rare finds"),line("Wróć","Back")]
+		"finale": return [line("Cisza","Silence"),line("Drugi głos","Second voice"),line("Ostatni prom","The last ferry")]
+		"broadcast": return [line("Powrót na stację","Back to station")]
 		"relics": return Relics.COLLECTION.map(func(row): return row[int(english)])
 		"garage": return Tide.FLEET.map(func(row): return row[int(english)])
 		"tune": return Tide.MODS.map(func(row): return row[int(english)])
@@ -315,7 +339,7 @@ func menu_list() -> Array:
 				result.append(Atlas.PATHS[30+i][int(english)] if journal.has("lock"+str(i)) else (line("Odbitka z budki","Photo strip") if i==6 else Atlas.WORLD[i][int(english)]))
 			return result
 		"key": return ["1","2","3","4","5","6","7","8"]
-		"home": return [line("Zmień światło","Change lighting"),line("Nakarm stworka","Feed companion"),line("Motocykl Zbynia","Zbyniu's bike")]
+		"home": return [line("Zmień światło","Change lighting"),line("Nakarm stworka","Feed companion"),line("Motocykl Zbynia","Zbyniu's bike"),line("Rozbuduj schron","Upgrade shelter")]
 		"music": return ["DO","RE","MI","FA","SOL","LA"]
 		"network":
 			if not room.guest: return [line("Dołącz do pokoju","Join room"),line("Wróć","Back")]+([line("Połącz ponownie","Reconnect")] if room.endpoint!="" else [])+([line("Nowy profil urządzenia","New device profile")] if room.status=="4004" else [])
@@ -375,6 +399,7 @@ func parent_menu():
 	input = ""
 	match panel:
 		"top","break": go("")
+		"dye": go("caps",cap_type+1)
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
 		"admin","mute","kick","follow","gag","report": go("network")
@@ -412,6 +437,26 @@ func select():
 				8: go("")
 				9: go("arcade")
 				10: go("relics",int(journal.data.get("equipped",0)))
+				11: go("caps")
+				12: go("log")
+				13: go("finale",maxi(0,journal.ending()-1))
+		"caps":
+			if cursor==0: wear(0)
+			else:
+				cap_type=cursor-1
+				go("dye")
+		"dye": wear(1+cap_type*20+cursor)
+		"log":
+			if cursor==5: go("top")
+			else: cursor+=1
+		"finale":
+			if cursor<journal.ending():
+				journal.data.story=cursor+1
+				journal.mark("ending"+str(cursor+1))
+				journal.save()
+				sound.ring([4,1,5][cursor],rig.position)
+				go("broadcast")
+		"broadcast": go("top")
 		"relics":
 			if journal.stars()>=Relics.COLLECTION[cursor][2]:
 				equip(cursor)
@@ -462,6 +507,13 @@ func select():
 				journal.data.pet = mini(3,journal.data.pet+1)
 				journal.save()
 				sound.ring(2,world.friend.position)
+			elif cursor==3:
+				var tier:=int(journal.data.get("shelter",0))
+				if tier<5 and journal.progress()>=(tier+1)*6:
+					journal.data.shelter=tier+1
+					journal.save()
+					enter(-1)
+					go("home",3)
 			else:
 				journal.mark("bike")
 				add_bike()
@@ -587,6 +639,39 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"log":
+				match cursor:
+					0: extra="LV %d     •     %d XP    •    +%d XP"%[journal.rank(),journal.xp(),120-journal.xp()%120]
+					1: extra=([line("Ukończ trasy","Clear routes"),line("Wygraj w salonie","Win arcade rounds"),line("Zakończ kursy","Finish drives")][journal.daily()])+"   %d/3   +100 XP"%journal.data.cycles.daily
+					2: extra=line("Różne zadania","Different activities")+"   %d/7   +280 XP"%journal.data.cycles.played.size()
+					3: extra=line("Trasy %d/36   •   Gry %d/16   •   Medale %d","Trails %d/36   •   Games %d/16   •   Medals %d")%[journal.total("level"),journal.total("arcade"),journal.data.get("badges",0)]
+					4: extra=line("Taśmy %d   •   Soczewki %d   •   Komnaty %d","Tapes %d   •   Lenses %d   •   Vaults %d")%[journal.total("trace"),journal.total("lens"),journal.total("vault")]
+			"finale":
+				extra=line("Odtwórz audycję","Play broadcast") if cursor<journal.ending() else [line("Ukończ finał","Finish the last chapter"),line("Finał i 3 taśmy lub 3 soczewki","Final chapter and 3 tapes or 3 lenses"),line("36 tras, 6 komnat i napad","36 trails, 6 vaults and the heist")][cursor]
+			"broadcast":
+				var story:Array=STORIES[clampi(int(journal.data.get("story",0)),0,3)]
+				title=story[en]
+				extra=story[2+en]
+			"caps","dye":
+				var item:int=(1+cap_type*20+cursor) if panel=="dye" else (0 if cursor==0 else 1+(cursor-1)*20)
+				if item>0:
+					extra=line("Postęp","Progress")+"   %d / %d"%[journal.progress(),Wardrobe.required(item)]
+					if panel=="dye" and journal.progress()>=Wardrobe.required(item): extra=line("Załóż","Wear")
+					if not is_instance_valid(preview) or preview.get_meta("slot")!=item:
+						if is_instance_valid(preview): preview.free()
+						preview=Wardrobe.make(island,cam,item)
+						preview.set_meta("slot",item)
+						preview.position=Vector3(.82,-.37,-1.62)
+						preview.scale=Vector3.ONE*.66
+						for part in preview.get_children():
+							var mat=part.material_override.duplicate()
+							mat.no_depth_test=true
+							mat.render_priority=10
+							part.material_override=mat
+					preview.rotation.y=stamp
+				elif is_instance_valid(preview):
+					preview.free()
+					preview=null
 			"relics":
 				if not is_instance_valid(preview) or preview.get_meta("slot")!=cursor:
 					if is_instance_valid(preview): preview.free()
@@ -642,7 +727,10 @@ func redraw():
 				sub = "1    2    3    4    5    6    7    8"
 				extra = puzzle.help(en)
 			"wait": title = "..."
-			"home": extra = line("Poziom stworka   ","Companion level   ")+str(journal.data.pet)+" / 3"
+			"home":
+				var tier:=int(journal.data.get("shelter",0))
+				extra=line("Poziom stworka   ","Companion level   ")+str(journal.data.pet)+" / 3"
+				if cursor==3: extra=("LV %d/5"%tier)+("    •    %d / %d"%[journal.progress(),(tier+1)*6] if tier<5 else "   MAX")
 			"music":
 				var seq: Array = room.score if room.guest else music
 				var now: int = room.notes if room.guest else song
@@ -786,6 +874,9 @@ func _physics_process(dt: float):
 	if room.guest and room.tide>=0: room.tide=fmod(room.tide+dt,90)
 	if blocked: return
 	stamp+=dt
+	if stamp-last_rotation>=60:
+		journal.rotate()
+		last_rotation=stamp
 	flash_time-=dt
 	if is_instance_valid(preview): preview.rotation.y=.55*sin(stamp*1.6)
 	hud_delay-=dt
@@ -970,6 +1061,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			sound.ring(4,rig.position)
 			notice("Złapany • A odciąga Słuchacza","Caught • A sends a decoy")
 		"win":
+			journal.award(0,current_id)
 			journal.finish(current_id,walk.time,walk.falls==0,walk.found)
 			prize = "+1"+("   ★" if walk.falls==0 else "")+("   ◆" if walk.found else "")
 			sound.ring(3,rig.position)
@@ -1016,6 +1108,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 	match result:
 		"lost": city_message("lost")
 		"deliver":
+			reward_port(city.paid)
 			journal.data.garage=city.config()
 			journal.save()
 			sound.ring(3,rig.position)
@@ -1047,3 +1140,18 @@ func city_action(op:String,idx:=-1):
 			journal.save()
 			go("")
 		city_message(msg)
+
+func wear(id:int):
+	if id and journal.progress()<Wardrobe.required(id):
+		notice("Odkrywaj kolejne ślady","Find more traces")
+		return
+	worn=id
+	journal.data.hat=id
+	journal.save()
+	if room.guest: room.send(["look",id])
+	sound.ring(3,rig.position)
+	notice("Zapisano strój","Outfit saved")
+
+func reward_port(id:int):
+	journal.award(2,"port"+str(id))
+	if id==10: journal.mark("heist")

@@ -2,7 +2,7 @@ extends RefCounted
 
 const STOPS := [
 	["Reżyserka","Control room","music"],["Szyb antenowy","Radio mast","world"],
-	["Charakteryzatornia","Dressing room","relics"],["Dyspozytornia","Dispatch","world"],
+	["Charakteryzatornia","Dressing room","caps"],["Dyspozytornia","Dispatch","world"],
 	["Mój schron","Shelter","home"],["Montażownia","Cutting room","post"],
 	["Archiwum","Archive","rumors"]]
 const NEON := ["ff6162","72bdff","fb90c4","ffbf57","37eed1","ce9bff","fff6ac"]

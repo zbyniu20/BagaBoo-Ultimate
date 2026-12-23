@@ -90,6 +90,11 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if actors.has(id) and actors[id].boss!=row[4]: drop(id)
 		if not actors.has(id): actors[id] = model(id,row[4])
 		var a = actors[id]
+		var cap:=int(row[11]) if row.size()>11 else 0
+		if cap!=a.get("hat_id",0):
+			if a.has("hat"): a.hat.free()
+			a.hat=preload("res://scripts/wardrobe.gd").make(ink,a.head,cap)
+			a.hat_id=cap
 		var driving: bool = zone==36 and int(row[6])==0 and room.seat!=id and (row.size()<14 or not row[13])
 		var coop := int(row[10])==1
 		var spec:=int(row[12]) if row.size()>=13 else 0

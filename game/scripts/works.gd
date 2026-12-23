@@ -275,3 +275,15 @@ func city():
 	block(Vector3(0,2.95,2),Vector3(7,.5,4),LIGHT)
 	for x in [-3,3]: block(Vector3(x,1.5,2),Vector3(.28,3,.28),LIGHT)
 	bake()
+
+func furnish(tier:int,vaults:int):
+	for i in mini(5,tier):
+		var p:=Vector3(-3.2+i*1.6,0,2.95)
+		block(p+Vector3.UP*.45,Vector3(1,.9,.6),"293849")
+		block(p+Vector3.UP*.93,Vector3(1.02,.08,.64),GOLD)
+		block(p+Vector3.UP*1.3,Vector3(.48,.52,.45),PALETTE[i],"gem")
+		for n in i+2:
+			block(p+Vector3(.32*cos(n*TAU/(i+2)),1.54,.32*sin(n*TAU/(i+2))),Vector3(.12,.28,.12),LIGHT,"roof")
+	for i in mini(35,vaults):
+		block(Vector3(3.2*cos(i*TAU/35),3.12,3.2*sin(i*TAU/35)),Vector3(.12,.12,.12),GOLD,"gem")
+	bake()
