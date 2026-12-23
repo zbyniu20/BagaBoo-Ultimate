@@ -1,6 +1,7 @@
 """Private Station 59 session. Run one instance per session. Optional per-device persistence."""
 import argparse
 import harbor
+import playground
 from blackout import Blackout
 from convoy import Convoy
 from relay import Relay
@@ -30,7 +31,8 @@ class Guest:
     link: object
     number: int
     compact: bool = False
-    buffered: bytes = b""
+    buffered: list = field(default_factory=list)
+    audio_credit: float = 3.
     source: tuple = ()
     sequence: int = 0
     position: list = field(default_factory=lambda: [0, 0, 0])
@@ -100,6 +102,7 @@ class Station:
         self.room = room
         self.relay=Relay()
         self.blackout=Blackout()
+        self.arenas={z:playground.Arena(z) for z in playground.ZONES}
         self.invitations=Invitations()
         self.store = Profiles(database)
         self.require_profile=database!=":memory:"
@@ -279,6 +282,7 @@ class Station:
             self.codes.clear()
             self.alerts.clear()
             self.relays.clear()
+            self.arenas={z:playground.Arena(z) for z in playground.ZONES}
 
     def disembark(self, guest):
         guest.riding = guest.invite = 0
@@ -339,12 +343,16 @@ class Station:
         if not isinstance(packet, list) or not packet or not isinstance(packet[0],str):
             return
         op, *args = packet
+        if op=="arena" and g.zone in self.arenas:
+            self.arenas[g.zone].action(g,args,self.guests,now)
+            return
         if op=="stream" and args==[1]:
             g.compact=True
             return ["stream",1]
         if op=="quiet" and len(args)==1 and type(args[0]) is bool:
             g.quiet=args[0]
             if g.quiet:
+                g.buffered.clear()
                 g.listening=False
                 self.disembark(g)
                 self.invitations.expire(self.guests,now)
@@ -449,7 +457,7 @@ class Station:
                 return
         if op == "pose" and len(args)==15:
             zone, *values = args
-            if type(zone) is not int or not (-1<=zone<=36 or zone==38 or (zone==37 and route)):
+            if type(zone) is not int or not (-1<=zone<=36 or zone==38 or zone in self.arenas or (zone==37 and route)):
                 return
             if 30<=zone<=36 and zone-30 not in g.solved:
                 return
@@ -458,6 +466,7 @@ class Station:
                 return
             if any(abs(x)>3 for x in values[3:-2]) or any(abs(x)>3.15 for x in values[-2:]):
                 return
+            if zone in self.arenas and not self.arenas[zone].accept(g,values[:3],now): return
             if zone==38 and not self.blackout.accept(g,values[:3],now): return
             if zone==36:
                 x,_,z=values[:3]
@@ -490,6 +499,7 @@ class Station:
             interval=min(.4,max(0.,now-g.seen))
             g.speed=math.dist(values[:3],g.position)/max(.04,now-g.seen) if zone==g.zone and g.seen else 0
             if zone!=g.zone or route!=g.route:
+                g.buffered.clear()
                 g.noise=0
                 self.relay.leave(g.number)
                 if g.zone==36: self.abandon(g)
@@ -527,6 +537,7 @@ class Station:
         self.invitations.expire(self.guests,time.monotonic())
         self.convoy.update(self,time.monotonic())
         self.blackout.update(self.guests,time.monotonic())
+        for arena in self.arenas.values(): arena.update(self.guests,time.monotonic())
         # No private clues, pairing codes, network addresses or microphone data.
         actors = [[g.number,g.zone,g.position,g.pose,g is self.admin,g.giant,g.riding,g.invite,
                    g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode,g.style,g.vehicle,g.foot,g.heat,g.real if g.job==5 and not g.seals else -1,self.convoy.teams.get(g.number,-1)]
@@ -537,13 +548,20 @@ class Station:
     async def voice(self, speaker, data):
         now = time.monotonic()
         if (len(data)!=480 or speaker.gagged or speaker.quiet or not speaker.active or speaker.hidden or not speaker.pose
-                or now-speaker.sent<.024 or now-speaker.seen>2):
+                or now-speaker.seen>2 or (not speaker.compact and now-speaker.sent<.024)):
             return
+        # Permit a brief burst after delayed delivery, capped at 25 frames/s.
+        if speaker.compact:
+            credit=min(3.,speaker.audio_credit+25.*(now-speaker.sent))
+            if credit<1.: return
+            speaker.audio_credit=credit-1.
         speaker.sent = now
         speaker.spoken = now
-        # One pending frame per speaker. Never carry audio into another zone.
+        # Buffer up to three 40 ms frames per speaker. Never carry audio into another zone.
         if speaker.compact:
-            speaker.buffered=data
+            if speaker.source!=(speaker.zone,speaker.route): speaker.buffered.clear()
+            speaker.buffered.append((now,data))
+            del speaker.buffered[:-3]
             speaker.source=(speaker.zone,speaker.route)
             return
         frame = speaker.number.to_bytes(4,"little") + data
@@ -566,10 +584,10 @@ class Station:
         frames={}
         for p in self.guests.values():
             if not p.buffered: continue
-            data,p.buffered=p.buffered,b""
+            queue,p.buffered=p.buffered,[]
             if (p.source!=(p.zone,p.route) or p.hidden or p.quiet or p.gagged or not p.active
                     or now-p.sent>.12 or now-p.seen>2): continue
-            frames[p.number]=struct.pack("<I",p.number)+data
+            frames[p.number]=[struct.pack("<I",p.number)+data for stamp,data in queue if now-stamp<=.12]
         if not frames: return
         async def route(g):
             try:
@@ -577,14 +595,16 @@ class Station:
                 near=sorted((math.dist(g.position,p.position),p.number) for p in self.guests.values()
                     if p is not g and p.zone==g.zone and p.route==g.route and p.active and not p.gagged
                     and now-p.spoken<.25 and not p.hidden and not p.quiet and g.number not in p.silenced and p.number not in g.silenced)
-                chosen=[frames[n] for d,n in near[:4] if d<14 and n in frames]
-                if not chosen: return
+                streams=[frames[n] for d,n in near[:4] if d<14 and n in frames]
+                if not streams: return
                 async with asyncio.timeout(.03):
-                    if g.compact:
-                        g.sequence=(g.sequence+1)&65535
-                        await g.link.send(b"V4"+struct.pack("<H",g.sequence)+b"".join(chosen))
-                    else:
-                        for raw in chosen: await g.link.send(raw)
+                    for i in range(max(map(len,streams))):
+                        chosen=[queue[i] for queue in streams if i<len(queue)]
+                        if g.compact:
+                            g.sequence=(g.sequence+1)&65535
+                            await g.link.send(b"V4"+struct.pack("<H",g.sequence)+b"".join(chosen))
+                        else:
+                            for raw in chosen: await g.link.send(raw)
             except (TimeoutError,ConnectionClosed): pass
         await asyncio.gather(*(route(g) for g in list(self.guests.values())))
 
@@ -638,6 +658,7 @@ class Station:
         msg.append(sorted(guest.silenced))
         msg.append(private or self.invitations.private(guest,time.monotonic()))
         msg.append([p.number for p in self.guests.values() if p.active and not p.hidden])
+        if guest.zone in self.arenas: msg.append(self.arenas[guest.zone].state(time.monotonic()))
         if guest.zone==38: msg.append(self.blackout.state(time.monotonic()))
         return json.dumps(msg,separators=(',',':'))
 
@@ -677,7 +698,7 @@ class Station:
             outgoing=[]
             for guest in list(self.guests.values()):
                 private=self.invitations.private(guest,time.monotonic())
-                key=(guest.compact,guest.zone==38,guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
+                key=(guest.compact,guest.zone if guest.zone>=38 else 0,guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
                 if key not in packets:
                     raw=self.view(guest,snapshot,private)
                     packets[key]=self.compact_frame(raw) if guest.compact else raw

@@ -37,14 +37,14 @@ if args[:2]==['install','-r']:
     print('Success')
 elif args[0]=='logcat':
     assert '--pid=5555' in args
-    print('PRIVATE\\nBBU107_XR\\nBBU107_READY')
+    print('PRIVATE\\nBBU108_XR\\nBBU108_READY')
 else:
     response={
         'shell getprop ro.product.model':'Meta Quest 3S',
         'shell getprop ro.build.version.sdk':'35',
         'shell getprop ro.product.cpu.abilist':'arm64-v8a',
         'shell df -k /data':'/data 800000 200000 600000 25% /data',
-        'shell dumpsys package com.zbyniu20.bagabooultimate':('versionCode=107 versionName=3.1.0-alpha.1' if p.exists() else ''),
+        'shell dumpsys package com.zbyniu20.bagabooultimate':('versionCode=108 versionName=7.0.0-alpha.1' if p.exists() else ''),
         'shell am start -W -n com.zbyniu20.bagabooultimate/com.godot.game.GodotApp':'Status: ok',
         'shell pidof com.zbyniu20.bagabooultimate':'5555',
     }

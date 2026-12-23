@@ -299,3 +299,20 @@ Show direction|Richtung anzeigen|Ver dirección|Voir la direction|Toon richting|
 Hunter hears voices|Jäger hört Stimmen|El cazador oye voces|Le chasseur entend des voix|Jager hoort stemmen|Il cacciatore sente voci|O caçador ouve vozes
 Hold the violet glyph|Violettes Zeichen halten|Mantén el símbolo violeta|Maintenez le signe violet|Houd het paarse teken vast|Tieni il simbolo viola|Segure o símbolo violeta
 Silence shard • shield|Splitter der Stille • Schild|Fragmento de silencio • escudo|Éclat de silence • bouclier|Stiltescherf • schild|Frammento di silenzio • scudo|Fragmento de silêncio • escudo
+Hide and seek|Verstecken|Escondite|Cache-cache|Verstoppertje|Nascondino|Esconde-esconde
+Infection|Infektion|Infección|Infection|Infectie|Infezione|Infecção
+Zone control|Gebietskontrolle|Control de zona|Contrôle de zone|Zonebeheer|Controllo zona|Controle de zona
+Build together|Zusammen bauen|Construir juntos|Construire ensemble|Samen bouwen|Costruite insieme|Construir juntos
+Harbour ball|Hafenball|Balón del puerto|Ballon du port|Havenbal|Palla del porto|Bola do porto
+Join a room first|Zuerst Raum betreten|Únete primero a una sala|Rejoignez une salle|Ga eerst een kamer in|Entra prima in una stanza|Entre em uma sala
+Room • 2–30 players|Raum • 2–30 Personen|Sala • 2–30 jugadores|Salle • 2–30 joueurs|Kamer • 2–30 spelers|Stanza • 2–30 giocatori|Sala • 2–30 jogadores
+A • build or remove on fourth press|A • bauen, beim 4. Mal entfernen|A • construye, pulsa 4 veces para borrar|A • construire, 4e appui efface|A • bouwen, 4e keer wissen|A • costruisci, al 4° tocco rimuovi|A • construir, 4º toque apaga
+A or forward hand motion • shoot|A oder Hand vor • Schuss|A o mano adelante • tirar|A ou main en avant • tirer|A of hand vooruit • schieten|A o mano avanti • tira|A ou mão à frente • chute
+Hide until time runs out|Bis zum Schluss verstecken|Escóndete hasta el final|Cachez-vous jusqu’à la fin|Blijf verstopt tot het einde|Nasconditi fino alla fine|Esconda-se até o fim
+Hide now|Jetzt verstecken|Escóndete|Cachez-vous|Verstop je|Nasconditi|Esconda-se
+Caught • wait for next round|Gefangen • nächste Runde abwarten|Atrapado • espera|Attrapé • attendez|Gepakt • wacht even|Preso • attendi|Pegaram você • aguarde
+Look towards a tile|Zum Feld schauen|Mira una casilla|Regardez une case|Kijk naar een vak|Guarda una casella|Olhe para uma casa
+Practice|Training|Práctica|Entraînement|Oefenen|Allenamento|Treino
+Draw|Unentschieden|Empate|Égalité|Gelijkspel|Pareggio|Empate
+Victory|Sieg|Victoria|Victoire|Winst|Vittoria|Vitória
+Round over|Runde vorbei|Fin de ronda|Manche terminée|Einde ronde|Fine turno|Fim da rodada

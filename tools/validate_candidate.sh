@@ -8,18 +8,18 @@ mkdir -p build
 work=$(mktemp -d "$PWD/build/check.XXXXXXXX")
 echo "Validation directory $work"
 unzip -q "$apk" 'assets/*' -d "$work"
-for test in gorilla first_install expansion coast ultimate continuity collection check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages action_map; do
+for test in playground pocket whisper gorilla first_install expansion coast ultimate continuity collection check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages action_map; do
   echo "Packaged assets / $test"
   timeout 180 godot --headless --path "$work/assets" --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |leaked at exit' "$work/$test.log"; then exit 1; fi
 done
 python3 tests/languages.py
 python3 tests/usb.py
-for test in blackout coast privacy isolation invites port raid night reconnect tls cup network; do
+for test in stream social blackout coast privacy isolation invites port raid night reconnect tls cup network; do
   echo "Server / $test"
   timeout 180 python3 "tests/$test.py" 2>&1 | tee "$work/$test.log"
 done
-for run in '2 blackout_peer.gd' '2 invite_peer.gd' '2 city_peer.gd' '2 cup_peer.gd' '30 blackout_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
+for run in '2 social_peer.gd' '2 blackout_peer.gd' '2 invite_peer.gd' '2 city_peer.gd' '2 cup_peer.gd' '30 blackout_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
   read -r count scenario <<< "$run"
   echo "Full sessions / $run"
   if command -v pulseaudio >/dev/null && command -v pactl >/dev/null; then

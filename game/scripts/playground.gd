@@ -1,0 +1,220 @@
+extends "res://scripts/blackout.gd"
+# Shared social games. Online worlds accept edits and results only from the room.
+var mode:=39
+var team:=-1
+var points:=[0.,0.]
+var orb:Node3D
+var cursor:Node3D
+var focus:=-1
+var tiles:={}
+var meshes:={}
+var revision:=-1
+var velocity:=Vector3.ZERO
+var teams:={}
+var last_hit:=0.
+var previous_hand
+var ready:=false
+var swing:=0.
+var saved_round:=-1
+
+func setup(w,id:int,net:bool,journal):
+	mode=id
+	online=net
+	phase=0 if online else 2
+	grace=0
+	if id<42:
+		build(w,true)
+		shade.hide()
+		for i in 3:
+			pads[i].hide()
+			arrows[i].hide()
+		return
+	w.light("9bcce4")
+	var n:=10 if id==42 else 11
+	w.block(Vector3(0,-.17,-8),Vector3(n*2,.32,n*2),"202f45")
+	for i in range(-n,n+1):
+		w.block(Vector3(i,0,-8),Vector3(.017,.02,2*n),"547088")
+		w.block(Vector3(0,0,i-8),Vector3(2*n,.02,.017),"547088")
+	for s in [-1,1]:
+		var color:="ffbf57" if s<0 else "37eed1"
+		w.block(Vector3(n*s,1.3,-8),Vector3(.09,2.6,n*2),"293849")
+		for x in [-1,1]:
+			w.block(Vector3((n+2)*.5*x,1.3,-8+n*s),Vector3(n-2,2.6,.1),"293849")
+			w.block(Vector3(2*x,1.3,-8+n*s),Vector3(.12,2.6,.18),color)
+		w.block(Vector3(0,2.6,-8+n*s),Vector3(4.2,.12,.17),color)
+		for j in 17:
+			w.block(Vector3((j-8)*.25,1.3,-8+n*s),Vector3(.022,2.58,.04),color)
+		w.block(Vector3(0,2.94,-8+n*s),Vector3(n*2,.05,.1),color)
+	w.bake()
+	if id==43:
+		orb=w.ink.shape(w,Vector3(0,.39,-8),Vector3.ONE*.76,"ffe1ae","gem")
+	else:
+		cursor=w.ink.shape(w,Vector3.ZERO,Vector3(.91,.033,.91),"37eed1")
+		if not online:
+			var saved=journal.data.get("blocks",{})
+			if saved is Dictionary: apply_blocks(w,saved,0)
+
+static func cell(n:int)->Vector3:
+	return Vector3(n%20-9.5,0,n/20-17.5)
+
+func apply_blocks(w,data:Dictionary,rev:int):
+	if revision==rev: return
+	revision=rev
+	var next:={}
+	for raw in data:
+		if not str(raw).is_valid_int() or typeof(data[raw]) not in [TYPE_INT,TYPE_FLOAT]: continue
+		var idx:=int(raw)
+		var level:=int(data[raw])
+		if idx<0 or idx>=400 or level<1 or level>3 or cell(idx).length()<1.6 or next.size()>=80: continue
+		next[idx]=level
+	for idx in tiles:
+		if next.get(idx,0)!=tiles[idx]:
+			meshes[idx].free()
+			meshes.erase(idx)
+	for idx in next:
+		if meshes.has(idx): continue
+		var h:=float(next[idx])*.76
+		meshes[idx]=w.ink.shape(w,cell(idx)+Vector3.UP*h*.5,Vector3(.96,h,.96),["20747b","c57947","9b62cc"][next[idx]-1])
+	tiles=next
+
+func clear(p:Vector3)->bool:
+	if mode<42: return free_at(p)
+	if mode==43: return absf(p.x)<10.97 and absf(p.z+8.)<10.97
+	if absf(p.x)>=9.95 or absf(p.z+8.)>=9.95: return false
+	for i in tiles:
+		if cell(i).distance_squared_to(p)<.52: return false
+	return true
+
+func turn(rig,cam,angle:float):
+	if frozen: return
+	var old:Vector3=cam.global_position
+	rig.rotate_y(angle)
+	var p:Vector3=pos+old-cam.global_position
+	p.y=0.
+	if clear(p) and pos.distance_to(p)<.33: pos=p
+	else: rig.rotate_y(-angle)
+	palms=[null,null]
+
+func action(app):
+	if not ready or frozen: return
+	if mode==42 and focus>=0:
+		if cell(focus).distance_to(pos)>2.65: return
+		if online:
+			app.room.send(["arena",focus,revision])
+			return
+		var data:=tiles.duplicate()
+		var value:int=data.get(focus,0)
+		if value==0 and data.size()>=80: return
+		if cell(focus).distance_to(pos)<.86 or cell(focus).length()<1.6: return
+		if value==3: data.erase(focus)
+		else: data[focus]=value+1
+		apply_blocks(app.world,data,revision+1)
+		app.journal.data.blocks=tiles.duplicate()
+		app.journal.save()
+		app.sound.ring(value+1,pos)
+	elif mode==43 and phase==2 and app.stamp>=last_hit and pos.distance_to(orb.position)<2.:
+		last_hit=app.stamp+.3
+		if online: app.room.send(["arena"])
+		else: velocity=Vector3.FORWARD.rotated(Vector3.UP,app.cam.global_rotation.y)*10.
+		app.sound.ring(4,pos)
+		swing=.24
+
+func practice(dt:float):
+	var p:=orb.position+velocity*dt
+	velocity=velocity.move_toward(Vector3.ZERO,dt*1.6)
+	if absf(p.x)>10.65:
+		velocity.x=-velocity.x
+		p.x=clampf(p.x,-10.65,10.65)
+	if absf(p.z+8.)>10.65:
+		if absf(p.x)<2.:
+			points[int(p.z>0)]+=1
+			p=Vector3(0,.39,-8)
+			velocity=Vector3.ZERO
+		else:
+			velocity.z=-velocity.z
+			p.z=clampf(p.z,-18.65,2.65)
+	orb.position=p
+
+func receive(app,dt:float):
+	var room=app.room
+	var b=room.arena
+	if b.is_empty() or int(b[0])!=mode:
+		ready=false
+		return
+	ready=true
+	phase=int(b[1])
+	round_id=int(b[2])
+	seconds=int(b[3])
+	grace=int(b[4])
+	teams=b[5]
+	team=int(teams.get(str(room.guest),-1))
+	caught=b[6]
+	points=b[7]
+	winner=int(b[8])
+	step=int(b[9])
+	frozen=mode!=42 and (phase==3 or (phase==2 and (team<0 or caught.has(float(room.guest)) or (mode==39 and team==0 and grace>0))))
+	if mode==42: apply_blocks(app.world,b[12],int(b[11]))
+	if mode==43:
+		var target:=Vector3(b[10][0],.39,b[10][1])
+		orb.position=target if orb.position.distance_to(target)>3. else orb.position.lerp(target,1.-exp(-22.*dt))
+	for row in room.team:
+		if int(row[0])!=room.guest or int(row[1])!=mode: continue
+		var fixed:=Vector3(row[2][0],0,row[2][2])
+		if frozen or pos.distance_to(fixed)>1.35: pos=fixed
+	if phase==3 and saved_round!=round_id:
+		saved_round=round_id
+		if team>=0 and winner==team: app.journal.mark("arena"+str(mode))
+	if app.stamp<ticking: return
+	ticking=app.stamp+.08
+	if mode==41:
+		for i in 3:
+			pads[i].visible=i==step and phase==2
+			arrows[i].visible=pads[i].visible
+	for id in app.crew.actors:
+		var a=app.crew.actors[id]
+		var side:=int(teams.get(str(id),-1))
+		var seeker:=side==0 and mode in [39,40]
+		a.root.visible=mode==42 or phase!=2 or (side>=0 and not (mode==39 and team==0 and grace>0))
+		a.tag.visible=mode!=39 or phase!=2 or seeker or caught.has(float(id))
+		a.tag.modulate=Color("72bdff" if caught.has(float(id)) else ("ffbf57" if side==0 else "37eed1"))
+		if seeker and phase==2 and not a.has("mask"):
+			var mask:=Node3D.new()
+			a.head.add_child(mask)
+			for s in [-1,1]:
+				app.island.shape(mask,Vector3(.135*s,.28,0),Vector3(.11,.29,.12),"ffbf57","roof").rotation.z=-s*.35
+				app.island.shape(mask,Vector3(.09*s,.024,-.272),Vector3(.09,.046,.023),"ff6162","gem")
+			a.mask=mask
+		if a.has("mask"): a.mask.visible=seeker and phase==2
+
+func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
+	if online: receive(app,dt)
+	else: ready=true
+	if not ready: return
+	swing=maxf(0.,swing-dt)
+	var move:=Vector3(axis.x,0,-axis.y).limit_length()*dt*3.
+	for i in 2:
+		if valid[i] and grips[i]>.48:
+			if palms[i]!=null and palms[i].distance_to(hands[i])<.22:
+				var pull:Vector3=palms[i]-hands[i]
+				move+=Vector3(pull.x,0,pull.z)*1.5
+			palms[i]=hands[i]
+		else: palms[i]=null
+	if not frozen:
+		move=app.rig.basis*move.limit_length(dt*(3.46 if mode==40 and team==0 else 3.))
+		for v in [Vector3.RIGHT,Vector3.BACK]:
+			if clear(pos+move*v): pos+=move*v
+	app.rig.position=pos+Vector3.UP*app.offset
+	if mode==42:
+		var p:=pos+Vector3.FORWARD.rotated(Vector3.UP,app.cam.global_rotation.y)*2.10
+		focus=floori(p.x+10)+floori(p.z+18)*20 if absf(p.x)<10 and absf(p.z+8)<10 else -1
+		cursor.visible=focus>=0
+		if cursor.visible:
+			cursor.position=cell(focus)+Vector3.UP*(.04+float(tiles.get(focus,0))*.76)
+			var ok:=cell(focus).distance_to(pos)<=2.65 and cell(focus).length()>=1.6 and (tiles.size()<80 or tiles.has(focus))
+			cursor.material_override=app.island.paint("37eed1" if ok else "ff6162")
+	if mode==43:
+		if not online: practice(dt)
+		if valid[1] and previous_hand!=null and hands[1].distance_to(previous_hand)<.28:
+			var speed:float=(previous_hand.z-hands[1].z)/maxf(dt,.001)
+			if speed>1.3 and grips[1]<.3: action(app)
+		previous_hand=hands[1] if valid[1] else null

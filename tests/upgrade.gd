@@ -15,7 +15,7 @@ func run():
 		app.journal.data.garage=[63,4,5,1210,7,2]
 		app.journal.mark("level0")
 		app.journal.mark("lock6")
-		if args[1].begins_with("3.0"):
+		if args[1].begins_with("3."):
 			app.journal.mark("wave7")
 			app.journal.finish("circuit1",57.38,false,false)
 		app.enter(1)

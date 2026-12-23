@@ -158,7 +158,7 @@ func _ready():
 		elif iface.has_signal("session_focused"): iface.connect("session_focused",xr_resume)
 		else: xr_focused=true
 		print("STATION59 XR initialized ",ProjectSettings.get_setting("application/config/version"))
-		if OS.has_feature("android"): print("BBU107_XR")
+		if OS.has_feature("android"): print("BBU108_XR")
 	add_child(voice)
 	voice.room = room
 	add_child(crew)
@@ -289,7 +289,7 @@ func enter(id: int, custom := "", resume_run:=false):
 	walk = null
 	zone = id
 	cinema_hold=0
-	sound.ambience(-1 if id<=0 or id==38 else (6 if id==36 else Atlas.world(id)))
+	sound.ambience(-1 if id<=0 or id>=38 else (6 if id==36 else Atlas.world(id)))
 	contract_pending=0
 	island.visible = id==0
 	hint.visible = id==0
@@ -323,6 +323,12 @@ func enter(id: int, custom := "", resume_run:=false):
 		world.furnish(int(journal.data.get("shelter",0)),journal.total("vault"))
 		if journal.has("bike"): add_bike()
 		go("top")
+		return
+	if id in range(39,44):
+		room.arena=[]
+		hunt=preload("res://scripts/playground.gd").new()
+		hunt.setup(world,id,room.guest!=0,journal)
+		go("")
 		return
 	if id==38:
 		hunt=preload("res://scripts/blackout.gd").new()
@@ -451,7 +457,7 @@ func network_event(p: Array):
 			if room.quiet or not room.awaiting or int(p[1])!=room.awaiting: return
 			room.awaiting=0
 			var where:=int(p[2])
-			if where< -1 or where>38: return
+			if where< -1 or where>43: return
 			if 30<=where and where<=36 and not room.ticket.has(where-30): return
 			if where==37 and (not p[3] is String or Atlas.from_card(p[3])==""): return
 			if tournament:
@@ -584,7 +590,7 @@ func network_choices()->Array:
 	choices.append(line("Pokój przez USB","Room over USB"))
 	return choices
 
-const GROUPS:=[[20,0,1,5,8],[9,14,3,23,24],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const GROUPS:=[[20,0,1,5,8],[9,14,3,23,24,25,26,27,28,29],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -614,6 +620,11 @@ func destination(id:int)->String:
 		21: return line("Lustro","Mirror")
 		22: return line("Rękawice","Gloves")
 		24: return line("Podstacja 13","Substation 13")
+		25: return line("Chowany","Hide and seek")
+		26: return line("Infekcja","Infection")
+		27: return line("Kontrola stref","Zone control")
+		28: return line("Wspólna budowa","Build together")
+		29: return line("Piłka portowa","Harbour ball")
 	return line("Arena ruchu","Motion arena")
 
 func glove_unlocked(i:int)->bool:
@@ -819,6 +830,10 @@ func select():
 				22: go("gloves",glove_id)
 				23: go("motion")
 				24: enter(38)
+				25,26,27,28,29:
+					var z:int=GROUPS[group][cursor]+14
+					if not room.guest and z<42: notice("Najpierw dołącz do pokoju","Join a room first")
+					else: enter(z)
 				0: go("world")
 				1: go("rumors")
 				2: go("network")
@@ -1024,7 +1039,7 @@ func select():
 		"follow":
 			for row in room.team:
 				if int(row[0])==int(choice):
-					if int(row[1])==38: enter(38)
+					if int(row[1]) in range(38,44): enter(int(row[1]))
 					elif int(row[1])==37: go("")
 					elif int(row[1])>=30: begin_gate(int(row[1])-30)
 					else: enter(int(row[1]))
@@ -1311,7 +1326,10 @@ func redraw():
 			"section":
 				var chosen:int=GROUPS[group][cursor]
 				sub=destination(GROUP_TITLES[group])+"   •   "+sub
-				if chosen==24: extra=line("Rozświetl trzy pola • solo lub 2–30 osób","Light three pads • solo or 2–30 players")
+				if chosen in [25,26,27]: extra=line("Pokój • 2–30 osób","Room • 2–30 players")
+				elif chosen==28: extra=line("A • buduj lub usuń czwartym kliknięciem","A • build or remove on fourth press")
+				elif chosen==29: extra=line("A lub ruch dłoni do przodu • strzał","A or forward hand motion • shoot")
+				elif chosen==24: extra=line("Rozświetl trzy pola • solo lub 2–30 osób","Light three pads • solo or 2–30 players")
 				elif chosen==20:
 					var last:=clampi(int(journal.data.get("last_trail",1)),1,35)
 					extra=Lang.word(Atlas.PATHS[last][en])
@@ -1381,7 +1399,7 @@ func redraw():
 				extra = ("●".repeat(input.length()) if prompt=="pair" else input)+"_"
 			"invite":
 				title=line("Brak innych graczy","No other players") if items.is_empty() else line("Zaproś #","Invite #")+items[cursor]
-				sub=destination(24) if hunt else line("Stacja 59","Station 59") if zone==-1 else (line("Pocztówka","Postcard") if walk and current_id.begins_with("card") else Lang.word(Atlas.PATHS[zone][en]))
+				sub=destination(zone-14) if hunt else line("Stacja 59","Station 59") if zone==-1 else (line("Pocztówka","Postcard") if walk and current_id.begins_with("card") else Lang.word(Atlas.PATHS[zone][en]))
 				if not items.is_empty() and int(items[cursor]) not in room.roster: extra=line("Gracz opuścił pokój","Player left")
 				else: extra=line("10 s na odpowiedź • 3 próby na osobę","10 s to reply • 3 attempts per player")
 			"mute","kick","ride","follow":
@@ -1391,7 +1409,7 @@ func redraw():
 					for row in room.team:
 						if int(row[0])==int(items[cursor]):
 							var where := int(row[1])
-							extra = destination(24) if where==38 else line("Stacja 59","Station 59") if where==-1 else (Lang.word(Atlas.PATHS[where][en]) if where<30 else line("Tajna trasa","Hidden trail"))
+							extra = destination(where-14) if where>=38 else line("Stacja 59","Station 59") if where==-1 else (Lang.word(Atlas.PATHS[where][en]) if where<30 else line("Tajna trasa","Hidden trail"))
 				elif panel=="mute": extra = line("WYCISZ","MUTE")+"   "+on_off(voice.muted.get(int(items[cursor]),false))
 			"admin":
 				if cursor<3: extra = on_off(room.powers[cursor])
@@ -1425,6 +1443,36 @@ func redraw():
 			extra=line("A • otwórz","A • open") if xr else "ENTER"
 		else: extra=line("Podejdź do stanowiska","Walk to a booth")
 		hints = "B" if xr else "ESC"
+	elif hunt and zone>=39:
+		top=destination(zone-14)+"   •   "+("SOLO" if not hunt.online else "#%d"%room.guest)
+		var gold:=line("Bursztyn","Amber")
+		var mint:=line("Turkus","Teal")
+		title=(gold if hunt.team==0 else mint) if hunt.team>=0 else "—"
+		sub="%ds     •     %.1f  :  %.1f"%[hunt.seconds,hunt.points[0],hunt.points[1]]
+		extra=line("Zatrzymaj się na złotym polu","Stay on the gold pad")
+		hints=line("Lewa gałka • ruch   Prawa • obrót   B • menu","Left stick • move   Right • turn   B • menu") if xr else "WASD    •    ← →    •    ESC"
+		if zone in [39,40]:
+			title=line("Łowca","Hunter") if hunt.team==0 else line("Ekipa","Crew")
+			sub="%ds"%hunt.seconds
+			extra=line("Podejdź do gracza, aby go złapać","Get close to catch a player") if hunt.team==0 else line("Ukryj się do końca rundy","Hide until time runs out")
+			if hunt.grace>0: extra=line("Czas na ukrycie","Hide now")+"   %ds"%hunt.grace
+			if hunt.caught.has(float(room.guest)): extra=line("Złapano • czekaj na nową rundę","Caught • wait for next round")
+		elif zone==42:
+			title="%d / 80    •    20 × 20"%hunt.tiles.size()
+			sub=line("A • buduj lub usuń czwartym kliknięciem","A • build or remove on fourth press") if xr else "SPACE    •    +1 / +2 / +3 / ×"
+			extra=line("Wyceluj wzrokiem w pole","Look towards a tile")
+		elif zone==43:
+			if not hunt.online:
+				title=line("Trening","Practice")
+				sub="%d : %d"%[hunt.points[0],hunt.points[1]]
+			extra=line("A lub ruch dłoni do przodu • strzał","A or forward hand motion • shoot") if xr else "SPACE    •    ◈"
+		if zone!=42 and hunt.online:
+			if hunt.phase==0: extra=line("Czekam na drugiego gracza","Waiting for a second player")
+			elif hunt.phase==1: extra=line("Za chwilę przydział ról","Roles assigned shortly")
+			elif hunt.phase==3:
+				title=line("Remis","Draw") if hunt.winner==2 else (line("Wygrana","Victory") if hunt.winner==hunt.team else line("Koniec rundy","Round over"))
+				extra=line("Kolejna runda za chwilę","Next round shortly")
+			elif hunt.team<0: extra=line("Obserwujesz do następnej rundy","Spectating until the next round")
 	elif hunt:
 		top=destination(24)+"   •   "+("SOLO" if not hunt.online else "#%d"%room.guest)
 		title=line("Łowca","Hunter") if hunt.pursuit else line("Ekipa","Crew")
@@ -1565,7 +1613,7 @@ func redraw():
 	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
 	if room.can_answer():
 		var level:=int(room.offer[2])
-		var name_level:String= destination(24) if level==38 else line("Stacja 59","Station 59") if level==-1 else (Lang.word(Atlas.PATHS[level][en]) if level>=0 and level<37 else line("Pocztówka","Postcard"))
+		var name_level:String= destination(level-14) if level>=38 else line("Stacja 59","Station 59") if level==-1 else (Lang.word(Atlas.PATHS[level][en]) if level>=0 and level<37 else line("Pocztówka","Postcard"))
 		top="#%d  •  %s  •  %d s  •  %d/3"%[room.offer[1],name_level,room.seconds_left(),room.offer[4]]
 		hints=line("Przytrzymaj X  •  A dołącz   B odrzuć","Hold X  •  A join   B decline") if xr else line("J dołącz • N odrzuć","J join • N decline")
 	if journal.failed: extra = line("Błąd zapisu","Save error")
@@ -1603,6 +1651,7 @@ func _unhandled_key_input(e: InputEvent):
 		if e.keycode==KEY_LEFT: rig.rotate_y(snap_angle())
 		if e.keycode==KEY_RIGHT: rig.rotate_y(-snap_angle())
 	elif zone==0: super._unhandled_key_input(e)
+	elif zone in [42,43] and e.keycode==KEY_SPACE: hunt.action(self)
 	elif hunt and e.keycode in [KEY_LEFT,KEY_RIGHT]: hunt.turn(rig,cam,snap_angle()*(1 if e.keycode==KEY_LEFT else -1))
 	elif walk:
 		if e.keycode==KEY_LEFT: turn(1)
@@ -1747,7 +1796,7 @@ func check_controllers(dt:float,tracked:Array)->bool:
 		hud_delay=0
 		redraw()
 		print("STATION59 controls ready")
-		if OS.has_feature("android"): print("BBU107_READY")
+		if OS.has_feature("android"): print("BBU108_READY")
 		return false
 	if not was_locked: halt_motion()
 	for hand in hands: hand.hide()
@@ -1856,6 +1905,7 @@ func _physics_process(dt: float):
 		if not down:
 			if menu or (back and (panel!="" or zone!=0)): parent_menu()
 			elif accept and panel!="": select()
+			elif accept and zone in [42,43]: hunt.action(self)
 			elif accept and walk: decoy()
 			elif accept and zone==-1: visit()
 		down = current

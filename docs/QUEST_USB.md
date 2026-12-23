@@ -1,6 +1,6 @@
-# BagaBoo Ultimate 3.1.0-alpha.1 na Quest 3 i 3S
+# BagaBoo Ultimate 7.0.0-alpha.1 na Quest 3 i 3S
 
-Pakiet prywatny dla osoby testującej. Zawiera APK Android 107, narzędzie do instalacji i lokalny serwer z biblioteką websockets 16.0 w Pythonie. Licencję biblioteki znajdziesz w `server/websockets/LICENSE`. Gra jednoosobowa działa po instalacji bez komputera. Serwer przyda się do testów grupy.
+Pakiet prywatny dla osoby testującej. Zawiera APK Android 108, narzędzie do instalacji i lokalny serwer z biblioteką websockets 16.0 w Pythonie. Licencję biblioteki znajdziesz w `server/websockets/LICENSE`. Gra jednoosobowa działa po instalacji bez komputera. Serwer przyda się do testów grupy.
 
 ## Zanim zaczniesz
 
@@ -12,7 +12,7 @@ Rozpakuj cały ZIP na komputerze. Potrzebujesz Pythona 3.11 lub nowszego, Androi
 2. Podłącz jedno urządzenie, załóż gogle i zaakceptuj debugowanie USB dla zaufanego komputera. Kontrola przed instalacją to `1b-Quest.cmd` lub `sh 1b-Quest.sh`. Sprawdza zgodność i dostępną przestrzeń. Te same kontrole wykonuje instalator. Windows — uruchom `2-Instaluj.cmd`. Linux — wykonaj `sh 2-Instaluj.sh`. Skrypt używa `adb install -r` i próbuje uruchomić grę. Sprawdza wersję i obecność procesu po sześciu sekundach. Obraz VR trzeba ocenić w goglach.
 3. Uruchom grę w miejscu z wolną przestrzenią. Trzymaj kontrolery przed sobą, zwolnij gałki i przyciski. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Comfort → Language**. Gra zapamiętuje wybór na urządzeniu. B przełącza łagodniejszy ruch i efekty. Po podpowiedzi naciśnij A. W Dzwonnicy użyj lewej gałki, dotknij lewego stroika i po czterech uderzeniach dotknij prawego. Y otwiera menu. W razie dyskomfortu przerwij próbę.
 
-## Pierwsze minuty w 3.1
+## Pierwsze minuty w 7.0
 
 1. Na ekranie startowym sprawdź oznaczenia L i R. Kreska oznacza brak śledzenia danej ręki. Puść obie gałki i chwyty. Po wyświetleniu podpowiedzi naciśnij A. Jeżeli świat jest zbyt wysoko lub nisko, ustaw głowę w naturalnej pozycji i wybierz **Y → Kalibracja**.
 2. Nowy profil ma domyślnie aktywną **Pomoc w duecie**. Przesuń lewą gałkę do przodu. Przy pierwszym stroiku ruch się zatrzyma. Ściśnij lewy chwyt i puść. Jedź dalej do drugiego stroika. Gdy pojawi się sygnał, ściśnij prawy chwyt. Jeżeli się spóźnisz, puść i zaczekaj na kolejne cztery uderzenia. Przejdź przez most lewą gałką. Nadal można dotykać stroików dłońmi. Opcję przełączysz przez Y w Dzwonnicy.
@@ -39,7 +39,7 @@ Skrypt pokoju USB nie przydziela administratora. BoyIsGamer wymaga prywatnego sp
 
 ## Zapis wyniku pomiaru na komputerze
 
-W grze wybierz **Komfort → Stan gry** i wyzeruj liczniki. Zagraj w wybrany fragment, po czym w tym samym menu wybierz eksport JSON. Gra zapisuje podsumowanie lokalnie i na Androidzie wysyła osiem liczb do dziennika aplikacji. Bez zamykania gry uruchom na komputerze `4-Raport.cmd` albo `sh 4-Raport.sh`. Zestaw odczytuje ostatni dostępny eksport z bieżącego procesu gry przez ADB. Zachowuje wyłącznie liczniki w nowym pliku `BagaBoo-107-*.json`. Nie wysyła pliku do sieci. Nie zapisuje dziennika, numerów urządzeń, danych kontrolerów ani dźwięku.
+W grze wybierz **Komfort → Stan gry** i wyzeruj liczniki. Zagraj w wybrany fragment, po czym w tym samym menu wybierz eksport JSON. Gra zapisuje podsumowanie lokalnie i na Androidzie wysyła osiem liczb do dziennika aplikacji. Bez zamykania gry uruchom na komputerze `4-Raport.cmd` albo `sh 4-Raport.sh`. Zestaw odczytuje ostatni dostępny eksport z bieżącego procesu gry przez ADB. Zachowuje wyłącznie liczniki w nowym pliku `BagaBoo-108-*.json`. Nie wysyła pliku do sieci. Nie zapisuje dziennika, numerów urządzeń, danych kontrolerów ani dźwięku.
 
 Porównaj liczbę klatek i czas z wyświetlaczem gry, aby wykluczyć starszy pomiar. Progi dotyczą odstępów między klatkami aplikacji. P95 i P99 są zaokrąglane w górę do pełnej milisekundy, z ostatnim przedziałem od 250 ms. Jeśli Android nie udostępni wpisu, zanotuj wartości na ekranie. Odczyt USB wymaga potwierdzenia na urządzeniu.
 
@@ -50,3 +50,13 @@ Użyj serwera i gry z tego samego pakietu. Zamknij poprzedni pokój przed urucho
 - W drugiej kategorii stacji wybierz Podstację 13. Bez połączenia to trening. W pokoju wejdźcie tam minimum we dwójkę. Ekipa musi kolejno zasilić trzy złote pola. Po pięciu sekundach łowca może łapać. Dotknij zbliżeniem sojusznika oznaczonego na niebiesko, gdy łowca odejdzie.
 - Po odblokowaniu miasta otwórz pauzę i wybierz **Radio i wyścigi**. Do latarni wchodź pieszo od południa. Przytrzymaj dłoń przy lampie. Próby na czas zaczynaj w garażu w zatrzymanym aucie bez ładunku.
 - Sprawdź widoczność paneli na obu oczach. Porównaj grę z łagodnymi efektami i bez nich. Przerwij, jeśli odczuwasz dyskomfort.
+
+## Wersja 108 • nowe próby
+
+Do gry użyj serwera z tej samej paczki. Po odblokowaniu miasta wybierz pauzę i Telefon. Aparat wymaga wejścia pieszo przez południowe drzwi fioletowej galerii i spojrzenia na ducha przez 0,7 s. Album zapisuje identyfikatory znalezisk. „Patrol SOS” wyznacza miejsce postoju. Motocykl i ślizgacz są w garażu.
+
+W wyprawach przytrzymaj dłoń na fioletowym znaku przez pół sekundy, przejdź kładką i dotknij odłamka. Łagodne efekty ukrywają fałszywe postacie. Po świadomym uruchomieniu mikrofonu głośny głos w pobliżu łowcy może go zaalarmować. Gracze w pobliżu mogą słyszeć rozmowę. Na początku mikrofon jest wyłączony.
+
+W Salonie są trzy dodatkowe gry od dwóch uczestników. W Chowanym łowca czeka 12 s. W Infekcji złapany przechodzi do zespołu łowców. W Kontroli stref obie drużyny zajmują ruchomy cel. W Piłce portowej bursztyn strzela w stronę bursztynowej bramki, turkus w stronę turkusowej. Podejdź do piłki i patrząc w cel, naciśnij A lub wykonaj krótki ruch prawą dłonią w przód. Trening jest dostępny solo.
+
+Wspólna budowa ma planszę 20 × 20 i do 80 zajętych pól. Patrz w kierunku budowy. A podnosi wysokość, czwarte naciśnięcie usuwa kolumnę. Zielony wskaźnik oznacza możliwość budowy. Zostaw przejście. Własny układ zapisuje się lokalnie, wspólny istnieje tylko w bieżącym pokoju. Starsze klienty nie powinny wchodzić do nowych stref.

@@ -47,7 +47,7 @@ func model(id:int,boss:bool)->Dictionary:
 	tag.pixel_size=.0019
 	tag.position.y=.48 if boss else .36
 	tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	return {"root":body,"tag":tag,"chest":chest,"head":head,
+	return {"id":id,"root":body,"tag":tag,"chest":chest,"head":head,
 		"palms":[body.get_node("HandLeft"),body.get_node("HandRight")],
 		"arms":[body.get_node("UpperLeft"),body.get_node("UpperRight")],
 		"elbows":[body.get_node("ForearmLeft"),body.get_node("ForearmRight")],
@@ -139,6 +139,21 @@ func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 	ink.combine(car,"car"+paint+str(model_id))
 	return car
 
+func gesture(a:Dictionary,q:Array):
+	# Derive gestures from replicated hands. No biometric payload or chat text.
+	var left:bool=q[4]>q[1]+.06
+	var right:bool=q[7]>q[1]+.06
+	var close:bool=absf(q[3]-q[6])<.17 and absf(q[4]-q[7])<.17 and absf(q[5]-q[8])<.18 and q[4]>q[1]-.43
+	var sign:="★" if left and right else ("♥" if close else ("↗" if right else ("↖" if left else "")))
+	var talking:bool=a.get("talking",false)
+	var label:String=("◖  " if talking else "")+("★ BoyIsGamer" if a.boss else "#%d"%int(a.id))+("  ◗" if talking else "")
+	a.tag.text=sign+"  "+label if sign!="" else label
+	if left or right:
+		var hand:Node3D=a.palms[1 if right else 0]
+		hand.rotation.x=1.2
+		hand.rotation.z=clampf(float(q[6] if right else q[3]),-.92,.92)
+	if close: a.head.rotation.z=.11
+
 func drop(id: int):
 	voice.drop(id)
 	actors[id].root.queue_free()
@@ -168,7 +183,7 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if a.get("talking",false)!=talking:
 			a.talking=talking
 			a.tag.modulate=Color("37eed1") if talking else Color.WHITE
-			a.tag.text=("◖  " if talking else "")+("★ BoyIsGamer" if a.boss else "#%d"%id)+("  ◗" if talking else "")
+			a.settle=0.
 		var phantom:=int(row[15]) if row.size()>15 else -1
 		var convoy:=int(row[16]) if row.size()>16 else -1
 		if phantom!=a.get("phantom",-1) or convoy!=a.get("team",-1):
@@ -242,6 +257,7 @@ func update(room, zone: int, local: Vector3, dt: float):
 			var palm = a.palms[hand]
 			palm.position = palm.position.lerp(Vector3(q[k],q[k+1],q[k+2]),f)
 			solve_arm(a,hand)
+		gesture(a,q)
 	for id in actors.keys():
 		if not seen.has(id): drop(id)
 

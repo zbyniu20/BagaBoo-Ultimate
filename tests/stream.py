@@ -38,6 +38,21 @@ async def run():
     await s.voice(a,bytes(480))
     await s.flush_audio()
     assert len(b.link.messages[-1])==484
+    # Four frames arriving at once must stay bounded and ordered.
+    a.sent=0
+    for i in [31,32,33,34]: await s.voice(a,bytes([i])*480)
+    assert len(a.buffered)==3
+    await s.flush_audio()
+    assert [raw[4] for raw in b.link.messages[-3:]]==[31,32,33]
+    a.sent=0
+    await s.voice(a,bytes(480))
+    s.handle(a,["quiet",True])
+    s.handle(a,["quiet",False])
+    assert not a.buffered
+    a.sent=0
+    await s.voice(a,bytes(480))
+    s.handle(a,pose("1000017"))
+    assert not a.buffered
     print("30 speakers • four nearest, mute, quiet, routes, gag, slow socket and legacy receiver passed")
 
 if __name__=="__main__": asyncio.run(run())
