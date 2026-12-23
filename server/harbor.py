@@ -1,12 +1,30 @@
 """Contract rules for the private room. Only the server grants money."""
 import math
+import secrets
 from dataclasses import dataclass, field
 
 PRICE = (0, 180, 310, 460, 580, 820)
 MODS = (125, 180, 240)
 LIMIT = (9., 11., 8.6, 8., 7.6, 7.)
-POINTS = {1: ((-24,-12),), 2: ((24,-24), (12,-48)), 3: ((-24,-36),(24,-48),(0,-60))}
-PRIZE = (0, 190, 450, 1200)
+POINTS = {1: ((-24,-12),), 2: ((24,-24), (12,-48)), 3: ((-24,-36),(24,-48),(0,-60)),
+          4: ((-24,-24),(0,-48),(24,-24)),
+          5: ((-24,-12),(0,-24),(24,-12)),
+          6: ((0,-12),(-12,-24),(12,-36))}
+PRIZE = (0, 190, 450, 1200, 900, 520, 700)
+
+
+def duration(job):
+    return 90 if job in (4,6) else 150
+
+
+def detach(server,g):
+    server.convoy.remove(g)
+    for job,raid in ((3,server.raid),(4,server.storm)):
+        raid.members.discard(g.number)
+        if g.job==job and g.mode==1 and not any(p is not g and p.job==job for p in server.crew()):
+            raid.mask=0
+            raid.deadline=0
+            raid.members.clear()
 
 
 @dataclass
@@ -17,7 +35,8 @@ class Raid:
 
 
 def reset(g):
-    g.job = g.seals = 0
+    g.job = g.seals = g.delivered = 0
+    g.real=-1
     g.pursuit = g.heat = 0.
     g.patrol = []
     g.started = 0.
@@ -41,7 +60,7 @@ def command(server, g, op, args, now):
         return server.account(g)
     if op=="rescue" and not args:
         server.disembark(g)
-        server.raid.members.discard(g.number)
+        detach(server,g)
         g.foot=False
         g.freight=g.mileage=0
         g.position=[0,0,0]
@@ -49,13 +68,25 @@ def command(server, g, op, args, now):
         return ["home"]
     if len(args)!=1 or type(args[0]) is not int or not garage(g): return ["busy"]
     item=args[0]
-    if op=="mission" and 0<=item<=3:
-        if g.job: server.raid.members.discard(g.number)
+    if op=="mission" and 0<=item<=6:
+        if item==6 and any(p.riding==g.number for p in server.guests.values()): return ["busy"]
+        if item and item==g.job: return server.account(g)
+        if g.job: detach(server,g)
         reset(g)
+        g.mileage=0
+        g.last_score=[]
         g.started=now
         g.job=item
-        if item==3 and g.mode==1 and server.raid.deadline<=now:
-            server.raid=Raid(deadline=now+150)
+        if item in (3,4) and g.mode==1:
+            raid=server.storm if item==4 else server.raid
+            if raid.deadline<=now:
+                raid.mask=0
+                raid.members.clear()
+                raid.deadline=now+duration(item)
+        if item==5: g.real=secrets.randbelow(3)
+        if item==6:
+            server.convoy.update(server,now)
+            server.convoy.join(g,now)
         return server.account(g)
     if g.job: return ["busy"]
     if op=="vehicle" and 0<=item<len(PRICE):
@@ -98,11 +129,15 @@ def chase(g, now, dt):
 
 
 def contract(server,g,now,dt):
-    raid=server.raid
-    together=g.mode==1 and g.job==3
+    if g.job==6:
+        server.convoy.drive(server,g,now,POINTS[6])
+        return
+    job=g.job
+    raid=server.storm if job==4 else server.raid
+    together=g.mode==1 and job in (3,4)
     x,_,z=g.position
-    if (together and now>=raid.deadline) or now-g.started>150 or (g.heat and chase(g,now,dt)):
-        raid.members.discard(g.number)
+    if (together and now>=raid.deadline) or now-g.started>duration(job) or (g.heat and chase(g,now,dt)):
+        detach(server,g)
         g.loss+=1
         reset(g)
         return
@@ -111,18 +146,27 @@ def contract(server,g,now,dt):
     for i,point in enumerate(sites):
         mask=raid.mask if together else g.seals
         if mask & (1<<i) or math.dist((x,z),point)>2: continue
+        if job==5:
+            if g.seals: continue
+            if i!=g.real:
+                g.heat=5
+                continue
+            g.seals=7
+            g.heat=0
+            g.patrol=[]
+            break
         if together:
             raid.members.add(g.number)
             raid.mask|=1<<i
         g.seals|=1<<i
-        if g.job>=2 and not g.heat:
+        if g.job in (2,3) and not g.heat:
             g.heat=g.job
             g.trail=[]
     mask=raid.mask if together else g.seals
     if mask!=(1<<len(sites))-1 or math.hypot(x,z)>=2 or (together and g.number not in raid.members): return
     payees=[g]
     if together:
-        payees=[p for p in server.crew() if p.job==3 and (p.number in raid.members or p.riding in raid.members)]
+        payees=[p for p in server.crew() if p.job==job and (p.number in raid.members or p.riding in raid.members)]
         if not payees: return
     amount=PRIZE[g.job]//len(payees)
     for p in payees:
@@ -135,6 +179,7 @@ def contract(server,g,now,dt):
         for p in payees: server.store.persist(p,False)
     if together:
         for p in server.crew():
-            if p.job==3: reset(p)
-        server.raid=Raid()
+            if p.job==job: reset(p)
+        if job==4: server.storm=Raid()
+        else: server.raid=Raid()
     else: reset(g)

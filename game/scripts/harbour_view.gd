@@ -1,0 +1,135 @@
+extends RefCounted
+
+const City=preload("res://scripts/tide.gd")
+const LIME:="37eed1"
+const GOLD:="ffbf57"
+const NAVY:="101529"
+const RED:="ff6162"
+var lamp:Node3D
+var carriage:Node3D
+var blades:=[]
+var dots:=[]
+var cop:Node3D
+var pointer:Node3D
+var mirror:Node3D
+var ink
+var ticker:=0.
+
+func build(w):
+	ink=w.ink
+	# The elevated line sits above the second crossing. Its pylons are off the road.
+	for j in [-1,1]:
+		w.block(Vector3(0,5.92,-18+j*1.14),Vector3(76,.27,.25),NAVY)
+		w.block(Vector3(0,6.06,-18+j*1.14),Vector3(76,.05,.22),LIME)
+		for x in [-30,30]:
+			w.block(Vector3(x,3,-18+j),Vector3(.51,6,.5),NAVY)
+	for i in 44:
+		w.block(Vector3(i*1.6-34,5.83,-18),Vector3(.43,.2,2.4),"47576b")
+	carriage=Node3D.new()
+	w.add_child(carriage)
+	for j in [-1,0,1]:
+		var center:=Vector3(5.18*j,0,0)
+		ink.shape(carriage,center,Vector3(4.95,2.35,2.46),"742643")
+		ink.shape(carriage,center+Vector3.UP*1.2,Vector3(5.02,.16,2.51),NAVY)
+		for s in [-1,1]:
+			ink.shape(carriage,center+Vector3(0,-.55,s*1.25),Vector3(4.9,.13,.06),GOLD)
+			for k in 5:
+				ink.shape(carriage,center+Vector3((k-2)*.94,.37,s*1.24),Vector3(.72,.93,.05),"fff6ac" if k!=2 else NAVY)
+	ink.combine(carriage,"train")
+	for s in [-1,1]:
+		ink.shape(carriage,Vector3(s*7.7,.1,0),Vector3(.1,.38,1.4),RED)
+	# A striped harbour light, tidal markers and flood barriers.
+	var tower:=Vector3(0,0,-69)
+	for i in 7:
+		w.block(tower+Vector3.UP*(1.15+i*2.3),Vector3(5.-i*.39,2.32,5.-i*.39),"e6d6c3" if i%2 else "8f304c","pole")
+	w.block(tower+Vector3.UP*16.1,Vector3(4.55,.34,4.55),NAVY,"pole")
+	w.block(tower+Vector3.UP*17.4,Vector3(2.82,2.3,2.82),GOLD,"pole")
+	w.block(tower+Vector3.UP*19.31,Vector3(4.29,1.68,4.29),NAVY,"roof")
+	lamp=Node3D.new()
+	w.add_child(lamp)
+	lamp.position=tower+Vector3.UP*17.32
+	for i in 6:
+		ink.shape(lamp,Vector3(0,0,2.+i*.72),Vector3(.4+i*.29,.83,.44),"fff6ac")
+	for x in range(-24,25,12):
+		for z in [-6,-30]:
+			for side in [-1,1]:
+				var p:=Vector3(x+side*3.75,0,z)
+				w.block(p+Vector3.UP*2.44,Vector3(.2,4.9,.22),"435274")
+				for k in 4:
+					w.block(p+Vector3.UP*(.33+k*.46),Vector3(.23,.18,.26),GOLD if k%2 else RED)
+				for k in 2:
+					w.block(Vector3(x+side*(1.85+k*.75),4.53,z+.17),Vector3(.91,.18,.18),LIME if z==-6 else GOLD,"box",Vector3(0,0,side*.4))
+			w.block(Vector3(x,4.56,z),Vector3(7.85,.73,.28),NAVY)
+			w.block(Vector3(x,4.94,z),Vector3(7.85,.06,.34),LIME if z==-6 else RED)
+			for k in 7: w.block(Vector3(x,4.5+.18*sin(float(k)*PI/3),z+.15)+Vector3.RIGHT*(k-3)*.26,Vector3(.2,.095,.07),LIME)
+	for i in 5:
+		var base:=Vector3(-32-i*2.7,0,-8-i*12)
+		w.block(base+Vector3.UP*6,Vector3(.7,12,.7),"728492","pole")
+		var rotor:=Node3D.new()
+		w.add_child(rotor)
+		rotor.position=base+Vector3.UP*12
+		blades.append(rotor)
+		for j in 3:
+			var angle:=j*TAU/3
+			ink.shape(rotor,Vector3(-sin(angle),cos(angle),0)*2.65,Vector3(.49,5.4,.33),"e6d6c3","roof").rotation.z=angle
+		ink.combine(rotor,"wind")
+		ink.shape(rotor,Vector3.ZERO,Vector3.ONE*.88,RED,"gem")
+	for s in [-1,1]:
+		for i in 6:
+			var base:=Vector3(s*32.,0,-39-i*4.)
+			w.block(base,Vector3(5,2.5,3.8),"442949","gem")
+			w.block(base+Vector3.UP*1.25,Vector3(3.2,1.4,3.45),"725985")
+			for k in 4: w.block(base+Vector3(-s*1.62,1.36,k*.76-1.11),Vector3(.1,.31,.52),GOLD)
+	# Repeat a row of ivory sleepers to distinguish the market and garage at speed.
+	for x in [-24,-12,0,12,24]:
+		for k in 7:
+			w.block(Vector3(x+(k-3)*.86,.03,-9),Vector3(.48,.025,1.2),"d7d1bf")
+
+func dashboard(dash):
+	var root:=Node3D.new()
+	dash.add_child(root)
+	root.position=Vector3(.59,1.22,-1.02)
+	root.rotation=Vector3(-.25,-.36,0)
+	var panel:=Node3D.new()
+	root.add_child(panel)
+	ink.shape(panel,Vector3.ZERO,Vector3(.285,.31,.018),NAVY)
+	for i in 5: ink.shape(panel,Vector3((i-2)*.048,0,.011),Vector3(.005,.25,.002),"557298")
+	for i in 6: ink.shape(panel,Vector3(0,(i-2.5)*.048,.011),Vector3(.20,.005,.002),"557298")
+	ink.combine(panel,"city_plan")
+	ink.shape(root,chart(Vector3.ZERO),Vector3(.024,.024,.004),LIME)
+	pointer=ink.shape(root,Vector3.ZERO,Vector3(.021,.032,.006),"fff6ac","roof")
+	cop=ink.shape(root,Vector3.ZERO,Vector3.ONE*.016,RED,"gem")
+	for i in 3: dots.append(ink.shape(root,Vector3.ZERO,Vector3.ONE*.015,GOLD,"gem"))
+	mirror=Node3D.new()
+	dash.add_child(mirror)
+	mirror.position=Vector3(0,1.895,-.86)
+	ink.shape(mirror,Vector3.ZERO,Vector3(.37,.125,.02),NAVY)
+	ink.shape(mirror,Vector3(0,0,.015),Vector3(.124,.114,.05),"5d6484","gem")
+	for s in [-1,1]: ink.shape(mirror,Vector3(s*.024,0,.04),Vector3(.021,.009,.006),RED)
+
+func chart(at:Vector3)->Vector3:
+	return Vector3(at.x*.004,-(at.z+30)*.004,.016)
+
+func update(city,stamp:float):
+	if stamp<ticker: return
+	ticker=stamp+.04
+	carriage.position=Vector3(fposmod(city.time*5.2,90.)-45,7.36,-18)
+	lamp.rotation.y=city.time*.82
+	for i in blades.size(): blades[i].rotation.z=i+city.time*.8
+	pointer.position=chart(city.pos)+Vector3.BACK*.015
+	pointer.rotation.z=city.yaw
+	cop.visible=city.chasing
+	if city.chasing: cop.position=chart(city.police)
+	mirror.visible=city.job==5 and not city.seals
+	for i in 3:
+		var dot=dots[i]
+		var sites=City.SITES[city.job] if city.job else City.CARGO
+		dot.visible=i<sites.size()
+		if not dot.visible: continue
+		var point:Vector3=sites[i]
+		var mask:int=city.seals if city.job else (city.unavailable if city.online else city.load_mask)
+		dot.visible=not (mask&(1<<i)) and (not city.flooded or point.z>=-29 or city.vehicle==5)
+		if city.job==6 and city.seals: dot.hide()
+		if city.job==5 and city.deciphered: dot.visible=i==city.actual
+		dot.position=chart(point)
+		dot.scale=Vector3.ONE*(.010+i*.006 if city.job==6 else .017)

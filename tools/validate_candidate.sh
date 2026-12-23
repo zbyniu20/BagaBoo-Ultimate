@@ -13,7 +13,7 @@ for test in check grapple haunt routes arcade session journey tide progression e
   timeout 180 godot --headless --path "$work/assets" --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |leaked at exit' "$work/$test.log"; then exit 1; fi
 done
-for test in port raid reconnect tls cup network; do
+for test in port raid night reconnect tls cup network; do
   echo "Server / $test"
   timeout 180 python3 "tests/$test.py" 2>&1 | tee "$work/$test.log"
 done

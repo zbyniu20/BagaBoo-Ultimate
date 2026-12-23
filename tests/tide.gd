@@ -42,5 +42,37 @@ func _initialize():
 	t.pos=Vector3(0,0,-36)
 	t.time=70
 	check(t.tick(.01,0,0,false)!="water","amphibian")
-	print("Six vehicles, garage, 3 contracts, failures ",failures)
+	t.home()
+	t.time=0
+	t.action("mission",4)
+	check(t.deadline==90 and t.hint(0).contains("0/3"),"sirens")
+	for site in City.SITES[4]:
+		t.pos=site
+		check(t.tick(.1,0,0,false)=="cargo","siren")
+	t.pos=Vector3.ZERO
+	check(t.tick(.1,0,0,false)=="deliver" and t.paid==11,"black tide")
+	t.action("mission",5)
+	var lie=t.target()
+	for i in 130: t.tick(1./60,0,0,true)
+	var real=t.target()
+	check(real!=lie and t.deciphered,"radio reveal")
+	t.pos=lie
+	check(t.tick(.1,0,0,false)=="decoy" and t.chasing,"false fare")
+	t.pos=real
+	check(t.tick(.1,0,0,false)=="cargo" and not t.chasing,"true fare")
+	t.pos=Vector3.ZERO
+	check(t.tick(.1,0,0,false)=="deliver" and t.paid==12,"passenger")
+	t.action("mission",6)
+	for i in 2:
+		t.pos=City.SITES[6][2]
+		check(t.tick(.1,0,0,false)=="cargo" and t.target()==Vector3.ZERO,"convoy cargo")
+		t.pos=Vector3.ZERO
+		check(t.tick(.1,0,0,false)==("banked" if i==0 else "deliver"),"points")
+	check(t.last_score==[0,6,0] and t.missions==63,"match")
+	copy.restore(t.config())
+	check(copy.missions==63,"six medals")
+	t.action("mission",6)
+	t.deadline=18
+	check(t.tick(.01,0,0,false)=="lost","clock")
+	print("Six vehicles, garage, six contracts, failures ",failures)
 	quit(int(failures>0))

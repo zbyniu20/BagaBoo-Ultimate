@@ -5,6 +5,8 @@ var args := OS.get_cmdline_user_args()
 var stage := 0
 var initial := Time.get_ticks_msec()
 var switched := false
+var rival:=false
+var pumped:=false
 var exiting := false
 var hold := 0
 func _initialize():
@@ -34,7 +36,7 @@ func _process(_dt):
 	OS.delay_msec(8)
 	if not app or exiting: return false
 	var room=app.room
-	if Time.get_ticks_msec()-initial>33000:
+	if Time.get_ticks_msec()-initial>57000:
 		print("timeout ",room.status," stage ",stage," ",app.panel," ",room.count)
 		quit(2)
 		return false
@@ -88,7 +90,46 @@ func _process(_dt):
 					stage=7
 		7:
 			if app.panel=="" and app.city.mode==3-room.guest:
-				print("synced port ",room.guest)
+				app.parent_menu()
+				choose(9)
+				choose(5)
+				stage=8
+		8:
+			if app.city.job==5 and app.city.deciphered and app.crew.actors.size()==1:
+				if app.crew.actors.values()[0].get("phantom",-1)>=0:
+					hold=Time.get_ticks_msec()
+					stage=9
+		9:
+			if Time.get_ticks_msec()-hold>1400:
+				app.parent_menu()
+				choose(9)
+				choose(6)
+				stage=10
+		10:
+			if app.city.job==6 and app.city.racing:
+				rival=app.crew.actors.values()[0].get("team",-1)==1-app.city.team
+				if rival:
+					stage=11
+					if room.guest==1: key(KEY_W,true)
+		11:
+			if room.guest==1:
+				if not pumped and app.city.pos.z< -10.25:
+					key(KEY_W,false)
+					key(KEY_SPACE,true)
+					pumped=true
+				if pumped and app.city.seals and is_zero_approx(app.city.speed):
+					key(KEY_SPACE,false)
+					key(KEY_S,true)
+					stage=12
+			elif int(app.city.scores[1-app.city.team])==1:
+				stage=13
+		12:
+			if app.city.pos.z> -1.5:
+				key(KEY_S,false)
+				key(KEY_SPACE,true)
+			if int(app.city.scores[app.city.team])==1: stage=13
+		13:
+				print("synced port, ride, modes, spectral passenger, 1:0 convoy ",room.guest)
 				exiting=true
 				await create_timer(.5).timeout
 				DirAccess.remove_absolute(room.account_path())
@@ -99,3 +140,10 @@ func _process(_dt):
 					if FileAccess.file_exists(base+ext): DirAccess.remove_absolute(base+ext)
 				quit()
 	return false
+
+
+func key(code:Key,pressed:bool):
+	var event:=InputEventKey.new()
+	event.keycode=code
+	event.pressed=pressed
+	Input.parse_input_event(event)

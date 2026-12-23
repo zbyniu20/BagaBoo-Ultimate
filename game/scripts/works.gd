@@ -21,6 +21,7 @@ var cruiser: Node3D
 var parked: Node3D
 var siren: Node3D
 var jobs:=[]
+var port_view
 var water: Node3D
 var cargo := []
 var shadow: Node3D
@@ -260,8 +261,10 @@ func trail(walk, world: int):
 	bake()
 
 func city():
+	port_view=preload("res://scripts/harbour_view.gd").new()
+	port_view.build(self)
 	light("a2dafa")
-	moon(0)
+	block(Vector3(10,19,-64),Vector3.ONE*11,"fff6ac","gem")
 	for x in range(-2,3):
 		block(Vector3(12*x,-.23,-30),Vector3(8,.44,69),"233042")
 		for i in range(34): block(Vector3(12*x,.015,3-i*2),Vector3(.09,.025,1),GOLD)

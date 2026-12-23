@@ -1,6 +1,7 @@
 """Private Station 59 session. Run one instance per session. Optional per-device persistence."""
 import argparse
 import harbor
+from convoy import Convoy
 from relay import Relay
 from pathlib import Path
 from profiles import Profiles
@@ -78,6 +79,9 @@ class Guest:
     started: float = 0
     job: int = 0
     seals: int = 0
+    delivered: int = 0
+    last_score: list = field(default_factory=list)
+    real: int = -1
 
 
 class Station:
@@ -104,6 +108,8 @@ class Station:
         self.banked = 0
         self.raid=harbor.Raid()
         self.contributors = set()
+        self.storm=harbor.Raid()
+        self.convoy=Convoy()
         self.water_start = time.monotonic()
 
     def connect_profile(self, link, token):
@@ -151,8 +157,8 @@ class Station:
 
     def abandon(self,g):
         self.contributors.discard(g.number)
+        harbor.detach(self,g)
         g.mode = g.freight = 0
-        self.raid.members.discard(g.number)
         g.foot=False
         harbor.reset(g)
         g.mileage = 0
@@ -160,6 +166,7 @@ class Station:
             self.banked = 0
             self.contributors.clear()
             self.raid=harbor.Raid()
+            self.storm=harbor.Raid()
 
     def drive(self,g,dt=.1):
         if not g.mode or g.riding: return
@@ -208,11 +215,16 @@ class Station:
         if g.mode==1:
             unavailable |= self.banked
             for p in self.crew(): unavailable |= p.freight
+        team=g.job in (3,4) and g.mode==1
+        raid=self.storm if g.job==4 else self.raid
+        deadline=raid.deadline if team else g.started+harbor.duration(g.job)
+        if g.job==6: deadline=self.convoy.deadline
         return ["port",g.mode,g.freight,unavailable,self.banked if g.mode==1 else 0,
                 g.coins,g.contracts,g.latest_delivery,g.owned,g.vehicle,g.tuning,g.foot,g.parking,
-                g.job,self.raid.mask if g.mode==1 and g.job==3 else g.seals,g.patrol if g.heat else [],g.loss,
-                max(0,round((self.raid.deadline if g.mode==1 and g.job==3 else g.started+150)-time.monotonic(),1)) if g.job else 0,
-                g.missions,g.wins]
+                g.job,raid.mask if team else g.seals,g.patrol if g.heat else [],g.loss,
+                max(0,round(deadline-time.monotonic(),1)) if g.job else 0,
+                g.missions,g.wins,g.real,self.convoy.teams.get(g.number,-1),
+                self.convoy.score.copy(),self.convoy.started,g.last_score.copy()]
 
     def issue(self):
         # Console only. Never sent to a guest. Reissue revokes the previous PIN.
@@ -374,7 +386,7 @@ class Station:
             other = self.guests.get(args[0])
             if not other or other is g or other.zone!=36 or g.hidden or other.hidden:
                 return ["seat",-1]
-            if (other.foot or g.foot or other.riding or g.riding or (other.invite==g.number and g.freight) or math.dist(g.position,other.position)>4 or
+            if (other.job==6 or g.job==6 or other.foot or g.foot or other.riding or g.riding or (other.invite==g.number and g.freight) or math.dist(g.position,other.position)>4 or
                     any(p.riding in (g.number,other.number) for p in self.guests.values())):
                 return ["seat",-1]
             if other.invite==g.number:
@@ -418,6 +430,7 @@ class Station:
                                 return harbor.command(self,g,"rescue",[],now)
                             return
                         g.foot=False
+                        harbor.detach(self,g)
                         harbor.reset(g)
                         g.freight = 0
                         g.mileage = 0
@@ -460,9 +473,10 @@ class Station:
         return [(self.cycle + i) % 6 for i in (0,2,4,1,5,3)]
 
     def snapshot(self):
+        self.convoy.update(self,time.monotonic())
         # No private clues, pairing codes, network addresses or microphone data.
         actors = [[g.number,g.zone,g.position,g.pose,g is self.admin,g.giant,g.riding,g.invite,
-                   g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode,g.style,g.vehicle,g.foot,g.heat]
+                   g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode,g.style,g.vehicle,g.foot,g.heat,g.real if g.job==5 and not g.seals else -1,self.convoy.teams.get(g.number,-1)]
                   for g in self.guests.values() if not g.hidden and g.active]
         return ["room", self.cycle,self.score(),len(self.notes),self.last_member,
                 self.last_win,len(self.guests),actors,round(self.tide(),3),self.common(),[k for k,v in self.relays.items() if v>time.monotonic()],self.relay.snapshot()]

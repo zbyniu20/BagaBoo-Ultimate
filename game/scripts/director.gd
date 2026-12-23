@@ -218,6 +218,7 @@ func enter(id: int, custom := ""):
 		if not city.online: city.restore(journal.data.get("garage",[]))
 		dash = Node3D.new()
 		rig.add_child(dash)
+		world.port_view.dashboard(dash)
 		island.shape(dash,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
 		island.shape(dash,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
 		for s in [-1,1]:
@@ -827,8 +828,9 @@ func redraw():
 				elif panel=="tune":
 					extra=line("Zamontowano","Installed") if city.tuning&(1<<cursor) else line("Kup","Buy")+" %d"%Tide.MODS[cursor][2]
 				else:
-					extra=[line("Zwykłe dostawy","Standard deliveries"),line("Odbierz przesyłkę","Collect a parcel"),line("Dwa cele • zgub patrol","Two pickups • escape patrol"),line("Trzy cele • zespół lub solo","Three targets • team or solo")][cursor]
-					if cursor: extra+="   •   150 s   •   %d"%Tide.JOBS[cursor][2]
+					extra=Tide.DETAILS[cursor][en]
+					if cursor: extra+="\n%d s   •   %d"%[Tide.duration(cursor),Tide.JOBS[cursor][2]]
+					if cursor==6: extra+=line("   •   2–30 graczy","   •   2–30 players") if room.guest else line("   •   Rywal na czas","   •   Timed rival")
 			"contract":
 				extra = line("3 wspólne skrzynie. 900 monet do podziału.","3 shared crates. Split a 900 coin pot.") if cursor==0 else line("Własne skrzynie i zarobki. Wspólne miasto.","Personal cargo and pay. Same city.")
 			"cup":
@@ -951,8 +953,14 @@ func redraw():
 		sub += "    •    $%d"%city.coins
 		if city.job:
 			extra=Tide.JOBS[city.job][en]+"  %ds"%ceili(city.deadline)
+			if city.job>=4:
+				sub+="    %ds"%ceili(city.deadline)
+				extra=city.hint(en) if city.hint(en)!="" else line("Wróć do garażu","Return to garage")
 			if city.chasing: extra+=line("   •   Patrol %d m","   •   Patrol %d m")%roundi(city.police.distance_to(city.pos))
 		if 22 in city.kit and city.remaining()<35 and not city.flooded: extra=line("Sonar • przypływ za %d s","Sonar • flood in %d s")%ceili(city.remaining()-24)
+		if not city.job and city.last_score.size()==3:
+			var side:=int(city.last_score[0])
+			extra=line("Konwoje • wynik  ","Convoys • result  ")+"%d : %d"%[city.last_score[1+side],city.last_score[2-side]]
 		if city.foot: extra=line("Pieszo • wróć do auta","On foot • return to the car")
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
@@ -1370,6 +1378,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 	rig.position = city.pos+Vector3.UP*offset
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask
+	world.port_view.update(city,stamp)
 	dash.visible=not city.foot
 	if city.foot and not world.parked:
 		world.parked=crew.vehicle(world,city.mode==1,city.vehicle)
@@ -1386,7 +1395,13 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 	for i in 3:
 		var marker=world.jobs[i]
 		marker.visible=i<Tide.SITES[city.job].size() and not city.seals&(1<<i)
+		if city.job==6 and (not city.racing or city.seals): marker.hide()
 		if marker.visible:
+			var color:String=Island.MINT
+			if city.job==5 and city.deciphered: color=Island.MINT if city.actual==i else Island.CORAL
+			if city.job==6: color=["37eed1","ffbf57","fb90c4"][i]
+			marker.material_override=island.paint(color)
+			for k in 3: marker.get_child(k).visible=city.job not in [5,6] or k<=i
 			marker.position=Tide.SITES[city.job][i]+Vector3.UP*(1+.1*sin(stamp*3))
 			marker.rotation.y=stamp
 	for i in 3: world.cargo[i].visible = not city.job and not (unavailable & (1<<i)) and (i!=2 or not city.flooded)
@@ -1404,6 +1419,8 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 			sound.ring(4,rig.position)
 			notice("Woda zalewa Dno!","Low town flooded!")
 		"cargo": sound.ring(1,rig.position)
+		"decoy": notice("Fałszywy adres • zgub patrol","False address • escape the patrol")
+		"banked": sound.ring(3,rig.position)
 
 func city_message(message: String):
 	match message:
@@ -1441,3 +1458,4 @@ func wear(id:int):
 func reward_port(id:int):
 	journal.award(2,"port"+str(id))
 	if id==10: journal.mark("heist")
+	if id in [11,12,13]: journal.mark("midnight"+str(id))

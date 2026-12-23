@@ -93,6 +93,26 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if actors.has(id) and actors[id].boss!=row[4]: drop(id)
 		if not actors.has(id): actors[id] = model(id,row[4])
 		var a = actors[id]
+		var phantom:=int(row[15]) if row.size()>15 else -1
+		var convoy:=int(row[16]) if row.size()>16 else -1
+		if phantom!=a.get("phantom",-1) or convoy!=a.get("team",-1):
+			if a.has("passenger"):
+				a.passenger.free()
+				a.erase("passenger")
+			if phantom>=0 or convoy>=0:
+				var beacon:=Node3D.new()
+				a.root.add_child(beacon)
+				a.passenger=beacon
+				var tint:=("ffbf57" if convoy==0 else "37eed1") if convoy>=0 else "ff6162"
+				if phantom>=0:
+					ink.shape(beacon,Vector3(.63,1.31,0),Vector3(.46,.93,.43),"2d2347","roof")
+					ink.shape(beacon,Vector3(.63,1.75,0),Vector3(.37,.41,.38),"ccc1da","gem")
+					for s in [-1,1]: ink.shape(beacon,Vector3(.63+s*.07,1.76,-.17),Vector3(.052,.031,.034),tint)
+				for i in range(phantom+1 if phantom>=0 else 1):
+					ink.shape(beacon,Vector3((i-phantom*.5)*.3,2.55,0),Vector3(.14,.28,.14),tint)
+			a.phantom=phantom
+			a.team=convoy
+		if a.has("passenger"): a.passenger.rotation.y=row[9]
 		var cap:=int(row[11]) if row.size()>11 else 0
 		if cap!=a.get("hat_id",0):
 			if a.has("hat"): a.hat.free()
