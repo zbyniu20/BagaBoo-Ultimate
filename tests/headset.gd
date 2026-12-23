@@ -93,8 +93,12 @@ func run():
 	check(app.checkin.frames==0,"reset stats")
 	select(4)
 	select(2)
+	check(app.panel=="network" and app.menu_list().size()==1 and not app.room.active,"solo alternative without USB")
+	var closed=app.room.access
+	app.room.access=preload("lab_access.gd").new()
 	select(app.menu_list().size()-1)
 	check(app.host=="127.0.0.1" and app.prompt=="room","USB shortcut")
+	app.room.access=closed
 	app.enter(1)
 	# A brief single-hand dropout must not turn a held button into a new press.
 	trackers[1].invalidate_pose(&"grip")

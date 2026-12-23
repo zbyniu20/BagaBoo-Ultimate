@@ -36,7 +36,7 @@ class USB(unittest.TestCase):
     @patch("quest_usb.time.sleep")
     @patch("quest_usb.verify")
     def test_update(self,verify,sleep):
-        version="versionCode=109 versionName=7.1.0-alpha.1"
+        version="versionCode=110 versionName=13.0.0-alpha.1"
         self.adb.side_effect=["35","arm64-v8a","versionCode=106","/dev/data 200000 100 199900 1% /data","Success",version,version,"Status: ok","1521"]
         usb.install("ABC",Path(__file__))
         usb.launch("ABC")
@@ -46,7 +46,7 @@ class USB(unittest.TestCase):
 
     @patch("quest_usb.verify")
     def test_no_downgrade(self,verify):
-        self.adb.side_effect=["35","arm64-v8a","versionCode=110"]
+        self.adb.side_effect=["35","arm64-v8a","versionCode=111"]
         with self.assertRaisesRegex(ValueError,"Newer"): usb.install("ABC",Path(__file__))
         self.assertEqual(self.adb.call_count,3)
 
@@ -61,13 +61,13 @@ class USB(unittest.TestCase):
     def test_startup(self,installed):
         import io
         from contextlib import redirect_stdout
-        self.adb.side_effect=["82","PRIVATE\nBBU109_XR\nBBU109_READY","82"]
+        self.adb.side_effect=["82","PRIVATE\nBBU110_XR\nBBU110_READY","82"]
         out=io.StringIO()
         with redirect_stdout(out): usb.startup("HEADSET")
         self.assertNotIn("PRIVATE",out.getvalue())
         self.assertNotIn("HEADSET",out.getvalue())
         self.assertIn("--pid=82",self.adb.call_args_list[1].args)
-        for inputs in [["82","BBU109_XR","82"],["82","BBU109_READY","82"],["82","BBU109_XR\nBBU109_READY","99"]]:
+        for inputs in [["82","BBU110_XR","82"],["82","BBU110_READY","82"],["82","BBU110_XR\nBBU110_READY","99"]]:
             self.adb.side_effect=inputs
             with self.assertRaises(RuntimeError): usb.startup("ABC")
 
@@ -98,8 +98,8 @@ class USB(unittest.TestCase):
         self.assertIn("histogramu",text)
 
     def test_select_latest_valid(self):
-        valid="BBU109_FRAMES "+usb.json.dumps(self.sample())
-        invalid="BBU109_FRAMES "+usb.json.dumps(dict(self.sample(),name="private"))
+        valid="BBU110_FRAMES "+usb.json.dumps(self.sample())
+        invalid="BBU110_FRAMES "+usb.json.dumps(dict(self.sample(),name="private"))
         self.assertEqual(usb.read_counters("debug\n"+valid+"\n"+invalid),self.sample())
 
     def test_invalid_export(self):
@@ -107,19 +107,19 @@ class USB(unittest.TestCase):
                     dict(self.sample(),frames=-2),dict(self.sample(),p95_ms=1000),
                     dict(self.sample(),over_72_hz=500),dict(self.sample(),seconds=0),dict(self.sample(),ip="x")):
             with self.assertRaises(ValueError):
-                usb.read_counters("BBU109_FRAMES "+usb.json.dumps(row))
+                usb.read_counters("BBU110_FRAMES "+usb.json.dumps(row))
 
     def test_process_changed(self):
-        self.adb.side_effect=["versionCode=109 versionName=7.1.0-alpha.1","12",
-                              "BBU109_FRAMES "+usb.json.dumps(self.sample()),"13"]
+        self.adb.side_effect=["versionCode=110 versionName=13.0.0-alpha.1","12",
+                              "BBU110_FRAMES "+usb.json.dumps(self.sample()),"13"]
         with self.assertRaisesRegex(RuntimeError,"Session changed"): usb.report("ABC")
         self.assertIn("--pid=12",self.adb.call_args_list[2].args)
 
     def test_private_export(self):
         from tempfile import TemporaryDirectory
         from contextlib import chdir
-        self.adb.side_effect=["versionCode=109 versionName=7.1.0-alpha.1","17",
-                              "private\nBBU109_FRAMES "+usb.json.dumps(self.sample()),"17"]
+        self.adb.side_effect=["versionCode=110 versionName=13.0.0-alpha.1","17",
+                              "private\nBBU110_FRAMES "+usb.json.dumps(self.sample()),"17"]
         with TemporaryDirectory() as work, chdir(work):
             usb.report("PRIVATE")
             result,=Path(".").glob("*.json")

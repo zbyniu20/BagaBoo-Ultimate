@@ -139,3 +139,17 @@ func categories(items:Array,focus:int):
 		tag.text=("◆  " if i==focus else "%02d  "%(i+1))+items[i]
 		tag.modulate=Color("37eed1" if i==focus else "cedbeb")
 		tag.pixel_size=minf(.00158,1.01/maxf(1.,measure(tag.text,42)))
+
+var shade:MeshInstance3D
+func edge_shade(moving:bool):
+	if moving and not shade:
+		shade=MeshInstance3D.new()
+		shade.mesh=QuadMesh.new()
+		shade.mesh.size=Vector2(3,3)
+		shade.position.z=-.42
+		var mat:=ShaderMaterial.new()
+		mat.shader=preload("res://scripts/comfort.gdshader")
+		mat.render_priority=-100
+		shade.material_override=mat
+		add_child(shade)
+	if shade: shade.visible=moving

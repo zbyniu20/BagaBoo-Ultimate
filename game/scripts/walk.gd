@@ -165,7 +165,7 @@ func fail():
 	shield = 4.0 if 19 in kit else 2.4
 	noise = 0
 
-func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
+func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -> String:
 	if completed: return ""
 	time += dt
 	if not shared_clock: beat_clock=time
@@ -188,7 +188,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	shield -= dt
 	decoy -= dt
 	if mode==3 and cargo_hand<0 and pos.distance_to(last_safe)<.24: delta=Vector3.ZERO
-	delta = delta.limit_length(3.0*speed*dt)
+	delta = delta.limit_length(.74 if blink and not shared_clock and not gear.hanging else 3.0*speed*dt)
 	delta.y = 0
 	gear.slide(self,delta,dt)
 	if warning() and delta.length()>.3*dt:

@@ -30,6 +30,7 @@ var coast
 var port_view
 var water: Node3D
 var cargo := []
+var quiet_clue: Node3D
 var shadow: Node3D
 var friend: Node3D
 var dials := []
@@ -127,6 +128,9 @@ func hub(style: int,en:=0,journal=null):
 		dials.append(ink.shape(self,Vector3(.65*(i-2.5),.8,-1.7),Vector3(.55,.28,.8),tone))
 	shadow = stalker()
 	shadow.position = Vector3(3,0,-4)
+	shadow.hide()
+	quiet_clue=ink.shape(self,shadow.position+Vector3.UP*1.25,Vector3(.32,.54,.32),GOLD,"gem")
+	quiet_clue.hide()
 	friend = ink.shape(self,Vector3(-1,.8,-1.8),Vector3(.42,.31,.27),GOLD,"gem")
 	for x in [-1,1]:
 		ink.shape(friend,Vector3(.21*x,.10,.39),Vector3.ONE*.16,BLACK,"gem")

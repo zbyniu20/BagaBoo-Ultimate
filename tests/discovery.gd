@@ -63,7 +63,7 @@ func run():
 	app.stamp=15.
 	app.rig.rotation.y=-.64
 	app._physics_process(.02)
-	check(app.journal.has(Reels.key(36)),"watcher")
+	check(not app.world.shadow.visible and app.world.quiet_clue.visible and app.journal.has(Reels.key(36)),"quiet watcher equivalent")
 	app.go("home")
 	for i in 3: choice(1)
 	app.go("music")

@@ -33,7 +33,7 @@ func permission(name: String, allowed: bool):
 		if allowed and room.guest and hear and not room.quiet: start()
 
 func listen(value: bool):
-	hear = value
+	hear = value and room.access.audio() and not room.quiet
 	if not hear: stop()
 	room.send(["listen",hear])
 	if not hear:
@@ -43,7 +43,7 @@ func toggle_mic():
 	if live or pending:
 		stop()
 		return
-	if room.guest == 0 or room.quiet: return
+	if not room.access.audio() or room.guest == 0 or room.quiet: return
 	listen(true)
 	if OS.has_feature("android") and not "android.permission.RECORD_AUDIO" in OS.get_granted_permissions():
 		pending = true
@@ -52,7 +52,7 @@ func toggle_mic():
 	start()
 
 func start():
-	if live or not room.guest or room.quiet: return
+	if not room.access.audio() or live or not room.guest or room.quiet: return
 	AudioServer.add_bus()
 	bus = AudioServer.bus_count-1
 	AudioServer.set_bus_name(bus,"Station59Mic")
@@ -117,7 +117,7 @@ static func decode(data: PackedByteArray) -> PackedVector2Array:
 	return samples
 
 func receive(id: int, data: PackedByteArray, target: Node3D):
-	if not hear or room.quiet or muted.get(id,false) or data.size()!=N or not is_instance_valid(target): return
+	if not room.access.audio() or not hear or room.quiet or muted.get(id,false) or data.size()!=N or not is_instance_valid(target): return
 	if voices.has(id) and (not is_instance_valid(voices[id]) or voices[id].get_parent()!=target): drop(id)
 	if not voices.has(id):
 		if voices.size()>=4: return
@@ -137,6 +137,11 @@ func receive(id: int, data: PackedByteArray, target: Node3D):
 	last[id] = Time.get_ticks_msec()
 
 func _process(_dt):
+	if not room: return
+	if (hear or pending or live or not voices.is_empty()) and not room.access.audio():
+		listen(false)
+		return
+	if live and OS.has_feature("android") and not "android.permission.RECORD_AUDIO" in OS.get_granted_permissions(): stop()
 	for id in last.keys():
 		if Time.get_ticks_msec()-last[id]>350: drop(id)
 	if not live: return

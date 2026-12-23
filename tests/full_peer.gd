@@ -33,6 +33,7 @@ func start():
 	app = preload("res://scenes/station.tscn").instantiate()
 	app.journal = preload("res://scripts/journal.gd").new(token)
 	app.medal = preload("res://scripts/medal.gd").new(token+".cfg")
+	app.room.access=preload("lab_access.gd").new()
 	root.add_child(app)
 	app.parent_menu()
 	app.cursor = 3

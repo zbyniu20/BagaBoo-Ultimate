@@ -1,5 +1,6 @@
 """Private host profiles. Never send ownership data in room snapshots."""
 from pathlib import Path
+import time
 import hashlib
 import json
 import secrets
@@ -13,6 +14,12 @@ class Profiles:
             folder.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.db = sqlite3.connect(path)
         self.db.executescript("""
+        PRAGMA secure_delete=ON;
+        CREATE TABLE IF NOT EXISTS exclusions (
+            source INTEGER, target INTEGER, PRIMARY KEY(source,target));
+        CREATE TABLE IF NOT EXISTS incidents (
+            id INTEGER PRIMARY KEY AUTOINCREMENT, created INTEGER NOT NULL,
+            sender INTEGER, target INTEGER, reason INTEGER, zone INTEGER, closed INTEGER DEFAULT 0);
         CREATE TABLE IF NOT EXISTS profiles (
             id INTEGER PRIMARY KEY, digest TEXT UNIQUE NOT NULL, state TEXT NOT NULL
         );
@@ -22,6 +29,7 @@ class Profiles:
         );
         CREATE TABLE IF NOT EXISTS owner (singleton INTEGER PRIMARY KEY CHECK(singleton=1), player INTEGER);
         """)
+        self.expire()
         if path != ":memory:":
             Path(path).chmod(0o600)
 
@@ -91,3 +99,31 @@ class Profiles:
             updated=self.db.execute("UPDATE workshops SET rev=?,tiles=? WHERE slot=? AND rev=?",
                                     (rev,json.dumps(tiles,separators=(',',':')),slot,rev-1))
             return updated.rowcount==1
+
+    def blocked(self, player):
+        return {r[0] for r in self.db.execute(
+            "SELECT target FROM exclusions WHERE source=? UNION SELECT source FROM exclusions WHERE target=?",
+            (player,player))}
+
+    def exclude(self, source, target):
+        with self.db:
+            self.db.execute("INSERT OR IGNORE INTO exclusions VALUES(?,?)",(source,target))
+
+    def expire(self):
+        with self.db:
+            self.db.execute("DELETE FROM incidents WHERE created<?",(int(time.time())-30*86400,))
+
+    def file_report(self, source, target, reason, zone):
+        self.expire()
+        with self.db:
+            self.db.execute("INSERT INTO incidents(created,sender,target,reason,zone) VALUES(?,?,?,?,?)",
+                            (int(time.time()),source,target,reason,zone))
+
+    def erase(self, player):
+        # Offline only. Never recycle an identity in a running room.
+        with self.db:
+            self.db.execute("DELETE FROM incidents WHERE sender=? OR target=?",(player,player))
+            self.db.execute("DELETE FROM muted WHERE listener=? OR speaker=?",(player,player))
+            self.db.execute("DELETE FROM exclusions WHERE source=? OR target=?",(player,player))
+            self.db.execute("DELETE FROM owner WHERE player=?",(player,))
+            return self.db.execute("DELETE FROM profiles WHERE id=?",(player,)).rowcount

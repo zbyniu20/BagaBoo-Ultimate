@@ -2,8 +2,8 @@
 import math
 from blackout import floor, distance, PADS
 
-HIDE, PLAGUE, TURF, BUILD, BALL = range(39,44)
-ZONES=range(HIDE,BALL+1)
+HIDE, PLAGUE, TURF, BUILD, BALL, BEACON, RELAY = range(39,46)
+ZONES=range(HIDE,RELAY+1)
 
 
 def cell(n):
@@ -33,7 +33,7 @@ class Arena:
         self.next_tag=0.
 
     def clear(self,p):
-        if self.zone!=BUILD: return floor(p[0],p[2]) if self.zone!=BALL else abs(p[0])<11 and -19<p[2]<3
+        if self.zone!=BUILD: return floor(p[0],p[2]) if self.zone<BALL else abs(p[0])<11 and -19<p[2]<3
         return abs(p[0])<10 and -18<p[2]<2 and all(distance(cell(n),p)>.71 for n in self.tiles)
 
     def locked(self,g,now):
@@ -122,7 +122,18 @@ class Arena:
                     break
             if not any(t==1 and i not in self.tagged for i,t in self.groups.items()): self.finish(0,now)
             return
-        if self.zone==TURF:
+        if self.zone==BEACON:
+            t=now-self.release
+            self.ball[:2]=[6*math.sin(t*.34),-8+6*math.cos(t*.34)]
+            sides={self.groups[i] for i,pos in active.items() if distance(pos,[self.ball[0],0,self.ball[1]])<1.6}
+            if len(sides)==1: self.scores[sides.pop()]+=dt
+        elif self.zone==RELAY:
+            sides={self.groups[i] for i,pos in active.items() if distance(pos,[self.ball[0],0,self.ball[1]])<1.15}
+            if len(sides)==1:
+                self.scores[sides.pop()]+=1
+                self.ball[:2]=[(6,-14),(-6,-14),(-6,-2),(6,-2)][self.pad%4]
+                self.pad+=1
+        elif self.zone==TURF:
             self.pad=int((90-(self.until-now))/15)%3
             x,z=PADS[self.pad]
             sides={self.groups[i] for i,pos in active.items() if distance(pos,[x,0,z])<1.26}
@@ -144,7 +155,7 @@ class Arena:
                     vz=-math.copysign(abs(vz),z+8)
                     z=max(-18.65,min(2.65,z))
             self.ball=[x,z,vx*math.exp(-.32*dt),vz*math.exp(-.32*dt)]
-        if now>=self.until or max(self.scores)>=(3 if self.zone==BALL else 30):
+        if now>=self.until or max(self.scores)>=({BALL:3,RELAY:7}.get(self.zone,30)):
             self.finish(2 if self.scores[0]==self.scores[1] else int(self.scores[1]>self.scores[0]),now)
 
     def state(self,now):

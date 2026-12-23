@@ -321,3 +321,5 @@ Stop at the three targets in order|Halte der Reihe nach an drei Zielen|Para en l
 Keycard|Schlüsselkarte|Tarjeta de acceso|Carte d’accès|Sleutelkaart|Tessera|Cartão de acesso
 Vault|Tresor|Bóveda|Coffre|Kluis|Caveau|Cofre
 Disable alarm|Alarm ausschalten|Desactiva la alarma|Désactive l’alarme|Schakel alarm uit|Disattiva l’allarme|Desative o alarme
+Crew unavailable • play solo|Team nicht verfügbar • solo spielen|Sin equipo • juega en solitario|Équipe indisponible • joue en solo|Geen team • speel solo|Squadra non disponibile • gioca in solo|Sem equipe • jogue solo
+13+ • A confirms age • scares|13+ • A bestätigt Alter • Grusel|13+ • A confirma edad • sustos|13+ • A confirme l’âge • frissons|13+ • A bevestigt leeftijd • schrik|13+ • A conferma età • paura|13+ • A confirma idade • sustos

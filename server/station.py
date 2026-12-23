@@ -81,6 +81,9 @@ class Guest:
     speed: float = 0
     style: int = 0
     gagged: bool = False
+    excluded: set = field(default_factory=set)
+    sign: int = -1
+    signed: float = -120
     last_report: float = -120
     reported: int = 0
     foot: bool = False
@@ -145,7 +148,13 @@ class Station:
         g=self.admit(link)
         g.profile=player
         g.blocked_profiles=self.store.mutes(player)
+        blocked=self.store.blocked(player)
         for peer in self.guests.values():
+            if peer.profile in blocked:
+                g.excluded.add(peer.number)
+                peer.excluded.add(g.number)
+                g.silenced.add(peer.number)
+                peer.silenced.add(g.number)
             if peer.profile in g.blocked_profiles: g.silenced.add(peer.number)
             if player in peer.blocked_profiles: peer.silenced.add(g.number)
         for key in ("coins","contracts","owned","vehicle","tuning","missions","wins"):
@@ -331,7 +340,7 @@ class Station:
         return ["puzzle", door, g.code, g.step]
 
     def mute(self, g, other, value):
-        if not other or other is g: return
+        if not other or other is g or (not value and other.number in g.excluded): return
         if value:
             if other.invite==g.number: other.invite=0
             if g.invite==other.number: g.invite=0
@@ -388,14 +397,35 @@ class Station:
         if op=="look" and len(args)==1 and type(args[0]) is int and 0<=args[0]<=200:
             g.style=args[0]
             return
-        if op=="report" and len(args)==1 and type(args[0]) is int and now-g.last_report>=30:
-            other=self.guests.get(args[0])
-            if other and other is not g:
-                other.reported+=1
-                g.last_report=now
-                self.mute(g,other,True)
-                return ["reported",other.number]
+        if op=="sign" and len(args)==1 and type(args[0]) is int and 0<=args[0]<10:
+            if not g.quiet and not g.hidden and g.pose and now-g.signed>=2.5:
+                g.sign,g.signed=args[0],now
             return
+        if op=="block" and len(args)==1 and type(args[0]) is int:
+            other=self.guests.get(args[0])
+            if not other or other is g or not (other.profile and g.profile): return ["safety_error"]
+            try:
+                self.store.exclude(g.profile,other.profile)
+                for a,b in [(g,other),(other,g)]:
+                    a.excluded.add(b.number)
+                    self.mute(a,b,True)
+            except sqlite3.Error:
+                return ["safety_error"]
+            self.invitations.expire(self.guests,now)
+            return ["blocked",other.number]
+        if op=="report":
+            if len(args) not in (1,2) or not all(type(v) is int for v in args): return ["safety_error"]
+            other=self.guests.get(args[0])
+            reason=args[1] if len(args)==2 else 0
+            if not other or other is g or reason not in range(3) or now-g.last_report<30: return ["safety_error"]
+            try:
+                self.mute(g,other,True)
+                self.store.file_report(g.profile,other.profile,reason,g.zone)
+            except sqlite3.Error:
+                return ["safety_error"]
+            other.reported+=1
+            g.last_report=now
+            return ["reported",other.number]
         if op=="gag" and self.admin is g and len(args)==1 and type(args[0]) is int:
             other=self.guests.get(args[0])
             if other and other is not g:
@@ -571,7 +601,7 @@ class Station:
         for arena in self.arenas.values(): arena.update(self.guests,time.monotonic())
         # No private clues, pairing codes, network addresses or microphone data.
         actors = [[g.number,g.zone,g.position,g.pose,g is self.admin,g.giant,g.riding,g.invite,
-                   g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode,g.style,g.vehicle,g.foot,g.heat,g.real if g.job==5 and not g.seals else -1,self.convoy.teams.get(g.number,-1)]
+                   g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode,g.style,g.vehicle,g.foot,g.heat,g.real if g.job==5 and not g.seals else -1,self.convoy.teams.get(g.number,-1),g.sign if not g.quiet and time.monotonic()-g.signed<2.4 else -1]
                   for g in self.guests.values() if not g.hidden and g.active]
         return ["room", self.cycle,self.score(),len(self.notes),self.last_member,
                 self.last_win,len(self.guests),actors,round(self.tide(),3),self.common(),[k for k,v in self.relays.items() if v>time.monotonic()],self.relay.snapshot()]
@@ -652,6 +682,10 @@ class Station:
             await self.flush_audio()
 
     async def session(self, ws):
+        # No trusted age/consent verifier yet. Do not expose a network listener.
+        if not ws.remote_address or ws.remote_address[0] not in ("127.0.0.1","::1") or ws.request.headers.get_all("Origin"):
+            await ws.close(4003,"Local QA only")
+            return
         try:
             hello = json.loads(await asyncio.wait_for(ws.recv(), 6))
             identified=isinstance(hello,list) and len(hello)==4
@@ -694,11 +728,11 @@ class Station:
         # The grace period is enforced on the wire, including for other zones.
         hiding=self.arenas[playground.HIDE].phase==2 and now<self.arenas[playground.HIDE].release
         protect=hiding and (guest.zone!=playground.HIDE or self.blind(guest,now))
-        msg[7]=[row for row in msg[7] if self.guests[row[0]].route==guest.route and
+        msg[7]=[row for row in msg[7] if row[0] not in guest.excluded and self.guests[row[0]].route==guest.route and
                 (not protect or row[1]!=playground.HIDE or row[0]==guest.number)]
         msg.append(sorted(guest.silenced))
         msg.append(private or self.invitations.private(guest,time.monotonic()))
-        msg.append([p.number for p in self.guests.values() if p.active and not p.hidden])
+        msg.append([p.number for p in self.guests.values() if p.active and not p.hidden and p.number not in guest.excluded])
         if guest.zone in self.arenas: msg.append(self.arenas[guest.zone].state(now))
         if guest.zone==38: msg.append(self.blackout.state(time.monotonic()))
         return json.dumps(msg,separators=(',',':'))
@@ -749,7 +783,7 @@ class Station:
                     private=self.invitations.private(guest,now)
                     key=(guest.compact,guest.zone if guest.zone>=38 else 0,
                          guest.number if self.blind(guest,now) else 0,
-                         guest.route,frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
+                         guest.route,frozenset(guest.excluded),frozenset(guest.silenced),tuple(private[0]),tuple(private[1]))
                     if key not in packets:
                         raw=self.view(guest,snapshot,private,now)
                         packets[key]=self.compact_frame(raw) if guest.compact else raw
@@ -762,6 +796,7 @@ class Station:
 async def run(opts):
     ctx = None
     local = opts.bind in ("127.0.0.1","::1")
+    if not local: raise SystemExit("Local QA only until authorization is verified")
     if opts.cert and opts.key:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.load_cert_chain(opts.cert,opts.key)

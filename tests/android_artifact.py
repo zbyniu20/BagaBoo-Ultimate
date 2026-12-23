@@ -9,7 +9,7 @@ apk=Path(sys.argv[1])
 a="{http://schemas.android.com/apk/res/android}"
 root=ET.parse(apk.parent/"manifest.xml").getroot()
 app=root.find("application")
-assert root.get(a+"versionCode")=="109" and root.get(a+"versionName")=="7.1.0-alpha.1"
+assert root.get(a+"versionCode")=="110" and root.get(a+"versionName")=="13.0.0-alpha.1"
 assert root.get("package")=="com.zbyniu20.bagabooultimate"
 assert app.get(a+"debuggable","false")=="false" and app.get(a+"allowBackup")=="false"
 assert root.find("uses-sdk").get(a+"minSdkVersion")=="29"
@@ -21,8 +21,8 @@ assert any(f.find(f"action[@{a}name='android.intent.action.MAIN']") is not None
            and {"android.intent.category.LAUNCHER","com.oculus.intent.category.VR"}
            <= {cat.get(a+"name") for cat in f.findall("category")} for f in activity.findall("intent-filter"))
 perms={p.get(a+"name") for p in root.findall("uses-permission")}
-assert {"android.permission.INTERNET","android.permission.RECORD_AUDIO",
-        "org.khronos.openxr.permission.OPENXR"}<=perms
+assert perms.isdisjoint({"android.permission.INTERNET","android.permission.RECORD_AUDIO"})
+assert "org.khronos.openxr.permission.OPENXR" in perms
 with ZipFile(apk) as archive:
     assert len(archive.namelist())==len(set(archive.namelist()))
     assert b"--xr_mode_openxr" in archive.read("assets/_cl_")

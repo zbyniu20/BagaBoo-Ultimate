@@ -6,7 +6,7 @@ import sys
 import quest_usb
 
 ROOT=Path(__file__).resolve().parents[1]
-NAME="BagaBoo-Ultimate-Quest-7.1.0-alpha.1.apk"
+NAME="BagaBoo-Ultimate-Quest-13.0.0-alpha.1.apk"
 
 def pack(apk,dest):
     quest_usb.verify(apk)
@@ -16,7 +16,7 @@ def pack(apk,dest):
         kit.write(apk,NAME,compress_type=ZIP_STORED)
         kit.write(ROOT/"tools/quest_usb.py","tools/quest_usb.py")
         kit.write(ROOT/"docs/QUEST_USB.md","START.md")
-        for item in ["playground","blackout","convoy","harbor","profiles","relay","station","invitations"]:
+        for item in ["moderate","playground","blackout","convoy","harbor","profiles","relay","station","invitations"]:
             kit.write(ROOT/f"server/{item}.py",f"server/{item}.py")
         # Pure Python fallback works without native modules or an online pip install.
         for f in dist.files:
@@ -28,7 +28,7 @@ def pack(apk,dest):
         assert "server/websockets/LICENSE" in kit.namelist()
         kit.writestr("SHA256.txt",quest_usb.EXPECTED+"  "+NAME+"\n")
         for key,arg in (("1-Sprawdz","--verify "+NAME),("2-Instaluj","--install "+NAME+" --launch"),
-                        ("3-Pokoj","--room"),("3b-Budowa","--room --workshop Port"),("4-Raport","--report"),("1b-Quest","--preflight "+NAME),("5-Start-VR","--startup")):
+                        ("4-Raport","--report"),("1b-Quest","--preflight "+NAME),("5-Start-VR","--startup")):
             kit.writestr(key+".cmd",(
                 '@echo off\ncd /d "%~dp0"\nwhere py >nul 2>nul\nif errorlevel 1 (\n'
                 '  python tools\\quest_usb.py '+arg+'\n) else (\n'

@@ -5,6 +5,7 @@ const Island = preload("res://scripts/archipelago.gd")
 const Chime = preload("res://scripts/chime.gd")
 const Medal = preload("res://scripts/medal.gd")
 
+var gentle_haptics:=false
 var game := Rules.new()
 var grab := Grab.new()
 var medal := Medal.new()
@@ -155,7 +156,7 @@ func step(dt: float, positions: Array, grips: Array, tracked: Array, distance :=
 	if game.phase == Rules.Phase.REPLAY and beat_before != game.beat():
 		var b := game.beat() % 4
 		sound.ring(b,Rules.LEFT)
-		if xr: controllers[0].trigger_haptic_pulse("haptic",0.0,.38 if b==0 else .16,.045,0)
+		if xr and not gentle_haptics: controllers[0].trigger_haptic_pulse("haptic",0.0,.38 if b==0 else .16,.045,0)
 	var was_done := game.phase == Rules.Phase.WON
 	game.advance(distance + grab.step(positions,grips,tracked,dt))
 	rig.position.z = game.z
@@ -190,7 +191,7 @@ func check_contact(i: int, point: Vector3) -> void:
 	if Grab.hit(prev[i],point,target):
 		latched[i] = true
 		var success := game.strike(game.phase)
-		if xr: controllers[i].trigger_haptic_pulse("haptic",0.0,.55,.09,0.0)
+		if xr and not gentle_haptics: controllers[i].trigger_haptic_pulse("haptic",0.0,.55,.09,0.0)
 		if success and game.phase == Rules.Phase.BRIDGE:
 			sound.ring(3,target)
 			reply = .74

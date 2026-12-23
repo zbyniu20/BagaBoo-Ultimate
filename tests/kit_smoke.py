@@ -14,7 +14,8 @@ def probe(kit):
         with zipfile.ZipFile(kit) as z:
             assert all(not Path(f).is_absolute() and ".." not in Path(f).parts for f in z.namelist())
             z.extractall(root)
-        for stem in ("1-Sprawdz","1b-Quest","2-Instaluj","3-Pokoj","3b-Budowa","4-Raport","5-Start-VR"):
+        assert not list(root.glob("3*"))
+        for stem in ("1-Sprawdz","1b-Quest","2-Instaluj","4-Raport","5-Start-VR"):
             cmd=(root/(stem+".cmd")).read_text().replace(chr(92),"/")
             args=(root/(stem+".sh")).read_text().split("tools/quest_usb.py ")[1].strip()
             assert "tools/quest_usb.py "+args in cmd,stem
@@ -37,14 +38,14 @@ if args[:2]==['install','-r']:
     print('Success')
 elif args[0]=='logcat':
     assert '--pid=5555' in args
-    print('PRIVATE\\nBBU109_XR\\nBBU109_READY')
+    print('PRIVATE\\nBBU110_XR\\nBBU110_READY')
 else:
     response={
         'shell getprop ro.product.model':'Meta Quest 3S',
         'shell getprop ro.build.version.sdk':'35',
         'shell getprop ro.product.cpu.abilist':'arm64-v8a',
         'shell df -k /data':'/data 800000 200000 600000 25% /data',
-        'shell dumpsys package com.zbyniu20.bagabooultimate':('versionCode=109 versionName=7.1.0-alpha.1' if p.exists() else ''),
+        'shell dumpsys package com.zbyniu20.bagabooultimate':('versionCode=110 versionName=13.0.0-alpha.1' if p.exists() else ''),
         'shell am start -W -n com.zbyniu20.bagabooultimate/com.godot.game.GodotApp':'Status: ok',
         'shell pidof com.zbyniu20.bagabooultimate':'5555',
     }

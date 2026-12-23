@@ -37,6 +37,11 @@ var walk
 var city
 var dash: Node3D
 var cam: Camera3D
+const Txt=preload("res://scripts/phrases.gd")
+var subject:=0
+var receipt_due:=0
+var rest_clock:=0.
+var blink_ready:=false
 var host := ""
 var input := ""
 var prompt := ""
@@ -158,9 +163,11 @@ func _ready():
 		elif iface.has_signal("session_focused"): iface.connect("session_focused",xr_resume)
 		else: xr_focused=true
 		print("STATION59 XR initialized ",ProjectSettings.get_setting("application/config/version"))
-		if OS.has_feature("android"): print("BBU109_XR")
+		if OS.has_feature("android"): print("BBU110_XR")
 	add_child(voice)
 	voice.room = room
+	room.access.bind()
+	apply_volume()
 	add_child(crew)
 	crew.ink = island
 	crew.voice = voice
@@ -180,6 +187,9 @@ func _ready():
 	if has_badge or journal.has("level0"): enter(-1)
 	equip(int(journal.data.get("equipped",0)))
 	redraw()
+
+func apply_volume():
+	AudioServer.set_bus_volume_db(0,-12. if setting("low_sound") else 0.)
 
 func equip(id: int):
 	if cuff: cuff.free()
@@ -202,7 +212,7 @@ func strike(side: int):
 	if panel!="round": return
 	var ok: bool = mini.tap(side)
 	sound.ring(1+side if ok else 4,rig.position)
-	if xr: controllers[side].trigger_haptic_pulse("haptic",0,.25,.06,0)
+	if xr and not setting("quiet_effects"): controllers[side].trigger_haptic_pulse("haptic",0,.25,.06,0)
 
 func round_tick(dt: float, palms: Array, tracked: Array):
 	mini.tick(dt)
@@ -273,6 +283,10 @@ func notice(pl: String, en: String):
 
 var phone
 func enter(id: int, custom := "", resume_run:=false):
+	if room.access.category=="CHILD": return
+	if xr and hud: hud.edge_shade(false)
+	blink_ready=false
+	if id>=49 and (room.active or (id==49 and not journal.has("lock6"))): return
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
 	if phone:
 		phone.lens.free()
@@ -324,7 +338,14 @@ func enter(id: int, custom := "", resume_run:=false):
 		if journal.has("bike"): add_bike()
 		go("top")
 		return
-	if id in range(39,44):
+	if id in range(49,53):
+		hunt=preload("res://scripts/quay.gd").new() if id==49 else preload("res://scripts/episodes.gd").new()
+		hunt.setup(world,self)
+		env.fog_density=.014
+		rig.position=hunt.pos+Vector3.UP*offset
+		go("")
+		return
+	if id in range(39,46):
 		room.arena=[]
 		hunt=preload("res://scripts/playground.gd").new()
 		hunt.setup(world,id,room.guest!=0,journal)
@@ -527,7 +548,15 @@ func network_event(p: Array):
 				-1: notice("Podejdźcie bliżej • do 4 m","Move closer • within 4 m")
 				-2: notice("Zaproszenie wysłane","Passenger invited")
 				_: go("")
-		"reported": notice("Zgłoszono i wyciszono","Reported and muted")
+		"safety_error":
+			receipt_due=0
+			notice(Txt.t(17),Txt.t(17))
+		"blocked":
+			receipt_due=0
+			notice(Txt.t(18),Txt.t(18))
+		"reported":
+			receipt_due=0
+			notice("Zgłoszono i wyciszono","Reported and muted")
 		"moderated": notice("Blokada głosu #"+str(p[1])+" "+on_off(p[2]),Lang.word("Voice restriction #")+str(p[1])+" "+on_off(p[2]))
 		"reports":
 			var info:=""
@@ -560,8 +589,9 @@ func network_event(p: Array):
 			sound.ring(3,rig.position)
 		"wrong": notice("Inna nuta","Another note")
 
-const COMFORT_KEYS:=["wide_turn","gentle_drive","quiet_effects","dynamic_shadows"]
+const COMFORT_KEYS:=["wide_turn","gentle_drive","quiet_effects","dynamic_shadows","slow_walk","blink_step","low_sound","short_reach","shade_edges"]
 func setting(key:String)->bool:
+	if key=="quiet_effects" and room.access.gentle(): return true
 	var v=journal.data.get(key,null)
 	if v is bool: return v
 	return key=="dynamic_shadows" and not xr
@@ -584,13 +614,14 @@ func switch_language():
 	apply_language((Lang.index+1)%Lang.CODES.size())
 
 func network_choices()->Array:
+	if not room.access.social(): return [line("Brak dostępu do ekipy • graj solo","Crew unavailable • play solo")]
 	var choices:=[line("Dołącz do pokoju","Join room"),line("Wróć","Back")]
 	if room.endpoint!="": choices.append(line("Połącz ponownie","Reconnect"))
 	if room.status=="4004": choices.append(line("Nowy profil urządzenia","New device profile"))
 	choices.append(line("Pokój przez USB","Room over USB"))
 	return choices
 
-const GROUPS:=[[20,0,1,5,8],[9,14,3,23,24,25,26,27,28,29],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const GROUPS:=[[20,0,1,5,8,36,37,38,39],[9,14,3,23,24,25,26,27,28,29,30,31],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -624,6 +655,10 @@ func destination(id:int)->String:
 		26: return line("Infekcja","Infection")
 		27: return line("Kontrola stref","Zone control")
 		28: return line("Wspólna budowa","Build together")
+		30,31: return Txt.t(56+id-30)
+		35: return Txt.t(32)
+		36,37,38: return Txt.t(41+id-36)
+		39: return Txt.t(52)
 		29: return line("Piłka portowa","Harbour ball")
 	return line("Arena ruchu","Motion arena")
 
@@ -642,6 +677,9 @@ func menu_list() -> Array:
 	match panel:
 		"languages": return Lang.NAMES
 		"top": return GROUP_TITLES.map(destination)
+		"creature":
+			var look=preload("res://scripts/episodes.gd").design(journal)
+			return range(3).map(func(i): return Txt.t(53+i)+"  "+str(look[i]+1)+"/3")+[line("Wróć","Back")]
 		"section": return GROUPS[group].map(destination)
 		"motion": return Arena.NAMES.map(func(row): return Lang.word(row[int(english)]))
 		"mirror": return [line("Garderoba","Wardrobe")]
@@ -659,7 +697,7 @@ func menu_list() -> Array:
 			return names
 		"guide": return checkin.GUIDE.map(func(row): return Lang.word(row[int(english)]))
 		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back"),"P95 / P99","72 Hz / 90 Hz","JSON  ↓"]
-		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows")),line("Wróć","Back")]
+		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows"))]+[20,21,22,24,25].map(func(i): return Txt.t(i)+" "+on_off(setting(COMFORT_KEYS[[20,21,22,24,25].find(i)+4])))+[line("Wróć","Back")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return Lang.word(row[int(english)]))
 		"dye":
 			var choices:=[]
@@ -701,11 +739,13 @@ func menu_list() -> Array:
 		"music": return ["DO","RE","MI","FA","SOL","LA"]
 		"network":
 			if not room.guest: return network_choices()
-			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player"),line("Zgłoś i wycisz","Report and mute"),line("Zaproś na ten poziom","Invite to this level"),line("Bez głosu i zaproszeń","No voice or invites")+" "+on_off(room.quiet)]
+			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player"),line("Zgłoś i wycisz","Report and mute"),line("Zaproś na ten poziom","Invite to this level"),line("Bez głosu i zaproszeń","No voice or invites")+" "+on_off(room.quiet),Txt.t(10),Txt.t(11),Txt.t(12),Txt.t(13)+" "+on_off(room.personal)]
+		"signals": return range(10).map(Txt.t)
+		"reason": return [Txt.t(14),Txt.t(15),Txt.t(16)]
 		"invite": return invite_people
 		"reset_profile": return [line("Anuluj","Cancel"),line("Usuń dostęp do konta","Forget account access")]
 		"admin": return [line("Olbrzym","Giant"),line("Niewidzialność","Invisible"),line("Szybkość ×2","Speed ×2"),line("Młotek • usuń","Hammer • kick"),line("Blokada głosu","Restrict voice"),line("Zgłoszenia","Reports")]
-		"kick","mute","ride","follow","gag","report":
+		"kick","mute","ride","follow","gag","report","hide","ban":
 			var people := []
 			for player in room.team:
 				var pid := int(player[0])
@@ -720,7 +760,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone")] if city else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city else [])+([Txt.t(60),Txt.t(61),Txt.t(62)] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -771,6 +811,7 @@ func parent_menu():
 		return
 	input = ""
 	match panel:
+		"creature": go("section",8)
 		"top","break": go("")
 		"section": go("top",group)
 		"mirror","gloves": go("top",3)
@@ -781,7 +822,7 @@ func parent_menu():
 		"dye": go("caps",cap_type+1)
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
-		"admin","mute","kick","follow","gag","report","invite": go("network")
+		"admin","mute","kick","follow","gag","report","invite","signals","hide","ban","reason": go("network")
 		"phone","tour","ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
@@ -818,6 +859,12 @@ func select():
 				journal.data.gloves=cursor
 				journal.save()
 				sound.ring(3,rig.position)
+		"creature":
+			if cursor==3: go("section",8)
+			else:
+				var skin=preload("res://scripts/episodes.gd").design(journal)
+				journal.data["mask"+str(cursor)]=(skin[cursor]+1)%3
+				journal.save()
 		"section":
 			match GROUPS[group][cursor]:
 				20:
@@ -830,9 +877,13 @@ func select():
 				22: go("gloves",glove_id)
 				23: go("motion")
 				24: enter(38)
-				25,26,27,28,29:
+				36,37,38:
+					if room.active: notice("Rozłącz","Disconnect")
+					else: enter(GROUPS[group][cursor]+14)
+				39: go("creature")
+				25,26,27,28,29,30,31:
 					var z:int=GROUPS[group][cursor]+14
-					if not room.guest and z<42: notice("Najpierw dołącz do pokoju","Join a room first")
+					if not room.guest and z<42: notice("Brak dostępu do ekipy • graj solo","Crew unavailable • play solo")
 					else: enter(z)
 				0: go("world")
 				1: go("rumors")
@@ -975,6 +1026,9 @@ func select():
 				journal.mark("bike")
 				add_bike()
 		"network":
+			if not room.access.social():
+				parent_menu()
+				return
 			if room.guest and room.quiet and cursor in [0,1,7]:
 				notice("Bez głosu i zaproszeń","No voice or invites")
 				return
@@ -988,6 +1042,11 @@ func select():
 				else: parent_menu()
 			else:
 				match cursor:
+					9:
+						if not room.quiet: go("signals")
+					10: go("hide")
+					11: go("ban")
+					12: room.personal=not room.personal
 					8:
 						room.quiet=not room.quiet
 						if room.quiet:
@@ -1023,9 +1082,24 @@ func select():
 				room.forget()
 				room.reconnect()
 			go("network")
-		"report":
-			room.send(["report",int(choice)])
-			if not voice.muted.get(int(choice),false): voice.mute(int(choice))
+		"signals":
+			room.send(["sign",cursor])
+			go("")
+		"hide","ban","report":
+			subject=int(choice)
+			if panel=="report":
+				go("reason")
+				return
+			room.hidden[subject]=true
+			if crew.actors.has(subject): crew.drop(subject)
+			if panel=="ban":
+				room.send(["block",subject])
+				receipt_due=Time.get_ticks_msec()+6000
+			go("network")
+		"reason":
+			room.send(["report",subject,cursor])
+			receipt_due=Time.get_ticks_msec()+6000
+			if not voice.muted.get(subject,false): voice.mute(subject)
 			go("network")
 		"gag": room.send(["gag",int(choice)])
 		"admin":
@@ -1084,7 +1158,9 @@ func select():
 				parent_menu()
 				return
 			var key:String=COMFORT_KEYS[cursor]
+			if key=="quiet_effects" and room.access.gentle(): return
 			journal.data[key]=not setting(key)
+			if key=="low_sound": apply_volume()
 			if world: world.lantern.shadow_enabled=setting("dynamic_shadows")
 			if not journal.save(): notice("Błąd zapisu","Save failed")
 		"guide":
@@ -1108,6 +1184,13 @@ func select():
 				journal.data.guided_pad=guided_pad
 				if not journal.save(): notice("Błąd zapisu","Save failed")
 				return
+			if cursor>=4 and zone==49:
+				enter(36)
+				return
+			if cursor>=4 and zone==42 and not room.guest:
+				if not hunt.transform_board(self,cursor-4): notice(Txt.t(63),Txt.t(63))
+				else: go("")
+				return
 			var first:=7 if room.guest else 4
 			if city and cursor>=first:
 				match cursor-first:
@@ -1120,6 +1203,9 @@ func select():
 						city_action("rescue")
 					6: go("tour")
 					7: go("phone")
+					8:
+						if not room.active and not city.job and not city.load_mask and not world.strand.enabled: enter(49)
+						else: notice("Zakończ kurs i wysiądź jako pasażer","Finish deliveries and leave passenger seats")
 					5:
 						var search=world.strand
 						if search.step==3: notice("Załoga uratowana","Crew rescued")
@@ -1294,7 +1380,7 @@ func redraw():
 				else:
 					extra=Lang.word(Reels.clue(cursor,en))+"\n"+line("A • Idź do tropu","A • Follow clue")
 			"guide":
-				extra=Lang.word(checkin.GUIDE[cursor][2+en])
+				extra=line("Brak dostępu do ekipy • graj solo","Crew unavailable • play solo") if cursor==6 and not room.access.social() else Lang.word(checkin.GUIDE[cursor][2+en])
 			"stats":
 				match cursor:
 					0:
@@ -1443,6 +1529,13 @@ func redraw():
 			extra=line("A • otwórz","A • open") if xr else "ENTER"
 		else: extra=line("Podejdź do stanowiska","Walk to a booth")
 		hints = "B" if xr else "ESC"
+	elif hunt and zone>=49:
+		var info:Array=hunt.info(self)
+		top=info[0]
+		title=info[1]
+		sub=info[2]
+		extra=info[3]
+		hints=info[4]
 	elif hunt and zone>=39:
 		top=destination(zone-14)+"   •   "+("SOLO" if not hunt.online else "#%d"%room.guest)
 		var gold:=line("Bursztyn","Amber")
@@ -1451,7 +1544,12 @@ func redraw():
 		sub="%ds     •     %.1f  :  %.1f"%[hunt.seconds,hunt.points[0],hunt.points[1]]
 		extra=line("Zatrzymaj się na złotym polu","Stay on the gold pad")
 		hints=line("Lewa gałka • ruch   Prawa • obrót   B • menu","Left stick • move   Right • turn   B • menu") if xr else "WASD    •    ← →    •    ESC"
-		if zone in [39,40]:
+		if zone in [44,45]:
+			extra=Txt.t(58+zone-44)
+			if not hunt.online:
+				title=line("Trening","Practice")
+				sub="%.1f"%hunt.points[0]
+		elif zone in [39,40]:
 			title=line("Łowca","Hunter") if hunt.team==0 else line("Ekipa","Crew")
 			sub="%ds"%hunt.seconds
 			extra=line("Podejdź do gracza, aby go złapać","Get close to catch a player") if hunt.team==0 else line("Ukryj się do końca rundy","Hide until time runs out")
@@ -1625,7 +1723,7 @@ func redraw():
 	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"])
 
 func _unhandled_key_input(e: InputEvent):
-	if not sim or not e is InputEventKey or not e.pressed or e.echo: return
+	if room.access.category=="CHILD" or not sim or not e is InputEventKey or not e.pressed or e.echo: return
 	if e.keycode==KEY_L and panel!="type":
 		switch_language()
 		return
@@ -1654,7 +1752,7 @@ func _unhandled_key_input(e: InputEvent):
 		if e.keycode==KEY_LEFT: rig.rotate_y(snap_angle())
 		if e.keycode==KEY_RIGHT: rig.rotate_y(-snap_angle())
 	elif zone==0: super._unhandled_key_input(e)
-	elif zone in [42,43] and e.keycode==KEY_SPACE: hunt.action(self)
+	elif zone in [42,43,49,50,51,52] and e.keycode==KEY_SPACE: hunt.action(self)
 	elif hunt and e.keycode in [KEY_LEFT,KEY_RIGHT]: hunt.turn(rig,cam,snap_angle()*(1 if e.keycode==KEY_LEFT else -1))
 	elif walk:
 		if e.keycode==KEY_LEFT: turn(1)
@@ -1722,7 +1820,7 @@ func assisted_step(dt:float,palms:Array,grips:Array,tracked:Array,distance:float
 				if game.strike(side):
 					sound.ring(0 if side==0 else 3,Rules.LEFT if side==0 else Rules.RIGHT)
 					if side==1: reply=.74
-					controllers[i].trigger_haptic_pulse("haptic",0,.32,.065,0)
+					if not setting("quiet_effects"): controllers[i].trigger_haptic_pulse("haptic",0,.32,.065,0)
 				else: sound.ring(4,Rules.RIGHT)
 			pad_pressed[i]=true
 
@@ -1756,12 +1854,31 @@ func halt_motion():
 	left_safe=false
 	right_safe=false
 
+func end_session():
+	room.access.suspended=true
+	var denied:bool=room.access.category=="CHILD"
+	var online_city:bool=city!=null and room.guest!=0
+	room.revoke()
+	if denied: room.access.category="CHILD"
+	if voice and voice.room:
+		voice.listen(false)
+		voice.muted.clear()
+	if crew:
+		for id in crew.actors.keys(): crew.drop(id)
+	tournament=0
+	invite_people=[]
+	input=""
+	if online_city or (hunt and hunt.online): enter(-1)
+	elif panel in ["type","wait","key","admin","kick","mute","report","gag","ride","invite","follow","lobby","network","signals","hide","ban","reason"]: go("break")
+
 func xr_suspend():
+	end_session()
 	xr_focused=false
 	checkin.interrupt()
 	halt_motion()
 
 func xr_resume():
+	room.access.suspended=false
 	xr_focused=true
 
 func neutral_hand(c)->bool:
@@ -1799,7 +1916,7 @@ func check_controllers(dt:float,tracked:Array)->bool:
 		hud_delay=0
 		redraw()
 		print("STATION59 controls ready")
-		if OS.has_feature("android"): print("BBU109_READY")
+		if OS.has_feature("android"): print("BBU110_READY")
 		return false
 	if not was_locked: halt_motion()
 	for hand in hands: hand.hide()
@@ -1808,7 +1925,7 @@ func check_controllers(dt:float,tracked:Array)->bool:
 	if not gate_buttons and checkin.first:
 		if x and not (b or a or y) and tracked[0]:
 			switch_language()
-		if b and not (x or a or y) and tracked[1]:
+		if b and not (x or a or y) and tracked[1] and not room.access.gentle():
 			var gentle:=not setting("quiet_effects")
 			journal.data.quiet_effects=gentle
 			journal.data.gentle_drive=gentle
@@ -1824,13 +1941,15 @@ Stay in place. Move with the left stick.")
 	tagline="L  "+left_state+"     •     "+tagline+"     •     R  "+right_state
 	if not checkin.first:
 		info=line("Sprawdź otoczenie. Mikrofon jest wyłączony.","Check your surroundings. Microphone is off.")
-		controls=line("Pokój online może nadal działać","Online play may continue")
+		controls=line("Brak dostępu do ekipy • graj solo","Crew unavailable • play solo")
 	hud.gentle=setting("quiet_effects")
-	hud.show_text([tagline,"BagaBoo Ultimate",Lang.word(checkin.reason(int(english))),info,controls],true)
+	hud.show_text([tagline,line("13+ • A potwierdza wiek • strach","13+ • A confirms age • scares"),Lang.word(checkin.reason(int(english))),info,controls],true)
 	return false
 
 func _notification(what: int):
+	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN] and room: room.access.suspended=false
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
+		if room and is_node_ready(): end_session()
 		if xr:
 			checkin.interrupt()
 			halt_motion()
@@ -1841,6 +1960,22 @@ func _notification(what: int):
 
 func _physics_process(dt: float):
 	if not (sim or xr): return
+	room.access.tick(dt)
+	gentle_haptics=setting("quiet_effects")
+	if room.access.category=="CHILD":
+		island.hide()
+		if world: world.hide()
+		if room.active or voice.hear or voice.live or voice.pending: end_session()
+		hud.show_text(["",Txt.t(23),"","",""],true)
+		return
+	if receipt_due>0 and Time.get_ticks_msec()>=receipt_due:
+		receipt_due=0
+		notice(Txt.t(17),Txt.t(17))
+	if not blocked:
+		rest_clock+=dt
+		if rest_clock>=1200.:
+			rest_clock=0.
+			notice(Txt.t(19),Txt.t(19))
 	room.poll()
 	if tournament and zone==-1:
 		if room.cup and int(room.cup[0])==tournament:
@@ -1908,7 +2043,7 @@ func _physics_process(dt: float):
 		if not down:
 			if menu or (back and (panel!="" or zone!=0)): parent_menu()
 			elif accept and panel!="": select()
-			elif accept and zone in [42,43]: hunt.action(self)
+			elif accept and zone in [42,43,49,50,51,52]: hunt.action(self)
 			elif accept and walk: decoy()
 			elif accept and zone==-1: visit()
 		down = current
@@ -1975,7 +2110,9 @@ func _physics_process(dt: float):
 			if panel=="court": court_tick(dt,palms,grips,tracked)
 			if panel=="": world.station.step(rig,palms,grips,tracked,move_axis,dt,offset)
 			world.shadow.visible = not setting("quiet_effects") and fmod(stamp,17)>14.2
-			if world.shadow.visible and panel=="" and cam.global_basis.z.dot((cam.global_position-world.shadow.global_position).normalized())>.89:
+			world.quiet_clue.visible=setting("quiet_effects") and not journal.has(Reels.key(36))
+			var clue:Node3D=world.quiet_clue if world.quiet_clue.visible else world.shadow
+			if clue.visible and panel=="" and cam.global_basis.z.dot((cam.global_position-clue.global_position).normalized())>.89:
 				journal.mark("watch")
 				discover(36)
 			world.friend.position.y = .87+.06*sin(stamp*3)
@@ -1998,16 +2135,21 @@ func _physics_process(dt: float):
 	var channel:=37 if walk and current_id.begins_with("card") else zone
 	room.pose(dt,channel,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y,rig.rotation.y,post)
 	crew.update(room,channel,rig.position,dt)
+	if xr: hud.edge_shade(setting("shade_edges") and panel=="" and (move_axis.length()>.2 or (city and absf(city.speed)>1.)))
 	if hud_delay<=0:
 		hud_delay=.07
 		redraw()
 
 func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked: Array):
 	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt,rig.basis)
+	if axis.length()<.15: blink_ready=true
 	if axis.length()>.2 and not walk.gear.hanging:
 		axis=axis.limit_length()
 		walk.pace=Vector3.ZERO
-		delta = Vector3(axis.x,0,-axis.y)*dt*2.7
+		delta = Vector3(axis.x,0,-axis.y)*dt*(1.72 if setting("slow_walk") else 2.7)
+		if setting("blink_step") and not room.guest:
+			delta=Vector3(axis.x,0,-axis.y).normalized()*.74 if blink_ready and axis.length()>.55 else Vector3.ZERO
+			if delta.length()>.2: blink_ready=false
 	if room.guest: offline_run=false
 	walk.shared_clock = room.guest!=0 and not current_id.begins_with("card")
 	if walk.shared_clock:
@@ -2020,7 +2162,10 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	var speed := 2.0 if room.admin and room.powers[2] else 1.0
 	var contact := [null,null]
 	for i in 2:
-		if tracked[i]: contact[i]=rig.basis*hands_in[i]+Vector3.UP*walk.lift
+		if tracked[i]:
+			var hand:Vector3=hands_in[i]
+			if setting("short_reach"): hand+=(hand-Vector3(0,1.22,0)).limit_length(.5)*.42
+			contact[i]=rig.basis*hand+Vector3.UP*walk.lift
 	for row in room.team:
 		if walk.shared_clock and int(row[0])!=room.guest and int(row[1])==zone and row[8].size()==3:
 			var p = row[8]
@@ -2034,7 +2179,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	for other in crew.actors.values():
 		if other.root.position.distance_to(walk.pos)<2.8: walk.hunter.crowd+=1
 	var previous:Vector3=walk.pos
-	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed)
+	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed,setting("blink_step") and not room.guest and delta.length()>.7)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
 	sound.footsteps(walk,previous.distance_to(walk.pos),setting("quiet_effects"))
 	world.tune(walk.scene_lock,contact)
@@ -2051,7 +2196,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			else: notice("Światła %d/3"%compass.lit,Lang.word("Lights %d/3")%compass.lit)
 	for i in 3:
 		world.seals[i].material_override=island.paint(Island.MINT if walk.chamber else (Island.BRASS if i==(walk.pieces+zone)%3 else Island.DARK))
-	if episodes!=walk.hunter.total:
+	if episodes!=walk.hunter.total and not setting("quiet_effects"):
 		sound.ring([4,1,0,2][walk.hunter.last_scare],walk.pos+Vector3(1,1,2))
 		world.shade.position=walk.pos+rig.basis*Vector3(1.7,0,-3.3)
 		world.shade.rotation.y=rig.rotation.y
@@ -2059,7 +2204,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	if not setting("quiet_effects") and walk.hunter.sudden>0 and walk.hunter.last_scare==2: world.lantern.light_color=Color("f64553")
 	else: world.lantern.light_color=world.glow
 	var gear = walk.gear
-	if gear.tapped and xr:
+	if gear.tapped and xr and not setting("quiet_effects"):
 		for i in 2:
 			if tracked[i]: controllers[i].trigger_haptic_pulse("haptic",0,.14,.035,0)
 	if gear.installed:
@@ -2108,7 +2253,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 				var story=walk.scene_lock.LINES[walk.sector][0 if walk.count==1 else 2]
 				notice(story[0],story[1])
 			sound.ring(walk.count%4,rig.position)
-			if xr: controllers[walk.last_hand].trigger_haptic_pulse("haptic",0,.28,.05,0)
+			if xr and not setting("quiet_effects"): controllers[walk.last_hand].trigger_haptic_pulse("haptic",0,.28,.05,0)
 		"egg":
 			if current_id.begins_with("card"):
 				journal.mark("postcard/"+post)

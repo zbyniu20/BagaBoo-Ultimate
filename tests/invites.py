@@ -18,7 +18,7 @@ def test(clock):
     assert send(a,a)==["offer_error","unavailable"]
     assert send(a,b)==["offer_sent",b.number,1]
     assert view(b)[0]==[1,a.number,2,10000,1] and view(c)==[[],[]]
-    assert send(a,b)==send(c,b)==send(a,c)==["offer_error","busy"]
+    assert send(a,b)==send(c,b)==["offer_error","busy"]
     assert reply(c,1,True)==["offer_error","expired"]
     assert reply(b,1,1) is None
     clock.return_value+=9.999

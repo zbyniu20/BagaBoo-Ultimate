@@ -1,5 +1,17 @@
 extends RefCounted
 
+var access=preload("res://scripts/access.gd").new()
+var hidden:={}
+var personal:=true
+
+func revoke():
+	access.reset()
+	leave()
+	hidden.clear()
+	endpoint=""
+	retry_code=""
+	trust=null
+
 var wire := WebSocketPeer.new()
 var trust: X509Certificate
 var guest := 0
@@ -26,7 +38,7 @@ func binary(raw:PackedByteArray)->PackedByteArray:
 	var empty:=PackedByteArray()
 	if raw.size()<4: return empty
 	if raw.size()==484 and raw[2]==0 and raw[3]==0:
-		if not quiet: voice.emit(raw.decode_u32(0),raw.slice(4))
+		if not quiet and access.audio(): voice.emit(raw.decode_u32(0),raw.slice(4))
 		return empty
 	if not stream_ready: return empty
 	if raw[0]==90 and raw[1]==52 and raw.size()>6 and raw.size()<=65535:
@@ -43,12 +55,12 @@ func binary(raw:PackedByteArray)->PackedByteArray:
 			if delta==0 or delta>32767: return empty
 			skipped+=delta-1
 		sequence=seq
-		if not quiet:
+		if not quiet and access.audio():
 			for i in range(4,raw.size(),484): voice.emit(raw.decode_u32(i),raw.slice(i+4,i+484))
 	return empty
 
 func reconnect():
-	if endpoint!="" and retry_code!="": join_room(endpoint,retry_code)
+	if access.social() and endpoint!="" and retry_code!="": join_room(endpoint,retry_code)
 
 func account_path() -> String:
 	return identity_path+"."+endpoint.sha256_text().left(24)+".pass"
@@ -97,7 +109,7 @@ func seconds_left()->int:
 	return ceili(maxi(0,endpoint_ms-Time.get_ticks_msec())/1000.)
 
 func can_answer()->bool:
-	return guest!=0 and offer.size()==5 and int(offer[0])!=answered and seconds_left()>0
+	return access.social() and guest!=0 and offer.size()==5 and int(offer[0])!=answered and seconds_left()>0
 
 func answer_level(value:bool):
 	if not can_answer(): return
@@ -124,6 +136,7 @@ signal voice(id: int, pcm: PackedByteArray)
 
 func join_room(url: String, pin: String) -> void:
 	leave()
+	if not access.social(): return
 	if not url.begins_with("wss://") and not url.begins_with("ws://127.0.0.1:"):
 		status = "TLS"
 		return
@@ -140,12 +153,13 @@ func join_room(url: String, pin: String) -> void:
 	status = "..." if active else "OFFLINE"
 
 func send(data: Array) -> void:
-	if active and wire.get_ready_state()==WebSocketPeer.STATE_OPEN:
+	if access.social() and active and wire.get_ready_state()==WebSocketPeer.STATE_OPEN:
 		wire.send_text(JSON.stringify(data))
 
 func leave() -> void:
 	if active: wire.close()
 	active = false
+	hidden.clear()
 	stream_ready=false
 	sequence=-1
 	skipped=0
@@ -182,6 +196,9 @@ func leave() -> void:
 
 func poll() -> void:
 	if not active: return
+	if not access.social():
+		revoke()
+		return
 	wire.poll()
 	if wire.get_ready_state() == WebSocketPeer.STATE_OPEN and not requested:
 		send(["hello",3,code,credential] if enabled else ["hello",3,code])

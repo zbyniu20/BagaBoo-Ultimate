@@ -13,6 +13,7 @@ func receive(id: int, pcm: PackedByteArray):
 	var wave := Voice.decode(pcm)
 	heard = wave[0].x == 0 and wave[3].x > .35 and wave[9].y<-.35
 
+var finished:=0
 var sent := -1
 var target := 0
 var rejected := false
@@ -22,6 +23,7 @@ func _initialize():
 	target = int(args[0])
 	room.event.connect(message)
 	room.voice.connect(receive)
+	room.access=preload("lab_access.gd").new()
 	room.join_room("ws://127.0.0.1:"+args[1],args[2])
 
 func message(p):
@@ -49,7 +51,7 @@ func _process(dt):
 	room.pose(dt,-1,Vector3.ZERO,Vector3.UP*1.6,Vector3.LEFT,Vector3.RIGHT)
 	if room.count==target and room.team.size()==target and solved and rejected and not joined:
 		joined = true
-		print("ready ",room.guest," ",puzzle.answer)
+		print("ready")
 	if room.guest==1 and Time.get_ticks_msec()-last_frame > 50:
 		var frames := PackedVector2Array()
 		for i in 480: frames.append(Vector2.ONE*.45*sin(i*TAU/12.))
@@ -59,6 +61,8 @@ func _process(dt):
 		room.send(["note",room.cycle,int(room.score[room.notes])])
 		sent = room.notes
 	if room.won==1 and joined and not room.admin and (room.guest==1 or heard):
+		if not finished: finished=Time.get_ticks_msec()
+		if Time.get_ticks_msec()-finished<1600: return false
 		print("concert ",room.won)
 		quit(0)
 	if Time.get_ticks_msec()-start>45000:

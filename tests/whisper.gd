@@ -4,6 +4,7 @@ func run():
 	app=preload("res://scenes/station.tscn").instantiate()
 	app.journal=preload("res://scripts/journal.gd").new(fn)
 	app.medal=preload("res://scripts/medal.gd").new(fn+".cfg")
+	app.room.access=preload("lab_access.gd").new()
 	root.add_child(app)
 	app.set_physics_process(false)
 	var loud:=PackedByteArray()

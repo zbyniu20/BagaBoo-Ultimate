@@ -15,6 +15,7 @@ var last_hit:=0.
 var previous_hand
 var ready:=false
 var swing:=0.
+var history:=[]
 var saved_round:=-1
 
 func setup(w,id:int,net:bool,journal):
@@ -46,7 +47,11 @@ func setup(w,id:int,net:bool,journal):
 			w.block(Vector3((j-8)*.25,1.3,-8+n*s),Vector3(.022,2.58,.04),color)
 		w.block(Vector3(0,2.94,-8+n*s),Vector3(n*2,.05,.1),color)
 	w.bake()
-	if id==43:
+	if id in [44,45]:
+		var radius:=1.6 if id==44 else 1.15
+		orb=w.ink.shape(w,Vector3(0,.035,-8),Vector3(radius*2,.05,radius*2),"ffbf57","pole")
+		w.ink.shape(orb,Vector3(0,23,0),Vector3(.16,12,.16),"37eed1","gem")
+	elif id==43:
 		orb=w.ink.shape(w,Vector3(0,.39,-8),Vector3.ONE*.76,"ffe1ae","gem")
 	else:
 		cursor=w.ink.shape(w,Vector3.ZERO,Vector3(.91,.033,.91),"37eed1")
@@ -79,7 +84,7 @@ func apply_blocks(w,data:Dictionary,rev:int):
 
 func clear(p:Vector3)->bool:
 	if mode<42: return free_at(p)
-	if mode==43: return absf(p.x)<10.97 and absf(p.z+8.)<10.97
+	if mode>=43: return absf(p.x)<10.97 and absf(p.z+8.)<10.97
 	if absf(p.x)>=9.95 or absf(p.z+8.)>=9.95: return false
 	for i in tiles:
 		if cell(i).distance_squared_to(p)<.52: return false
@@ -108,6 +113,7 @@ func action(app):
 		if cell(focus).distance_to(pos)<.86 or cell(focus).length()<1.6: return
 		if value==3: data.erase(focus)
 		else: data[focus]=value+1
+		remember_board()
 		apply_blocks(app.world,data,revision+1)
 		app.journal.data.blocks=tiles.duplicate()
 		app.journal.save()
@@ -154,8 +160,8 @@ func receive(app,dt:float):
 	step=int(b[9])
 	frozen=mode!=42 and (phase==3 or (phase==2 and (team<0 or caught.has(float(room.guest)) or (mode==39 and team==0 and grace>0))))
 	if mode==42: apply_blocks(app.world,b[12],int(b[11]))
-	if mode==43:
-		var target:=Vector3(b[10][0],.39,b[10][1])
+	if mode>=43:
+		var target:=Vector3(b[10][0],.39 if mode==43 else .035,b[10][1])
 		orb.position=target if orb.position.distance_to(target)>3. else orb.position.lerp(target,1.-exp(-22.*dt))
 	for row in room.team:
 		if int(row[0])!=room.guest or int(row[1])!=mode: continue
@@ -174,7 +180,7 @@ func receive(app,dt:float):
 		var a=app.crew.actors[id]
 		var side:=int(teams.get(str(id),-1))
 		var seeker:=side==0 and mode in [39,40]
-		a.root.visible=mode==42 or phase!=2 or (side>=0 and not (mode==39 and team==0 and grace>0))
+		a.root.visible=not a.get("in_bubble",false) and (mode==42 or phase!=2 or (side>=0 and not (mode==39 and team==0 and grace>0)))
 		a.tag.visible=mode!=39 or phase!=2 or seeker or caught.has(float(id))
 		a.tag.modulate=Color("72bdff" if caught.has(float(id)) else ("ffbf57" if side==0 else "37eed1"))
 		if seeker and phase==2 and not a.has("mask"):
@@ -212,9 +218,39 @@ func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 			cursor.position=cell(focus)+Vector3.UP*(.04+float(tiles.get(focus,0))*.76)
 			var ok:=cell(focus).distance_to(pos)<=2.65 and cell(focus).length()>=1.6 and (tiles.size()<80 or tiles.has(focus))
 			cursor.material_override=app.island.paint("37eed1" if ok else "ff6162")
+	if mode==44 and not online:
+		elapsed+=dt
+		orb.position=Vector3(6*sin(elapsed*.34),.035,-8+6*cos(elapsed*.34))
+		if pos.distance_to(orb.position)<1.6: points[0]+=dt
+	if mode==45 and not online and pos.distance_to(orb.position)<1.15:
+		points[0]+=1
+		orb.position=[Vector3(6,.035,-14),Vector3(-6,.035,-14),Vector3(-6,.035,-2),Vector3(6,.035,-2)][step%4]
+		step+=1
 	if mode==43:
 		if not online: practice(dt)
 		if valid[1] and previous_hand!=null and hands[1].distance_to(previous_hand)<.28:
 			var speed:float=(previous_hand.z-hands[1].z)/maxf(dt,.001)
 			if speed>1.3 and grips[1]<.3: action(app)
 		previous_hand=hands[1] if valid[1] else null
+
+func remember_board():
+	history.append(tiles.duplicate())
+	if history.size()>24: history.pop_front()
+
+func transform_board(app,kind:int)->bool:
+	if mode!=42 or online or kind not in [0,1,2]: return false
+	var next:={}
+	if kind==0:
+		if history.is_empty(): return false
+		next=history.back()
+	else:
+		for i in tiles:
+			var idx:int=(19-i/20)+(i%20)*20 if kind==1 else 19-i%20+(i/20)*20
+			next[idx]=tiles[i]
+	for idx in next:
+		if cell(idx).distance_to(pos)<.86 or cell(idx).length()<1.6: return false
+	if kind==0: history.pop_back()
+	else: remember_board()
+	apply_blocks(app.world,next,revision+1)
+	app.journal.data.blocks=tiles.duplicate()
+	return app.journal.save()

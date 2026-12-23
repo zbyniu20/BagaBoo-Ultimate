@@ -148,6 +148,7 @@ func gesture(a:Dictionary,q:Array):
 	var talking:bool=a.get("talking",false)
 	var label:String=("◖  " if talking else "")+("★ BoyIsGamer" if a.boss else "#%d"%int(a.id))+("  ◗" if talking else "")
 	a.tag.text=sign+"  "+label if sign!="" else label
+	if a.get("sign",-1) in range(10): a.tag.text+="  "+preload("res://scripts/phrases.gd").t(a.sign)
 	if left or right:
 		var hand:Node3D=a.palms[1 if right else 0]
 		hand.rotation.x=1.2
@@ -174,11 +175,20 @@ func update(room, zone: int, local: Vector3, dt: float):
 		var id := int(row[0])
 		if id == room.guest or int(row[1])!=zone or row[3].size()!=10: continue
 		var p = row[2]
+		if room.hidden.has(id): continue
 		var q = row[3]
 		seen[id] = true
 		if actors.has(id) and actors[id].boss!=row[4]: drop(id)
 		if not actors.has(id): actors[id] = model(id,row[4])
 		var a = actors[id]
+		var code:=int(row[17]) if row.size()>17 and not room.quiet and not voice.muted.get(id,false) else -1
+		if code!=a.get("sign",-1):
+			a.sign=code
+			a.settle=0.
+		var in_bubble:bool=room.personal and Vector3(p[0],p[1],p[2]).distance_squared_to(local)<.65
+		if in_bubble: a.root.hide()
+		elif a.get("in_bubble",false): a.root.show()
+		a.in_bubble=in_bubble
 		var talking:bool=voice.voices.has(id)
 		if a.get("talking",false)!=talking:
 			a.talking=talking

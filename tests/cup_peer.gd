@@ -15,6 +15,7 @@ func start():
 	app = preload("res://scenes/station.tscn").instantiate()
 	app.journal = preload("res://scripts/journal.gd").new(base)
 	app.medal = preload("res://scripts/medal.gd").new(base+".cfg")
+	app.room.access=preload("lab_access.gd").new()
 	root.add_child(app)
 	app.parent_menu()
 	choose(3)

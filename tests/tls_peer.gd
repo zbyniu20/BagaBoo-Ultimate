@@ -17,6 +17,7 @@ func _initialize():
 	room.identity_path=args[2]
 	room.event.connect(event)
 	room.voice.connect(audio)
+	room.access=preload("lab_access.gd").new()
 	room.join_room(args[0],"672658")
 
 func audio(_id,wave):

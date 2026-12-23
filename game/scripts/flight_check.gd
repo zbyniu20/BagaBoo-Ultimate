@@ -111,5 +111,5 @@ func export_local()->bool:
 	var ok:=file.get_error()==OK
 	file.close()
 	# Only a deliberate export emits the aggregate counters into the app log.
-	if ok and OS.has_feature("android"): print("BBU109_FRAMES ",summary)
+	if ok and OS.has_feature("android"): print("BBU110_FRAMES ",summary)
 	return ok

@@ -16,6 +16,7 @@ class Invitations:
     def __init__(self):
         self.pending={}
         self.attempts={}
+        self.retry={}
         self.outcomes={}
         self.sequence=0
 
@@ -48,13 +49,16 @@ class Invitations:
                 or src.zone!=args[1] or src.number in dst.silenced or dst.number in src.silenced
                 or not src.pose or now-src.seen>2):
             return ["offer_error","unavailable"]
-        if dst.number in self.pending or any(p.sender==src.number for p in self.pending.values()):
+        if dst.number in self.pending or sum(src.number in (p.sender,p.target) for p in self.pending.values())>=3 or sum(dst.number in (p.sender,p.target) for p in self.pending.values())>=3:
             return ["offer_error","busy"]
         if 30<=src.zone<=36 and src.zone-30 not in dst.solved:
             return ["offer_error","locked"]
         pair=(self.key(src),self.key(dst))
         count=self.attempts.get(pair,0)
-        if count>=3: return ["offer_error","limit"]
+        if count>=3:
+            if now<self.retry.get(pair,0): return ["offer_error","limit"]
+            count=0
+        self.retry[pair]=now+30
         self.sequence+=1
         self.attempts[pair]=count+1
         self.pending[dst.number]=Offer(self.sequence,src.number,dst.number,src.zone,src.route,now+10,pair,count+1)

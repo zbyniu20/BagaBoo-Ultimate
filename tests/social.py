@@ -73,3 +73,13 @@ assert a.tiles and s.arenas[42].tiles
 s.leave(h)
 assert not s.arenas[42].tiles
 print("Social: 2/30, hide countdown, round timeout, chain infection, contest and rotation, goals, edit race, room cleanup passed")
+
+for count in [2,30]:
+    for zone in (44,45):
+        s,a,peers,tick,t=start(zone,count)
+        for i in range(1,270):
+            if a.phase==3: break
+            peers[0].position=[a.ball[0],0,a.ball[1]]
+            tick(t+i*.15)
+        assert a.phase==3 and a.winner==0 and a.scores[1]==0
+print("Beacon and star relay • 2 and 30 synthetic poses OK")

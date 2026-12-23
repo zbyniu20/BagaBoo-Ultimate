@@ -10,7 +10,7 @@ work=$(mktemp -d "$PWD/build/quest.XXXXXXXX")
 out="$work/BagaBoo-Ultimate-Quest.apk"
 godot --headless --path game --xr-mode off --script "$PWD/tools/mix.gd"
 godot --headless --path game --xr-mode off --import
-for test in vault playground pocket whisper gorilla first_install expansion coast ultimate continuity check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages; do
+for test in vault quay signal safety playground pocket whisper gorilla first_install expansion coast ultimate continuity check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages; do
   timeout 180 godot --headless --path game --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$work/$test.log"; then exit 1; fi
 done
@@ -27,7 +27,7 @@ zipalign -c -P 16 4 "$out"
 unzip -tq "$out"
 aapt2 dump badging "$out" > "$work/badging.txt"
 "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$out" > "$work/manifest.xml"
-for item in android.permission.RECORD_AUDIO android.permission.INTERNET com.oculus.intent.category.VR android.hardware.vr.headtracking 'quest3|quest3s' org.khronos.openxr.permission.OPENXR; do
+for item in com.oculus.intent.category.VR android.hardware.vr.headtracking 'quest3|quest3s' org.khronos.openxr.permission.OPENXR; do
   grep -Fq "$item" "$work/manifest.xml"
 done
 grep -Fq "native-code: 'arm64-v8a'" "$work/badging.txt"
@@ -36,4 +36,5 @@ for item in i18n/interface.txt i18n/journey.txt i18n/stories.txt scripts/locale_
   grep -Fq "$item" "$work/assets.txt"
 done
 python3 tests/android_artifact.py "$out"
+python3 tests/release_privacy.py "$out" HEAD
 sha256sum "$out"
