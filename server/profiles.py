@@ -44,8 +44,8 @@ class Profiles:
             self.db.execute("INSERT OR IGNORE INTO owner VALUES(1,?)",(player,))
         return self.owner()==player
 
-    def persist(self, guest):
+    def persist(self, guest, commit=True):
         if not guest.profile: return
         data = {key:getattr(guest,key) for key in ("coins","contracts","owned","vehicle","tuning","missions","wins")}
-        with self.db:
-            self.db.execute("UPDATE profiles SET state=? WHERE id=?", (json.dumps(data),guest.profile))
+        self.db.execute("UPDATE profiles SET state=? WHERE id=?", (json.dumps(data),guest.profile))
+        if commit: self.db.commit()

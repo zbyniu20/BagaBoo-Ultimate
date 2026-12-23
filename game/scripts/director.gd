@@ -173,6 +173,10 @@ func enter(id: int, custom := ""):
 		city.online = room.guest!=0
 		city.mode = 0 if city.online else 2
 		world.city()
+		world.cruiser=crew.vehicle(world,false,1)
+		world.siren=island.shape(world.cruiser,Vector3(0,1.34,0),Vector3(1.2,.26,.4),Island.CORAL)
+		world.cruiser.hide()
+		if not city.online: city.restore(journal.data.get("garage",[]))
 		dash = Node3D.new()
 		rig.add_child(dash)
 		island.shape(dash,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
@@ -225,6 +229,10 @@ func network_event(p: Array):
 		"port":
 			if not city or not room.guest: return
 			var cargo_before: int = city.load_mask
+			var prev_loss:int=city.loss
+			var prev_job:int=city.job
+			city.account(p)
+			if prev_loss<city.loss and prev_job: city_message("lost")
 			city.mode=int(p[1])
 			city.load_mask=int(p[2])
 			city.unavailable=int(p[3])
@@ -240,6 +248,12 @@ func network_event(p: Array):
 			elif city.load_mask>cargo_before: sound.ring(1,rig.position)
 			elif city.load_mask<cargo_before and city.mode==1: notice("Ładunek w garażu","Crate banked")
 			city.contracts=int(p[6])
+		"home":
+			if city:
+				city.home()
+				rig.position=Vector3.UP*offset
+				go("")
+		"funds","brake","walk": city_message(p[0])
 		"busy":
 			contract_pending=0
 			notice("Wróć pustym autem do garażu","Return to the garage empty")
@@ -280,6 +294,9 @@ func menu_list() -> Array:
 	match panel:
 		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection")]
 		"relics": return Relics.COLLECTION.map(func(row): return row[int(english)])
+		"garage": return Tide.FLEET.map(func(row): return row[int(english)])
+		"tune": return Tide.MODS.map(func(row): return row[int(english)])
+		"mission": return Tide.JOBS.map(func(row): return row[int(english)])
 		"contract": return [line("Kooperacja","Co-op"),line("Swobodna gra","Free roam")]
 		"arcade":
 			return Arcade.CARDS.map(func(row): return row[int(english)])
@@ -318,7 +335,7 @@ func menu_list() -> Array:
 			return items+["⌫","OK"]
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage")] if city else [])
 	return []
 
 func on_off(value: bool) -> String:
@@ -361,7 +378,7 @@ func parent_menu():
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
 		"admin","mute","kick","follow","gag","report": go("network")
-		"ride": go("break")
+		"ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
 			contract_pending=0
@@ -402,6 +419,8 @@ func select():
 				journal.save()
 				sound.ring(3,rig.position)
 				notice("Założono!","Equipped!")
+		"garage","tune","mission":
+			city_action("vehicle" if panel=="garage" else panel,cursor)
 		"contract":
 			contract_pending=cursor+1
 			room.send(["drive",contract_pending])
@@ -509,6 +528,15 @@ func select():
 			elif cursor==1 and current_id.begins_with("card"): enter(1,Atlas.from_card(post))
 			else: enter(zone+(1 if cursor==0 else 0))
 		"break":
+			var first:=7 if room.guest else 4
+			if city and cursor>=first:
+				match cursor-first:
+					0: go("garage",city.vehicle)
+					1: go("tune")
+					2: go("mission",city.job)
+					3: city_action("park")
+					4: city_action("rescue")
+				return
 			match cursor:
 				0: go("")
 				1: go("network")
@@ -573,6 +601,15 @@ func redraw():
 						part.material_override=mat
 				sub = line("Ślady  ","Traces  ") + "%d / %d"%[journal.stars(),Relics.COLLECTION[cursor][2]]
 				extra = line("Załóż","Wear") if journal.stars()>=Relics.COLLECTION[cursor][2] else line("Szukaj śladów na trasach","Find traces on trails")
+			"garage","tune","mission":
+				sub="◈ %d    •    %d/%d"%[city.coins,cursor+1,items.size()]
+				if panel=="garage":
+					extra=(line("Wybierz","Select") if city.owned&(1<<cursor) else line("Kup","Buy")+" %d"%Tide.FLEET[cursor][2])+"   •   %d km/h"%roundi(Tide.FLEET[cursor][3]*3.6)
+				elif panel=="tune":
+					extra=line("Zamontowano","Installed") if city.tuning&(1<<cursor) else line("Kup","Buy")+" %d"%Tide.MODS[cursor][2]
+				else:
+					extra=[line("Zwykłe dostawy","Standard deliveries"),line("Odbierz przesyłkę","Collect a parcel"),line("Dwa cele • zgub patrol","Two pickups • escape patrol"),line("Trzy cele • zespół lub solo","Three targets • team or solo")][cursor]
+					if cursor: extra+="   •   150 s   •   %d"%Tide.JOBS[cursor][2]
 			"contract":
 				extra = line("3 wspólne skrzynie. 900 monet do podziału.","3 shared crates. Split a 900 coin pot.") if cursor==0 else line("Własne skrzynie i zarobki. Wspólne miasto.","Personal cargo and pay. Same city.")
 			"arcade":
@@ -656,6 +693,10 @@ func redraw():
 			sub += "    •    CO-OP %d/3"%delivered
 		else: sub+="    •    FREE"
 		sub += "    •    $%d"%city.coins
+		if city.job:
+			extra=Tide.JOBS[city.job][en]+"  %ds"%ceili(city.deadline)
+			if city.chasing: extra+=line("   •   Patrol %d m","   •   Patrol %d m")%roundi(city.police.distance_to(city.pos))
+		if city.foot: extra=line("Pieszo • wróć do auta","On foot • return to the car")
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 	elif walk:
@@ -951,10 +992,32 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 	rig.position = city.pos+Vector3.UP*offset
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask
-	for i in 3: world.cargo[i].visible = not (unavailable & (1<<i)) and (i!=2 or not city.flooded)
+	dash.visible=not city.foot
+	if city.foot and not world.parked:
+		world.parked=crew.vehicle(world,city.mode==1,city.vehicle)
+		world.parked.position=city.parking
+		world.parked.rotation.y=city.parked_yaw
+	elif not city.foot and world.parked:
+		world.parked.queue_free()
+		world.parked=null
+	world.cruiser.visible=city.chasing
+	if city.chasing:
+		world.cruiser.position=city.police
+		world.cruiser.rotation.y=atan2(city.police.x-city.pos.x,city.police.z-city.pos.z)
+		world.siren.material_override=island.paint(Island.CORAL if sin(stamp*5)>0 else "72bdff")
+	for i in 3:
+		var marker=world.jobs[i]
+		marker.visible=i<Tide.SITES[city.job].size() and not city.seals&(1<<i)
+		if marker.visible:
+			marker.position=Tide.SITES[city.job][i]+Vector3.UP*(1+.1*sin(stamp*3))
+			marker.rotation.y=stamp
+	for i in 3: world.cargo[i].visible = not city.job and not (unavailable & (1<<i)) and (i!=2 or not city.flooded)
 	world.water.position.y = .18 if city.flooded else -1
 	match result:
+		"lost": city_message("lost")
 		"deliver":
+			journal.data.garage=city.config()
+			journal.save()
 			sound.ring(3,rig.position)
 			journal.mark("cargo"+str(city.paid))
 			notice("Ładunek dostarczony!","Delivered!")
@@ -962,3 +1025,25 @@ func city_tick(dt: float, axis: Vector2, brake: bool):
 			sound.ring(4,rig.position)
 			notice("Woda zalewa Dno!","Low town flooded!")
 		"cargo": sound.ring(1,rig.position)
+
+func city_message(message: String):
+	match message:
+		"lost": notice("Misja przerwana • spróbuj ponownie","Mission failed • try again")
+		"brake": notice("Najpierw zahamuj","Brake before exiting")
+		"busy": notice("Wróć do garażu bez ładunku i misji","Return empty without a mission")
+		"funds": notice("Za mało monet","Not enough coins")
+		"walk": notice("Podejdź bliżej auta","Approach the car")
+		"ok": sound.ring(3,rig.position)
+
+func city_action(op:String,idx:=-1):
+	if not city: return
+	if city.online:
+		room.send([op] if idx<0 else [op,idx])
+		go("")
+	else:
+		var msg:String=city.action(op,idx)
+		if msg=="ok":
+			journal.data.garage=city.config()
+			journal.save()
+			go("")
+		city_message(msg)

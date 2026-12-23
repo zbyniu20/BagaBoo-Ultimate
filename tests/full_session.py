@@ -1,8 +1,10 @@
 import os
+from tempfile import TemporaryDirectory
 from network import Station, serve, asyncio, pathlib, sys
 
 async def run(n,script="full_peer.gd"):
     os.environ["ALSA_CONFIG_PATH"]=str(pathlib.Path(__file__).with_name("silent-alsa.conf").resolve())
+    sandbox=TemporaryDirectory(prefix="station-test-")
     session=Station("383493", True)
     async with serve(session.session,"127.0.0.1",18559,compression=None,max_size=1024):
         stream=asyncio.create_task(session.snapshots())
@@ -11,7 +13,7 @@ async def run(n,script="full_peer.gd"):
             for i in range(n):
                 tasks.append(await asyncio.create_subprocess_exec("godot","--verbose","--max-fps","30","--audio-output-latency","60","--display-driver","headless","--audio-driver",os.environ.get("STATION_QA_AUDIO","ALSA"),"--xr-mode","off","--path","game",
                     "--script",str(pathlib.Path("tests",script).resolve()),"--",str(n),session.room,
-                    stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT))
+                    env=dict(os.environ,XDG_DATA_HOME=str(pathlib.Path(sandbox.name)/str(i))),stdout=asyncio.subprocess.PIPE,stderr=asyncio.subprocess.STDOUT))
                 await asyncio.sleep(.075)
             outputs=await asyncio.wait_for(asyncio.gather(*(t.communicate() for t in tasks)),65)
             wrong=[output[-1850:] for t,(output,_) in zip(tasks,outputs) if t.returncode or b"ERROR" in output or b"synced" not in output or b"leaked" in output]
@@ -22,5 +24,6 @@ async def run(n,script="full_peer.gd"):
             for t in tasks:
                 if t.returncode is None: t.kill()
             await asyncio.gather(*(t.wait() for t in tasks))
+            sandbox.cleanup()
 
 if __name__=="__main__": asyncio.run(run(int(sys.argv[1]),*sys.argv[2:]))

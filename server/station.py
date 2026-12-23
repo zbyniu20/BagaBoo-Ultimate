@@ -1,5 +1,6 @@
 """Private Station 59 session. Run one instance per session. Optional per-device persistence."""
 import argparse
+import harbor
 from pathlib import Path
 from profiles import Profiles
 import asyncio
@@ -70,6 +71,10 @@ class Guest:
     heat: float = 0
     pursuit: float = 0
     parking: list = field(default_factory=list)
+    patrol: list = field(default_factory=list)
+    trail: list = field(default_factory=list)
+    loss: int = 0
+    started: float = 0
     job: int = 0
     seals: int = 0
 
@@ -95,6 +100,7 @@ class Station:
         self.last_member = 0
         self.attempts = 0
         self.banked = 0
+        self.raid=harbor.Raid()
         self.contributors = set()
         self.water_start = time.monotonic()
 
@@ -144,17 +150,25 @@ class Station:
     def abandon(self,g):
         self.contributors.discard(g.number)
         g.mode = g.freight = 0
+        self.raid.members.discard(g.number)
+        g.foot=False
+        harbor.reset(g)
         g.mileage = 0
         if not self.crew():
             self.banked = 0
             self.contributors.clear()
+            self.raid=harbor.Raid()
 
-    def drive(self,g):
+    def drive(self,g,dt=.1):
         if not g.mode or g.riding: return
         x,_,z = g.position
-        if self.tide()>66 and z < -29:
+        if self.tide()>66 and z < -29 and (g.vehicle!=5 or g.foot):
             g.freight = 0
             return
+        if g.job:
+            harbor.contract(self,g,time.monotonic(),dt)
+            return
+        if g.foot: return
         together = g.mode==1
         unavailable = self.banked if together else 0
         for p in (self.crew() if together else [g]):
@@ -171,12 +185,14 @@ class Station:
             if self.banked==7:
                 crew=self.crew()
                 # Active couriers and their passengers share one pot once.
-                payees=[p for p in crew if p.number in self.contributors or p.riding in self.contributors]
+                payees=[p for p in crew if not p.job and (p.number in self.contributors or p.riding in self.contributors)]
+                if not payees: return
                 for p in payees:
                     p.coins += 900//len(payees)
                     p.contracts += 1
                     p.latest_delivery = 7
-                    self.store.persist(p)
+                with self.store.db:
+                    for p in payees: self.store.persist(p,False)
                 self.banked = 0
                 self.contributors.clear()
         else:
@@ -191,7 +207,10 @@ class Station:
             unavailable |= self.banked
             for p in self.crew(): unavailable |= p.freight
         return ["port",g.mode,g.freight,unavailable,self.banked if g.mode==1 else 0,
-                g.coins,g.contracts,g.latest_delivery]
+                g.coins,g.contracts,g.latest_delivery,g.owned,g.vehicle,g.tuning,g.foot,g.parking,
+                g.job,self.raid.mask if g.mode==1 and g.job==3 else g.seals,g.patrol if g.heat else [],g.loss,
+                max(0,round((self.raid.deadline if g.mode==1 and g.job==3 else g.started+150)-time.monotonic(),1)) if g.job else 0,
+                g.missions,g.wins]
 
     def issue(self):
         # Console only. Never sent to a guest. Reissue revokes the previous PIN.
@@ -335,8 +354,10 @@ class Station:
             if args[0] in self.guests:
                 (g.silenced.add if args[1] else g.silenced.discard)(args[0])
             return
+        if op in ("park","vehicle","mission","tune","rescue"):
+            return harbor.command(self,g,op,args,now)
         if op=="drive" and len(args)==1 and type(args[0]) is int and args[0] in (1,2) and 6 in g.solved:
-            if g.mode and (g.freight or g.riding or math.hypot(g.position[0],g.position[2])>2):
+            if g.mode and (g.freight or g.riding or g.foot or g.job or math.hypot(g.position[0],g.position[2])>2):
                 return ["busy"]
             if g.mode!=args[0]:
                 self.abandon(g)
@@ -349,7 +370,7 @@ class Station:
             other = self.guests.get(args[0])
             if not other or other is g or other.zone!=36 or g.hidden or other.hidden:
                 return ["seat",-1]
-            if (other.riding or g.riding or (other.invite==g.number and g.freight) or math.dist(g.position,other.position)>4 or
+            if (other.foot or g.foot or other.riding or g.riding or (other.invite==g.number and g.freight) or math.dist(g.position,other.position)>4 or
                     any(p.riding in (g.number,other.number) for p in self.guests.values())):
                 return ["seat",-1]
             if other.invite==g.number:
@@ -374,19 +395,23 @@ class Station:
                 return
             if zone==36:
                 x,_,z=values[:3]
-                if not g.riding and (abs(x)>16.01 or not -40.01<=z<=4.01 or
+                if not g.riding and (abs(x)>27.61 or not -63.61<=z<=4.01 or
                         (abs((x+6)%12-6)>3.61 and abs((z+6)%12-6)>3.61)): return
                 if g.zone!=36 and math.hypot(x,z)>2: return
                 if not g.riding and g.zone==36:
                     dist=math.dist((g.position[0],g.position[2]),(x,z))
-                    available=min(3,g.travel_budget+10*max(0,now-g.seen))
+                    limit=3.5 if g.foot else harbor.LIMIT[g.vehicle]+(1.7 if g.tuning&1 else 1.)
+                    available=min(4,g.travel_budget+limit*max(0,now-g.seen))
                     if dist > available:
-                        if math.hypot(x,z)>2: return
+                        if math.hypot(x,z)>2 or not (self.tide()>65 and g.position[2]<-25): return
+                        g.foot=False
+                        harbor.reset(g)
                         g.freight = 0
                         g.mileage = 0
                     else:
                         g.travel_budget = available-dist
                         g.mileage += dist
+            interval=min(.4,max(0.,now-g.seen))
             g.speed=math.dist(values[:3],g.position)/max(.04,now-g.seen) if zone==g.zone and g.seen else 0
             if zone!=g.zone:
                 g.noise=0
@@ -400,7 +425,7 @@ class Station:
                 if now-g.seen<1.5: return
             g.seen, g.zone, g.position, g.pose = now, zone, values[:3], values[3:-1]
             g.driver_yaw = values[-1]
-            if zone==36: self.drive(g)
+            if zone==36: self.drive(g,interval)
         if op == "note" and len(args)==2 and all(type(x) is int for x in args):
             # The ensemble in the station is a shared objective. One note per beat.
             cycle, note = args

@@ -39,7 +39,7 @@ func model(id: int, boss: bool) -> Dictionary:
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	return {"root":body,"chest":chest,"head":head,"palms":palms,"arms":arms,"elbows":elbows,"boss":boss,"new":true}
 
-func vehicle(parent: Node3D, team: bool) -> Node3D:
+func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 	var car := Node3D.new()
 	parent.add_child(car)
 	var paint: String = "11687c" if team else "9e343e"
@@ -50,6 +50,19 @@ func vehicle(parent: Node3D, team: bool) -> Node3D:
 		ink.shape(car,Vector3(side*.6,.68,1.49),Vector3(.32,.14,.08),"ff6162")
 		for end in [-1,1]:
 			ink.shape(car,Vector3(side*.83,.32,end*.98),Vector3(.62,.19,.62),"0e0b15","pole").rotation.z=PI/2
+	match model_id:
+		1:
+			ink.shape(car,Vector3(0,1.08,1.29),Vector3(1.95,.11,.44),paint)
+			car.scale=Vector3(1.05,.82,1.15)
+		2:
+			ink.shape(car,Vector3(0,1.06,1.54),Vector3(.66,.65,.25),"172232","gem")
+			car.scale.y=1.16
+		3:
+			ink.shape(car,Vector3(0,1.39,.73),Vector3(1.68,1.21,1.6),paint)
+		4:
+			ink.shape(car,Vector3(0,1.41,.7),Vector3(.17,1.8,.17),"ffbf57").rotation.x=.74
+		5:
+			for s in [-1,1]: ink.shape(car,Vector3(s*.97,.44,0),Vector3(.48,.52,3.55),"ffbf57","gem")
 	return car
 
 func drop(id: int):
@@ -77,11 +90,13 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if actors.has(id) and actors[id].boss!=row[4]: drop(id)
 		if not actors.has(id): actors[id] = model(id,row[4])
 		var a = actors[id]
-		var driving: bool = zone==36 and int(row[6])==0 and room.seat!=id
+		var driving: bool = zone==36 and int(row[6])==0 and room.seat!=id and (row.size()<14 or not row[13])
 		var coop := int(row[10])==1
-		if driving and (not a.has("car") or a.coop!=coop):
+		var spec:=int(row[12]) if row.size()>=13 else 0
+		if driving and (not a.has("car") or a.coop!=coop or a.spec!=spec):
 			if a.has("car"): a.car.free()
-			a.car = vehicle(a.root,coop)
+			a.car = vehicle(a.root,coop,spec)
+			a.spec=spec
 			a.coop = coop
 		if a.has("car"):
 			a.car.visible = driving

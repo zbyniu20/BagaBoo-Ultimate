@@ -14,6 +14,10 @@ var lens: Node3D
 var socket: Node3D
 var gem: Node3D
 var egg: Node3D
+var cruiser: Node3D
+var parked: Node3D
+var siren: Node3D
+var jobs:=[]
 var water: Node3D
 var cargo := []
 var shadow: Node3D
@@ -235,12 +239,12 @@ func trail(walk, world: int):
 func city():
 	light("a2dafa")
 	moon(0)
-	for x in range(-1,2):
-		block(Vector3(12*x,-.23,-18),Vector3(8,.44,45),"233042")
-		for i in range(22): block(Vector3(12*x,.015,3-i*2),Vector3(.09,.025,1),GOLD)
-	for z in 4: block(Vector3(0,-.26,-12*z),Vector3(33,.48,8),"253547")
-	for x in [-6,6]:
-		for z in range(-30,0,12):
+	for x in range(-2,3):
+		block(Vector3(12*x,-.23,-30),Vector3(8,.44,69),"233042")
+		for i in range(34): block(Vector3(12*x,.015,3-i*2),Vector3(.09,.025,1),GOLD)
+	for z in 6: block(Vector3(0,-.26,-12*z),Vector3(55,.48,8),"253547")
+	for x in [-18,-6,6,18]:
+		for z in range(-54,0,12):
 			var h := 10+sin(x+z*.3)*4
 			block(Vector3(x,h*.5,z),Vector3(4.1,h,4.1),BLACK)
 			block(Vector3(x,h,z),Vector3(4.35,.13,4.35),RED)
@@ -248,7 +252,22 @@ func city():
 				for j in [-1,1]:
 					block(Vector3(x+j,i,z+2.07),Vector3(.78,.32,.04),GOLD if (i+j)%3==0 else "32667a")
 					block(Vector3(x+2.07*j,i,z),Vector3(.04,.32,2.9),LIGHT if i%4==0 else "32667a")
-	water = ink.shape(self,Vector3(0,-1,-39),Vector3(60,.2,20),"147680")
+			var col: String=[LIGHT,"ff6162","72bdff","fb90c4","ffbf57"][absi(z)/12]
+			for signum in [-1,1]:
+				var curb:=Vector3(x+signum*2.15,0,z)
+				block(curb+Vector3.UP*2.86,Vector3(.11,.18,4.35),col)
+				block(curb+Vector3.UP*1.1,Vector3(.12,2.2,1.05),"33496b")
+				for k in 6:
+					block(curb+Vector3(signum*.04,3.5+k*.28,1.7),Vector3(.14,.1,.48),col)
+				for k in [-1,1]:
+					var lamp:=Vector3(x+signum*2.17,0,z+k*2.17)
+					block(lamp+Vector3.UP*1.72,Vector3(.075,3.44,.075),BLACK)
+					block(lamp+Vector3.UP*3.48,Vector3(.28,.11,.28),"fff6ac","pole")
+	for i in 3:
+		var mark=ink.shape(self,Vector3.ZERO,Vector3(.86,1.5,.86),LIGHT,"roof")
+		for k in 3: ink.shape(mark,Vector3.UP*(.88+.23*k),Vector3(.95,.05,.95),GOLD,"pole")
+		jobs.append(mark)
+	water = ink.shape(self,Vector3(0,-1,-47),Vector3(60,.2,36),"147680")
 	for p in preload("res://scripts/tide.gd").CARGO:
 		var box = ink.shape(self,p+Vector3.UP*.66,Vector3.ONE*1.2,GOLD)
 		ink.shape(box,Vector3.ZERO,Vector3(1.02,.16,1.02),RED)
