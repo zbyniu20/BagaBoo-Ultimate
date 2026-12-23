@@ -1,0 +1,161 @@
+extends Node3D
+const Rules = preload("res://scripts/duet.gd")
+const BRASS := "ffb844"
+const DARK := "293058"
+const MINT := "37eed1"
+const CORAL := "ff6162"
+const TEAL := "11687c"
+const WOOD := "b76545"
+const CREAM := "fff0cf"
+
+var paints := {}
+var bridge: Array[Node3D] = []
+var beats: Array[Node3D] = []
+var pads: Array[Node3D] = []
+var bell: Node3D
+var keeper: Node3D
+var pulse: Node3D
+
+func paint(hex: String) -> StandardMaterial3D:
+	if not paints.has(hex):
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(hex)
+		mat.roughness = 0.88
+		if hex in [MINT, CORAL, "fff6ac"]:
+			mat.emission_enabled = true
+			mat.emission = Color(hex)
+			mat.emission_energy_multiplier = 0.5
+		paints[hex] = mat
+	return paints[hex]
+
+func shape(parent: Node3D, at: Vector3, size: Vector3, hex: String, kind := "box") -> MeshInstance3D:
+	var part := MeshInstance3D.new()
+	if kind == "box":
+		part.mesh = BoxMesh.new()
+	elif kind == "gem":
+		var gem := SphereMesh.new()
+		gem.radial_segments = 8
+		gem.rings = 4
+		part.mesh = gem
+	else:
+		var drum := CylinderMesh.new()
+		drum.radial_segments = 12
+		drum.height = 1.0
+		drum.top_radius = 0.02 if kind == "roof" else 0.5
+		part.mesh = drum
+	part.material_override = paint(hex)
+	parent.add_child(part)
+	part.position = at
+	part.scale = size
+	return part
+
+func hand(parent: Node3D, side: float, color: String) -> Node3D:
+	var palm := Node3D.new()
+	parent.add_child(palm)
+	shape(palm, Vector3.ZERO, Vector3(.144,.099,.156), color, "gem")
+	for i in range(-1,2):
+		shape(palm,Vector3(.044*i,0,-.083),Vector3(.047,.06,.113-.018*abs(i)),color,"gem")
+	shape(palm,Vector3(-.068*side,.004,-.027),Vector3(.061,.067,.088),color,"gem")
+	shape(palm,Vector3(0,0,.055),Vector3(.14,.04,.113),BRASS,"pole").rotation.x = PI/2
+	return palm
+
+func _ready() -> void:
+	var env := Environment.new()
+	var sky := Sky.new()
+	var colors := ProceduralSkyMaterial.new()
+	colors.sky_top_color = Color("316fc8")
+	colors.sky_horizon_color = Color("ffdab2")
+	colors.ground_horizon_color = Color("ffdab2")
+	colors.ground_bottom_color = Color("818ed4")
+	sky.sky_material = colors
+	env.sky = sky
+	env.background_mode = Environment.BG_SKY
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color("e5edff")
+	env.ambient_light_energy = 0.65
+	var world := WorldEnvironment.new()
+	world.environment = env
+	add_child(world)
+	var sun := DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-48,-34,0)
+	sun.light_energy = 1.12
+	add_child(sun)
+	shape(self, Vector3(8,5,-25),Vector3.ONE*5,"fff6ac","gem")
+	for i in 16:
+		var angle := TAU*i/16
+		var point := Vector3(sin(angle)*16, -5+sin(i*4.4)*1.6, cos(angle)*16-3)
+		shape(self,point,Vector3(11,4,9),"ffefdc","gem")
+		if i % 3 != 0:
+			tower(point + Vector3(0,4.0,0), i)
+	for i in 2:
+		var z := 0.0 if i == 0 else -8.1
+		shape(self,Vector3(0,-.62,z),Vector3(4.5,1.08,6),DARK)
+		for j in 17:
+			shape(self,Vector3(0,-.05,z+2.8-j*.35),Vector3(4.58,.1,.343),WOOD if j%2 else "cd8051")
+		for side in [-1,1]:
+			shape(self,Vector3(side*2.15,.045,z),Vector3(.13,.12,6),BRASS)
+			for k in [-2,0,2]:
+				shape(self,Vector3(side*2.15,.55,z+k),Vector3(.23,1.3,.23),TEAL,"pole")
+				shape(self,Vector3(side*2.15,1.25,z+k),Vector3(.27,.29,.27),BRASS,"gem")
+			shape(self,Vector3(side*.49,1.04,z),Vector3(.063,.075,6),MINT)
+			for k in [-2.7,2.7]:
+				shape(self,Vector3(side*.49,.51,z+k),Vector3(.065,1.02,.065),DARK)
+	for i in 7:
+		var plank := Node3D.new()
+		add_child(plank)
+		plank.position.z = -3.15 - i*.30
+		shape(plank,Vector3(0,-.075,0),Vector3(1.63,.15,.297),TEAL)
+		for side in [-1,1]:
+			shape(plank,Vector3(side*.49,1.04,0),Vector3(.063,.075,.30),MINT)
+			shape(plank,Vector3(side*.763,.018,0),Vector3(.065,.04,.28),BRASS)
+		plank.visible = false
+		bridge.append(plank)
+	for point in [Rules.LEFT, Rules.RIGHT]:
+		shape(self, point - Vector3.UP*.54, Vector3(.135,1,.135),DARK,"pole")
+		shape(self, point, Vector3(.40,.09,.40),BRASS,"pole")
+		pads.append(shape(self,point+Vector3.UP*.063,Vector3(.33,.054,.33),CORAL,"pole"))
+	for i in 4:
+		beats.append(shape(self,Vector3((i-1.5)*.24,1.63,-3.18),Vector3.ONE*.138,CREAM,"gem"))
+	for side in [-1,1]:
+		shape(self,Vector3(side*1.65,2.45,-6.8),Vector3(.44,4.95,.44),TEAL,"pole")
+		shape(self,Vector3(side*1.65,4.76,-6.8),Vector3(.61,.26,.61),BRASS,"pole")
+		shape(self,Vector3(side*1.65,5.4,-6.8),Vector3(.90,1.1,.90),CORAL,"roof")
+	shape(self,Vector3(0,4.79,-6.8),Vector3(3.28,.25,.32),DARK)
+	bell = Node3D.new()
+	add_child(bell)
+	bell.position = Vector3(0,4.7,-6.8)
+	for layer in [[.15,.23,.26],[.46,.65,.49],[.89,1.0,.38],[1.16,1.28,.21]]:
+		shape(bell,Vector3(0,-layer[0],0),Vector3(layer[1],layer[2],layer[1]),BRASS,"pole")
+	shape(bell,Vector3(0,-1.34,0),Vector3.ONE*.36,CORAL,"gem")
+	keeper = preload("res://assets/keeper.glb").instantiate()
+	add_child(keeper)
+	keeper.position = Vector3(0,1.26,-9.6)
+	keeper.scale = Vector3.ONE*1.23
+	pulse = hand(self,-1,MINT)
+	pulse.position = Rules.LEFT + Vector3.UP*.15
+	pulse.hide()
+
+func tower(p: Vector3, index: int) -> void:
+	var roof_color := TEAL if index % 2 else "e05259"
+	shape(self,p-Vector3.UP*3.1,Vector3(2.4,9,2.4),"e6a275","pole")
+	shape(self,p+Vector3.UP*1.5,Vector3(2.94,.3,2.94),DARK,"pole")
+	shape(self,p+Vector3.UP*3,Vector3(3.2,3.2,3.2),roof_color,"roof")
+	shape(self,p+Vector3.UP*4.67,Vector3.ONE*.40,BRASS,"gem")
+	for j in 6:
+		var a := TAU*j/6
+		shape(self,p+Vector3(sin(a)*1.14,.28,cos(a)*1.14),Vector3(.39,1.38,.26),DARK).rotation.y = a
+
+func display(game, seconds: float) -> void:
+	pulse.visible = game.phase == Rules.Phase.REPLAY
+	pulse.position.y = 1.21 + .25 * absf(sin(game.elapsed*PI/Rules.LOOP))
+	for i in 2:
+		pads[i].material_override = paint(MINT if game.phase > i else CORAL)
+	for i in 4:
+		var lit: bool = game.phase >= Rules.Phase.BRIDGE or (pulse.visible and (game.in_sync() or i < game.beat()%4))
+		beats[i].material_override = paint(MINT if lit else DARK)
+	for i in bridge.size():
+		var f := clampf((game.bridge_time/Rules.UNFOLD)*9-i,0,1)
+		bridge[i].visible = f>0
+		bridge[i].position.y = -1.8 * (1-f)*(1-f)
+	bell.rotation.z = .27*sin(seconds*4) if game.phase >= Rules.Phase.BRIDGE else 0.0
+	keeper.position.y = 1.26 + .07*sin(seconds*2)
