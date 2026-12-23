@@ -91,10 +91,11 @@ func _process(_dt):
 				print("synced port ",room.guest)
 				exiting=true
 				await create_timer(.5).timeout
+				DirAccess.remove_absolute(room.account_path())
 				room.leave()
 				app.queue_free()
 				await create_timer(.25).timeout
-				for ext in ["",".bak"]:
+				for ext in ["",".bak",".cfg"]:
 					if FileAccess.file_exists(base+ext): DirAccess.remove_absolute(base+ext)
 				quit()
 	return false

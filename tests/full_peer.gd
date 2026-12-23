@@ -62,6 +62,7 @@ func _process(_dt):
 		print("synced ",expected," ",room.guest)
 		await create_timer(1.7).timeout
 		app.voice.listen(false)
+		DirAccess.remove_absolute(room.account_path())
 		room.leave()
 		await physics_frame
 		await physics_frame

@@ -64,6 +64,7 @@ func _ready():
 	add_child(crew)
 	crew.ink = island
 	crew.voice = voice
+	room.identity_path=journal.path
 	room.event.connect(network_event)
 	room.voice.connect(crew.receive)
 	env = island.get_child(0).environment
@@ -188,6 +189,7 @@ func enter(id: int, custom := ""):
 func begin_gate(id: int):
 	next_door = id
 	if room.guest and room.ticket.has(id):
+		journal.mark("lock"+str(id))
 		enter(30+id)
 	elif room.guest:
 		go("wait")
@@ -246,15 +248,24 @@ func network_event(p: Array):
 				-1: notice("Podejdźcie bliżej • do 4 m","Move closer • within 4 m")
 				-2: notice("Zaproszenie wysłane","Passenger invited")
 				_: go("")
+		"reported": notice("Zgłoszono i wyciszono","Reported and muted")
+		"moderated": notice("Blokada głosu #"+str(p[1])+" "+on_off(p[2]),"Voice restriction #"+str(p[1])+" "+on_off(p[2]))
+		"reports":
+			var info:=""
+			for item in p[1].slice(0,5): info+=" #%d ×%d%s"%[int(item[0]),int(item[1])," M" if item[2] else ""]
+			notice("Zgłoszenia"+info,"Reports"+info)
+		"lit": notice("Latarnia chroni ekipę","Beacon shields the team")
 		"welcome":
+			for id in room.ticket: journal.mark("lock"+str(id))
 			if zone>=30: enter(-1)
 			go("network")
-			notice("Połączono","Connected")
+			if room.saved: notice("Połączono • profil "+str(room.profile),"Connected • profile "+str(room.profile))
+			else: notice("Nie zapisano profilu urządzenia","Unable to save device profile")
 		"offline":
 			if city: enter(-1)
 			voice.listen(false)
 			voice.muted.clear()
-			if panel in ["key","wait","admin","mute","kick"]: go("network")
+			if panel in ["key","wait","admin","mute","kick","gag","report","ride","follow","contract"]: go("network")
 			notice("Rozłączono • "+str(p[1]),"Disconnected • "+str(p[1]))
 		"role":
 			go("admin" if room.admin else "network")
@@ -290,10 +301,11 @@ func menu_list() -> Array:
 		"home": return [line("Zmień światło","Change lighting"),line("Nakarm stworka","Feed companion"),line("Motocykl Zbynia","Zbyniu's bike")]
 		"music": return ["DO","RE","MI","FA","SOL","LA"]
 		"network":
-			if not room.guest: return [line("Dołącz do pokoju","Join room"),line("Wróć","Back")]
-			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player")]
-		"admin": return [line("Olbrzym","Giant"),line("Niewidzialność","Invisible"),line("Szybkość ×2","Speed ×2"),line("Młotek • usuń","Hammer • kick")]
-		"kick","mute","ride","follow":
+			if not room.guest: return [line("Dołącz do pokoju","Join room"),line("Wróć","Back")]+([line("Połącz ponownie","Reconnect")] if room.endpoint!="" else [])+([line("Nowy profil urządzenia","New device profile")] if room.status=="4004" else [])
+			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player"),line("Zgłoś i wycisz","Report and mute")]
+		"reset_profile": return [line("Anuluj","Cancel"),line("Usuń dostęp do konta","Forget account access")]
+		"admin": return [line("Olbrzym","Giant"),line("Niewidzialność","Invisible"),line("Szybkość ×2","Speed ×2"),line("Młotek • usuń","Hammer • kick"),line("Blokada głosu","Restrict voice"),line("Zgłoszenia","Reports")]
+		"kick","mute","ride","follow","gag","report":
 			var people := []
 			for player in room.team:
 				var pid := int(player[0])
@@ -348,7 +360,7 @@ func parent_menu():
 		"top","break": go("")
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
-		"admin","mute","kick","follow": go("network")
+		"admin","mute","kick","follow","gag","report": go("network")
 		"ride": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
@@ -437,6 +449,8 @@ func select():
 		"network":
 			if room.guest==0:
 				if cursor==0: typing("host")
+				elif cursor==2: room.reconnect()
+				elif cursor==3: go("reset_profile")
 				else: parent_menu()
 			else:
 				match cursor:
@@ -447,15 +461,28 @@ func select():
 						if room.admin: go("admin")
 						else: typing("pair")
 					5: go("follow")
+					6: go("report")
 					4:
 						if city: enter(-1)
 						voice.listen(false)
 						voice.muted.clear()
 						room.leave()
 						parent_menu()
+		"reset_profile":
+			if cursor==1:
+				room.forget()
+				room.reconnect()
+			go("network")
+		"report":
+			room.send(["report",int(choice)])
+			if not voice.muted.get(int(choice),false): voice.mute(int(choice))
+			go("network")
+		"gag": room.send(["gag",int(choice)])
 		"admin":
 			if not room.admin: return
 			if cursor==3: go("kick")
+			elif cursor==4: go("gag")
+			elif cursor==5: room.send(["review"])
 			else: room.send([["giant","hidden","sprint"][cursor]])
 		"ride": room.send(["ride",int(choice)])
 		"follow":
@@ -651,6 +678,8 @@ func redraw():
 		hints = line("Chwyć i ciągnij   •   A  echo   •   B  pauza","Grip and pull   •   A  echo   •   B  pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
 	if room.invites and city and panel=="": extra = line("B • wsiądź do auta #","B • ride with #")+str(room.invites[0])
 	if flash_time>0 and panel!="key": extra = flash
+	if panel=="network" and room.profile: sub+="    •    ID %d"%room.profile
+	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
 	if journal.failed: extra = line("Błąd zapisu","Save error")
 	hud.show_text([top,title,sub,extra,hints],panel!="" and panel!="round")
 
@@ -822,7 +851,13 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	if axis.length()>.2 and not walk.gear.hanging:
 		walk.pace=Vector3.ZERO
 		delta = Vector3(axis.x,0,-axis.y)*dt*2.7
-	walk.shared_clock = room.guest!=0
+	walk.shared_clock = room.guest!=0 and not current_id.begins_with("card")
+	if walk.shared_clock:
+		walk.hunter.shared=room.hunts.get(str(zone),[])
+		if room.relays.has(float(zone)): walk.shield=maxf(walk.shield,.25)
+		if walk.hunter.signal_noise>0 and stamp-room.last_alert>.27:
+			room.send(["sound"])
+			room.last_alert=stamp
 	if walk.shared_clock: walk.beat_clock=room.tide
 	var speed := 2.0 if room.admin and room.powers[2] else 1.0
 	var contact := [null,null]
@@ -854,6 +889,9 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 		for i in 2:
 			if tracked[i]: controllers[i].trigger_haptic_pulse("haptic",0,.14,.035,0)
 	if gear.installed:
+		if room.guest and not world.lens.has_meta("fired"):
+			world.lens.set_meta("fired",true)
+			room.send(["relay"])
 		world.lens.position=gear.SOCKET+Vector3.UP*.14
 		if journal.mark("lens"+str(zone)):
 			sound.ring(5,world.lens.position)

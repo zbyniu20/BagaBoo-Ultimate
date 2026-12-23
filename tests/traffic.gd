@@ -88,6 +88,7 @@ func _process(_dt):
 				print("synced mixed traffic ",room.guest," ",app.city.coins)
 				exiting=true
 				await create_timer(2).timeout
+				DirAccess.remove_absolute(room.account_path())
 				room.leave()
 				app.queue_free()
 				await create_timer(.3).timeout

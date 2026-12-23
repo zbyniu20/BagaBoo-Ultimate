@@ -17,3 +17,6 @@ build/
 dist/
 
 .venv/
+
+*.pass
+*.sqlite3*

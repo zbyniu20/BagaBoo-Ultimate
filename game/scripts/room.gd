@@ -2,6 +2,37 @@ extends RefCounted
 
 var wire := WebSocketPeer.new()
 var guest := 0
+var identity_path := ""
+var profile := 0
+var hunts := {}
+var relays := []
+var endpoint := ""
+var retry_code := ""
+var last_seen := 0
+var enabled := false
+var credential := ""
+var last_alert := -1.
+var saved := true
+
+func reconnect():
+	if endpoint!="" and retry_code!="": join_room(endpoint,retry_code)
+
+func account_path() -> String:
+	return identity_path+"."+endpoint.sha256_text().left(24)+".pass"
+
+func forget():
+	if active or identity_path.is_empty(): return
+	if FileAccess.file_exists(account_path()): DirAccess.remove_absolute(account_path())
+
+func remember(token: String):
+	var f=FileAccess.open(account_path(),FileAccess.WRITE)
+	saved=f!=null
+	if saved:
+		f.store_string(token)
+		f.close()
+		saved=FileAccess.get_file_as_string(account_path())==token
+	if OS.get_name()=="Linux" and saved: FileAccess.set_unix_permissions(account_path(),384)
+
 var count := 0
 var cycle := 0
 var score := []
@@ -28,6 +59,12 @@ func join_room(url: String, pin: String) -> void:
 	if not url.begins_with("wss://") and not url.begins_with("ws://127.0.0.1:"):
 		status = "TLS"
 		return
+	endpoint=url
+	retry_code=pin
+	enabled=not identity_path.is_empty()
+	credential=""
+	last_seen=Time.get_ticks_msec()
+	if enabled and FileAccess.file_exists(account_path()): credential=FileAccess.get_file_as_string(account_path())
 	wire = WebSocketPeer.new()
 	code = pin
 	requested = false
@@ -42,6 +79,11 @@ func leave() -> void:
 	if active: wire.close()
 	active = false
 	guest = 0
+	profile=0
+	hunts.clear()
+	relays.clear()
+	credential=""
+	last_alert=-1.
 	tide = -1
 	seat = 0
 	ticket.clear()
@@ -61,9 +103,15 @@ func poll() -> void:
 	if not active: return
 	wire.poll()
 	if wire.get_ready_state() == WebSocketPeer.STATE_OPEN and not requested:
-		send(["hello",3,code])
+		send(["hello",3,code,credential] if enabled else ["hello",3,code])
+		credential=""
 		requested = true
 		code = ""
+	if Time.get_ticks_msec()-last_seen>12000:
+		leave()
+		status="TIMEOUT"
+		event.emit(["offline",4008])
+		return
 	if wire.get_ready_state() == WebSocketPeer.STATE_CLOSED:
 		var close := wire.get_close_code()
 		leave()
@@ -72,6 +120,7 @@ func poll() -> void:
 		return
 	for i in mini(32,wire.get_available_packet_count()):
 		var raw := wire.get_packet()
+		last_seen=Time.get_ticks_msec()
 		if not wire.was_string_packet():
 			if raw.size()==484: voice.emit(raw.decode_u32(0),raw.slice(4))
 			continue
@@ -82,6 +131,12 @@ func poll() -> void:
 				guest = int(p[1])
 				won = int(p[2])
 				status = "OK"
+				if p.size()>=7 and enabled:
+					if p[3] is String and p[3].length()==64: remember(p[3])
+					p[3]=""
+					profile=int(p[4])
+					for door in p[5]: ticket[int(door)]=true
+					admin=p[6]==true
 			"role": admin = p[1] == "BoyIsGamer"
 			"powers": powers = p.slice(1)
 			"room":
@@ -92,6 +147,9 @@ func poll() -> void:
 				count = int(p[6])
 				team = p[7]
 				tide = float(p[8])
+				if p.size()>=11:
+					hunts=p[9]
+					relays=p[10]
 				seat = 0
 				invites.clear()
 				for row in team:

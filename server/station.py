@@ -1,5 +1,7 @@
-"""Private Station 59 session. Run one instance per session. No account services."""
+"""Private Station 59 session. Run one instance per session. Optional per-device persistence."""
 import argparse
+from pathlib import Path
+from profiles import Profiles
 import asyncio
 import json
 import math
@@ -52,11 +54,35 @@ class Guest:
     latest_delivery: int = 0
     echo_at: list = field(default_factory=list)
     invite: int = 0
+    profile: int = 0
+    owned: int = 1
+    vehicle: int = 0
+    tuning: int = 0
+    missions: int = 0
+    wins: int = 0
+    noise: float = 0
+    speed: float = 0
+    style: int = 0
+    gagged: bool = False
+    last_report: float = -120
+    reported: int = 0
+    foot: bool = False
+    heat: float = 0
+    pursuit: float = 0
+    parking: list = field(default_factory=list)
+    job: int = 0
+    seals: int = 0
 
 
 class Station:
-    def __init__(self, room, secure=False):
+    def __init__(self, room, secure=False, database=':memory:'):
         self.room = room
+        self.store = Profiles(database)
+        self.require_profile=database!=":memory:"
+        self.banned = set()
+        self.resumes = {}
+        self.alerts = {}
+        self.relays = {}
         self.secure = secure
         self.guests = {}
         self.serial = 0
@@ -71,6 +97,43 @@ class Station:
         self.banked = 0
         self.contributors = set()
         self.water_start = time.monotonic()
+
+    def connect_profile(self, link, token):
+        if len(self.guests)>=CAP: return None
+        result=self.store.lookup(token)
+        if not result: return None
+        player, data, issued=result
+        if player in self.banned or any(p.profile==player for p in self.guests.values()): return None
+        g=self.admit(link)
+        g.profile=player
+        for key in ("coins","contracts","owned","vehicle","tuning","missions","wins"):
+            if key in data: setattr(g,key,data[key])
+        if self.admin is None and self.store.owner()==player:
+            self.admin=g
+        previous=self.resumes.pop(player,None)
+        if previous and previous[0]>time.monotonic():
+            g.solved,g.gagged=previous[1:]
+        return g,issued
+
+    def common(self):
+        now=time.monotonic()
+        result={}
+        for zone in {p.zone for p in self.guests.values() if 1<=p.zone<=35}:
+            team=[p for p in self.guests.values() if p.zone==zone and p.active and not p.hidden and now-p.seen<1.6]
+            if any(now-p.decoy<2 for p in team):
+                self.alerts.pop(zone,None)
+                continue
+            candidates=[p for p in team if p.noise>now or p.speed>2.65]
+            if candidates:
+                target=max(candidates,key=lambda p:(p.noise>now,p.speed,-p.number))
+                old=self.alerts.get(zone)
+                start=old[0] if old and old[1]>now else now
+                self.alerts[zone]=[start,now+1.6,target.position[0],target.position[2],target.number]
+            state=self.alerts.get(zone)
+            if team and state and state[1]>now:
+                start,_,x,z,number=state
+                result[str(zone)]=[x,z,min(3,round(max(0,now-start-.52),2)),number]
+        return result
 
     def tide(self):
         return (time.monotonic()-self.water_start)%90
@@ -113,12 +176,14 @@ class Station:
                     p.coins += 900//len(payees)
                     p.contracts += 1
                     p.latest_delivery = 7
+                    self.store.persist(p)
                 self.banked = 0
                 self.contributors.clear()
         else:
             g.coins += sum(value for i,value in enumerate((90,160,240)) if payload & (1<<i))
             g.contracts += 1
             g.latest_delivery = payload
+            self.store.persist(g)
 
     def account(self,g):
         unavailable = g.freight
@@ -143,6 +208,11 @@ class Station:
         return g
 
     def leave(self, g):
+        if g.profile and g.active:
+            self.store.persist(g)
+            now=time.monotonic()
+            self.resumes={k:v for k,v in self.resumes.items() if v[0]>now}
+            self.resumes[g.profile]=(now+120,g.solved.copy(),g.gagged)
         if self.admin is g:
             self.admin = None
         self.disembark(g)
@@ -155,6 +225,8 @@ class Station:
             self.last_member = 0
             self.cycle += 1
             self.codes.clear()
+            self.alerts.clear()
+            self.relays.clear()
 
     def disembark(self, guest):
         guest.riding = guest.invite = 0
@@ -169,6 +241,8 @@ class Station:
         if time.monotonic() > self.pin[1] or not isinstance(pin, str) or not pin.isascii():
             return False
         if not secrets.compare_digest(pin, self.pin[0]):
+            return False
+        if self.store.owner() is not None or (g.profile and not self.store.assign(g.profile)):
             return False
         self.pin = None
         self.admin = g
@@ -197,9 +271,36 @@ class Station:
         if g.rate < 1:
             return
         g.rate -= 1
-        if not isinstance(packet, list) or not packet:
+        if not isinstance(packet, list) or not packet or not isinstance(packet[0],str):
             return
         op, *args = packet
+        if op=="look" and len(args)==1 and type(args[0]) is int and 0<=args[0]<=200:
+            g.style=args[0]
+            return
+        if op=="report" and len(args)==1 and type(args[0]) is int and now-g.last_report>=30:
+            other=self.guests.get(args[0])
+            if other and other is not g:
+                other.reported+=1
+                g.last_report=now
+                g.silenced.add(other.number)
+                return ["reported",other.number]
+            return
+        if op=="gag" and self.admin is g and len(args)==1 and type(args[0]) is int:
+            other=self.guests.get(args[0])
+            if other and other is not g:
+                other.gagged=not other.gagged
+                return ["moderated",other.number,other.gagged]
+            return
+        if op=="review" and self.admin is g:
+            return ["reports",[[p.number,p.reported,p.gagged] for p in self.guests.values() if p.reported or p.gagged]]
+        if op=="sound" and not args and 1<=g.zone<=35 and not g.hidden:
+            g.noise=now+.44
+            return
+        if op=="relay" and not args and 1<=g.zone<=35 and not g.hidden and now-g.seen<1 and g.pose:
+            if math.hypot(g.position[0]+.84,g.position[2]+.32)<1.9 and self.relays.get(g.zone,0)<=now:
+                self.relays[g.zone]=now+25
+                return ["lit",g.zone]
+            return
         if op == "pair" and len(args)==1:
             return ["role", ADMIN if self.register(g, args[0]) or self.admin is g else ""]
         if op in ("giant", "hidden", "sprint", "kick"):
@@ -211,6 +312,7 @@ class Station:
                 target = self.guests.get(args[0])
                 if target and target is not g:
                     target.active = False
+                    if target.profile: self.banned.add(target.profile)
                     asyncio.create_task(target.link.close(4003, "Removed by BoyIsGamer"))
                 return
             if op=="hidden": self.disembark(g)
@@ -277,15 +379,17 @@ class Station:
                 if g.zone!=36 and math.hypot(x,z)>2: return
                 if not g.riding and g.zone==36:
                     dist=math.dist((g.position[0],g.position[2]),(x,z))
-                    g.travel_budget=min(3,g.travel_budget+10*max(0,now-g.seen))
-                    if dist > g.travel_budget:
+                    available=min(3,g.travel_budget+10*max(0,now-g.seen))
+                    if dist > available:
                         if math.hypot(x,z)>2: return
                         g.freight = 0
                         g.mileage = 0
                     else:
-                        g.travel_budget -= dist
+                        g.travel_budget = available-dist
                         g.mileage += dist
+            g.speed=math.dist(values[:3],g.position)/max(.04,now-g.seen) if zone==g.zone and g.seen else 0
             if zone!=g.zone:
+                g.noise=0
                 if g.zone==36: self.abandon(g)
                 self.disembark(g)
                 g.echo_at = []
@@ -319,14 +423,14 @@ class Station:
     def snapshot(self):
         # No private clues, pairing codes, network addresses or microphone data.
         actors = [[g.number,g.zone,g.position,g.pose,g is self.admin,g.giant,g.riding,g.invite,
-                   g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode]
+                   g.echo_at if time.monotonic()-g.decoy<2 else [],g.driver_yaw,g.mode,g.style,g.vehicle,g.foot,g.heat]
                   for g in self.guests.values() if not g.hidden and g.active]
         return ["room", self.cycle,self.score(),len(self.notes),self.last_member,
-                self.last_win,len(self.guests),actors,round(self.tide(),3)]
+                self.last_win,len(self.guests),actors,round(self.tide(),3),self.common(),[k for k,v in self.relays.items() if v>time.monotonic()]]
 
     async def voice(self, speaker, data):
         now = time.monotonic()
-        if (len(data)!=480 or not speaker.active or speaker.hidden or not speaker.pose
+        if (len(data)!=480 or speaker.gagged or not speaker.active or speaker.hidden or not speaker.pose
                 or now-speaker.sent<.024 or now-speaker.seen>2):
             return
         speaker.sent = now
@@ -349,15 +453,27 @@ class Station:
     async def session(self, ws):
         try:
             hello = json.loads(await asyncio.wait_for(ws.recv(), 6))
-            if hello != ["hello",VERSION,self.room]:
+            identified=isinstance(hello,list) and len(hello)==4
+            if (self.require_profile and not identified) or (hello[:3] if identified else hello) != ["hello",VERSION,self.room]:
                 await ws.close(4001, "Room or version mismatch")
                 return
-            g = self.admit(ws)
+            issued=""
+            if identified and len(self.guests)<CAP:
+                linked=self.connect_profile(ws,hello[3])
+                if not linked:
+                    await ws.close(4004,"Profile unavailable")
+                    return
+                g,issued=linked
+            else:
+                g = self.admit(ws)
             if not g:
                 await ws.close(4002, "Room full")
                 return
             try:
-                await ws.send(json.dumps(["welcome",g.number,self.last_win]))
+                welcome=["welcome",g.number,self.last_win]
+                if identified:
+                    welcome.extend([issued,g.profile,sorted(g.solved),self.admin is g])
+                await ws.send(json.dumps(welcome))
                 async for raw in ws:
                     if isinstance(raw,bytes):
                         await self.voice(g,raw)
@@ -395,10 +511,10 @@ async def run(opts):
         ctx.load_cert_chain(opts.cert,opts.key)
     if not local and not ctx:
         raise SystemExit("Use a trusted TLS certificate and --key for non-loopback sessions")
-    state = Station(opts.room or f"{secrets.randbelow(10**6):06}", local or bool(ctx))
+    state = Station(opts.room or f"{secrets.randbelow(10**6):06}", local or bool(ctx),opts.database)
     async with serve(state.session,opts.bind,opts.port,ssl=ctx,max_size=1024,compression=None,open_timeout=5):
         print("Private room",state.room,flush=True)
-        if opts.pair:
+        if opts.pair and state.store.owner() is None:
             import sys
             if not sys.stdout.isatty():
                 raise SystemExit("Use a private interactive console for pairing")
@@ -408,6 +524,7 @@ async def run(opts):
 
 if __name__=="__main__":
     parser=argparse.ArgumentParser()
+    parser.add_argument("--database", default=str(Path.home()/".station59"/"players.sqlite3"))
     parser.add_argument("--bind",default="127.0.0.1")
     parser.add_argument("--port",default=18559,type=int)
     parser.add_argument("--cert")
