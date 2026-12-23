@@ -1,0 +1,17 @@
+.godot/
+**/.godot/
+**/android/build/
+**/.gradle/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pem
+*.env
+.env*
+*.log
+*.blend1
+__pycache__/
+build/
+dist/
