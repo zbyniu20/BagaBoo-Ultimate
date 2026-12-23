@@ -5,6 +5,7 @@ var args := OS.get_cmdline_user_args()
 var stage := 0
 var initial := Time.get_ticks_msec()
 var mixed := false
+var driving_since:=0
 var exiting := false
 var expected := int(args[0])
 func _initialize():
@@ -67,6 +68,7 @@ func _process(_dt):
 						if not remote.has("car") or remote.coop!=(int(p[10])==1): mixed=false
 				if mixed:
 					key(KEY_W,true)
+					driving_since=Time.get_ticks_msec()
 					stage=4
 		4:
 			if app.city.pos.z < -33.2:
@@ -85,7 +87,7 @@ func _process(_dt):
 				stage=7
 		7:
 			if app.city.load_mask==0 and ((app.city.mode==1 and app.city.banked==4 and app.city.coins==0) or (app.city.mode==2 and app.city.coins==240)):
-				print("synced mixed traffic ",room.guest," ",app.city.coins)
+				print("synced mixed traffic ",room.guest," ",app.city.coins," setup_ms ",driving_since-initial," drive_ms ",Time.get_ticks_msec()-driving_since)
 				exiting=true
 				await create_timer(2).timeout
 				DirAccess.remove_absolute(room.account_path())

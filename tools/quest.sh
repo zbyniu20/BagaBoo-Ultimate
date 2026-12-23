@@ -8,6 +8,7 @@ export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
 mkdir -p build
 work=$(mktemp -d "$PWD/build/quest.XXXXXXXX")
 out="$work/BagaBoo-Ultimate-Quest.apk"
+godot --headless --path game --xr-mode off --script "$PWD/tools/mix.gd"
 godot --headless --path game --xr-mode off --import
 for test in check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights; do
   godot --headless --path game --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
@@ -31,7 +32,7 @@ for item in android.permission.RECORD_AUDIO android.permission.INTERNET com.ocul
 done
 grep -Fq "native-code: 'arm64-v8a'" "$work/badging.txt"
 unzip -Z1 "$out" > "$work/assets.txt"
-for item in libopenxr_loader.so libgodot_android.so keeper.glb- bell.scn openxr_action_map.res scripts/bell.gdc station.scn scripts/director.gdc scripts/voice.gdc scripts/room.gdc scripts/tide.gdc scripts/arcade.gdc scripts/relics.gdc scripts/wardrobe.gdc scripts/kit.gdc scripts/transmission.gdc scripts/grapple.gdc scripts/haunt.gdc scripts/terminal.gdc scripts/flight_check.gdc scripts/harbour_view.gdc scripts/reels.gdc scripts/apparition.gdc scripts/scenery.gdc scripts/lanterns.gdc; do
+for item in station_bank.res libopenxr_loader.so libgodot_android.so keeper.glb- bell.scn openxr_action_map.res scripts/bell.gdc station.scn scripts/director.gdc scripts/voice.gdc scripts/room.gdc scripts/tide.gdc scripts/arcade.gdc scripts/relics.gdc scripts/wardrobe.gdc scripts/kit.gdc scripts/transmission.gdc scripts/grapple.gdc scripts/haunt.gdc scripts/terminal.gdc scripts/flight_check.gdc scripts/harbour_view.gdc scripts/reels.gdc scripts/apparition.gdc scripts/scenery.gdc scripts/lanterns.gdc; do
   grep -Fq "$item" "$work/assets.txt"
 done
 python3 tests/android_artifact.py "$out"

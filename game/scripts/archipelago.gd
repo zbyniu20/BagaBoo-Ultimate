@@ -202,6 +202,7 @@ func display(game, seconds: float) -> void:
 
 # Rigid children can share one coloured mesh. Animated hands and elbows remain independent.
 var rigid_cache:={}
+var surface_cache:={}
 var colored: StandardMaterial3D
 func combine(root:Node3D,key:String):
 	if not rigid_cache.has(key):
@@ -209,7 +210,8 @@ func combine(root:Node3D,key:String):
 		surface.begin(Mesh.PRIMITIVE_TRIANGLES)
 		for p in root.get_children():
 			if not p is MeshInstance3D: continue
-			var data=p.mesh.surface_get_arrays(0)
+			if not surface_cache.has(p.mesh): surface_cache[p.mesh]=p.mesh.surface_get_arrays(0)
+			var data=surface_cache[p.mesh]
 			var vertices:PackedVector3Array=data[Mesh.ARRAY_VERTEX]
 			var normals:PackedVector3Array=data[Mesh.ARRAY_NORMAL]
 			var indices:PackedInt32Array=data[Mesh.ARRAY_INDEX]

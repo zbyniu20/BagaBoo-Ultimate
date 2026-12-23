@@ -6,20 +6,11 @@ var voices: Array[AudioStreamPlayer3D] = []
 var next := 0
 
 func _ready() -> void:
-	prepare_fx()
-	for frequency in [293.66, 369.99, 440.0, 587.33, 146.83, 659.25]:
-		var data := PackedByteArray()
-		data.resize(32000)
-		for i in 16000:
-			var t := i / 22050.0
-			var a: float = t * TAU * frequency
-			var env := minf(1.0, t * 90.0) * exp(-6 * t) * minf(1.0, (16000 - i) / 300.0)
-			data.encode_s16(i * 2, int(11500 * env * (sin(a) + 0.25 * sin(2.01 * a) + 0.09 * sin(4.7 * a))))
-		var clip := AudioStreamWAV.new()
-		clip.format = AudioStreamWAV.FORMAT_16_BITS
-		clip.mix_rate = 22050
-		clip.data = data
-		clips.append(clip)
+	var cache:=load(BANK) if ResourceLoader.exists(BANK) else render_bank()
+	clips.assign(cache.get_meta("notes"))
+	effects.assign(cache.get_meta("effects"))
+	wind=cache.get_meta("wind")
+	prepare_motor()
 	for i in 4:
 		var voice := AudioStreamPlayer3D.new()
 		voice.unit_size = 3.0
@@ -57,24 +48,7 @@ func ambience(sector:int):
 	if not drone:
 		drone=AudioStreamPlayer.new()
 		add_child(drone)
-		var clip:=AudioStreamWAV.new()
-		var count:=33075
-		var bytes:=PackedByteArray()
-		bytes.resize(count*2)
-		var rng:=RandomNumberGenerator.new()
-		rng.seed=59
-		var hiss:=0.
-		for i in count:
-			var phase:=TAU*i/count
-			hiss=.91*hiss+.09*rng.randf_range(-1.,1.)
-			var wave:=.25*sin(phase*165)+.13*sin(phase*166)+.09*sin(phase*246)
-			bytes.encode_s16(2*i,int(18000*(wave+hiss*pow(sin(.5*phase),2))))
-		clip.mix_rate=11025
-		clip.format=AudioStreamWAV.FORMAT_16_BITS
-		clip.data=bytes
-		clip.loop_mode=AudioStreamWAV.LOOP_FORWARD
-		clip.loop_end=count
-		drone.stream=clip
+		drone.stream=wind
 		drone.volume_db=-20
 	drone.pitch_scale=[1.31,1.,1.62,1.08,1.19,.86,1.48][sector]
 	if not drone.playing: drone.play()
@@ -86,7 +60,6 @@ var motor:AudioStreamPlayer3D
 var stride:=0.
 var breath_at:=0.
 func prepare_fx():
-	if effects: return
 	var noise:=RandomNumberGenerator.new()
 	noise.seed=8959
 	for style in 9:
@@ -122,6 +95,8 @@ func prepare_fx():
 			sound.loop_mode=AudioStreamWAV.LOOP_FORWARD
 			sound.loop_end=length
 		effects.append(sound)
+
+func prepare_motor():
 	motor=AudioStreamPlayer3D.new()
 	add_child(motor)
 	motor.stream=effects[8]
@@ -150,3 +125,50 @@ func engine(at:Vector3,velocity:float):
 	motor.global_position=at+Vector3.UP*.43
 	motor.pitch_scale=.74+minf(1.37,absf(velocity)*.12)
 	motor.volume_db=-25.+minf(11.,absf(velocity)*1.25)
+
+# Export builds pre-render the procedural samples once. The editor can still
+# synthesize the exact same bank when opened from a fresh checkout.
+const BANK:="res://assets/station_bank.res"
+var wind:AudioStreamWAV
+func render_bank()->Resource:
+	prepare_fx()
+	for frequency in [293.66, 369.99, 440.0, 587.33, 146.83, 659.25]:
+		var data := PackedByteArray()
+		data.resize(32000)
+		for i in 16000:
+			var t := i / 22050.0
+			var a: float = t * TAU * frequency
+			var env := minf(1.0, t * 90.0) * exp(-6 * t) * minf(1.0, (16000 - i) / 300.0)
+			data.encode_s16(i * 2, int(11500 * env * (sin(a) + 0.25 * sin(2.01 * a) + 0.09 * sin(4.7 * a))))
+		var clip := AudioStreamWAV.new()
+		clip.format = AudioStreamWAV.FORMAT_16_BITS
+		clip.mix_rate = 22050
+		clip.data = data
+		clips.append(clip)
+	var cache:=Resource.new()
+	cache.set_meta("notes",clips.duplicate())
+	cache.set_meta("effects",effects.duplicate())
+	cache.set_meta("wind",wind_clip())
+	effects.clear()
+	clips.clear()
+	return cache
+
+func wind_clip()->AudioStreamWAV:
+	var clip:=AudioStreamWAV.new()
+	var count:=33075
+	var bytes:=PackedByteArray()
+	bytes.resize(count*2)
+	var rng:=RandomNumberGenerator.new()
+	rng.seed=59
+	var hiss:=0.
+	for i in count:
+		var phase:=TAU*i/count
+		hiss=.91*hiss+.09*rng.randf_range(-1.,1.)
+		var wave:=.25*sin(phase*165)+.13*sin(phase*166)+.09*sin(phase*246)
+		bytes.encode_s16(2*i,int(18000*(wave+hiss*pow(sin(.5*phase),2))))
+	clip.mix_rate=11025
+	clip.format=AudioStreamWAV.FORMAT_16_BITS
+	clip.data=bytes
+	clip.loop_mode=AudioStreamWAV.LOOP_FORWARD
+	clip.loop_end=count
+	return clip

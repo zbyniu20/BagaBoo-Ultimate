@@ -20,3 +20,4 @@ dist/
 
 *.pass
 *.sqlite3*
+game/assets/station_bank.res
