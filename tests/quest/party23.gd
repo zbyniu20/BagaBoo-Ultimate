@@ -239,7 +239,16 @@ func cycles():
 		var s=app.link_ab.session
 		expect(not s.armed and not s.listening and s.members.size()==3,"fresh")
 		if not cycle:
+			app.journal.data.shift24=[1,6,int(Time.get_unix_time_from_system())]
 			app.network_choices()
+			var restore_slot=app.shift24.recover_id
+			var mic_slot=app.shift24.mic_id
+			app.journal.data.shift24[2]-=3601
+			app.network_choices()
+			expect(restore_slot>=0 and app.shift24.recover_id==restore_slot and mic_slot==app.shift24.mic_id,"expiry keeps menu stable")
+			press(restore_slot)
+			expect(not app.tour24.willing and app.shift24.probe_until==0 and app.party23.job==0,"expired action inert")
+			app.journal.data.erase("shift24")
 			press(app.shift24.mic_id)
 			expect(app.shift24.probe_until>t and not s.armed and not s.listening,"local test")
 			press(2)

@@ -143,8 +143,11 @@ func group_options23(options:Array)->Array:
 			shift24.job_id=options.size()
 			options.append(line("Zmień misję","Next mission")+" • "+g.caption(Lang.index==1))
 			var saved=shift24.stored(journal)
-			if not saved.is_empty():
-				shift24.recover_id=options.size()
+			# Expiry must not turn a highlighted checkpoint into Port consent or a mic test.
+			shift24.recover_id=options.size()
+			if saved.is_empty():
+				options.append(line("Brak punktu zapisu","No checkpoint"))
+			else:
 				options.append(line("Wznów ","Restore ")+(g.JOBS_PL if Lang.index==1 else g.JOBS)[saved[0]]+"  %d/24"%saved[1])
 		if g.count>=3 and journal.has("lock6"):
 			shift24.travel_id=options.size()
@@ -185,6 +188,9 @@ func group_action23()->bool:
 		var saved=shift24.stored(journal)
 		if cursor==shift24.job_id: g.choose((g.job+1)%5)
 		elif saved.size(): g.choose(saved[0],saved[1])
+		else:
+			notice("Brak punktu zapisu","No checkpoint")
+			return true
 		link_ab.ready=false
 		link_ab.partner_ready=false
 		tour24.reset_for(g)
