@@ -19,6 +19,8 @@ const TYPES := [
 	["Minutnik","Timer","Uważaj w drodze powrotnej","Watch your return",14,6.,1.68,2.4],
 	["Pasażer","Passenger","Nie stój przy nim","Keep moving",15,3.8,1.25,2.6]]
 const BY_LEVEL := [0,1,2,0,1,3,5,4,3,5,7,6,8,7,6,10,9,11,10,9,12,13,11,12,13,15,14,0,14,0,2,4,8,11,13,15]
+var heard:=false
+var variation:=0
 var kind:=0
 var skin: Array
 var hunting:=false
@@ -96,7 +98,7 @@ func detects(w,vel: float)->bool:
 	return false
 
 func patrol(w)->Vector3:
-	var t:float=w.danger_angle()
+	var t:float=w.danger_angle()+variation*.67
 	var center:Vector3=w.guardian_point()
 	var cross:Vector3=(center-w.points[w.points.size()/2-1]).normalized().cross(Vector3.UP)
 	var along:=cross.cross(Vector3.DOWN)
@@ -129,7 +131,7 @@ func tick(w,dt:float,vel:float):
 		total+=1
 	var home:Vector3=w.guardian_point()
 	lookout(w,dt,vel)
-	var sound:bool=w.gear.tapped or (w.cargo_hand>=0 and vel>1.92)
+	var sound:bool=heard or w.gear.tapped or (w.cargo_hand>=0 and vel>1.92)
 	var seen:bool=w.pos.distance_to(home)<skin[5] and (detects(w,vel) or vel>2.62 or w.noise>.12 or sound)
 	if cover: seen=false
 	elif alarm>0 and not w.shared_clock: seen=true
@@ -151,13 +153,19 @@ func tick(w,dt:float,vel:float):
 			position=patrol(w)
 			searches+=1
 			ambush=searches>=2 and w.falls<2 and searches%2==0
-		heading=(w.pos-last_seen).limit_length(.08)
+		var movement:Vector3=w.pos-last_seen
+		if movement.length()>.001 and movement.length()<.23:
+			heading=heading.lerp(movement.normalized()*.08,clampf(dt*6.,0.,1.))
+		elif movement.length()>=.23: heading=Vector3.ZERO
 		last_seen=w.pos
 		memory=skin[7]
 		hunting=true
 		probe=0.
 		focus=w.pos
-		if ambush: focus=w.pos.move_toward(w.target(),.62)
+		if ambush:
+			# Predict the exit from the last observed direction, with a fallback on the deck.
+			var ahead:Vector3=w.pos+heading*8.
+			focus=ahead if heading.length()>.025 and w.allowed(ahead) else w.pos.move_toward(w.target(),.62)
 	elif hunting:
 		probe+=dt
 		# Search two flanks around the last sound, never read the hidden player.

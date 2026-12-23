@@ -40,6 +40,7 @@ var delivered:=false
 var branch_taken:=false
 var replay
 var boss
+var passage
 var stage_id := 0
 var hidden := false
 
@@ -117,6 +118,7 @@ func callout() -> int:
 	return sector
 
 func allowed(at: Vector3) -> bool:
+	if passage and passage.allows(at): return true
 	if at.z>=0 and at.z<=6.65 and (absf(at.x)<.94 or (at.z>3.32 and absf(at.x)<2.12)): return true
 	if replay and replay.opened and absf(at.z+4.)<1. and at.x*replay.side>0 and at.x*replay.side<3.5: return true
 	return near_path(at,sqrt(1.50))

@@ -296,3 +296,6 @@ Photo collected|Foto gesammelt|Foto guardada|Photo ajoutée|Foto bewaard|Foto sa
 Enter from the south and aim with your gaze|Von Süden eintreten und hinsehen|Entra por el sur y apunta con la mirada|Entrez au sud et visez du regard|Ga via het zuiden naar binnen en kijk|Entra da sud e mira con lo sguardo|Entre pelo sul e mire com o olhar
 Stop at the signal|Am Signal anhalten|Para en la señal|Arrêtez-vous au signal|Stop bij het signaal|Fermati al segnale|Pare no sinal
 Show direction|Richtung anzeigen|Ver dirección|Voir la direction|Toon richting|Mostra direzione|Mostrar direção
+Hunter hears voices|Jäger hört Stimmen|El cazador oye voces|Le chasseur entend des voix|Jager hoort stemmen|Il cacciatore sente voci|O caçador ouve vozes
+Hold the violet glyph|Violettes Zeichen halten|Mantén el símbolo violeta|Maintenez le signe violet|Houd het paarse teken vast|Tieni il simbolo viola|Segure o símbolo violeta
+Silence shard • shield|Splitter der Stille • Schild|Fragmento de silencio • escudo|Éclat de silence • bouclier|Stiltescherf • schild|Frammento di silenzio • scudo|Fragmento de silêncio • escudo

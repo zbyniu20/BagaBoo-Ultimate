@@ -78,6 +78,10 @@ func init_trail(id:int,resuming:bool):
 	journal.save()
 	walk.replay=preload("res://scripts/afterimage.gd").new(walk)
 	walk.replay.build(world,walk,visits)
+	walk.passage=preload("res://scripts/whisper.gd").new()
+	var path_seed:int=id*467 if room.guest else journal.data.seed+visits+id*467
+	walk.passage.build(world,walk,path_seed,crew,journal.has("whisper"+str(id)))
+	if not room.guest: walk.hunter.variation=posmod(path_seed,5)
 	if id<30 and id%5==4:
 		walk.boss=preload("res://scripts/conductor.gd").new(walk.sector)
 		walk.boss.build(world,walk)
@@ -980,7 +984,8 @@ func select():
 						journal.save()
 						room.send(["quiet",room.quiet])
 					0: voice.listen(not voice.hear)
-					1: voice.toggle_mic()
+					1:
+						if not room.quiet: voice.toggle_mic()
 					2: go("mute")
 					3:
 						if room.admin: go("admin")
@@ -1526,6 +1531,8 @@ func redraw():
 			extra = line("A odwraca uwagę   •   ładunek co 4 s","A distracts   •   recharge 4 s")
 		if world.compass and not walk.trap and world.compass.prompt(walk,en)!="": extra=world.compass.prompt(walk,en)
 		if walk.hunter.cover: extra=line("Kryjówka • zaczekaj","Hideout • wait")
+		if walk.hunter.heard: extra=line("Łowca słyszy głos","Hunter hears voices")
+		if walk.passage and walk.passage.gate and not walk.passage.opened and walk.passage.origin.distance_to(walk.pos)<1.9: extra=line("Przytrzymaj fioletowy znak","Hold the violet glyph")
 		if walk.hunter.alarm>0: extra=line("Zwiadowca • odciągnij go echem","Scout • distract with echo")
 		if walk.warning(): extra = line("STÓJ • nasłuchuje","STOP • listening")
 		hints = line("Chwyć i ciągnij   •   A  echo   •   B  pauza","Grip and pull   •   A  echo   •   B  pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
@@ -1967,6 +1974,8 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			if walk.pos.distance_to(Vector3(p[0],p[1],p[2]))<=6:
 				walk.decoy = maxf(.16,walk.decoy)
 				walk.trap = false
+	if walk.passage: walk.passage.tick(self,dt,contact)
+	walk.hunter.heard=voice.live and not room.quiet and voice.loud()
 	var episodes:int=walk.hunter.total
 	walk.hunter.crowd=0
 	for other in crew.actors.values():

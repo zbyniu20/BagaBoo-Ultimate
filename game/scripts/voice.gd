@@ -12,6 +12,16 @@ var bus := -1
 var voices := {}
 var last := {}
 var pending := false
+var loud_until:=-1
+func loud()->bool:
+	return live and loud_until>Time.get_ticks_msec()
+
+func measure(data:PackedByteArray):
+	var energy:=0
+	for sample in data:
+		var amp:=sample-128
+		energy+=amp*amp
+	if energy>N*14*14: loud_until=Time.get_ticks_msec()+360
 
 func _ready():
 	if OS.has_feature("android"):
@@ -58,6 +68,7 @@ func start():
 	live = true
 
 func stop():
+	loud_until=-1
 	pending = false
 	if not live: return
 	live = false
@@ -135,6 +146,7 @@ func _process(_dt):
 		tap.clear_buffer()
 	elif tap.can_get_buffer(count):
 		var data := encode(tap.get_buffer(count))
+		measure(data)
 		for x in data:
 			if absi(x-128)>2:
 				room.wire.send(data)
