@@ -405,15 +405,24 @@ class Station:
                 if not g.riding and g.zone==36:
                     dist=math.dist((g.position[0],g.position[2]),(x,z))
                     limit=3.5 if g.foot else harbor.LIMIT[g.vehicle]+(1.7 if g.tuning&1 else 1.)
-                    available=min(4,g.travel_budget+limit*max(0,now-g.seen))
+                    # Carry at most four metres of spare movement. A missed update
+                    # may also cover the distance actually driven during the gap.
+                    elapsed=max(0,now-g.seen)
+                    available=min(4+limit*max(0,elapsed-.25),g.travel_budget+limit*min(1.,elapsed))
                     if dist > available:
-                        if math.hypot(x,z)>2 or not (self.tide()>65 and g.position[2]<-25): return
+                        if math.hypot(x,z)>2 or not (self.tide()>65 and g.position[2]<-25):
+                            if elapsed>1.5 and g.mode:
+                                # Reuse the empty garage recovery, never credit a skip.
+                                g.seen=now
+                                g.travel_budget=2
+                                return harbor.command(self,g,"rescue",[],now)
+                            return
                         g.foot=False
                         harbor.reset(g)
                         g.freight = 0
                         g.mileage = 0
                     else:
-                        g.travel_budget = available-dist
+                        g.travel_budget = min(4,available-dist)
                         g.mileage += dist
             interval=min(.4,max(0.,now-g.seen))
             g.speed=math.dist(values[:3],g.position)/max(.04,now-g.seen) if zone==g.zone and g.seen else 0

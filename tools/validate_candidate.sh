@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Run from the repository root with the signed local APK as the only argument.
+# Sequential runs avoid mixing 30-process loads with Android builds or one another.
+set -euo pipefail
+umask 077
+apk=${1:?signed APK}
+mkdir -p build
+work=$(mktemp -d "$PWD/build/check.XXXXXXXX")
+echo "Validation directory $work"
+unzip -q "$apk" 'assets/*' -d "$work"
+for test in check grapple haunt routes arcade session journey tide progression editor; do
+  echo "Packaged assets / $test"
+  timeout 180 godot --headless --path "$work/assets" --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
+  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |leaked at exit' "$work/$test.log"; then exit 1; fi
+done
+for test in port raid reconnect tls cup network; do
+  echo "Server / $test"
+  timeout 180 python3 "tests/$test.py" 2>&1 | tee "$work/$test.log"
+done
+for run in '2 city_peer.gd' '2 cup_peer.gd' '30 full_peer.gd' '30 traffic.gd'; do
+  read -r count scenario <<< "$run"
+  echo "Full sessions / $run"
+  timeout 180 python3 tests/full_session.py "$count" "$scenario" 2>&1 | tee "$work/$scenario.log"
+done
+timeout 240 godot --headless --path "$work/assets" --xr-mode off --script "$PWD/tests/endurance.gd" -- 60 2>&1 | tee "$work/endurance.log"
+if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |leaked at exit' "$work/endurance.log"; then exit 1; fi
+echo "Candidate checks passed"

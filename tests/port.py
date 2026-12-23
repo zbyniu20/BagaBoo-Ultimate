@@ -77,6 +77,30 @@ def run(clock):
     assert not b.riding
     print("Port OK • four guests • 28 private locks • ride, release, disconnect • shared 450 + 450 • independent 90 + 0 • no duplicate")
 
+def pause(clock):
+    station=Station("103907",True)
+    p=station.admit(None)
+    p.solved.add(6)
+    def pose(dt,z):
+        clock.return_value+=dt
+        return station.handle(p,["pose",36,0,0,z,0,1.6,0,-.4,1,-.3,.4,1,-.3,0,0])
+    pose(.1,0)
+    station.handle(p,["drive",2])
+    for step in range(1,11): pose(.1,-.9*step)
+    pose(.6,-14.4)
+    assert p.position[2]==-14.4,p.position
+    pose(.1,-15.3)
+    assert p.position[2]==-15.3
+    pose(.1,-36)
+    assert p.position[2]==-15.3 and not p.freight
+    assert pose(2.5,-36)==["home"]
+    assert p.position==[0,0,0] and not p.freight and not p.coins and not p.mileage
+    pose(.1,-.5)
+    assert p.position[2]==-.5
+    station.store.db.close()
+    print("Port sync OK • 600 ms gap • invalid jump • garage after lost sync • motion resumed")
+
 if __name__=="__main__":
     with patch("station.time.monotonic",return_value=time.monotonic()+1.) as clock:
         run(clock)
+        pause(clock)
