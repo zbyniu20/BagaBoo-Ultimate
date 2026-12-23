@@ -1,5 +1,17 @@
 # BagaBoo Ultimate
 
+**Multi-Stage 22 • Last Run • Quest Online 116 • protokół 4**
+
+[Raport A–O i wyniki](docs/MULTI_STAGE_22_PL.md) · [Konfiguracja prywatna i Client Secret](docs/QUEST_PRIVATE_SETUP_PL.md)
+
+Nowy profil startuje po angielsku. Na stacji wybierz **Expeditions → Last Run**. Do prologu wystarczy stacja. Dalsza część wymaga własnego odblokowania Portu. W **Undertow** podejdź do instrumentu, naciśnij A lub spację, wybierz kanał w lewo albo w prawo i potwierdź. W **Monster lab** są trzy miejsca na projekty i trening.
+
+W Porcie otwórz **Nightwire** przyciskiem X, wciśnięciem prawej gałki lub klawiszem P. Sprawdź **Inbox**, **Case log** i **Last Run**. Dwa profile testowe EOS wymagają lokalnych SDK, potwierdzonych uprawnień oraz osobnego podpisania. Wyniki na 30 klientach dotyczą lokalnego laboratorium.
+
+![Nightwire i Undertow w Godot na komputerze](docs/alpha22/nightwire.jpg)
+
+## Wcześniejsze wersje
+
 **Multi-Stage 21 • Night Signals • Quest Online 115**
 
 [Raport zmian i testów](docs/MULTI_STAGE_21_PL.md) · [Prywatna konfiguracja Quest i wprowadzanie Client Secret](docs/QUEST_PRIVATE_SETUP_PL.md)
