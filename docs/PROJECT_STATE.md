@@ -1,4 +1,10 @@
-# BagaBoo Ultimate 3.0.0-alpha.1
+# BagaBoo Ultimate 3.1.0-alpha.1
+
+23 grudnia 2026 · Android 107 · [Raport](QUEST_3_1.md) · [Sterowanie](../README.md) · [USB](QUEST_USB.md) · [Model gracza](alpha31/player.jpg)
+
+Zaawansowana alfa do pierwszej instalacji testowej. Ocena gotowości całej gry to około 82%. Przejście na czystym profilu i odczyt zapisów ze 105 oraz 106 zostały sprawdzone na komputerze. Na Quest pozostają do sprawdzenia instalacja, obraz w obu oczach, kalibracja, dźwięk, sterowanie, wydajność i komfort.
+
+## Archiwum 3.0.0-alpha.1
 
 23 grudnia 2026 · Android 106 · [Raport i wyniki](MULTI_STAGE_3_0.md) · [Sterowanie](../README.md) · [USB](QUEST_USB.md)
 

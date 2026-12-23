@@ -1,6 +1,6 @@
 # BagaBoo Ultimate
 
-**Martwa Fala i Podstacja 13** · 3.0.0-alpha.1 · Android 106 · prywatna alfa na Quest 3 i 3S
+**Martwa Fala i Podstacja 13** · 3.1.0-alpha.1 · Android 107 · prywatna alfa na Quest 3 i 3S
 
 W porcie zgasło dziewięć latarni. Wsiądź do auta, znajdź każdą z nich i wejdź do środka od południa. Kiedy przywrócisz sygnał, wróć do garażu i spróbuj pokonać Północną koronę. Jeżeli wolisz pościg pieszo, w Salonie czeka Podstacja 13.
 
@@ -8,17 +8,23 @@ W porcie zgasło dziewięć latarni. Wsiądź do auta, znajdź każdą z nich i 
 
 Gra obejmuje 36 tras z prologiem i sześcioma tajnymi wyprawami, 16 prób w salonie, pięć w Arenie ruchu, Montażownię oraz prywatne pokoje do 30 osób. Obrazy w raporcie pochodzą z silnika na komputerze. Pozostaje sprawdzić sterowanie, płynność i głos na urządzeniach.
 
-[Raport Multi-Stage 3.0](docs/MULTI_STAGE_3_0.md) · [Raport 2.1 i porównanie z BagaBoo](docs/RAPORT_2_1.md) · [Raport Multi-Stage 2.0 A–O](docs/MULTI_STAGE_2_0.md) · [Historia RC4](docs/RAPORT_1_0_RC4.md) · [Raport RC2](docs/RAPORT_1_0_RC2.md) · [Raport RC1](docs/RAPORT_1_0_RC1.md).
+[Raport pierwszej instalacji 3.1](docs/QUEST_3_1.md) · [Raport Multi-Stage 3.0](docs/MULTI_STAGE_3_0.md) · [Raport 2.1 i porównanie z BagaBoo](docs/RAPORT_2_1.md) · [Raport Multi-Stage 2.0 A–O](docs/MULTI_STAGE_2_0.md) · [Historia RC4](docs/RAPORT_1_0_RC4.md) · [Raport RC2](docs/RAPORT_1_0_RC2.md) · [Raport RC1](docs/RAPORT_1_0_RC1.md).
 
 Solo działa lokalnie. Nie ma uruchomionej usługi online. Otwórz [stan projektu i wyniki testów](docs/PROJECT_STATE.md). [Historia napraw](docs/BUGFIX_LOG.md) opisuje odtworzone usterki.
 
 ## Pierwsze uruchomienie na goglach
 
-Prywatną paczkę 3.0 można zainstalować samodzielnie lub jako aktualizację RC1, RC2, RC3, RC4, 2.0 lub 2.1 podpisanych tym samym kluczem. Wersja Android ma numer 106. Po uruchomieniu skieruj kontrolery przed siebie, puść gałki i przyciski, poczekaj na podpowiedź i naciśnij A. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Comfort → Language**. Gra zapamiętuje wybór na urządzeniu. B przed startem przełącza łagodniejsze efekty i spokojniejszą jazdę. Po utracie śledzenia obu rąk albo zasłonięciu sesji VR gra wymaga ponownego potwierdzenia. W pokoju online czas nadal płynie.
+Prywatną paczkę 3.1 można zainstalować samodzielnie lub jako aktualizację RC1, RC2, RC3, RC4, 2.0, 2.1 lub 3.0 podpisanych tym samym kluczem. Wersja Android ma numer 107. Po uruchomieniu skieruj kontrolery przed siebie, puść gałki i przyciski, poczekaj na podpowiedź i naciśnij A. Na nowym profilu gra jest po angielsku. Przed startem naciśnij X raz, żeby wybrać polski, albo dwa razy, żeby wybrać niemiecki. W bazie wybierz **Comfort → Language**. Gra zapamiętuje wybór na urządzeniu. B przed startem przełącza łagodniejsze efekty i spokojniejszą jazdę. Po utracie śledzenia obu rąk albo zasłonięciu sesji VR gra wymaga ponownego potwierdzenia. W pokoju online czas nadal płynie.
 
 W menu stacji dostępne są kategorie **Wyprawy**, **Salon**, **Ekipa i głos**, **Mój schron**, **Dziennik** oraz **Komfort**. Dwie pierwsze z poniższych funkcji znajdziesz w kategorii Komfort, ostatnią w Dzienniku. **Jak grać** zawiera dziewięć porad. **Stan gry** pokazuje statystyki czasu klatki w trakcie rozgrywki, wykrycie obu rąk oraz stan pokoju. **Fonoteka** przechowuje 40 krótkich historii z dźwiękowymi sygnałami. Przy wpisywaniu numeru pokoju po szóstej cyfrze zaznaczy się OK.
 
-## Co zrobić w 3.0
+## Pierwszy duet w 3.1
+
+W Dzwonnicy nowy profil oferuje **Pomoc w duecie**. Przesuń lewą gałkę do przodu. Ruch zwolni przy pierwszym stroiku i zatrzyma się w zasięgu gry. Ściśnij i zwolnij lewy chwyt. Przy drugim stroiku poczekaj na sygnał i ściśnij prawy chwyt. Po udanym duecie przejdź przez most. Można również dotknąć obu stroików dłońmi. Opcję zmienisz w menu Y podczas prologu. Stan gry grupowej może się zmieniać również w trakcie pauzy.
+
+[Podgląd modelu gracza z APK](docs/alpha31/player.jpg) · [Ekran startowy i Dzwonnica](docs/alpha31/start.jpg)
+
+## Martwa Fala i Podstacja 13
 
 - **Salon → Podstacja 13**. Graj bez połączenia, żeby trenować przeciwko duchowi. W pokoju wejdźcie tam przynajmniej we dwójkę. Ekipa ma 90 sekund, żeby zaświecić kolejno trzy pola. Stań na złotym polu na 0,65 s. Po pięciu sekundach łowca może łapać. Gdy odejdzie, podejdź do sojusznika oznaczonego na niebiesko, żeby go uwolnić. Kieruj się lewą gałką lub pociągaj dłońmi z zaciśniętym chwytem. Prawa gałka obraca. Nowi uczestnicy czekają na kolejną rundę.
 - **Martwa Fala → Pauza → Radio i wyścigi**. Po odblokowaniu miasta wybierz sieć latarni. Podjedź do wejścia, zatrzymaj auto, w pauzie wybierz **Wysiądź**. Przytrzymaj dłoń przy złotym nadajniku przez 0,36 s. Postęp zostaje w lokalnym profilu. Po powrocie do auta wybierz **Wsiądź**.
@@ -43,7 +49,7 @@ W menu dostępne są English, Polski, Deutsch, Español, Français, Nederlands, 
 
 ## Wspólna gra i zaproszenia
 
-Wszyscy dołączają do tego samego prywatnego pokoju 3.0. Na wybranym poziomie naciśnij Y i wybierz **Crew & voice → Invite to this level** (po polsku **Ekipa i głos → Zaproś na ten poziom**), a potem numer gracza. Odbiorca przytrzymuje X i naciska A, żeby dołączyć, albo B, żeby odmówić. Odpowiedniki na komputerze to J i N. Po 10 sekundach serwer odrzuca zaproszenie. Limit wynosi trzy nieprzyjęte próby dla danego nadawcy i odbiorcy w ramach sesji serwera. Przyjęcie zeruje licznik. Ukryty poziom wymaga rozwiązania własnej zagadki. Zaproszenie na poziom i zaproszenie pasażera do auta to dwie osobne funkcje.
+Wszyscy dołączają do tego samego prywatnego pokoju 3.1. Na wybranym poziomie naciśnij Y i wybierz **Crew & voice → Invite to this level** (po polsku **Ekipa i głos → Zaproś na ten poziom**), a potem numer gracza. Odbiorca przytrzymuje X i naciska A, żeby dołączyć, albo B, żeby odmówić. Odpowiedniki na komputerze to J i N. Po 10 sekundach serwer odrzuca zaproszenie. Limit wynosi trzy nieprzyjęte próby dla danego nadawcy i odbiorcy w ramach sesji serwera. Przyjęcie zeruje licznik. Ukryty poziom wymaga rozwiązania własnej zagadki. Zaproszenie na poziom i zaproszenie pasażera do auta to dwie osobne funkcje.
 
 Na 35 trasach spróbuj ocalić po trzy światła. Podchodź do turkusowego światła i dotknij go dłonią wskazaną w podpowiedzi. Światła z różnych krain poruszają się inaczej. Tryb łagodny zatrzymuje ruch celu. Licznik jest w Dzienniku, a nagrody pojawiają się nad środkowym stanowiskiem w bazie.
 
@@ -51,11 +57,14 @@ Na 35 trasach spróbuj ocalić po trzy światła. Podchodź do turkusowego świa
 
 [Instrukcja prywatnego zestawu USB](docs/QUEST_USB.md). Zestaw zawiera zweryfikowany APK, skrypty dla Windows i Linuksa oraz serwer w Pythonie wraz z zależnością. W repozytorium pozostają źródła i narzędzia. Do odtworzenia zestawu użyj `python3 tools/quest_bundle.py PLIK.apk PAKIET.zip` na oryginalnym APK 2.1 i `python3 tests/bundle.py PAKIET.zip` na Linuksie.
 
-Skrypt wymaga Pythona 3.11+ i ADB z Android Platform Tools. Szuka ADB w ANDROID_HOME, ANDROID_SDK_ROOT oraz PATH. Używa sumy kontrolnej tego prywatnego wydania 3.0. Dla własnej kompilacji użyj bezpośrednio ADB. Z katalogu głównego projektu wykonaj kolejno poniższe polecenia, podając właściwą ścieżkę do APK. Pierwsze sprawdza sam plik. Drugie instaluje go na autoryzowanych goglach i uruchamia grę.
+Skrypt wymaga Pythona 3.11+ i ADB z Android Platform Tools. Szuka ADB w ANDROID_HOME, ANDROID_SDK_ROOT oraz PATH. Używa sumy kontrolnej tego prywatnego wydania 3.1. Dla własnej kompilacji użyj bezpośrednio ADB. Z katalogu głównego projektu wykonaj kolejno poniższe polecenia, podając właściwą ścieżkę do APK. Pierwsze sprawdza sam plik. Drugie instaluje go na autoryzowanych goglach i uruchamia grę.
 
 ```sh
-python3 tools/quest_usb.py --verify BagaBoo-Ultimate-Quest-3.0.0-alpha.1.apk
-python3 tools/quest_usb.py --install BagaBoo-Ultimate-Quest-3.0.0-alpha.1.apk --launch
+python3 tools/quest_usb.py --verify BagaBoo-Ultimate-Quest-3.1.0-alpha.1.apk
+python3 tools/quest_usb.py --preflight BagaBoo-Ultimate-Quest-3.1.0-alpha.1.apk
+python3 tools/quest_usb.py --install BagaBoo-Ultimate-Quest-3.1.0-alpha.1.apk --launch
+# Po naciśnięciu A w goglach
+python3 tools/quest_usb.py --startup
 ```
 
 Skrypt nie odinstalowuje gry, nie usuwa zapisu i nie przyznaje uprawnień mikrofonu. Pozostawienie procesu przez sześć sekund nie potwierdza jeszcze poprawnego obrazu VR. Przy kilku urządzeniach wskaż każde przez osobne `--serial NUMER`. Na Windows możesz użyć `py -3` zamiast `python3`.
