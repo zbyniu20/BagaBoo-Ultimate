@@ -7,9 +7,13 @@ var task:=-1
 var story=Series.new()
 var picked:=false
 
+# Keep earned marks from v22, but new read receipts are not collectibles.
+func read_mail(j,i:int)->bool:
+	return j.has("read22_"+str(i)) or j.data.get("mail23_"+str(i),false)==true
+
 func unread(j)->int:
 	var count:=0
-	for k in 8: count+=int(not j.has("read22_"+str(k)))
+	for k in 8: count+=int(not read_mail(j,k))
 	return count
 
 func recent(j)->Array:
@@ -24,7 +28,7 @@ func rows(os)->Array:
 	var out:=[]
 	match os.page:
 		10:
-			for i in 8: out.append(("✓  " if j.has("read22_"+str(i)) else "◆  ")+PEOPLE[i%3]+"   /   0"+str(i+1))
+			for i in 8: out.append(("✓  " if read_mail(j,i) else "◆  ")+PEOPLE[i%3]+"   /   0"+str(i+1))
 		11:
 			out=PEOPLE.duplicate()
 			for k in recent(j): out.append(T.t("recent")+"   /   "+PEOPLE[int(k)])
@@ -60,7 +64,10 @@ func choose(app,os,i:int):
 	var n:=Series.progress(j)
 	match os.page:
 		10:
-			j.mark("read22_"+str(i))
+			if not read_mail(j,i):
+				var old=j.snapshot()
+				j.data["mail23_"+str(i)]=true
+				j.commit(old)
 		11:
 			var before=j.snapshot()
 			var ids:=recent(j).duplicate()

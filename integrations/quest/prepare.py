@@ -84,8 +84,9 @@ def validate(data, review, voice, *, without_secret=False):
     require(type(public) is str and re.fullmatch(r"[0-9a-fA-F]{32}",public) and len(set(public))>1 and public.lower() not in {v.lower() for v in data.values()}, "public deployment")
     for k in ("sandbox","deployment","visibility","client","policy"):
         require(review[k]==PROFILE[k], k)
+    require(type(review["approved_version_code"]) is int and review["approved_version_code"] == PROFILE["code"], "version code not reviewed")
     require(review["platform"]=="Oculus Quest" and review["trusted_server"] is False, "wrong platform or policy")
-    for k in ("mapping_verified","user_id_granted","requires_user","data_review","two_adult_accounts_authorized","exclusive_adult_player_group","sdk_licenses_confirmed"):
+    for k in ("mapping_verified","user_id_granted","requires_user","data_review","adult_group_2_to_6_verified","exclusive_adult_player_group","sdk_licenses_confirmed"):
         require(review[k] is True,k)
     actions=review["actions"]
     require(type(actions) is list and all(type(a) is str for a in actions), "actions")
@@ -284,6 +285,7 @@ def main():
     require(args.client and args.review and args.client.resolve()!=args.review.resolve(),"separate local client and deployment review required")
     data=private(args.client)
     review=private(args.review)
+    require(args.prompt_secret or args.preflight, "use interactive --prompt-secret or --preflight")
     if args.prompt_secret or args.preflight:
         validate(data,review,args.voice,without_secret=True)
         if args.preflight:

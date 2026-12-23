@@ -20,7 +20,7 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
     private var ticket = -1
     private var voiceProfile = false
     private var pending = false
-    private external fun open(ctx: Activity, ticket: Int, path: String, config: Array<String>): Boolean
+    private external fun open(ctx: Activity, ticket: Int, path: String, config: Array<String>, inspect: Boolean): Boolean
     private external fun dispatch(ticket: Int, op: Int, peer: Int, data: ByteArray): Boolean
     private external fun pump(ticket: Int): String
     private external fun shutdown()
@@ -42,8 +42,12 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
         return readFrame(ticket,sound) ?: byteArrayOf()
     }
 
-    // Only the two operators in the closed deployment exchange the temporary
-    // pairing input. No Meta ID, user proof, or identifier in the Godot scene.
+    // Private Android dialog. Do not copy identity values into the Godot scene.
+    private var inspecting = false
+    private var permissionDeadline = 0L
+    @Synchronized @UsedByGodot
+    fun modal_open(generation: Int): Boolean = ticket>0 && generation==ticket &&
+        (dialog!=null || android.os.SystemClock.elapsedRealtime()<permissionDeadline)
     @Synchronized @UsedByGodot
     fun pairing(generation: Int, host: Boolean) {
         val ctx=activity ?: return
@@ -52,7 +56,7 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
         ctx.runOnUiThread {
             synchronized(this) {
                 if (ticket != generation || dialog != null || ctx.isFinishing) return@synchronized
-                val builder=AlertDialog.Builder(ctx).setTitle("EOS • " + if (host) "A → B" else "B")
+                val builder=AlertDialog.Builder(ctx).setTitle(if (inspecting) "Private • Meta user ID" else if (host) "Invite by EOS player ID" else "Private • My EOS player ID")
                 if (host) {
                     val field=EditText(ctx)
                     field.inputType=InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
@@ -68,6 +72,8 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
                 dialog?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 dialog?.setOnDismissListener { synchronized(this) { if (it===dialog) dialog=null } }
                 dialog?.show()
+                val visible=dialog
+                visible?.window?.decorView?.postDelayed({ if (dialog===visible) visible?.dismiss() },20000L)
             }
         }
     }
@@ -77,6 +83,7 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
         val ctx=activity ?: return false
         if (!voiceProfile || generation!=ticket || ticket<0) return false
         if (allowed()) return true
+        permissionDeadline=android.os.SystemClock.elapsedRealtime()+20000
         ctx.runOnUiThread {
             synchronized(this) {
                 if (generation==ticket && voiceProfile && !ctx.isFinishing)
@@ -141,7 +148,12 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
     override fun getPluginName() = "BagaQuest"
 
     @Synchronized @UsedByGodot
-    fun begin(generation: Int): Boolean {
+    fun begin(generation: Int): Boolean = beginMode(generation,false)
+
+    @Synchronized @UsedByGodot
+    fun inspect_account(generation: Int): Boolean = beginMode(generation,true)
+
+    private fun beginMode(generation: Int, inspect: Boolean): Boolean {
         val ctx = activity ?: return false
         if (generation <= 0 || ticket != -1) return false
         return try {
@@ -159,7 +171,8 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
             voiceProfile = cfg.getBoolean("VOICE")
             val params = arrayOf("META_APP_ID","EOS_PRODUCT_ID","EOS_SANDBOX_ID","EOS_DEPLOYMENT_ID","EOS_CLIENT_ID","EOS_CLIENT_SECRET").map { cfg.getString(it) }.toTypedArray()
             ticket = generation
-            if (open(ctx,generation,ctx.filesDir.path,params)) true else { stop_session(); false }
+            inspecting=inspect
+            if (open(ctx,generation,ctx.filesDir.path,params,inspect)) true else { stop_session(); false }
         } catch (_: Exception) {
             stop_session()
             false
@@ -172,7 +185,7 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
 
     @Synchronized @UsedByGodot
     fun step(generation: Int): String {
-        if (ticket < 0 || generation != ticket) return ""
+        if (ticket < 0 || generation != ticket) return "denied"
         inviteTarget?.let {
             inviteTarget=null
             val sent=dispatch(ticket,10,0,it)
@@ -181,7 +194,8 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
         }
         if (voiceProfile && !allowed() && pending) releaseMic()
         val event=pump(ticket)
-        if (event=="denied" || event=="renew" || event=="voice_error") releaseMic()
+        if (event=="account") pairing(ticket,false)
+        if (event=="denied" || event=="renew" || event=="voice_error" || event.startsWith("roster:")) releaseMic()
         else if (pending) drain()
         return event
     }
@@ -191,7 +205,7 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
 
     @Synchronized @UsedByGodot
     fun command(generation: Int, op: Int, peer: Int, data: ByteArray): Boolean {
-        if (ticket < 0 || generation != ticket || data.size>1100 || op !in 1..12 || op==10 || peer !in 0..30) return false
+        if (ticket < 0 || generation != ticket || data.size>1100 || (op !in 1..12 && op!=14) || op==10 || peer !in 0..6) return false
         if (op==11 && !allowed()) return false
         if (op==7) return press()
         if (op==8 || op==4 || op==9 || op==12) releaseMic()
@@ -208,10 +222,18 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
         if (old!=null) activity?.runOnUiThread { old.dismiss() }
         if (loaded && ticket >= 0) { releaseMic(); shutdown() }
         ticket = -1
+        permissionDeadline=0L
         pending = false
         voiceProfile = false
     }
 
-    override fun onMainPause() { stop_session(); super.onMainPause() }
+    override fun onMainPause() {
+        synchronized(this) { if (modal_open(ticket)) releaseMic() else stop_session() }
+        super.onMainPause()
+    }
+    override fun onMainResume() {
+        super.onMainResume()
+        synchronized(this) { permissionDeadline=0L }
+    }
     override fun onMainDestroy() { stop_session(); super.onMainDestroy() }
 }

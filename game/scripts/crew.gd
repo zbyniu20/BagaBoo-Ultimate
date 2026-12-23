@@ -189,7 +189,7 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if in_bubble: a.root.hide()
 		elif a.get("in_bubble",false): a.root.show()
 		a.in_bubble=in_bubble
-		var talking:bool=voice.voices.has(id)
+		var talking:bool=voice.voices.has(id) or room.remote_speakers.has(id)
 		if a.get("talking",false)!=talking:
 			a.talking=talking
 			a.tag.modulate=Color("37eed1") if talking else Color.WHITE

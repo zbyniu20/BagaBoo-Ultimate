@@ -10,7 +10,164 @@ var sequence_ab:=0
 var incoming_ab:=false
 var party_ab:=preload("res://scripts/room.gd").new()
 var actors_ab:=preload("res://scripts/crew.gd").new()
-var sound_ab:AudioStreamPlayer3D
+const Party23=preload("signal_party.gd")
+var party23:=Party23.new()
+var admission23:=preload("arrival.gd").new()
+var modal23:=false
+var modal_timeout23:=0
+var speakers23:={}
+var offers23:=0
+var muted_all23:=false
+var inspect23:=false
+var saved_round23:=0
+var display23:=""
+var seat_ids23:=[]
+var last_group_ui23:=0
+var dial23:=0
+var params23:={}
+var last_mode23:=-1
+
+func roster23(msg:String,t:int)->bool:
+	var fields=msg.split(":")
+	var s=link_ab.session
+	if fields.size()<4 or s.phase not in [States.READY,States.LOBBY,States.PLAY] or port_ab(): return false
+	var local=int(fields[1])
+	var gen=int(fields[2])
+	var n=int(fields[3])
+	if local<1 or local>n or n<1 or n>6 or (n>1 and gen<=0): return false
+	if fields.size()!=n+4: return false
+	var aliases=[]
+	for id in n:
+		var alias_id=int(fields[id+4])
+		if alias_id<=0 or alias_id in aliases: return false
+		aliases.append(alias_id)
+	if seat_ids23==aliases and gen==admission23.roster: return s.self_id==local
+	for k in seat_ids23.size():
+		params23[seat_ids23[k]]=[s.muted.has(k+1),s.hidden.has(k+1),s.levels.get(k+1,1.)]
+	var continuing=party23.me==1 and local==1
+	seat_ids23=aliases
+	disconnect_voice_ab()
+	for id in actors_ab.actors.keys(): actors_ab.drop(id)
+	if is_instance_valid(lamp_ab): lamp_ab.queue_free()
+	lamp_ab=null
+	s.phase=States.READY
+	s.deadline=0
+	s.muted.clear()
+	s.hidden.clear()
+	s.levels.clear()
+	if not s.lobby(s.epoch,1,5,-1,6,true): return false
+	s.self_id=local
+	link_ab=LinkAB.new()
+	link_ab.session=s
+	if n==1:
+		admission23.reset(0,false)
+		saved_round23=0
+		party23=Party23.new()
+		return true
+	for id in range(1,n+1):
+		s.members[id]=true
+		var setting23=params23.get(aliases[id-1],[false,false,1.])
+		if setting23[0]: s.mute(id,true)
+		if setting23[1]: s.hidden[id]=true
+		s.volume(id,setting23[2])
+	admission23.reset(gen,local==1)
+	s.generation=admission23.world
+	link_ab.peer=2 if local==1 else 1
+	link_ab.seen=t
+	if not s.begin_world(1): return false
+	return party23.configure(local,n,maxi(1,s.generation),t,continuing)
+
+func group_options23(options:Array)->Array:
+	var s=link_ab.session
+	var g=party23
+	var leader=g.me==1
+	var p=link_ab.peer
+	options[1]=line("Gotowy","Ready") if g.mode==Party23.Mode.WAIT else line("Rewanż","Rematch")
+	if g.mode==Party23.Mode.LIVE:
+		options[1]=line("Nadaj","Transmit")+"   "+["◆","●","▲","■"][dial23]
+	if g.done(g.me): options[1]="✓   "+Copy22.t("wait")
+	elif not g.request.is_empty(): options[1]=label_ab(20)
+	for i in [4,5,6,8,9]: options[i]="#%d   "%p+options[i]
+	options.append(line("Wybierz osobę","Select player")+"   #%d"%p)
+	options.append(label_ab(11)+"   "+line("Wszyscy","All")+"   "+on_off(muted_all23))
+	if leader:
+		options.append("Start   "+("✓" if g.marks==g.full() else "…"))
+		options.append(label_ab(4)+"   %d/6"%g.count)
+		options.append(line("Anuluj zaproszenia","Cancel invites")+"   %d/3"%offers23)
+	if g.count==2 and journal.has("lock6") and g.mode!=Party23.Mode.LIVE:
+		options.append(line("Port • czekaj","Port • waiting") if link_ab.ready else line("Port • duet","Port • pair"))
+	if g.mode==Party23.Mode.LIVE:
+		for i in 4:
+			var action_label=line("Nadaj","Transmit")+"   "+["◆","●","▲","■"][i]
+			if g.done(g.me): action_label="✓   "+Copy22.t("wait")
+			elif not g.request.is_empty(): action_label=label_ab(20)
+			if i==0: options[1]=action_label
+			else: options.insert(1+i,action_label)
+	return options
+
+func group_action23()->bool:
+	var g=party23
+	var s=link_ab.session
+	if cursor==1:
+		if g.mode==Party23.Mode.LIVE:
+			if not g.done(g.me) and g.request.is_empty():
+				if g.submit(dial23,Time.get_ticks_msec()): sound.ring(dial23,rig.position)
+		else: g.submit(4,Time.get_ticks_msec())
+	elif cursor==10:
+		link_ab.peer=link_ab.peer%g.count+1
+		if link_ab.peer==s.self_id: link_ab.peer=link_ab.peer%g.count+1
+	elif cursor==11:
+		muted_all23=not muted_all23
+		clear_audio_ab()
+		s.speaking.clear()
+	elif g.me==1 and cursor==12:
+		if offers23: notice("Anuluj lub poczekaj","Cancel pending invites or wait")
+		elif not g.start(Time.get_ticks_msec()): notice("Czekaj na gotowość grupy","Wait for everyone to be ready")
+		else:
+			dial23=0
+			cursor=1
+	elif g.me==1 and cursor==13:
+		if g.count>=6: notice("Pokój pełny","Room full")
+		elif g.mode==Party23.Mode.LIVE: notice("Zaproś po rundzie","Invite between rounds")
+		elif offers23>=3: notice("Limit zaproszeń","Three invites pending")
+		else: bridge_ab.pairing(ticket_ab,true)
+	elif g.me==1 and cursor==14: cmd_ab(14)
+	elif g.count==2 and cursor==(15 if g.me==1 else 12) and journal.has("lock6") and g.mode!=Party23.Mode.LIVE:
+		link_ab.ready=true
+		cmd_ab(6,link_ab.event(5,36))
+	else: return false
+	return true
+
+func group_tick23(t:int)->bool:
+	var g=party23
+	var s=link_ab.session
+	for id in g.last_seen:
+		# Allow the private Android ID dialog to close between rounds.
+		var grace=12000 if g.mode==Party23.Mode.LIVE else 30000
+		if id!=g.me and t-g.last_seen[id]>grace:
+			stop_ab(16)
+			return false
+	var message=g.tick(t)
+	if message.size():
+		if g.me==1:
+			for id in range(2,g.count+1): bridge_ab.command(ticket_ab,6,id,message)
+		else: bridge_ab.command(ticket_ab,6,1,message)
+	if g.mode==Party23.Mode.WON and saved_round23!=g.round_id:
+		saved_round23=g.round_id
+		if not journal.has("radio23"): journal.mark("radio23")
+		sound.ring(4,rig.position)
+	if last_mode23!=g.mode:
+		last_mode23=g.mode
+		dial23=0
+		cursor=1
+	if t>=last_group_ui23:
+		last_group_ui23=t+125
+		var key=g.summary(t)+str(g.request.size())
+		if display23!=key:
+			display23=key
+			redraw()
+	return true
+
 var confirm_ab:=false
 var last_rx_ab:=false
 var joining_audio_ab:=false
@@ -49,7 +206,7 @@ func embark_ab():
 	if not link_ab.embark(journal.has("lock6")): return
 	if is_instance_valid(lamp_ab): lamp_ab.queue_free()
 	lamp_ab=null
-	clear_audio_ab()
+	disconnect_voice_ab()
 	for id in actors_ab.actors.keys(): actors_ab.drop(id)
 	enter(36)
 	street.night.paired=true
@@ -69,7 +226,15 @@ func label_ab(i:int)->String:
 func hint_ab()->String:
 	var s=link_ab.session
 	if s.phase==States.READY and not eligible_ab(): return "EOS ✓ • "+label_ab(1)
-	if s.phase>=States.READY and not s.deadline and s.phase!=States.PLAY: return "EOS ✓ • A/B"
+	if s.phase==States.LOBBY: return "Private • %d/3   •   10s"%offers23
+	if s.phase>=States.READY and not s.deadline and s.phase!=States.PLAY: return "EOS ✓ • Private"
+	if s.phase==States.PLAY and party23.count and not port_ab():
+		if not s.generation: return label_ab(20)
+		var audio="MIC" if s.transmitting else "PTT" if s.armed else "RX" if s.listening else "OFF"
+		if joining_audio_ab: audio="…"
+		var info=party23.summary(Time.get_ticks_msec())
+		if Lang.index==1: info=info.replace("Ready","Gotowi").replace("Signal restored","Odzyskano sygnał").replace("Signal lost","Utracono sygnał")
+		return "#%d   %s   "%[s.self_id,audio]+info
 	if s.phase==States.PLAY:
 		if joining_audio_ab: return label_ab(20)
 		return label_ab(18 if s.transmitting else 17)+("   ◖ #"+str(link_ab.peer) if s.speaking.has(link_ab.peer) else "")
@@ -81,7 +246,7 @@ func login_ab()->bool:
 	return bridge_ab!=null and not barred_ab and not room.access.suspended and room.access.category in ["ADULT","UNKNOWN"] and ((zone==-1 and link_ab.session.zone==-1) or port_ab()) and not room.guest
 
 func eligible_ab()->bool:
-	# Only for the isolated, reviewed two-account deployment. The remote service
+	# Only for the isolated, reviewed adult deployment. The remote service
 	# must authorize Connect and each lobby operation. No age/admin assignment.
 	return login_ab() and not room.quiet and ticket_ab>0 and link_ab.session.phase>=States.READY and bridge_ab.private_session(ticket_ab)
 
@@ -89,17 +254,19 @@ func network_choices()->Array:
 	var s=link_ab.session
 	var p:=link_ab.peer
 	if not login_ab(): return [label_ab(1)]
-	if s.phase==States.SOLO: return [label_ab(0),label_ab(2)]
+	if inspect23: return [label_ab(2)]
+	if s.phase==States.SOLO: return [label_ab(0),"Meta ID   /   Private",label_ab(2)]
 	if s.phase==States.READY and not eligible_ab(): return ["EOS ID",label_ab(2)]
 	if incoming_ab: return [label_ab(6),label_ab(5),label_ab(2)]
-	if s.phase==States.READY and not s.deadline: return ["A • "+label_ab(3),"B • EOS ID",label_ab(2)]
-	if s.phase==States.LOBBY: return ["A • "+label_ab(4),label_ab(2)]
+	if s.phase==States.READY and not s.deadline: return [line("Utwórz pokój","Create private room"),line("Dołącz • mój EOS ID","Join • my EOS ID"),label_ab(2)]
+	if s.phase==States.LOBBY: return [label_ab(4)+"   /   EOS ID",line("Anuluj zaproszenia","Cancel invites"),label_ab(2)]
 	if s.phase!=States.PLAY: return [label_ab(2)]
-	var options:=[label_ab(2),label_ab(8 if s.ledger.has("door0") else 7),(label_ab(23) if joining_audio_ab else label_ab(9)+on_off(s.listening)),label_ab(10)+on_off(s.armed),label_ab(11)+on_off(s.muted.has(p)),label_ab(19)+" "+str(int(s.levels.get(p,1.)*100))+"%",label_ab(13)+on_off(s.hidden.has(p)),label_ab(14)+on_off(s.personal),label_ab(15),label_ab(12)]
+	var options:=[label_ab(2),label_ab(8 if s.ledger.has("door0") else 7),(label_ab(23) if joining_audio_ab else label_ab(9)+"   "+on_off(s.listening)),label_ab(10)+"   "+on_off(s.armed),label_ab(11)+"   "+on_off(s.muted.has(p)),label_ab(19)+" "+str(int(s.levels.get(p,1.)*100))+"%",label_ab(13)+"   "+on_off(s.hidden.has(p)),label_ab(14)+"   "+on_off(s.personal),label_ab(15),label_ab(12)]
 	if port_ab():
 		options[1]="Resume"
 		options.append("End ride" if link_ab.trip.offered else ("Offer ride   /   10s" if s.self_id==1 else "Request ride   /   10s"))
 		options.append(Copy22.t("restart") if s.self_id==1 and link_ab.trip.step==4 else "Night relay   "+on_off(link_ab.trip.relay))
+	elif party23.count>1: return group_options23(options)
 	elif journal.has("lock6"):
 		options.append("Waiting for partner" if link_ab.ready else "Enter Port together")
 	return options
@@ -113,6 +280,15 @@ func stop_ab(reason_ab:=21):
 		street.night.team_status=""
 	if bridge_ab and ticket_ab>0: bridge_ab.stop_session()
 	ticket_ab=-1
+	party23=Party23.new()
+	admission23.reset(0,false)
+	modal23=false
+	offers23=0
+	inspect23=false
+	saved_round23=0
+	seat_ids23.clear()
+	params23.clear()
+	last_mode23=-1
 	joining_audio_ab=false
 	last_rx_ab=false
 	incoming_ab=false
@@ -139,11 +315,14 @@ func disconnect_voice_ab():
 	link_ab.session.silence()
 	clear_audio_ab()
 
-func clear_audio_ab():
-	if is_instance_valid(sound_ab):
-		sound_ab.stop()
-		sound_ab.queue_free()
-	sound_ab=null
+func clear_audio_ab(which:=0):
+	for id in speakers23.keys():
+		if which and id!=which: continue
+		var source=speakers23[id]
+		if is_instance_valid(source):
+			source.stop()
+			source.queue_free()
+		speakers23.erase(id)
 
 func cmd_ab(op:int,bytes:=PackedByteArray())->bool:
 	return ticket_ab>0 and bridge_ab.command(ticket_ab,op,link_ab.peer,bytes)
@@ -165,7 +344,8 @@ func select():
 		sequence_ab+=1
 		s.start(now_ab,login_ab(),bridge_ab!=null)
 		ticket_ab=sequence_ab
-		if not bridge_ab.begin(ticket_ab):
+		inspect23=cursor==1
+		if not (bridge_ab.inspect_account(ticket_ab) if inspect23 else bridge_ab.begin(ticket_ab)):
 			stop_ab(1)
 			return
 	elif s.phase==States.READY and not eligible_ab():
@@ -183,8 +363,21 @@ func select():
 				return
 			s.deadline=now_ab+12000
 		else: bridge_ab.pairing(ticket_ab,false)
-	elif s.phase==States.LOBBY: bridge_ab.pairing(ticket_ab,true)
+	elif s.phase==States.LOBBY:
+		if cursor==0: bridge_ab.pairing(ticket_ab,true)
+		else: cmd_ab(14)
 	elif s.phase==States.PLAY:
+		if not s.generation and cursor!=0: return
+		var shown23=cursor
+		if party23.count>1 and not port_ab():
+			if party23.mode==Party23.Mode.LIVE:
+				if cursor in range(1,5):
+					dial23=cursor-1
+					cursor=1
+				elif cursor>4: cursor-=3
+			if group_action23():
+				go("network",shown23)
+				return
 		match cursor:
 			0:
 				stop_ab()
@@ -216,16 +409,19 @@ func select():
 					notice(label_ab(17),label_ab(17))
 			4:
 				s.mute(peer,not s.muted.has(peer))
-				clear_audio_ab()
+				clear_audio_ab(peer)
 			5: s.volume(peer,fposmod(s.levels.get(peer,1.)+.25,1.25))
 			6:
 				if s.hidden.has(peer): s.hidden.erase(peer)
 				else: s.hidden[peer]=true
-				clear_audio_ab()
+				clear_audio_ab(peer)
 			7: s.personal=not s.personal
 			8:
 				s.can_report(peer)
-				clear_audio_ab()
+				clear_audio_ab(peer)
+				go("network",shown23)
+				notice("Wyciszono • zgłoś ręcznie: zbyniu20@gmail.com","Muted • report manually to zbyniu20@gmail.com")
+				return
 			10:
 				if port_ab():
 					if link_ab.trip.offered: link_ab.trip.release()
@@ -249,11 +445,29 @@ func select():
 				barred_ab=true
 				stop_ab(1)
 				return
+		cursor=shown23
 	go("network",mini(cursor,network_choices().size()-1))
 
 func event_ab(msg:String,t:int):
 	var s=link_ab.session
 	if msg.is_empty(): return
+	if msg=="account" and inspect23:
+		s.deadline=0
+		return
+	if msg.begins_with("offers:"):
+		offers23=clampi(int(msg.get_slice(":",1)),0,3)
+		redraw()
+		return
+	if msg in ["upgrade","full"]:
+		s.deadline=0
+		go("network")
+		if msg=="full": notice("Pokój pełny","Room full")
+		else: notice("Sprawdź wersję i głos","Check version and voice build")
+		return
+	if msg.begins_with("roster:"):
+		if not roster23(msg,t): stop_ab(1)
+		else: go("network",1 if party23.count else 0)
+		return
 	if msg=="voice_ready":
 		if joining_audio_ab and s.phase==States.PLAY and bridge_ab.allowed():
 			joining_audio_ab=false
@@ -275,6 +489,9 @@ func event_ab(msg:String,t:int):
 		if port_ab():
 			stop_ab(1)
 			return
+		party23=Party23.new()
+		seat_ids23.clear()
+		params23.clear()
 		s.renew(t)
 		incoming_ab=false
 		confirm_ab=false
@@ -297,7 +514,7 @@ func event_ab(msg:String,t:int):
 	elif msg=="expired": incoming_ab=false
 	elif msg=="lobby":
 		s.deadline=0
-		if not s.lobby(s.epoch,1,link_ab.Session.PROTOCOL,-1,2,true): stop_ab(1)
+		if not s.lobby(s.epoch,1,link_ab.Session.PROTOCOL,-1,6,true): stop_ab(1)
 	elif msg.begins_with("pair:"):
 		var fields:=msg.split(":")
 		s.deadline=0
@@ -305,39 +522,62 @@ func event_ab(msg:String,t:int):
 	elif not s.result(s.epoch,msg,true,1): stop_ab(1)
 	if panel=="network": go("network")
 
-func output_ab(peer:int,t:int):
+func station_tags23():
+	# Number the avatars below eye level. The upper HUD is reserved for the clue.
+	for id in actors_ab.actors:
+		var actor:Dictionary=actors_ab.actors[id]
+		var tag:Label3D=actor.tag
+		if tag.get_parent()!=actor.chest:
+			tag.reparent(actor.chest,false)
+			tag.position=Vector3(0.,-.015,-.26)
+			tag.pixel_size=.0035
+			tag.outline_size=12
+			tag.no_depth_test=true
+			tag.render_priority=2
+			tag.outline_render_priority=1
+
+func output_ab(t:int):
 	var s=link_ab.session
-	for count in 4:
+	for count in 20:
 		var b:PackedByteArray=bridge_ab.pull(ticket_ab,true)
 		if b.is_empty(): break
-		if not s.listening or s.muted.has(peer) or s.hidden.has(peer) or s.levels.get(peer,1.)<=0 or not actors_ab.actors.has(peer) or b.size()<6 or b.size()>5764 or b.size()%2!=0: continue
+		if muted_all23 or b.size()<17 or b.size()>23049 or (b.size()-9)%8!=0: continue
+		var peer:=int(b[0])
+		if peer==s.self_id or not s.allows(peer,s.generation) or s.muted.has(peer) or s.hidden.has(peer) or s.levels.get(peer,1.)<=0 or not actors_ab.actors.has(peer): continue
 		var head:Node3D=actors_ab.actors[peer].head
-		var rate:=b.decode_u32(0)
+		var rate:=b.decode_u32(1)
 		if rate<8000 or rate>48000 or not head.is_visible_in_tree(): continue
-		if is_instance_valid(sound_ab) and (sound_ab.get_parent()!=head or sound_ab.stream.mix_rate!=rate): clear_audio_ab()
-		if not is_instance_valid(sound_ab):
-			sound_ab=AudioStreamPlayer3D.new()
+		var source=speakers23.get(peer)
+		if is_instance_valid(source) and (source.get_parent()!=head or source.stream.mix_rate!=rate): clear_audio_ab(peer)
+		if not is_instance_valid(source) or not speakers23.has(peer):
+			source=AudioStreamPlayer3D.new()
 			var stream:=AudioStreamGenerator.new()
 			stream.mix_rate=rate
 			stream.buffer_length=.12
-			sound_ab.stream=stream
-			sound_ab.max_distance=14.
-			sound_ab.volume_db=-80.
-			head.add_child(sound_ab)
-			sound_ab.play()
-		var play=sound_ab.get_stream_playback()
-		if not play or play.get_frames_available()<(b.size()-4)/2: continue
-		var peak:=0.
-		for i in range(4,b.size()-1,2):
-			var sample_ab:=b.decode_s16(i)/32768.
-			peak=maxf(peak,absf(sample_ab))
-			play.push_frame(Vector2.ONE*sample_ab)
-		if peak>.018: s.speaking[peer]=t+220
+			source.stream=stream
+			source.max_distance=14.
+			source.volume_db=-80.
+			head.add_child(source)
+			source.play()
+			speakers23[peer]=source
+		var play=source.get_stream_playback()
+		var frames:=(b.size()-9)/8
+		if not play or play.get_frames_available()<frames: continue
+		var peak:=b.decode_float(5)
+		var samples:=b.slice(9).to_vector2_array()
+		if play.push_buffer(samples) and peak>.018: s.speaking[peer]=t+220
 
 func grip_ab()->bool:
 	return panel in ["","network"] and xr and xr_focused and left_safe and not checkin.locked and sample_touch(controllers[0]) and controllers[0].get_float("grip")>=.65
 
 func _physics_process(dt:float):
+	if modal23:
+		if Time.get_ticks_msec()>=modal_timeout23:
+			stop_ab(16)
+			return
+		if room.access.suspended or (xr and not xr_focused) or bridge_ab.modal_open(ticket_ab): return
+		modal23=false
+		for id in party23.last_seen: party23.last_seen[id]=Time.get_ticks_msec()
 	super._physics_process(dt)
 	if ticket_ab<0: return
 	if not login_ab() or (link_ab.session.phase>=States.LOBBY and not eligible_ab()) or (panel!="network" and not port_ab()) or (xr and not xr_focused):
@@ -350,18 +590,49 @@ func _physics_process(dt:float):
 	if panel not in ["","network"]: confirm_ab=false
 	event_ab(bridge_ab.step(ticket_ab),t)
 	if ticket_ab<0: return
-	for pkt in link_ab.tick(t): cmd_ab(6,pkt)
+	var radio_group=party23.count>1 and zone==-1
+	if radio_group:
+		s.advance(t)
+		var hello=admission23.tick(t)
+		if hello.size(): bridge_ab.command(ticket_ab,6,1,hello)
+	else:
+		for pkt in link_ab.tick(t): cmd_ab(6,pkt)
 	if s.phase==States.SOLO:
 		stop_ab(16)
 		return
 	if s.phase!=States.PLAY: return
 	var peer:=link_ab.peer
-	for i in 12:
+	for i in 48:
 		var b:PackedByteArray=bridge_ab.pull(ticket_ab,false)
 		if b.size()<3: break
+		if radio_group:
+			var id=int(b[0])
+			if id==s.self_id or not s.allows(id,s.generation): continue
+			if b[1]==1 and b.size()==16:
+				var response=admission23.answer(id,b.slice(2))
+				if response.size(): bridge_ab.command(ticket_ab,6,id,response)
+				if s.generation==0 and admission23.world:
+					s.generation=admission23.world
+					party23.world=s.generation
+				continue
+			if not s.generation: continue
+			if b[1]==0:
+				if link_ab.poses.receive(s,id,b.slice(2),t):
+					party23.last_seen[id]=t
+					link_ab.seen=t
+			elif b[1]==1:
+				if party23.count==2 and b.size()==11 and b[2]==5: link_ab.receive(id,1,b.slice(2),t)
+				else: party23.receive(id,b.slice(2),t)
+			continue
 		var reply:=link_ab.receive(b[0],b[1],b.slice(2),t)
 		if reply.size(): cmd_ab(6,reply)
-	if zone==-1 and link_ab.ready and link_ab.partner_ready: embark_ab()
+	if radio_group and not s.generation:
+		if t-link_ab.seen>12000: stop_ab(16)
+		return
+	if radio_group and not group_tick23(t): return
+	if zone==-1 and link_ab.ready and link_ab.partner_ready:
+		embark_ab()
+		radio_group=false
 	if s.hidden.has(peer): link_ab.trip.release()
 	var port:=port_ab()
 	if port:
@@ -373,21 +644,30 @@ func _physics_process(dt:float):
 		if remote_ab().is_empty(): trip.release()
 		var tx:="MIC" if s.transmitting else "PTT" if s.armed else "MIC OFF"
 		street.night.team_status=tx+"   /   "+trip.hud(city,s.self_id==1,t)
-	if link_ab.poses.allow(peer,t,0,link_ab.Packet.CITY_SIZE if port else link_ab.Packet.SIZE):
+	if link_ab.poses.allow(0 if radio_group else peer,t,0,link_ab.Packet.CITY_SIZE if port else link_ab.Packet.SIZE):
 		link_ab.seq+=1
 		var pose_ab:=link_ab.Packet.encode(s.generation,link_ab.seq,t,s.zone,[rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position],[cam.global_basis,hands[0].global_basis,hands[1].global_basis],-1,link_ab.trip.state(city) if port else [])
 		if pose_ab.size():
 			# A paused partner cannot satisfy a stop or drive the other seat.
 			if port and panel!="": pose_ab[link_ab.Packet.SIZE+3]&=1
-			cmd_ab(5,pose_ab)
+			if radio_group:
+				for id in s.members:
+					if id!=s.self_id: bridge_ab.command(ticket_ab,5,id,pose_ab)
+			else: cmd_ab(5,pose_ab)
 	party_ab.guest=s.self_id
 	party_ab.personal=s.personal
 	party_ab.seat=peer if port and link_ab.trip.rider else 0
 	party_ab.team=link_ab.poses.rows(s,t) if port else link_ab.poses.station_rows(s,t)
+	if radio_group and party23.count>2:
+		for row in party_ab.team:
+			var seat=posmod(row[0]-s.self_id,party23.count)
+			row[2][0]+=(seat-party23.count*.5)*1.12
+			row[2][2]-=.8
+	party_ab.remote_speakers=s.speaking
 	actors_ab.update(party_ab,s.zone,rig.position,dt)
-	if actors_ab.actors.has(peer) and link_ab.poses.peers.has(peer):
-		link_ab.poses.orient(peer,actors_ab.actors[peer],dt,not port)
-	else: clear_audio_ab()
+	if radio_group: station_tags23()
+	for id in actors_ab.actors:
+		if link_ab.poses.peers.has(id): link_ab.poses.orient(id,actors_ab.actors[id],dt,not port)
 	if not port and s.ledger.has("door0") and not is_instance_valid(lamp_ab):
 		lamp_ab=Node3D.new()
 		add_child(lamp_ab)
@@ -405,15 +685,44 @@ func _physics_process(dt:float):
 		if held_ab and confirm_ab and not s.transmitting and not cmd_ab(7): confirm_ab=false
 		s.transmitting=bridge_ab.talking()
 		if old_tx and not s.transmitting: confirm_ab=false
-	if s.listening: output_ab(peer,t)
-	if is_instance_valid(sound_ab) and (not sound_ab.is_visible_in_tree() or s.levels.get(peer,1.)<=0): clear_audio_ab()
-	if is_instance_valid(sound_ab):
-		var gain_ab:float=s.levels.get(peer,1.) if s.speaking.has(peer) else 0.
-		sound_ab.volume_db=linear_to_db(maxf(.0001,lerpf(db_to_linear(sound_ab.volume_db),gain_ab,1.-exp(-20.*dt))))
-	last_rx_ab=s.speaking.has(peer)
+	if s.listening: output_ab(t)
+	for id in speakers23.keys():
+		var source=speakers23[id]
+		if not is_instance_valid(source) or not source.is_visible_in_tree() or not actors_ab.actors.has(id) or s.levels.get(id,1.)<=0:
+			clear_audio_ab(id)
+			continue
+		var gain:float=s.levels.get(id,1.)*.19 if s.speaking.has(id) else 0.
+		source.volume_db=linear_to_db(maxf(.0001,lerpf(db_to_linear(source.volume_db),gain,1.-exp(-20.*dt))))
+	last_rx_ab=not s.speaking.is_empty()
 	if old_tx!=s.transmitting or old_rx!=last_rx_ab: redraw()
 
+func redraw():
+	if panel!="network" or party23.count<2 or zone!=-1 or not hud:
+		super.redraw()
+		return
+	var actions=network_choices()
+	if actions.is_empty(): return
+	cursor=posmod(cursor,actions.size())
+	var heading="STATION 59   /   LAST RUN     •     %d / 6"%party23.count
+	var hint=hint_ab()
+	var guide=line("Gotowość • start gospodarza","Ready up • host starts")
+	if party23.mode==Party23.Mode.LIVE:
+		guide=line("Podaj znak sąsiadowi • nadaj swój","Tell your neighbour their sign • send yours")
+	if flash_time>0: hint=flash
+	if journal.failed: hint=Copy22.t("again")
+	hud.categories([],cursor)
+	hud.show_text([heading,"‹  "+actions[cursor]+"  ›",guide,hint,
+		("‹ ›   A   /   B" if xr else "← →   Enter   /   Esc")+"    •    "+label_ab(2)],false)
+
 func end_session():
+	# Android may temporarily take focus for the permission or private ID
+	# dialog. Never capture audio or broadcast poses while it owns focus.
+	if ticket_ab>0 and bridge_ab and bridge_ab.has_method("modal_open") and bridge_ab.modal_open(ticket_ab):
+		disconnect_voice_ab()
+		modal23=true
+		modal_timeout23=Time.get_ticks_msec()+30000
+		room.access.suspended=true
+		return
 	if ticket_ab>0: stop_ab()
 	super.end_session()
 

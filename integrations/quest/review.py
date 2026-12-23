@@ -1,4 +1,4 @@
-"""Offline operator review of a private A/B build. Never asks for a secret."""
+"""Offline operator review of a private group build. Never asks for a secret."""
 import argparse
 import getpass
 import json
@@ -7,7 +7,7 @@ import sys
 import warnings
 from pathlib import Path
 
-from prepare import (Blocked, FIELDS, HERE, LOBBY, SECRET, check_ids, outside,
+from prepare import (Blocked, FIELDS, HERE, LOBBY, PROFILE, SECRET, check_ids, outside,
                      private, require, validate)
 
 
@@ -42,13 +42,15 @@ def review(client, voice):
         actions.append("createLobbyConference")
     confirm("Czy poza tymi akcjami klient nie ma innych uprawnień, w tym createRoomToken?")
     data["actions"] = actions
-    confirm("Czy po ponownym otwarciu grupy widać dostęp tylko dwóch dorosłych kont do prywatnego wdrożenia?")
-    data["two_adult_accounts_authorized"] = True
+    confirm("Czy po ponownym otwarciu grupy widać dostęp wyłącznie dla 2–6 zweryfikowanych dorosłych kont do prywatnego wdrożenia?")
+    data["adult_group_2_to_6_verified"] = True
     data["exclusive_adult_player_group"] = True
     confirm("Czy sprawdzono przepływy danych, DUC, prywatność i zgody dla tej próby?")
     data["data_review"] = True
     confirm("Czy dostęp i licencje dla użytych SDK są potwierdzone?")
     data["sdk_licenses_confirmed"] = True
+    confirm(f"Czy w panelu Meta i we wszystkich kanałach sprawdzono, że kod {PROFILE['code']} jest nowy i wyższy od ostatniego wydania?")
+    data["approved_version_code"] = PROFILE["code"]
     validate(client, data, voice, without_secret=True)
     return data
 

@@ -25,6 +25,19 @@ run_test --script "$PWD/tests/quest/relay22.gd"
 run_test --script "$PWD/tests/quest/ab.gd"
 grep -q '^PASS A/B' "$work/log"
 python3 tests/quest/duo22.py "$work/game"
+run_test --script "$PWD/tests/quest/party_policy.gd"
+run_test --script "$PWD/tests/quest/party23.gd" -- cycles
+python3 tests/quest/party23.py "$work/game"
+g++ -std=c++17 -Wall -Wextra -Werror tests/quest/seats.cpp -o "$work/seats"
+"$work/seats"
+g++ -std=c++17 -Wall -Wextra -Werror tests/quest/roster.cpp -o "$work/roster"
+"$work/roster"
+run_test --script "$PWD/tests/audit23.gd"
+if [[ ${QUEST_SOAK:-0} == 1 ]]; then
+    timeout 1900 godot --headless --path "$work/game" --xr-mode off --script "$PWD/tests/quest/soak23.gd" -- 1800 >"$work/soak.log" 2>&1 || { tail "$work/soak.log"; exit 1; }
+    if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$work/soak.log"; then exit 1; fi
+    tail -1 "$work/soak.log"
+fi
 for suite in "$@"; do run_test --script "$PWD/tests/$suite.gd"; done
 g++ -std=c++17 -Wall -Wextra -Werror tests/quest/probe.cpp -o "$work/probe"
 "$work/probe"

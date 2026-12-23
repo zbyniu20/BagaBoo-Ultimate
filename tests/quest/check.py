@@ -24,17 +24,17 @@ class Checks(unittest.TestCase):
         self.meta["META_APP_ID"]=self.client["META_APP_ID"]
         self.review=json.loads((HERE/"deployment.example.json").read_text())
         self.review.update({k:v for k,v in self.client.items() if k!="EOS_CLIENT_SECRET"})
-        self.review.update(PUBLIC_DEPLOYMENT_ID=secrets.token_hex(16),actions=sorted(p.LOBBY))
-        for k in ("mapping_verified","user_id_granted","data_review","two_adult_accounts_authorized","exclusive_adult_player_group","sdk_licenses_confirmed"):
+        self.review.update(approved_version_code=p.PROFILE["code"],PUBLIC_DEPLOYMENT_ID=secrets.token_hex(16),actions=sorted(p.LOBBY))
+        for k in ("mapping_verified","user_id_granted","data_review","adult_group_2_to_6_verified","exclusive_adult_player_group","sdk_licenses_confirmed"):
             self.review[k]=True
     def test_policy(self):
         p.validate(self.client,self.review,False)
         self.assertRaises(p.Blocked,p.validate,self.client,self.review,True)
         self.review["actions"].append("createLobbyConference")
         for voice in [False,True]: p.validate(self.client,self.review,voice)
-        for key,bad in {"platform":"Rift","mapping_verified":False,"trusted_server":True,"visibility":"Public",
+        for key,bad in {"approved_version_code":0,"platform":"Rift","mapping_verified":False,"trusted_server":True,"visibility":"Public",
                         "sandbox":"test","deployment":"Live Deployment","user_id_granted":False,"requires_user":False,
-                        "PUBLIC_DEPLOYMENT_ID":self.client["EOS_DEPLOYMENT_ID"],"two_adult_accounts_authorized":False,"exclusive_adult_player_group":False,
+                        "PUBLIC_DEPLOYMENT_ID":self.client["EOS_DEPLOYMENT_ID"],"adult_group_2_to_6_verified":False,"exclusive_adult_player_group":False,
                         "EOS_SANDBOX_ID":self.client["EOS_PRODUCT_ID"],"actions":list(p.LOBBY)+["createRoomToken"]}.items():
             with self.subTest(key=key):
                 self.assertRaises(p.Blocked,p.validate,self.client,{**self.review,key:bad},False)
@@ -79,8 +79,8 @@ class Checks(unittest.TestCase):
     def test_wizard(self):
         client={**self.client,p.SECRET:""}
         ids=[client[k] for k in p.FIELDS if k!=p.SECRET]+[self.review["PUBLIC_DEPLOYMENT_ID"]]
-        for inputs,answers,ok in [(ids,["TAK"]*9,True),(ids,["NIE"],False),
-                (ids,["TAK"]*4+["NIE"]+["TAK"]*4,False),
+        for inputs,answers,ok in [(ids,["TAK"]*10,True),(ids,["NIE"],False),
+                (ids,["TAK"]*4+["NIE"]+["TAK"]*5,False), (ids,["TAK"]*9+["NIE"],False),
                 (ids[:3]+[ids[-1]],[],False)]:
             with patch.object(wizard.getpass,"getpass",side_effect=inputs),patch("builtins.input",side_effect=answers),patch("builtins.print"):
                 if ok:
@@ -150,7 +150,7 @@ class Checks(unittest.TestCase):
             p.stage(out,sdk,self.meta if diag else self.client,voice,diag)
             build=out/"game/android/build"
             preset=(out/"game/export_presets.cfg").read_text()
-            self.assertIn("version/code="+("112" if diag else "116"),preset)
+            self.assertIn("version/code="+("112" if diag else "117"),preset)
             self.assertIn("permissions/record_audio="+str(voice).lower(),preset)
             self.assertTrue((out/"game/quest/entry.gd").is_file())
             self.assertFalse((build/"vendor/arm64-v8a/libother.so").exists())

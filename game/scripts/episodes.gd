@@ -17,11 +17,7 @@ var skin:=[]
 var caught:=0
 
 static func design(book)->Array:
-	var result:=[]
-	for i in 3:
-		var v=book.data.get("mask"+str(i),0)
-		result.append(clampi(int(v),0,2) if typeof(v) in [TYPE_INT,TYPE_FLOAT] else 0)
-	return result
+	return preload("res://scripts/monster_lab.gd").design(book,false).slice(0,3)
 
 func setup(w,app):
 	chapter=app.zone-50

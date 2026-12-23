@@ -1,7 +1,7 @@
 extends RefCounted
 # Channel 0 is lossy. Channel 1 carries reliable commands and coordinator snapshots.
 const SIZE:=69
-const VERSION:=4
+const VERSION:=5
 const CITY_SIZE:=SIZE+13
 const HZ:=15
 const MAX_BYTES:=24000

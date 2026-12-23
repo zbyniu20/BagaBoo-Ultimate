@@ -46,6 +46,9 @@ func open(d,app):
 	if not route.size():
 		var a=d.rng.randi_range(1,2)
 		route=[a,(a+1)%3,(a+2)%3]
+		if d.site==7:
+			route[1]=d.rng.randi_range(0,2)
+			route[2]=d.rng.randi_range(0,2)
 	cue=route[d.stage]
 	if d.site==2: cue=(previous+1)%3
 	if d.site==3: cue=d.stage

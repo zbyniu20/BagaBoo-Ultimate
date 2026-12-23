@@ -4,12 +4,12 @@ extends "res://scripts/loft.gd"
 const SITES:=["Terminal Zero","Floodlight Stadium","Mercy Hospital","Afterhours Mall","The Dry Aquarium","Dead Letter Office","Kiln Nine","The Sunken Choir","The Wax Ferry","Last Transmission"]
 const TASKS:=["Board the missing flight","Relight the stands","Restart the pulse","Shut the shutters","Fill the tanks","Stamp the lost mail","Cool the kilns","Tune the choir","Cast the passengers","Cut the broadcast"]
 const PLANS:=[
-	["11111","10101","11111","00100"],
-	["11111","10001","10101","11111"],
-	["10101","11111","10101","11111","00100"],
+	["11111","11101","11111","01110"],
+	["11111","11011","11101","11111"],
+	["10101","11111","11011","11111","01110"],
 	["1111","1111","1111","0110"],
-	["01110","11011","10101","11111"],
-	["11111","01010","11111","01010","01110"],
+	["01110","11111","10111","11111"],
+	["11111","11011","11111","01110","01110"],
 	["111","111","101","111","111"],
 	["00100","01110","11111","01110","01110","00100"],
 	["010","111","111","111","111","010"],

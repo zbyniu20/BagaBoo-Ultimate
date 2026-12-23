@@ -1382,7 +1382,7 @@ func redraw():
 				extra="59   •   "+"♫ ".repeat(1+int(journal.data.seed)%3) if not Run22.progress(journal) else ("A   /   Nightwire" if journal.has("lock6") else "◈   6   /   ?")
 			"board22": extra=["← →   /   A","59   •   ♫","Nightwire   /   GPS"][cursor]
 			"undertow":
-				extra=Undertow.TASKS[cursor]+"   •   "+journal.best("dive"+str(cursor))
+				extra=Copy22.t("task23_"+str(cursor))+"   •   "+journal.best("dive"+str(cursor))
 				sub+="   /   "+Txt.t(52)
 			"kit":
 				var wearing:=[]

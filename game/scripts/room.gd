@@ -3,6 +3,7 @@ extends RefCounted
 var access=preload("res://scripts/access.gd").new()
 var hidden:={}
 var personal:=true
+var remote_speakers:={}
 
 func revoke():
 	access.reset()

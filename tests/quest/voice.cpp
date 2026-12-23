@@ -84,6 +84,8 @@ int main() {
     voiceJoined(&stale);
     assert(voiceState==VoiceState::Leaving && !subscriptions);
     voiceLeft(&stale);
+    int guests[4]{};
+    for(int i=0;i<4;i++) peers[i+3]=&guests[i];
     assert(joinVoice(2));
     voiceJoined(&stale);
     assert(!subscriptions && voiceState==VoiceState::Joining);
@@ -105,8 +107,23 @@ int main() {
     renderAudio(&incoming);
     assert(audioFrames.empty());
     buf.Channels=1;
+    samples[0]=-32768; samples[1]=16384;
     for (int i=0;i<20;++i) renderAudio(&incoming);
-    assert(audioFrames.size()==6 && audioFrames.front().size()==964);
+    assert(audioFrames.size()==6 && audioFrames.front().size()==965 && audioFrames.front()[0]==2);
+    auto stereo=playback(audioFrames.front());
+    assert(stereo.size()==3849 && stereo[0]==2 && playback({}).empty());
+    float result[5]{};
+    memcpy(result,stereo.data()+5,sizeof(result));
+    assert(result[0]==1 && result[1]==-1 && result[2]==-1 && result[3]==.5f && result[4]==.5f);
+    for (int id=3;id<=6;id++) {
+        incoming.ParticipantId=peers[id];
+        for (int n=0;n<10;n++) renderAudio(&incoming);
+    }
+    assert(audioFrames.size()==30);
+    for (unsigned i=0;i<30;i++) assert(audioFrames[i][0]==2+i/6);
+    incoming.ParticipantId=me;
+    renderAudio(&incoming);
+    assert(audioFrames.size()==30 && audioFrames.back()[0]==6);
     JNIEnv env;
     std::vector<char> pcm(960);
     assert(!sendAudio(&env,&pcm));

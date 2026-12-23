@@ -22,6 +22,7 @@ if [[ $mode == diagnostic ]]; then
     python3 integrations/quest/prepare.py "${args[@]}"
 else
     python3 integrations/quest/prepare.py "${args[@]}" --preflight
+    if [[ $mode == voice ]]; then python3 tools/quest_doctor.py; fi
     args+=(--prompt-secret)
 fi
 : "${ANDROID_HOME:?SDK}" "${QUEST_OUT:?new external directory}" "${QUEST_SOLO:?signed 111}" "${GODOT_TEMPLATE:?Godot 4.8 release template}" "${XR_AAR:?OpenXR 1.1.65}"
@@ -41,6 +42,17 @@ work=$(mktemp -d "$QUEST_OUT/.build.XXXXXXXX")
 trap 'rm -rf -- "$work"' EXIT
 QUEST_OUT="$work/stage"
 export GRADLE_USER_HOME="$work/gradle"
+# Disposable settings only. Avoid competing Gradle, Kotlin and Ninja jobs.
+mkdir -m 700 "$GRADLE_USER_HOME"
+export CMAKE_BUILD_PARALLEL_LEVEL=1
+cat > "$GRADLE_USER_HOME/gradle.properties" <<'PROPERTIES'
+org.gradle.daemon=false
+org.gradle.parallel=false
+org.gradle.workers.max=1
+org.gradle.jvmargs=-Xmx896m -XX:MaxMetaspaceSize=384m -XX:ActiveProcessorCount=1 -Dfile.encoding=UTF-8
+kotlin.compiler.execution.strategy=in-process
+org.gradle.caching=false
+PROPERTIES
 python3 integrations/quest/prepare.py "${args[@]}" --out "$QUEST_OUT"
 export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
 out="$QUEST_OUT/Quest-$mode.apk"

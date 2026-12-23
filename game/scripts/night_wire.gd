@@ -48,6 +48,7 @@ var whale:Node3D
 var lights:=[]
 var page:=-1
 var target:=-1
+var guiding_letter:=false
 var focus:=-1
 var nearby:=-1
 var last_point:=Vector3.ZERO
@@ -172,6 +173,9 @@ func idle(app)->bool:
 	return not app.city.job and not app.city.load_mask and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0 and app.street.watch.mode<0 and app.street.traffic.guest<0
 
 func destination()->Vector3:
+	if guiding_letter and target==26+chapter and chapter<9:
+		# Stop one street short, on the same sight line. Never route into Market Hall.
+		return points[chapter]+Vector3(0,0,12 if chapter!=0 else -12)
 	if target>=26: return points[target-26]
 	if target>=23: return apps.Series.STOPS[target-23]
 	if target>=20: return Route.JOBS[target-20]
@@ -236,7 +240,15 @@ func tick(app,dt:float):
 		var dist:=entrances[i].distance_squared_to(p)
 		lights[i].visible=dist<78*78
 		if dist<2.6*2.6 and not paired: venue=i
-	if active(app) and (target<20 or target>=26) and p.distance_to(destination())<2.6: target=-1
+	if active(app) and (target<20 or target>=26) and p.distance_to(destination())<2.6:
+		if not guiding_letter: target=-1
+		elif app.city.foot and chapter<9 and visible_signal(chapter,p):
+			# Preserve a visual clue even during the global audio cooldown.
+			sample=chapter
+			if not value("silent",1):
+				tip=T.t("hint0")
+				hint_time=60.
+			pin(-1)
 	still=still+dt if p.distance_to(last_point)<.004 else 0.
 	last_point=p
 	nearby=-1
@@ -293,6 +305,7 @@ func hint(app)->String:
 		if focus in range(9,18): return "A   "+trace(focus)
 		return "A / SPACE    "+["Open letter","Echo %d/3"%taps,"Stay still %.1fs"%maxf(0.,2.-still),"Face north ↑","Face south ↓"][int(focus/9)]
 	if nearby>=0 and value("silent",1)==0: return "◈  "+T.t("hint"+str(int(nearby/9)))+"    %dm"%ceili(app.city.pos.distance_to(signal_at(nearby)))
+	if guiding_letter and active(app) and app.city.pos.distance_to(destination())<3.: return T.t("foot")
 	if active(app) and target>=19: return "GPS   /   "+T.t("base" if target==19 else "clue")
 	if active(app): return "GPS    "+(district(target) if target<9 else Dive.SITES[target-9])
 	return ""
@@ -319,7 +332,9 @@ func use(app)->bool:
 	app.city.coins=mini(100000000,app.city.coins+18)
 	journal.data.marks["wire"+str(focus)]=true
 	if not journal.commit(before,app.city): return true
-	if kind==0: chapter+=1
+	if kind==0:
+		if guiding_letter: pin(-1)
+		chapter+=1
 	total+=1
 	if total==45: text="45 / 45    •    Aurora theme unlocked"
 	if sample==focus: hint_time=0.
@@ -356,7 +371,7 @@ func rows(app)->Array:
 			out[10]+="   "+str(apps.unread(journal))
 		0:
 			for i in 9: out.append(district(i))
-			out.append("Clear GPS")
+			out.append(T.t("clear23"))
 		1:
 			out.append("Case 09   •   %d/9"%chapter)
 			for i in chapter: out.append("Letter %02d"%(i+1))
@@ -372,13 +387,14 @@ func rows(app)->Array:
 				out.append(SHOPS[i]+("   +$%d"%value("due"+str(i),9999) if journal.has("lease"+str(i)) else "   $%d"%price(i)))
 		6:
 			for i in 3: out.append(("✓  " if skin==i else "")+SUITS[i])
-		7: out=["District jobs","Police scanner","Reputation"]
+		7: out=[T.t("jobs23"),T.t("scanner23"),T.t("rep23")]
 		8: out=["Mute","Docks 88","Salt FM","Neon 93"]+(["00   /   Tomorrow"] if chapter==9 else [])
 		9: out=PHONE_KEYS.duplicate()
 		_: return apps.rows(self)
 	return out
 
 func pin(i:int):
+	guiding_letter=false
 	target=i
 	if target!=apps.task+20 and target!=19: apps.task=-1
 
@@ -389,14 +405,14 @@ func detail(app,i:int)->String:
 	match page:
 		-1: return ["Nine districts   /   GPS","The postmark says tomorrow","%d/45    •    Local only"%total,"Ten doors   /   On foot","Design the next encounter","Buy a shop and earn dividends","Change cover out of sight","Work, heat and reputation","Local synthesizer","Nine echoes hide a number"][i]
 		0: return tip if hint_time>0 else "A   /   Place or clear a pin"
-		1: return MAIL[i-1] if i>0 else ("Search   /   "+district(ORDER[chapter]) if chapter<9 else "Night radio   /   00")
+		1: return MAIL[i-1] if i>0 else (T.t("search23")+"   /   "+district(ORDER[chapter]) if chapter<9 else "Night radio   /   00")
 		2:
 			if i==0: return "One ping per site"
 			if i==1: return tip if hint_time>0 else "No recent signal"
 			if i==2: return "Walk close and follow the chime"
 			var egg:=EGGS.find(rows(app)[i])
 			return "%d → %s    %s"%[egg+1,DIGITS[egg],RECORDS[egg]]
-		3: return Dive.TASKS[i]+"   /   GPS"
+		3: return T.t("task23_"+str(i))+"   /   GPS"
 		4: return T.t(["stop","look","move"][Designs.design(journal,true)[4]])
 		5: return "Collect after district jobs   +$%d/job"%profit(i)
 		6: return "One change per chase   /   Break sight"
@@ -424,7 +440,8 @@ func choose(app,i:int):
 			if page==3 and paired:
 				toast(app,"Leave co-op to enter a door")
 				return
-			pin((i if i<9 else -1) if page==0 else i+9 if page==3 else ORDER[chapter])
+			pin((i if i<9 else -1) if page==0 else i+9 if page==3 else 26+chapter)
+			guiding_letter=page==1
 			app.go("")
 			if target>=0 and not idle(app): toast(app,"GPS paused during activity")
 			return

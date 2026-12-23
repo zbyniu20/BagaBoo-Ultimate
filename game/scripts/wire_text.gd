@@ -1,6 +1,21 @@
 extends RefCounted
 const Lang=preload("res://scripts/locale_book.gd")
 const BOOK:={
+"search23":"Search|Szukaj|Suche|Buscar|Chercher|Zoeken|Cerca|Procurar",
+"jobs23":"District jobs|Prace dzielnicowe|Bezirksjobs|Trabajos locales|Missions du quartier|Wijkklussen|Lavori locali|Trabalhos locais",
+"scanner23":"Police scanner|Skaner policji|Polizeifunk|Radio policial|Radio de police|Politiescanner|Radio della polizia|Rádio policial",
+"rep23":"Reputation|Reputacja|Ruf|Reputación|Réputation|Reputatie|Reputazione|Reputação",
+"clear23":"Clear GPS|Wyczyść GPS|GPS löschen|Borrar GPS|Effacer GPS|Wis GPS|Cancella GPS|Limpar GPS",
+"task23_0":"Board the missing flight|Wsiądź do zaginionego samolotu|Finde den verlorenen Flug|Aborda el vuelo perdido|Prends le vol perdu|Neem de vermiste vlucht|Prendi il volo disperso|Embarca no voo perdido",
+"task23_1":"Relight the stands|Oświetl trybuny|Beleuchte die Tribüne|Ilumina las gradas|Éclaire les gradins|Verlicht de tribune|Illumina gli spalti|Ilumina as bancadas",
+"task23_2":"Restart the pulse|Przywróć puls|Starte den Puls|Reactiva el pulso|Relance le pouls|Herstel de hartslag|Riattiva il battito|Recupera o pulso",
+"task23_3":"Shut the shutters|Zamknij rolety|Schließe die Rollos|Baja las persianas|Ferme les volets|Sluit de luiken|Chiudi le serrande|Fecha as persianas",
+"task23_4":"Fill the tanks|Napełnij zbiorniki|Fülle die Tanks|Llena los tanques|Remplis les bassins|Vul de tanks|Riempi i serbatoi|Enche os depósitos",
+"task23_5":"Stamp the lost mail|Ostempluj listy|Stemple die Post|Sella las cartas|Tamponne les lettres|Stempel de post|Timbra la posta|Carimba as cartas",
+"task23_6":"Cool the kilns|Schłodź piece|Kühle die Öfen|Enfría los hornos|Refroidis les fours|Koel de ovens|Raffredda i forni|Arrefece os fornos",
+"task23_7":"Tune the choir|Zestrój chór|Stimme den Chor ein|Afina el coro|Accorde le chœur|Stem het koor|Accorda il coro|Afina o coro",
+"task23_8":"Cast the passengers|Wskaż pasażerów|Wähle die Fahrgäste|Elige pasajeros|Choisis les passagers|Kies de reizigers|Scegli i passeggeri|Escolhe passageiros",
+"task23_9":"Cut the broadcast|Przerwij audycję|Stoppe die Sendung|Corta la señal|Coupe le signal|Stop de uitzending|Interrompi il segnale|Corta a transmissão",
 "share":"Share a clue|Udostępnij trop|Hinweis teilen|Compartir pista|Partager un indice|Deel een hint|Condividi indizio|Partilhar pista",
 "hint0":"A letter is breathing|List oddycha|Ein Brief atmet|Una carta respira|Une lettre respire|Een brief ademt|Una lettera respira|Uma carta respira",
 "hint1":"A strange echo answers|Odpowiada dziwne echo|Ein Echo antwortet|Un eco responde|Un écho répond|Een echo antwoordt|Risponde un’eco|Um eco responde",
