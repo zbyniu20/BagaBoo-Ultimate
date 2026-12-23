@@ -72,10 +72,26 @@ func run():
 		if id in [1,6,11,16,21,26]: await snap("trail"+str(id))
 		app.parent_menu()
 		choose(3)
+	choose(10)
+	for id in range(1,10):
+		app.cursor=id
+		app.redraw()
+		check(app.preview.get_child_count()>0,"wrist "+str(id))
+		if id==1:
+			choose(1)
+			check(app.cuff.get_child_count()>0,"wear first bell")
+	app.parent_menu()
+	choose(9)
+	for id in 16:
+		choose(id)
+		app._physics_process(.05)
+		check(app.panel=="round" and app.circles.size()==2,"arcade "+str(id))
+		app.parent_menu()
+	app.parent_menu()
 	check(not app.voice.live and not app.voice.hear,"silent by default")
 	app.room.guest=1
 	for id in range(2,31):
-		app.room.team.append([id,-1,[(id%6-3)*1.25,0,-1-id/6],[0,1.6,0,-.45,1.1,-.4,.45,1.1,-.4,PI],id==2,id==2])
+		app.room.team.append([id,-1,[(id%6-3)*1.25,0,-1-id/6],[0,1.6,0,-.45,1.1,-.4,.45,1.1,-.4,PI],id==2,id==2,0,0,[],0,0])
 	app.go("")
 	app._physics_process(.016)
 	check(app.crew.actors.size()==29,"29 remote avatars")

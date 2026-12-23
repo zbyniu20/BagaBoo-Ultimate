@@ -9,7 +9,10 @@ mkdir -p build
 work=$(mktemp -d "$PWD/build/quest.XXXXXXXX")
 out="$work/BagaBoo-Ultimate-Quest.apk"
 godot --headless --path game --xr-mode off --import
-godot --headless --path game --xr-mode off --script "$PWD/tests/check.gd"
+for test in check routes arcade session journey; do
+  godot --headless --path game --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
+  if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$work/$test.log"; then exit 1; fi
+done
 godot --headless --path game --xr-mode off --export-release "Meta Quest" "$work/base.apk"
 python3 tools/quest.py "$work/base.apk" "$XR_AAR" "$GODOT_TEMPLATE" "$work/xr.apk"
 zipalign -P 16 4 "$work/xr.apk" "$work/aligned.apk"
@@ -22,12 +25,12 @@ zipalign -c -P 16 4 "$out"
 unzip -tq "$out"
 aapt2 dump badging "$out" > "$work/badging.txt"
 "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$out" > "$work/manifest.xml"
-for item in com.oculus.intent.category.VR android.hardware.vr.headtracking 'quest3|quest3s' org.khronos.openxr.permission.OPENXR; do
+for item in android.permission.RECORD_AUDIO android.permission.INTERNET com.oculus.intent.category.VR android.hardware.vr.headtracking 'quest3|quest3s' org.khronos.openxr.permission.OPENXR; do
   grep -Fq "$item" "$work/manifest.xml"
 done
 grep -Fq "native-code: 'arm64-v8a'" "$work/badging.txt"
 unzip -Z1 "$out" > "$work/assets.txt"
-for item in libopenxr_loader.so libgodot_android.so keeper.glb- bell.scn openxr_action_map.res scripts/bell.gdc; do
+for item in libopenxr_loader.so libgodot_android.so keeper.glb- bell.scn openxr_action_map.res scripts/bell.gdc station.scn scripts/director.gdc scripts/voice.gdc scripts/room.gdc scripts/tide.gdc scripts/arcade.gdc scripts/relics.gdc; do
   grep -Fq "$item" "$work/assets.txt"
 done
 sha256sum "$out"

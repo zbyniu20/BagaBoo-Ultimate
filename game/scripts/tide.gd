@@ -11,6 +11,12 @@ var load_mask := 0
 var paid := 0
 var flooded := false
 var driven := 0.0
+var mode := 0
+var unavailable := 0
+var banked := 0
+var coins := 0
+var contracts := -1
+var online := false
 
 func district() -> int:
 	if pos.z < -29: return 5
@@ -41,16 +47,27 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		speed = 0
 		load_mask = 0
 		return "water"
+	if online: return "alarm" if flooded and not prev else ""
 	for i in 3:
 		if (load_mask & (1<<i))==0 and pos.distance_to(CARGO[i])<2:
 			load_mask |= 1<<i
 			return "cargo"
 	if load_mask and pos.length()<2:
 		paid = load_mask
+		for i in 3:
+			if paid & (1<<i): coins += [90,160,240][i]
 		load_mask = 0
 		return "deliver"
 	return "alarm" if flooded and not prev else ""
 
 func target() -> Vector3:
 	if load_mask: return GARAGE
-	return CARGO[2] if not flooded else CARGO[0]
+	var best := GARAGE
+	var dist := INF
+	for i in 3:
+		if (unavailable & (1<<i)) or (i==2 and flooded): continue
+		var d := pos.distance_to(CARGO[i])
+		if d<dist:
+			best=CARGO[i]
+			dist=d
+	return best

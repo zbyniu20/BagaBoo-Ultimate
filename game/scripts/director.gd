@@ -3,10 +3,13 @@ const Atlas = preload("res://scripts/atlas.gd")
 const Walk = preload("res://scripts/walk.gd")
 const Tide = preload("res://scripts/tide.gd")
 const Locks = preload("res://scripts/locks.gd")
+const Relics = preload("res://scripts/relics.gd")
+const Arcade = preload("res://scripts/arcade.gd")
 const Works = preload("res://scripts/works.gd")
 const HOST_CHARS := "abcdefghijklmnopqrstuvwxyz0123456789.-"
 const DIGITS := "0123456789"
-var journal := preload("res://scripts/journal.gd").new()
+const Journal = preload("res://scripts/journal.gd")
+var journal: Journal
 var room := preload("res://scripts/room.gd").new()
 var voice := preload("res://scripts/voice.gd").new()
 var crew := preload("res://scripts/crew.gd").new()
@@ -32,17 +35,25 @@ var music := [0,2,4,1,5,3]
 var post := ""
 var offset := 0.0
 var env: Environment
-var keys := [false,false,false,false]
 var stamp := 0.0
 var prize := ""
 var next_door := 0
 var current_id := ""
-var safety_timer := 0.0
-var net_anchor := -1
-var door_wait := false
+var last_echo := -5.0
+var mini
+var circles := []
+var pads_down := [false,false]
+var game_id := 0
+var was_close := false
+var cuff: Node3D
+var preview: Node3D
+var calibrated := false
+var goal_timer := 0.0
+var contract_pending := 0
 var hud_delay := 0.0
 
 func _ready():
+	if not journal: journal=Journal.new()
 	super._ready()
 	if not (sim or xr): return
 	cam = rig.get_child(0)
@@ -60,15 +71,63 @@ func _ready():
 	env.sky.sky_material.sky_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_bottom_color = Color("161333")
-	if has_badge: enter(-1)
+	if has_badge: journal.mark("level0")
+	if has_badge or journal.has("level0"): enter(-1)
+	english = journal.data.get("language","pl")=="en"
+	equip(int(journal.data.get("equipped",0)))
 	redraw()
+
+func equip(id: int):
+	if cuff: cuff.free()
+	if id<0 or id>=Relics.COLLECTION.size() or journal.stars()<Relics.COLLECTION[id][2]: id=0
+	cuff = Relics.make(island,hands[0],id)
+	cuff.position=Vector3(0,.073,.065)
+	cuff.scale=Vector3.ONE*.066
+
+func arcade(id: int):
+	game_id = id
+	mini = Arcade.new(id,randi())
+	go("round")
+	if not circles:
+		for i in 2:
+			var pad := island.shape(rig,Vector3((i*2-1)*.31,1.08,-.42),Vector3(.32,.08,.32),Island.BRASS,"pole")
+			circles.append(pad)
+	pads_down.fill(false)
+
+func strike(side: int):
+	if panel!="round": return
+	var ok: bool = mini.tap(side)
+	sound.ring(1+side if ok else 4,rig.position)
+	if xr: controllers[side].trigger_haptic_pulse("haptic",0,.25,.06,0)
+
+func round_tick(dt: float, palms: Array, tracked: Array):
+	mini.tick(dt)
+	for i in 2:
+		var pad: Node3D = circles[i]
+		pad.position.y = 1.08-offset
+		var distance := 5.0
+		for k in 2:
+			if tracked[k]: distance = minf(distance,palms[k].distance_to(pad.position+Vector3.UP*offset))
+		if distance<.17 and not pads_down[i]:
+			pads_down[i]=true
+			strike(i)
+		elif distance>.23: pads_down[i]=false
+		circles[i].material_override = island.paint(Island.CORAL if mini.pulse==i else (Island.MINT if pads_down[i] else Island.BRASS))
+	if mini.closed:
+		if mini.victory:
+			journal.finish("arcade"+str(game_id),mini.age,mini.missed==0,false)
+			sound.ring(3,rig.position)
+		go("score")
 
 func go(menu: String, at := 0):
 	flash_time = 0.0
 	panel = menu
+	if is_instance_valid(preview): preview.free()
+	preview=null
+	for p in circles: p.visible = menu=="round"
 	cursor = at
 	release_hands()
-	if walk: walk.held.fill(false)
+	if walk: walk.release()
 	redraw()
 
 func notice(pl: String, en: String):
@@ -84,10 +143,11 @@ func enter(id: int, custom := ""):
 	city = null
 	walk = null
 	zone = id
+	contract_pending=0
 	island.visible = id==0
 	hint.visible = id==0
 	status.visible = id==0
-	rig.position = Vector3.ZERO
+	rig.position = Vector3.UP*offset
 	rig.rotation.y = 0
 	paused = false
 	env.fog_enabled = id!=0
@@ -108,6 +168,8 @@ func enter(id: int, custom := ""):
 		return
 	if id==36:
 		city = Tide.new()
+		city.online = room.guest!=0
+		city.mode = 0 if city.online else 2
 		world.city()
 		dash = Node3D.new()
 		rig.add_child(dash)
@@ -115,17 +177,18 @@ func enter(id: int, custom := ""):
 		island.shape(dash,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
 		for s in [-1,1]:
 			island.shape(dash,Vector3(s*.75,1.41,-.92),Vector3(.055,.92,.07),"253042")
-		go("")
+		go("contract" if city.online else "")
 		return
 	current_id = "level"+str(id) if custom.is_empty() else "card"+post
-	walk = Walk.new(Atlas.PATHS[id][2] if custom.is_empty() else custom,Atlas.PATHS[id][3])
+	walk = Walk.new(Atlas.PATHS[id][2] if custom.is_empty() else custom,Atlas.PATHS[id][3],id)
 	world.trail(walk,Atlas.world(id))
 	go("")
 
 func begin_gate(id: int):
 	next_door = id
-	if room.guest:
-		door_wait = true
+	if room.guest and room.ticket.has(id):
+		enter(30+id)
+	elif room.guest:
 		go("wait")
 		room.send(["ask",id])
 	elif journal.has("lock"+str(id)):
@@ -135,6 +198,7 @@ func begin_gate(id: int):
 		go("key")
 
 func opened():
+	if room.guest: room.ticket[puzzle.index]=true
 	journal.mark("lock"+str(puzzle.index))
 	sound.ring(3,rig.position)
 	enter(30+puzzle.index)
@@ -143,7 +207,6 @@ func network_event(p: Array):
 	match p[0]:
 		"puzzle":
 			if panel!="wait" or int(p[1])!=next_door: return
-			door_wait = false
 			puzzle.setup(next_door,journal.data.seed,{},p[2])
 			puzzle.step = int(p[3])
 			go("key")
@@ -156,10 +219,38 @@ func network_event(p: Array):
 				puzzle.step=int(p[2])
 				sound.ring(1,rig.position)
 			if puzzle.step==6: opened()
+		"port":
+			if not city or not room.guest: return
+			var cargo_before: int = city.load_mask
+			city.mode=int(p[1])
+			city.load_mask=int(p[2])
+			city.unavailable=int(p[3])
+			city.banked=int(p[4])
+			city.coins=int(p[5])
+			if panel=="contract" and contract_pending==city.mode:
+				contract_pending=0
+				go("")
+			if city.contracts>=0 and int(p[6])>city.contracts:
+				journal.mark("port%d-%d"%[city.mode,int(p[7])])
+				sound.ring(3,rig.position)
+				notice("Zlecenie ukończone!","Contract complete!")
+			elif city.load_mask>cargo_before: sound.ring(1,rig.position)
+			elif city.load_mask<cargo_before and city.mode==1: notice("Ładunek w garażu","Crate banked")
+			city.contracts=int(p[6])
+		"busy":
+			contract_pending=0
+			notice("Wróć pustym autem do garażu","Return to the garage empty")
+		"seat":
+			match int(p[1]):
+				-1: notice("Podejdźcie bliżej • do 4 m","Move closer • within 4 m")
+				-2: notice("Zaproszenie wysłane","Passenger invited")
+				_: go("")
 		"welcome":
+			if zone>=30: enter(-1)
 			go("network")
 			notice("Połączono","Connected")
 		"offline":
+			if city: enter(-1)
 			voice.listen(false)
 			voice.muted.clear()
 			if panel in ["key","wait","admin","mute","kick"]: go("network")
@@ -175,7 +266,12 @@ func network_event(p: Array):
 
 func menu_list() -> Array:
 	match panel:
-		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around")]
+		"top": return [line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),"PL  /  EN",line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection")]
+		"relics": return Relics.COLLECTION.map(func(row): return row[int(english)])
+		"contract": return [line("Kooperacja","Co-op"),line("Swobodna gra","Free roam")]
+		"arcade":
+			return Arcade.CARDS.map(func(row): return row[int(english)])
+		"score": return [line("Rewanż","Rematch"),line("Inna gra","Change game"),line("Baza","Base")]
 		"world":
 			var all := []
 			for item in Atlas.WORLD: all.append(item[int(english)])
@@ -194,13 +290,13 @@ func menu_list() -> Array:
 		"music": return ["DO","RE","MI","FA","SOL","LA"]
 		"network":
 			if not room.guest: return [line("Dołącz do pokoju","Join room"),line("Wróć","Back")]
-			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect")]
+			return [line("Słuchaj","Listen")+"  "+on_off(voice.hear),line("Mikrofon","Microphone")+"  "+on_off(voice.live),line("Wycisz osobę","Mute player"),"BoyIsGamer",line("Rozłącz","Disconnect"),line("Dołącz do osoby","Follow a player")]
 		"admin": return [line("Olbrzym","Giant"),line("Niewidzialność","Invisible"),line("Szybkość ×2","Speed ×2"),line("Młotek • usuń","Hammer • kick")]
-		"kick","mute":
+		"kick","mute","ride","follow":
 			var people := []
 			for player in room.team:
 				var pid := int(player[0])
-				if pid!=room.guest: people.append(str(pid))
+				if pid!=room.guest and (panel!="ride" or int(player[1])==36): people.append(str(pid))
 			return people
 		"type":
 			var items := []
@@ -209,7 +305,7 @@ func menu_list() -> Array:
 			return items+["⌫","OK"]
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]
+		"break": return [line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])
 	return []
 
 func on_off(value: bool) -> String:
@@ -251,9 +347,15 @@ func parent_menu():
 		"top","break": go("")
 		"level": go("world",next_door)
 		"key","wait": go("rumors",next_door)
-		"admin","mute","kick": go("network")
+		"admin","mute","kick","follow": go("network")
+		"ride": go("break")
 		"type": go("post" if prompt=="card" else "network")
+		"contract":
+			contract_pending=0
+			if city.mode: go("break")
+			else: enter(-1)
 		"win": enter(-1)
+		"round","score": go("arcade",game_id)
 		"": go("top" if zone==-1 else "break")
 		_: go("top" if zone==-1 else "break")
 
@@ -272,8 +374,28 @@ func select():
 				4: go("home")
 				5: go("post")
 				6: calibrate()
-				7: english = not english
+				7:
+					english = not english
+					journal.data.language="en" if english else "pl"
+					journal.save()
 				8: go("")
+				9: go("arcade")
+				10: go("relics",int(journal.data.get("equipped",0)))
+		"relics":
+			if journal.stars()>=Relics.COLLECTION[cursor][2]:
+				equip(cursor)
+				journal.data.equipped=cursor
+				journal.save()
+				sound.ring(3,rig.position)
+				notice("Założono!","Equipped!")
+		"contract":
+			contract_pending=cursor+1
+			room.send(["drive",contract_pending])
+		"arcade": arcade(cursor)
+		"score":
+			if cursor==0: arcade(game_id)
+			elif cursor==1: go("arcade",game_id)
+			else: go("top")
 		"world":
 			next_door = cursor
 			go("level")
@@ -322,7 +444,9 @@ func select():
 					3:
 						if room.admin: go("admin")
 						else: typing("pair")
+					5: go("follow")
 					4:
+						if city: enter(-1)
 						voice.listen(false)
 						voice.muted.clear()
 						room.leave()
@@ -331,6 +455,13 @@ func select():
 			if not room.admin: return
 			if cursor==3: go("kick")
 			else: room.send([["giant","hidden","sprint"][cursor]])
+		"ride": room.send(["ride",int(choice)])
+		"follow":
+			for row in room.team:
+				if int(row[0])==int(choice):
+					if int(row[1])>=30: begin_gate(int(row[1])-30)
+					else: enter(int(row[1]))
+					break
 		"mute": voice.mute(int(choice))
 		"kick":
 			if room.admin: room.send(["kick",int(choice)])
@@ -354,10 +485,14 @@ func select():
 				1: go("network")
 				2: calibrate()
 				3: enter(-1)
+				4: go("ride")
+				5: room.send(["ride",0])
+				6: go("contract")
 
 func calibrate():
 	if xr:
 		offset = clampf(1.58-cam.position.y,-.5,.75)
+		rig.position.y = offset
 		release_hands()
 	notice("Wysokość ustawiona","Height calibrated")
 
@@ -395,6 +530,33 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"relics":
+				if not is_instance_valid(preview) or preview.get_meta("slot")!=cursor:
+					if is_instance_valid(preview): preview.free()
+					preview=Relics.make(island,cam,cursor)
+					preview.set_meta("slot",cursor)
+					preview.position=Vector3(.92,-.185,-1.76)
+					preview.scale=Vector3.ONE*.31
+					for part in preview.get_children():
+						var mat = part.material_override.duplicate()
+						mat.no_depth_test=true
+						mat.render_priority=10
+						part.material_override=mat
+				sub = line("Ślady  ","Traces  ") + "%d / %d"%[journal.stars(),Relics.COLLECTION[cursor][2]]
+				extra = line("Załóż","Wear") if journal.stars()>=Relics.COLLECTION[cursor][2] else line("Szukaj śladów na trasach","Find traces on trails")
+			"contract":
+				extra = line("3 wspólne skrzynie. 900 monet do podziału.","3 shared crates. Split a 900 coin pot.") if cursor==0 else line("Własne skrzynie i zarobki. Wspólne miasto.","Personal cargo and pay. Same city.")
+			"arcade":
+				extra = Arcade.CARDS[cursor][2+en]+"\n"+line("Rekord   ","Best   ")+journal.best("arcade"+str(cursor))
+			"round":
+				title = mini.cue
+				sub = "%d / %d      •      %d s      •      %d / 3"%[mini.hits,mini.target,mini.age,mini.missed]
+				extra = Arcade.CARDS[game_id][2+en]
+				if mini.kind==0 and mini.phase==1: extra = line("Czekaj na echo. Uderz po drugiej stronie.","Wait for the echo. Hit the other side.")
+				hints = line("Dotknij krążków     •     B  wyjście","Tap the disks     •     B  exit") if xr else "Q    /    E        •       ESC"
+			"score":
+				sub = line("Wygrana","Success") if mini.victory else line("Spróbuj ponownie","Try again")
+				extra = "%d / %d    •    %.2f s"%[mini.hits,mini.target,mini.age]
 			"break":
 				extra = line("Chwytaj i pociągaj. Prawa gałka obraca.","Grip and pull. Right stick turns.")
 			"top":
@@ -428,8 +590,14 @@ func redraw():
 			"type":
 				sub = {"host":line("Adres serwera","Server address"),"room":line("Numer pokoju","Room number"),"card":line("Kod trasy","Trail code"),"pair":"BoyIsGamer"}[prompt]
 				extra = ("●".repeat(input.length()) if prompt=="pair" else input)+"_"
-			"mute","kick":
+			"mute","kick","ride","follow":
 				if items.is_empty(): title = line("Nikogo obok","Nobody else here")
+				elif panel=="ride": extra = line("Wsiądź","Accept ride") if int(items[cursor]) in room.invites else line("Zaproś jako pasażera","Invite passenger")
+				elif panel=="follow":
+					for row in room.team:
+						if int(row[0])==int(items[cursor]):
+							var where := int(row[1])
+							extra = "Stacja 59" if where==-1 else (Atlas.PATHS[where][en] if where<30 else line("Tajna trasa","Hidden trail"))
 				elif panel=="mute": extra = "MUTE   "+on_off(voice.muted.get(int(items[cursor]),false))
 			"admin":
 				if cursor<3: extra = on_off(room.powers[cursor])
@@ -444,8 +612,17 @@ func redraw():
 		hints = "B" if xr else "ESC"
 	elif city:
 		title = Tide.AREAS[city.district()][en]
+		var drift: Vector3 = rig.basis.inverse()*(city.target()-city.pos)
+		var heading := ("→" if drift.x>0 else "←") if absf(drift.x)>absf(drift.z) else ("↑" if drift.z<0 else "↓")
+		title += "   •   "+heading+" %dm"%drift.length()
 		sub = "%02d km/h    •    %ds    •    "%[roundi(absf(city.speed)*3.6),ceili(city.remaining())]+(line("Przypływ","High tide") if city.flooded else line("Odpływ","Low tide"))
 		extra = line("Wróć pod turkusowy dach","Return to the teal roof") if city.load_mask else line("Zabierz złotą skrzynię","Recover a gold crate")
+		if city.mode==1:
+			var delivered := int(city.banked&1)+int((city.banked>>1)&1)+int((city.banked>>2)&1)
+			sub += "    •    CO-OP %d/3"%delivered
+		else: sub+="    •    FREE"
+		sub += "    •    $%d"%city.coins
+		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 	elif walk:
 		title = Atlas.PATHS[zone][en] if not current_id.begins_with("card") else post
@@ -453,17 +630,24 @@ func redraw():
 		var arrow := ("→" if d.x>0 else "←") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓")
 		sub = "%s   %.1f m    •    %d / %d    •    %ds"%[arrow,d.length(),walk.goal,walk.points.size()-1,int(walk.time)]
 		extra = Atlas.GOAL[walk.mode][en]
+		if walk.mode==5: extra = line("Lewa dłoń","Left hand") if walk.goal%2 else line("Prawa dłoń","Right hand")
+		if walk.mode==6 and walk.goal<walk.points.size()-1: extra=Atlas.GOAL[0][en]
 		if walk.trap: extra = line("Słuchacz! A • zwab go echem","Listener! A • send a decoy")
+		if walk.callout()>=0 and not walk.trap and not walk.warning() and walk.mode not in [4,5]:
+			extra = line("A odwraca uwagę   •   ładunek co 4 s","A distracts   •   recharge 4 s")
 		if walk.warning(): extra = line("STÓJ • nasłuchuje","STOP • listening")
 		hints = line("Chwyć i ciągnij   •   A  echo   •   B  pauza","Grip and pull   •   A  echo   •   B  pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
-	if flash_time>0: extra = flash
+	if room.invites and city and panel=="": extra = line("B • wsiądź do auta #","B • ride with #")+str(room.invites[0])
+	if flash_time>0 and panel!="key": extra = flash
 	if journal.failed: extra = line("Błąd zapisu","Save error")
-	hud.show_text([top,title,sub,extra,hints],panel!="")
+	hud.show_text([top,title,sub,extra,hints],panel!="" and panel!="round")
 
 func _unhandled_key_input(e: InputEvent):
 	if not sim or not e is InputEventKey or not e.pressed or e.echo: return
 	if e.keycode==KEY_TAB or e.keycode==KEY_ESCAPE:
 		parent_menu()
+	elif panel=="round":
+		if e.keycode in [KEY_Q,KEY_E]: strike(int(e.keycode==KEY_E))
 	elif panel!="":
 		if e.keycode in [KEY_LEFT,KEY_UP]: cursor -= 1
 		elif e.keycode in [KEY_RIGHT,KEY_DOWN]: cursor+=1
@@ -491,10 +675,12 @@ func turn(signum: int):
 	var next: Vector3 = walk.pos+before-after
 	if walk.allowed(next): walk.pos = next
 	else: rig.rotate_y(-signum*PI/6)
-	walk.held.fill(false)
+	walk.release()
 
 func decoy():
-	if walk and walk.decoy<=0:
+	if walk and walk.decoy<=0 and stamp-last_echo>=4:
+		last_echo = stamp
+		if room.guest: room.send(["echo"])
 		walk.trap = false
 		walk.decoy = 2.0
 		sound.ring(4,walk.target())
@@ -502,14 +688,16 @@ func decoy():
 func _notification(what: int):
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		if voice: voice.stop()
-		if walk: walk.held.fill(false)
+		if walk: walk.release()
 
 func _physics_process(dt: float):
 	if not (sim or xr): return
 	room.poll()
+	if room.guest and room.tide>=0: room.tide=fmod(room.tide+dt,90)
 	if blocked: return
 	stamp+=dt
 	flash_time-=dt
+	if is_instance_valid(preview): preview.rotation.y=.55*sin(stamp*1.6)
 	hud_delay-=dt
 	var axis := Vector2.ZERO
 	var move_axis := Vector2.ZERO
@@ -518,17 +706,26 @@ func _physics_process(dt: float):
 	var tracked := [true,true]
 	var palms := [Vector3(-.25,1.1,-.28),Vector3(.25,1.1,-.28)]
 	if xr:
+		if not calibrated and cam.position.y>.65:
+			goal_timer+=dt
+			if goal_timer>.55:
+				calibrated = true
+				offset = clampf(1.58-cam.position.y,-.5,.75)
+				rig.position.y=offset
+				release_hands()
 		axis = controllers[1].get_vector2("primary")
 		move_axis = controllers[0].get_vector2("primary")
 		accept = controllers[1].is_button_pressed("ax_button")
 		var back := controllers[1].is_button_pressed("by_button")
 		var menu := controllers[0].is_button_pressed("by_button")
 		var current := accept or back or menu
+		var closing := panel!=""
 		if not down:
 			if menu or (back and (panel!="" or zone!=0)): parent_menu()
 			elif accept and panel!="": select()
 			elif accept and walk: decoy()
 		down = current
+		if closing and panel=="": reset_down=current
 		if axis.length()<.32: stick=false
 		if not stick and axis.length()>.72:
 			stick=true
@@ -559,18 +756,24 @@ func _physics_process(dt: float):
 			reset_down = down or controllers[0].is_button_pressed("ax_button")
 		else: super._physics_process(dt)
 		if game.phase==Rules.Phase.WON:
-			journal.mark("level0")
+			if journal.mark("level0"):
+				equip(1)
+				journal.data.equipped=1
+				journal.save()
 			enter(-1)
 			notice("Odznaka Dzwonnicy!","Bell Tower badge!")
 	else:
 		for i in 2:
-			hands[i].visible = tracked[i] and panel==""
+			hands[i].visible = tracked[i] and panel in ["","round"]
 			hands[i].position = palms[i]-Vector3.UP*offset
 		if zone==0:
 			hint.hide()
 			status.hide()
 		elif zone==-1:
+			if panel=="round": round_tick(dt,palms,tracked)
 			world.shadow.visible = fmod(stamp,17)>14.2
+			if world.shadow.visible and panel=="" and cam.global_basis.z.dot((cam.global_position-world.shadow.global_position).normalized())>.89:
+				if journal.mark("watch"): notice("Ktoś patrzy","Someone is watching")
 			world.friend.position.y = .87+.06*sin(stamp*3)
 			world.friend.scale = Vector3(.42,.31,.27)*(1+.12*journal.data.pet)
 			if journal.has("bike"): add_bike()
@@ -582,7 +785,7 @@ func _physics_process(dt: float):
 	if zone==0 and panel=="":
 		hint.show()
 		status.show()
-	room.pose(dt,zone,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y)
+	room.pose(dt,zone,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y,rig.rotation.y)
 	crew.update(room,zone,rig.position,dt)
 	if hud_delay<=0:
 		hud_delay=.07
@@ -590,13 +793,23 @@ func _physics_process(dt: float):
 
 func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked: Array):
 	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt)
-	if axis.length()>.2: delta = Vector3(axis.x,0,-axis.y)*dt*2.7
+	if axis.length()>.2:
+		walk.pace=Vector3.ZERO
+		delta = Vector3(axis.x,0,-axis.y)*dt*2.7
+	walk.shared_clock = room.guest!=0
+	if walk.shared_clock: walk.beat_clock=room.tide
 	var speed := 2.0 if room.admin and room.powers[2] else 1.0
 	var contact := [null,null]
 	for i in 2:
-		if tracked[i]: contact[i]=rig.basis*hands_in[i]
+		if tracked[i]: contact[i]=rig.basis*hands_in[i]+Vector3.UP*walk.lift
+	for row in room.team:
+		if int(row[0])!=room.guest and int(row[1])==zone and row[8].size()==3:
+			var p = row[8]
+			if walk.pos.distance_to(Vector3(p[0],p[1],p[2]))<=6:
+				walk.decoy = maxf(.16,walk.decoy)
+				walk.trap = false
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed)
-	rig.position = walk.pos+Vector3.UP*offset
+	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
 	world.token.position = walk.target()+Vector3.UP*(1.1+.05*sin(stamp*3))
 	world.token.rotation.y = stamp*1.4
 	world.token.material_override = island.paint(Island.BRASS if walk.lit() else Island.DARK)
@@ -604,10 +817,18 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	world.monster.visible = walk.decoy<=0
 	world.monster.rotation.y = atan2(walk.pos.x-world.monster.position.x,walk.pos.z-world.monster.position.z)
 	world.gem.visible = not walk.found
+	world.egg.visible = not walk.hidden
+	var close: bool = walk.sentry().distance_to(walk.pos)<2.8
+	if close and not was_close: sound.ring(4,walk.sentry())
+	was_close = close
 	match result:
 		"core":
 			sound.ring(walk.count%4,rig.position)
-			if xr: controllers[walk.echo.back() if walk.echo else 0].trigger_haptic_pulse("haptic",0,.28,.05,0)
+			if xr: controllers[walk.last_hand].trigger_haptic_pulse("haptic",0,.28,.05,0)
+		"egg":
+			journal.mark("trace"+str(zone))
+			sound.ring(5,rig.position)
+			notice("Odkrycie • ukryta taśma","Secret reel found")
 		"find":
 			sound.ring(5,rig.position)
 			notice("Sekretny odłamek!","Secret shard!")
@@ -621,10 +842,23 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			go("win")
 
 func city_tick(dt: float, axis: Vector2, brake: bool):
-	var result: String = city.tick(dt,axis.y,axis.x,brake)
+	if room.guest and room.tide>=0:
+		city.time = room.tide
+	var result := ""
+	if room.seat:
+		for row in room.team:
+			if int(row[0])==room.seat and row[3].size()==10:
+				var p = row[2]
+				var yaw := float(row[9])
+				city.pos = city.pos.lerp(Vector3(p[0],p[1],p[2])+Vector3.RIGHT.rotated(Vector3.UP,yaw)*.82,1-exp(-10*dt))
+				city.speed = 0
+				city.yaw = lerp_angle(city.yaw,yaw,1-exp(-10*dt))
+				city.flooded = city.remaining()<24
+	else: result = city.tick(dt,axis.y,axis.x,brake)
 	rig.position = city.pos+Vector3.UP*offset
 	rig.rotation.y = city.yaw
-	for i in 3: world.cargo[i].visible = not (city.load_mask & (1<<i))
+	var unavailable: int = city.unavailable if city.online else city.load_mask
+	for i in 3: world.cargo[i].visible = not (unavailable & (1<<i)) and (i!=2 or not city.flooded)
 	world.water.position.y = .18 if city.flooded else -1
 	match result:
 		"deliver":

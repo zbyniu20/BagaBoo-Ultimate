@@ -14,18 +14,21 @@ func check(ok: bool, label: String):
 		faults += 1
 
 func travel(id: int, hz: int):
-	var level = Walk.new(Atlas.PATHS[id][2],Atlas.PATHS[id][3])
+	var level = Walk.new(Atlas.PATHS[id][2],Atlas.PATHS[id][3],id)
 	var dt := 1.0/hz
 	var hands := [Vector3.LEFT*.18+Vector3.UP*1.1,Vector3.RIGHT*.18+Vector3.UP*1.1]
 	var grasp := [0.0,0.0]
+	var last_decoy := -5.0
 	var valid := [true,true]
 	# Simulated alternating arm pulls. Read only visible objectives and danger.
 	for frame in range(120*hz):
 		var direction: Vector3 = level.target()-level.pos
 		var d := direction.normalized() if direction.length()>.24 else Vector3.ZERO
 		if level.warning(): d = Vector3.ZERO
-		if level.trap or (level.sentry().distance_to(level.pos)<1.6 and level.decoy<0):
+		if level.time-last_decoy>=4 and (level.trap or level.sentry().distance_to(level.pos)<1.6):
 			level.decoy = 2.0
+			level.trap = false
+			last_decoy = level.time
 		var hand := (frame/14)%2
 		grasp[hand] = 1.0
 		grasp[1-hand] = 0.0

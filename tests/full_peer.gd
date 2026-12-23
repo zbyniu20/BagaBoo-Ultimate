@@ -60,7 +60,7 @@ func _process(_dt):
 	if room.won==1 and zone_size==expected and app.journal.has("choir"):
 		exited = true
 		print("synced ",expected," ",room.guest)
-		await create_timer(.9).timeout
+		await create_timer(1.7).timeout
 		app.voice.listen(false)
 		room.leave()
 		await physics_frame
@@ -70,7 +70,7 @@ func _process(_dt):
 			quit(3)
 		else:
 			app.queue_free()
-			await create_timer(1.5).timeout
+			await create_timer(2.5).timeout
 			for ext in ["",".bak"]:
 				if FileAccess.file_exists(token+ext): DirAccess.remove_absolute(token+ext)
 			quit()

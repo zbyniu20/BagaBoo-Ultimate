@@ -32,6 +32,19 @@ func model(id: int, boss: bool) -> Dictionary:
 	tag.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	return {"root":body,"chest":chest,"head":head,"palms":palms,"arms":arms,"boss":boss,"new":true}
 
+func vehicle(parent: Node3D, team: bool) -> Node3D:
+	var car := Node3D.new()
+	parent.add_child(car)
+	var paint: String = "11687c" if team else "9e343e"
+	ink.shape(car, Vector3(0,.52,0),Vector3(1.7,.63,2.95),paint)
+	ink.shape(car, Vector3(0,.86,0),Vector3(1.63,.18,2.87),"262034")
+	for side in [-1,1]:
+		ink.shape(car,Vector3(side*.6,.68,-1.49),Vector3(.34,.19,.09),"fff6ac")
+		ink.shape(car,Vector3(side*.6,.68,1.49),Vector3(.32,.14,.08),"ff6162")
+		for end in [-1,1]:
+			ink.shape(car,Vector3(side*.83,.32,end*.98),Vector3(.62,.19,.62),"0e0b15","pole").rotation.z=PI/2
+	return car
+
 func drop(id: int):
 	voice.drop(id)
 	actors[id].root.queue_free()
@@ -49,11 +62,18 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if actors.has(id) and actors[id].boss!=row[4]: drop(id)
 		if not actors.has(id): actors[id] = model(id,row[4])
 		var a = actors[id]
+		var driving: bool = zone==36 and int(row[6])==0 and room.seat!=id
+		if driving and not a.has("car"): a.car = vehicle(a.root,int(row[10])==1)
+		if a.has("car"):
+			a.car.visible = driving
+			if driving: a.car.rotation.y=lerp_angle(a.car.rotation.y,row[9],1-exp(-14*dt))
 		var f := 1.0 if a.new else 1.0-exp(-16*dt)
 		a.new = false
 		var at := Vector3(p[0],p[1],p[2])
 		var near := at-local
-		if near.length()<.86:
+		if zone==36 and int(row[6])>0:
+			at+=Vector3.RIGHT.rotated(Vector3.UP,row[9])*.82
+		elif near.length()<.86:
 			var angle := TAU*(id%30)/30
 			at = local+Vector3(sin(angle),0,-cos(angle))*(1.3+.38*(id%3))
 		a.root.position = a.root.position.lerp(at,f)

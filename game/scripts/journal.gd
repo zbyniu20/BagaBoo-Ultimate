@@ -26,6 +26,9 @@ func read_file(filename: String) -> Dictionary:
 		if typeof(parsed.get(key)) not in [TYPE_INT, TYPE_FLOAT]: return {}
 		parsed[key] = int(parsed[key])
 	if parsed.seed < 1 or parsed.home not in range(6) or parsed.pet not in range(4): return {}
+	if typeof(parsed.get("equipped",0)) not in [TYPE_INT,TYPE_FLOAT]: return {}
+	for value in parsed.best.values():
+		if typeof(value) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(value) or value<0: return {}
 	return parsed
 
 func save() -> bool:

@@ -49,7 +49,7 @@ async def roles():
                 await client.send(json.dumps(parts))
                 return json.loads(await client.recv())
             for c in first,second:
-                assert (await req(c,'hello',2,'123456'))[0]=='welcome'
+                assert (await req(c,'hello',3,'123456'))[0]=='welcome'
             assert await req(second,"pair",ADMIN)==["role",""]
             assert await req(second,"kick",1)==["denied"]
             pin=server.issue()
@@ -57,7 +57,7 @@ async def roles():
             assert await req(second,"pair",pin)==["role",""]
             assert await req(first,"giant")==["powers",True,False,False]
             assert await req(first,"hidden")==["powers",True,True,False]
-            assert len(server.snapshot()[-1])==1
+            assert len(server.snapshot()[7])==1
             assert await req(first,"sprint")==["powers",True,True,True]
             await first.send(json.dumps(["kick",2]))
             await asyncio.wait_for(second.wait_closed(),3)
@@ -65,7 +65,7 @@ async def roles():
         await asyncio.sleep(.05)
         assert not server.admin and not server.pin
         async with connect(url) as c:
-            await req(c,'hello',2,'123456')
+            await req(c,'hello',3,'123456')
             assert await req(c,'pair',pin)==['role','']
     print("Sole admin, powers, kick, PIN replay rejected")
 

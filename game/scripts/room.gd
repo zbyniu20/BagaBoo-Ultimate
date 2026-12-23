@@ -16,6 +16,10 @@ var code := ""
 var requested := false
 var push := 0.0
 var last_actor := 0
+var tide := -1.0
+var ticket := {}
+var seat := 0
+var invites := []
 signal event(packet: Array)
 signal voice(id: int, pcm: PackedByteArray)
 
@@ -38,6 +42,10 @@ func leave() -> void:
 	if active: wire.close()
 	active = false
 	guest = 0
+	tide = -1
+	seat = 0
+	ticket.clear()
+	invites.clear()
 	count = 0
 	team = []
 	admin = false
@@ -53,7 +61,7 @@ func poll() -> void:
 	if not active: return
 	wire.poll()
 	if wire.get_ready_state() == WebSocketPeer.STATE_OPEN and not requested:
-		send(["hello",2,code])
+		send(["hello",3,code])
 		requested = true
 		code = ""
 	if wire.get_ready_state() == WebSocketPeer.STATE_CLOSED:
@@ -83,13 +91,19 @@ func poll() -> void:
 				last_actor = int(p[4])
 				count = int(p[6])
 				team = p[7]
+				tide = float(p[8])
+				seat = 0
+				invites.clear()
+				for row in team:
+					if int(row[0])==guest: seat = int(row[6])
+					if int(row[7])==guest: invites.append(int(row[0]))
 				if int(p[5])>won:
 					won = int(p[5])
 					event.emit(["concert",won])
 				continue
 		event.emit(p)
 
-func pose(dt: float, zone: int, from: Vector3, head: Vector3, left: Vector3, right: Vector3, yaw := 0.0) -> void:
+func pose(dt: float, zone: int, from: Vector3, head: Vector3, left: Vector3, right: Vector3, yaw := 0.0, wheel := 0.0) -> void:
 	push -= dt
 	if guest==0 or push > 0: return
 	push = .1
@@ -97,4 +111,5 @@ func pose(dt: float, zone: int, from: Vector3, head: Vector3, left: Vector3, rig
 	for v: Vector3 in [from, head, left, right]:
 		for i in 3: msg.append(snappedf(v[i],.01))
 	msg.append(snappedf(wrapf(yaw,-PI,PI),.01))
+	msg.append(snappedf(wrapf(wheel,-PI,PI),.01))
 	send(msg)

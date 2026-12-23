@@ -14,33 +14,81 @@ var completed := false
 var returning := false
 var shield := 0.0
 var last_safe := Vector3.ZERO
+var checkpoint := [1,false,0]
 var echo := []
 var trap := false
 var decoy := 0.0
 var record := []
 var count := 0
 var noise := 0.0
+var pace := Vector3.ZERO
+var sector := 0
+var beat_clock := 0.0
+var shared_clock := false
+var last_hand := -1
+var flight := 0.0
+var lift := 0.0
+var motor := 0.0
+var stage_id := 0
+var hidden := false
 
-func _init(path: String, kind: int):
+func _init(path: String, kind: int, id := 0):
+	stage_id = id
+	sector = preload("res://scripts/atlas.gd").world(id)
 	points = preload("res://scripts/atlas.gd").route(path)
 	mode = kind
 
 func pull(hands: Array, grips: Array, valid: Array, dt: float) -> Vector3:
 	var d := Vector3.ZERO
 	var n := 0
+	var missed_tracking := false
+	var force := 0.0
 	for i in 2:
 		var hand: Vector3 = hands[i]
 		var ok: bool = valid[i] and hand.is_finite() and hand.length()<3 and grips[i]>.45
+		if not valid[i] or not hand.is_finite(): missed_tracking=true
 		if held[i] and ok:
 			var delta: Vector3 = prior[i]-hand
 			if delta.length()<.23:
 				d += Vector3(delta.x,0,delta.z)
 				n += 1
+				if hand.y<1.04 and hand.y>.56 and delta.y>0:
+					force = maxf(force,delta.y/maxf(.001,dt))
 			else:
+				missed_tracking = true
 				ok = false
 		prior[i] = hand
 		held[i] = ok
-	return (d*1.6/maxi(n,1)).limit_length(3*dt)
+	if missed_tracking:
+		pace=Vector3.ZERO
+		force=0
+	if force>1.45 and lift<=0 and motor<=0:
+		flight = clampf(force*1.8,2.7,3.8)
+		motor=.65
+	if n:
+		pace = (d*1.6/maxf(.001,n*dt)).limit_length(3)
+	else:
+		pace = pace.move_toward(Vector3.ZERO,dt*11)
+	return pace*dt
+
+func release():
+	held.fill(false)
+	pace = Vector3.ZERO
+
+func danger_angle() -> float:
+	return beat_clock*(1.0+sector*.06)
+
+func guardian_point() -> Vector3:
+	return points[points.size()/2]
+
+func extra_artifact() -> Vector3:
+	var d := (points[-1]-points[-2]).normalized()
+	return points[-1]+d*1.03
+
+func callout() -> int:
+	# Cue for the six zone hazards, only at the actual crossing.
+	if pos.distance_to(guardian_point())>4.0: return -1
+	return sector
 
 func allowed(at: Vector3) -> bool:
 	for i in range(1,points.size()):
@@ -56,7 +104,15 @@ func lit() -> bool:
 func sentry() -> Vector3:
 	var mid := points.size()/2
 	var cross := (points[mid]-points[mid-1]).normalized().cross(Vector3.UP)
-	return points[mid]+cross*2.35*sin(time*1.35)
+	var t := danger_angle()
+	var center := points[mid]
+	match sector:
+		1: return center+Vector3.UP*(1.64+1.6*sin(t*1.35))
+		2: return center+Vector3(sin(t),0,cos(t))*1.56
+		3: return center+cross*snappedf(1.7*sin(t),.4)
+		4: return center-cross*(1.65*cos(t))
+		5: return center+Vector3(sin(t*1.25)*2,0,sin(2.5*t)*.95)
+	return center+cross*2.35*sin(t*1.35)
 
 func relic() -> Vector3:
 	var i := points.size()/2
@@ -68,13 +124,25 @@ func target() -> Vector3:
 func fail():
 	falls += 1
 	pos = last_safe
-	held.fill(false)
+	goal = checkpoint[0]
+	returning = checkpoint[1]
+	count = checkpoint[2]
+	echo.clear()
+	trap = false
+	release()
+	flight = 0
+	lift = 0
 	shield = 2.4
 	noise = 0
 
 func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 	if completed: return ""
 	time += dt
+	if not shared_clock: beat_clock=time
+	motor -= dt
+	flight = maxf(-5,flight-9.81*dt)
+	lift = maxf(0,lift+flight*dt)
+	if lift<=0: flight=0
 	shield -= dt
 	decoy -= dt
 	delta = delta.limit_length(3.0*speed*dt)
@@ -86,10 +154,15 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 		noise += dt
 	else:
 		noise = maxf(0,noise-2*dt)
-	if shield<=0 and decoy<=0 and (noise>.32 or pos.distance_to(sentry())<.54 or (trap and pos.distance_to(target())<1.6)):
+	var near_monster := pos.distance_to(sentry())<.54
+	if lift>.41 and sector in [0,2,5]: near_monster=false
+	if shield<=0 and decoy<=0 and (noise>.32 or near_monster or (trap and pos.distance_to(target())<1.6)):
 		trap = false
 		fail()
 		return "caught"
+	if not hidden and pos.distance_to(extra_artifact())<.34:
+		hidden=true
+		return "egg"
 	if not found and pos.distance_to(relic())<.58:
 		found = true
 		return "find"
@@ -108,6 +181,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 			which = i
 			break
 	if which<0: return ""
+	last_hand = which
 	count += 1
 	if record.size()<48 and time<=12: record.append([time,goal,which])
 	echo.append(which)
@@ -119,6 +193,8 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0) -> String:
 			completed = true
 			return "win"
 		returning = true
-	if goal!=points.size()/2 and goal%2==0: last_safe = points[goal]
+	var save_here := goal!=points.size()/2 and goal%2==0
+	if save_here: last_safe = points[goal]
 	goal += -1 if returning else 1
+	if save_here: checkpoint=[goal,returning,count]
 	return "core"
