@@ -1045,6 +1045,19 @@ func end_session():
 func _exit_tree():
 	if ticket_ab>0 and bridge_ab: bridge_ab.stop_session()
 
+func map_crew()->Array:
+	if not port_ab(): return []
+	var crew_points:=[]
+	for id in link_ab.poses.peers:
+		var peer=link_ab.poses.peers[id]
+		if not link_ab.session.hidden.has(id) and peer.until>=Time.get_ticks_msec(): crew_points.append(peer.at)
+	return crew_points
+
+func map_destination(p:Vector3)->Vector3:
+	if port_ab() and link_ab.trip.step in range(4) and link_ab.trip.relay:
+		return link_ab.trip.ROUTE[link_ab.trip.step]
+	return p
+
 func spatial_active()->bool: return is_instance_valid(yard26)
 func spatial_moving()->bool: return spatial_active() and (yard26.motion.drift.length()>.3 or absf(yard26.speed26)>.3)
 func spatial_air()->bool: return spatial_active() and yard26.motion.height>.085
@@ -1053,6 +1066,7 @@ func spatial_step(dt,palms,tracked,move,axis,action,back):
 
 func leave26():
 	if not spatial_active(): return
+	wrist.reset()
 	last_field26=[field26.kind,field26.layout,field26.difficulty,yard26.peak_tier,refresh26]
 	yard26.queue_free()
 	if is_instance_valid(lamp_ab): lamp_ab.show()
@@ -1165,6 +1179,7 @@ func hud26():
 	if f.kind==f.LAVA and f.frozen(me): hint=line("Poza grą • obserwuj","Out • spectate")
 	if f.result and f.kind in [f.SEEK,f.INFECTION]:
 		hint=line("Wszyscy złapani","All caught") if f.result==1 else line("Uciekinierzy wygrali","Runners win")
+	if not f.result and f.guidance(me)!="": hint=f.guidance(me)
 	if shift24.weak: hint=line("Czekam na sieć","Reconnecting")
 	var tx="MIC" if link_ab.session.transmitting else "PTT" if link_ab.session.armed else "MIC OFF"
 	hud.categories([],0)

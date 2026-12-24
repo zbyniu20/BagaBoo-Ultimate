@@ -59,6 +59,7 @@ func start(id:int,c)->bool:
 	pace.cup=series
 	next=0
 	time=0.
+	hold=0.
 	last=c.pos
 	return true
 
@@ -83,7 +84,15 @@ func tick(w,j,c,passenger:bool,dt:float,palms:Array,valid:Array)->String:
 		flag.position=p
 		var d:Vector3=p-(Vector3.ZERO if next==0 else LAPS[mode-1][next-1])
 		flag.rotation.y=atan2(d.x,d.z)
-		if c.pos.distance_to(p)<2.95:
+		var close:bool=c.pos.distance_to(p)<2.95
+		# Ember gates need a rolling car. Northern checkpoints alternate
+		# between an inspection stop and a normal drive-through.
+		if mode==2: close=close and absf(c.speed)>=2.
+		if mode==3 and next%2==0:
+			hold=hold+dt if close and absf(c.speed)<.35 else 0.
+			close=hold>=.6
+		if close:
+			hold=0.
 			next+=1
 			if next==LAPS[mode-1].size():
 				if not pace.finish(j,mode,time):

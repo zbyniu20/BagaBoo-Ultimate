@@ -27,6 +27,7 @@ var journal: Journal
 var room := preload("res://scripts/room.gd").new()
 var voice := preload("res://scripts/voice.gd").new()
 var crew := preload("res://scripts/crew.gd").new()
+var wrist=preload("res://scripts/wrist_map.gd").new()
 var hud := preload("res://scripts/front.gd").new()
 var panel := ""
 var cursor := 0
@@ -88,6 +89,9 @@ func init_trail(id:int,resuming:bool):
 	walk.passage=preload("res://scripts/whisper.gd").new()
 	var path_seed:int=id*467 if room.guest else journal.data.seed+visits+id*467
 	walk.passage.build(world,walk,path_seed,crew,journal.has("whisper"+str(id)))
+	walk.trial_world=world
+	walk.trial_roll=path_seed
+	walk.gentle=setting("quiet_effects")
 	if not room.guest: walk.hunter.variation=posmod(path_seed,5)
 	if id<30 and id%5==4:
 		walk.boss=preload("res://scripts/conductor.gd").new(walk.sector)
@@ -162,6 +166,7 @@ func _ready():
 			rail_motion.add_box(Vector3(.49*side,1.04,z),Vector3(.063,.075,6))
 	if sim: cam.rotation.x = -.06
 	cam.add_child(hud)
+	add_child(wrist)
 	if xr:
 		var iface=XRServer.find_interface("OpenXR")
 		if iface.has_signal("session_visible") and (iface.has_signal("session_focussed") or iface.has_signal("session_focused")): iface.connect("session_visible",xr_suspend)
@@ -215,7 +220,7 @@ func arcade(id: int,seed_value:=-1):
 	pads_down.fill(false)
 
 func strike(side: int):
-	if panel!="round": return
+	if panel!="round" or mini.closed: return
 	var ok: bool = mini.tap(side)
 	sound.ring(1+side if ok else 4,rig.position)
 	if xr and not setting("quiet_effects"): controllers[side].trigger_haptic_pulse("haptic",0,.25,.06,0)
@@ -229,6 +234,9 @@ func round_tick(dt: float, palms: Array, tracked: Array):
 		pad.position.x=(2*i-1)*.31
 		pad.position.z=-.42
 		if not tournament and not setting("quiet_effects"):
+			if game_id==4: pad.position.y+=.045*mini.b
+			if game_id==6: pad.position.z+=.02*(4-(mini.a if i==0 else mini.b))
+			if game_id==13: pad.position.y+=.04*(mini.credit-2) if i==0 else .04*(mini.cost-2)
 			match game_id:
 				7,8: pad.position.y+=.135*sin(mini.age*2+i*PI)
 				9,10: pad.position.z+=.105*cos(mini.age*1.6+i*PI)
@@ -282,6 +290,7 @@ func ground_axis(dt:float,axis:Vector2,palms:Array,tracked:Array)->Vector2:
 	return (Vector2(d.x,-d.z)/maxf(.001,dt*3.)).limit_length()
 
 func go(menu: String, at := 0):
+	if menu!="": wrist.suspend()
 	flash_time = 0.0
 	if panel=="mirror" and gallery: gallery.close()
 	if zone==-1 and world and world.friend: world.friend.visible=menu not in ["court","mirror"]
@@ -336,6 +345,7 @@ func enter(id: int, custom := "", resume_run:=false):
 	blink_ready=false
 	if id>=49 and (room.active or (id==49 and not journal.has("lock6"))): return
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
+	wrist.reset()
 	if street: street.night.screen.free()
 	if phone:
 		phone.lens.free()
@@ -659,12 +669,12 @@ func network_event(p: Array):
 			sound.ring(3,rig.position)
 		"wrong": notice("Inna nuta","Another note")
 
-const COMFORT_KEYS:=["wide_turn","gentle_drive","quiet_effects","dynamic_shadows","slow_walk","blink_step","low_sound","short_reach","shade_edges"]
+const COMFORT_KEYS:=["wide_turn","gentle_drive","quiet_effects","dynamic_shadows","slow_walk","blink_step","low_sound","short_reach","shade_edges","wrist_map"]
 func setting(key:String)->bool:
 	if key=="quiet_effects" and room.access.gentle(): return true
 	var v=journal.data.get(key,null)
 	if v is bool: return v
-	return key=="dynamic_shadows" and not xr
+	return key=="wrist_map" or (key=="dynamic_shadows" and not xr)
 
 func snap_angle()->float:
 	return PI/4 if setting("wide_turn") else PI/6
@@ -783,7 +793,7 @@ func menu_list() -> Array:
 			return names
 		"guide": return checkin.GUIDE.map(func(row): return Lang.word(row[int(english)]))
 		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back"),"P95 / P99","72 Hz / 90 Hz","JSON  ↓"]
-		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows"))]+[20,21,22,24,25].map(func(i): return Txt.t(i)+" "+on_off(setting(COMFORT_KEYS[[20,21,22,24,25].find(i)+4])))+[line("Wróć","Back")]
+		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows"))]+[20,21,22,24,25].map(func(i): return Txt.t(i)+" "+on_off(setting(COMFORT_KEYS[[20,21,22,24,25].find(i)+4])))+[wrist.NAME.split("|")[Lang.index]+" "+on_off(setting("wrist_map")),line("Wróć","Back")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return Lang.word(row[int(english)]))
 		"dye":
 			var choices:=[]
@@ -1004,8 +1014,7 @@ func select():
 				39: go("creature")
 				25,26,27,28,29,30,31:
 					var z:int=GROUPS[group][cursor]+14
-					if not room.guest and z<42: notice("Brak dostępu do ekipy • graj solo","Crew unavailable • play solo")
-					else: enter(z)
+					enter(z)
 				0: go("world")
 				1: go("rumors")
 				2: go("network")
@@ -1277,6 +1286,7 @@ func select():
 			if key=="quiet_effects" and room.access.gentle(): return
 			journal.data[key]=not setting(key)
 			if key=="low_sound": apply_volume()
+			if key=="wrist_map": wrist.reset()
 			if world: world.lantern.shadow_enabled=setting("dynamic_shadows")
 			if not journal.save(): notice("Błąd zapisu","Save failed")
 		"guide":
@@ -1518,6 +1528,7 @@ func redraw():
 				title = mini.cue
 				sub = "%d / %d      •      %d s      •      %d / 3"%[mini.hits,mini.target,mini.age,mini.missed]
 				extra = Lang.word(Arcade.CARDS[game_id][2+en])
+				if mini.kind==13: extra+="  •  ← +$1   → −$"
 				if mini.kind==0 and mini.phase==1: extra = line("Czekaj na echo. Uderz po drugiej stronie.","Wait for the echo. Hit the other side.")
 				hints = line("Dotknij krążków     •     B  wyjście","Tap the disks     •     B  exit") if xr else "Q    /    E        •       ESC"
 			"score":
@@ -1543,7 +1554,7 @@ func redraw():
 					7: extra="user://frame-times.json"
 					2: extra="%s   •   %d/30   •   MIC %s"%[room.status if room.guest else line("BRAK SIECI","OFFLINE"),room.count,on_off(voice.live)]
 			"comfort":
-				extra="%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
+				extra=wrist.HELP.split("|")[Lang.index] if cursor==9 else "%d FPS  •  %d Hz  •  MIC %s"%[int(Engine.get_frames_per_second()),Engine.physics_ticks_per_second,on_off(voice.live)]
 			"phone":
 				extra=[line("Wejdź od południa i wyceluj wzrokiem","Enter from the south and aim with your gaze"),line("Zatrzymaj się przy sygnale","Stop at the signal"),line("Pokaż kierunek","Show direction"),""][cursor]
 			"tour":
@@ -1722,6 +1733,12 @@ func redraw():
 				title=line("Trening","Practice")
 				sub="%d : %d"%[hunt.points[0],hunt.points[1]]
 			extra=line("A lub ruch dłoni do przodu • strzał","A or forward hand motion • shoot") if xr else "SPACE    •    ◈"
+		if zone<42 and not hunt.online:
+			if zone==40: sub+="   ◆ %d/3"%hunt.step
+			if zone==41: extra+="  •  12 s"
+			if hunt.phase==3:
+				title=line("Wygrana","Victory") if hunt.winner==hunt.team else line("Koniec rundy","Round over")
+				extra=line("Kolejna runda za chwilę","Next round shortly")
 		if zone!=42 and hunt.online:
 			if hunt.phase==0: extra=line("Czekam na drugiego gracza","Waiting for a second player")
 			elif hunt.phase==1: extra=line("Za chwilę przydział ról","Roles assigned shortly")
@@ -1773,6 +1790,10 @@ func redraw():
 		sub += "    •    $%d"%city.coins
 		if city.job:
 			extra=Lang.word(Tide.JOBS[city.job][en])+"  %ds"%ceili(city.deadline)
+			if not city.online:
+				if city.job==1: extra+="  ≤ 2 km/h"
+				if city.job==2 and city.chasing: extra+="  >24 m × 4s"
+				if city.job==3: extra+="  III → I → II"
 			if city.job>=4:
 				sub+="    %ds"%ceili(city.deadline)
 				extra=city.hint(en) if city.hint(en)!="" else line("Wróć do garażu","Return to garage")
@@ -1808,6 +1829,8 @@ func redraw():
 		if tour.mode>0:
 			sub=Lang.word(tour.CUPS[tour.mode-1][en])+"   %d/%d   •   %.1f s"%[tour.next,tour.LAPS[tour.mode-1].size(),tour.time]
 			extra=line("Przejedź przez złote obręcze","Drive through the gold rings")
+			if tour.mode==2: extra+="  ≥ 8 km/h"
+			if tour.mode==3 and tour.next%2==0: extra="■  0 km/h   %.1f / 0.6 s"%tour.hold
 		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
 		if phone.mode>=0:
 			title=line("Telefon","Phone")+"   "+("☂" if phone.storm else "◷")+"   "+str(roundi(drift.length()))+" m"
@@ -1861,6 +1884,14 @@ func redraw():
 				sub="◈  %.1f m"%d.length()
 				extra=line("Dotknij skrzyni przy punkcie zapisu","Touch the case at the checkpoint")
 			else: sub+=("    ◈ L" if walk.cargo_hand==0 else "    ◈ R")
+		if walk.trial and not walk.trial.solved:
+			var task=walk.trial
+			extra=task.hint()
+			if task.active:
+				top=Lang.word(Atlas.PATHS[zone][en])
+				title="×" if task.penalty>0 else task.cue
+				sub="◆ %d/3    × %d/3"%[task.leg+1,task.errors]
+				hints="L / R  "+task.Words.t(0)+"  •  B" if xr else "Q / E   •   WASD   •   ESC"
 		if walk.boss and walk.boss.active:
 			top=walk.boss.prompt(en)
 			title=""
@@ -1941,7 +1972,7 @@ func turn(signum: int):
 	rig.rotate_y(signum*snap_angle())
 	var after := cam.global_position
 	var next: Vector3 = walk.pos+before-after
-	if walk.allowed(next): walk.pos = next
+	if walk.turn_allowed(next): walk.pos = next
 	else: rig.rotate_y(-signum*snap_angle())
 	walk.release()
 
@@ -1997,10 +2028,13 @@ func assisted_step(dt:float,palms:Array,grips:Array,tracked:Array,distance:float
 			pad_pressed[i]=true
 
 func halt_motion():
+	wrist.suspend()
 	crew.hide_body()
 	pad_pressed=[true,true]
 	if court: court.interrupt()
 	if walk and walk.replay: walk.replay.clear_history()
+	if walk and walk.trial and not walk.trial.solved: walk.trial.restart()
+	if hunt is Undertow and hunt.trial27 and not hunt.trial27.solved: hunt.trial27.restart()
 	if hunt: hunt.palms=[null,null]
 	if hunt and zone in range(54,57): hunt.running=false
 	if walk:
@@ -2142,6 +2176,7 @@ func _physics_process(dt: float):
 	room.access.tick(dt)
 	gentle_haptics=setting("quiet_effects")
 	if room.access.category=="CHILD":
+		wrist.suspend()
 		if street: street.night.screen.hide()
 		hud.show()
 		if city and hunt: hunt.shell.hide()
@@ -2355,10 +2390,13 @@ func _physics_process(dt: float):
 		if world and world.motion.drift.length()>.3: moving=true
 		if spatial_active(): moving=moving or spatial_moving()
 		hud.edge_shade(setting("shade_edges") and (panel=="" or spatial_active()) and moving)
+	wrist.follow(self,dt,tracked[0])
 	if hud_delay<=0:
 		hud_delay=.07
 		redraw()
 
+func map_crew()->Array: return []
+func map_destination(p:Vector3)->Vector3: return p
 func spatial_active()->bool: return false
 func spatial_moving()->bool: return false
 func spatial_air()->bool: return false
@@ -2402,6 +2440,9 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	walk.hunter.crowd=0
 	for other in crew.actors.values():
 		if other.root.position.distance_to(walk.pos)<2.8: walk.hunter.crowd+=1
+	walk.link_trial()
+	walk.trial_grips=grips
+	if walk.trial: walk.trial.controls(self,tracked)
 	var previous:Vector3=walk.pos
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed,setting("blink_step") and not room.guest and delta.length()>.7)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
@@ -2443,6 +2484,8 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 			notice("Odzyskano soczewkę","Lens restored")
 	elif gear.carrying>=0: world.lens.position=walk.pos+contact[gear.carrying]
 	else: world.lens.position=gear.LENS
+	walk.link_trial()
+	world.token.visible=not walk.trial or walk.trial.solved
 	world.token.position = walk.target()+Vector3.UP*(1.1+.05*sin(stamp*3))
 	world.token.rotation.y = stamp*1.4
 	world.token.material_override = island.paint(Island.BRASS if walk.lit() else Island.DARK)
@@ -2456,6 +2499,8 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	if close and not was_close: sound.ring(4,walk.sentry())
 	was_close = close
 	match result:
+		"fault": sound.ring(0,walk.pos)
+		"tick27": sound.ring(2,walk.pos)
 		"tune","note","duel","pickup": sound.ring(1+walk.scene_lock.index,walk.target())
 		"vanquished":
 			journal.mark(trail_mark("boss"))

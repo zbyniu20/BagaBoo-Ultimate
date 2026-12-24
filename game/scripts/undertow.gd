@@ -37,6 +37,7 @@ var grace:=0.
 var fear:=0.
 var quiet:=0.
 var taps:=0
+var trial27
 var hits:=0
 var lock=preload("res://scripts/frequency_lock.gd").new()
 const Lab=preload("res://scripts/monster_lab.gd")
@@ -247,6 +248,11 @@ func begin(app,id:int,roll:int):
 	shell.light(hue)
 	relic=shell.ink.shape(shell,center(order[0])+Vector3.UP*1.3,Vector3(.55,.85,.55),GOLD,"gem")
 	lock.instrument(self)
+	if not training:
+		trial27=preload("res://scripts/crossing.gd").new(36+site,2,roll,center(order[2]),Vector3.FORWARD)
+		trial27.gentle=app.setting("quiet_effects")
+		trial27.build(shell)
+		trial27.root.hide()
 	monster=Node3D.new()
 	shell.add_child(monster)
 	var tint:String=["552943","255661","69607a"][skin]
@@ -288,6 +294,26 @@ func tick(app,dt,axis,hands,grips,valid):
 	lock.tick(self,app,dt)
 	lock.animate(self,app,dt)
 	lock.bass(self,app,valid,grips)
+	if trial27:
+		var pending:bool=stage==2 and not trial27.solved
+		trial27.root.visible=pending
+		relic.visible=not pending
+		if pending:
+			lock.icon.hide()
+			var contact:=[null,null]
+			for i in 2:
+				if valid[i]: contact[i]=app.rig.basis*hands[i]
+			trial27.controls(app,valid)
+			var mistakes:int=trial27.errors
+			if trial27.update(dt,pos,contact):
+				app.sound.ring(3,pos)
+				grace=maxf(grace,clock+4.)
+			elif trial27.errors>mistakes:
+				alert=6.
+				grace=clock
+				remembered=cell(pos)
+				app.sound.ring(0,pos)
+			elif trial27.active and trial27.age<9.: grace=maxf(grace,clock+.25)
 	if clock>=next_event:
 		effect=rng.randi_range(0,2)
 		expires=clock+4.
@@ -339,6 +365,7 @@ func tick(app,dt,axis,hands,grips,valid):
 		grace=clock+4.+minf(8.,hits*1.5)
 		lock.opened=false
 		if hits<=2: stage=maxi(0,stage-1)
+		if trial27 and not trial27.solved: trial27.restart()
 		taps=0
 		relic.position=center(order[stage])+Vector3.UP*1.3
 
@@ -372,6 +399,7 @@ func action(app):
 		if not journal.commit(before,app.city): return
 		leave(app)
 		return
+	if stage==2 and trial27 and not trial27.solved: return
 	if not lock.submit(self,app): return
 	stage=3 if training else stage+1
 	app.sound.ring(stage,pos)
@@ -389,6 +417,8 @@ func info(app)->Array:
 	var hint=arrow+"  "+Words.t(["stop","look","move"][weak])+("   ✓" if protected_now else "")
 	if pos.distance_to(center(goal))<1.55:
 		hint="A / SPACE   "+(Words.t("exit") if stage==3 else "◈")
+	if stage==2 and trial27 and not trial27.solved and pos.distance_to(center(goal))<1.55:
+		return [SITES[site],trial27.hint(), "×" if trial27.penalty>0 else trial27.cue,"L / R  "+trial27.Words.t(0) if app.xr else "Q / E","B / ESC"]
 	if lock.opened: hint=lock.label(self)
 	var event=["Blood tide","Double footsteps","Time stands still"][effect] if effect>=0 else ""
 	var direction:Vector3=app.rig.basis.inverse()*(monster.position-pos)

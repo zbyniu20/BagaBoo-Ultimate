@@ -34,10 +34,10 @@ static func play(id:int,g,app=null):
 				if g.beat<.55: continue
 				side=int(g.cue.begins_with("‹"))
 			9: side=int(g.cue.begins_with("☀"))
-			10: side=int(g.a>g.b)
+			10: side=int(g.frames.front()>g.frames.back())
 			11: side=int(g.a<g.b)
 			12: side=int(g.cue.split("   ")[5-g.hits]=="←")
-			13: side=int(g.cue=="◆")
+			13: side=int(g.cue.begins_with("◆") and g.credit>=g.cost)
 			15:
 				if g.beat<.7: continue
 				side=int(g.hits>=5)

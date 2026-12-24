@@ -24,8 +24,12 @@ func setup(w,id:int,net:bool,journal):
 	phase=0 if online else 2
 	grace=0
 	if id<42:
-		build(w,true)
-		shade.hide()
+		build(w,net)
+		if not net:
+			team=1 if mode==39 else 0
+			grace=6 if mode==39 else 0
+			enemy=PADS[0]
+			shade.position=enemy
 		for i in 3:
 			pads[i].hide()
 			arrows[i].hide()
@@ -196,6 +200,11 @@ func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 	if online: receive(app,dt)
 	else: ready=true
 	if not ready: return
+	if not online and mode<42 and phase==3:
+		practice_bot(app,dt)
+		return
+	if not online and mode<42:
+		practice_bot(app,minf(dt,.08))
 	swing=maxf(0.,swing-dt)
 	var move:=Vector3(axis.x,0,-axis.y).limit_length()*dt*3.
 	if not frozen:
@@ -287,3 +296,60 @@ func test_tick(dt:float):
 		return
 	split=true
 	finish22=cell(350)
+
+# Offline counterparts of the room games. Never issue team rewards for practice.
+func practice_bot(app,dt:float):
+	if phase==3:
+		retry+=dt
+		if retry>=4.:
+			app.enter(mode)
+		return
+	elapsed+=dt
+	seconds=maxi(0,ceili(60.-elapsed))
+	grace=maxi(0,ceili(6.-elapsed)) if mode==39 else 0
+	var goal:Vector3=PADS[step%3]
+	if mode==39:
+		var sight:=pos.distance_to(enemy)<7.
+		for q in BOXES:
+			if AABB(q-Vector3(1.3,1.,1.3),Vector3(2.6,3.,2.6)).intersects_segment(pos,enemy)!=null: sight=false
+		goal=pos if sight else PADS[int(elapsed/10.)%3]
+	if mode==40:
+		goal=PADS[(step+int(elapsed/5.))%3]
+		if goal.distance_to(pos)<4.: goal=PADS[(step+1+int(elapsed/5.))%3]
+	if mode==41:
+		step=int(elapsed/8.)%3
+		goal=PADS[step]
+		for i in 3:
+			pads[i].visible=i==step
+			arrows[i].visible=i==step
+		var player:=pos.distance_to(goal)<1.23
+		var rival:=enemy.distance_to(goal)<1.23
+		if player!=rival: points[int(rival)]+=dt
+	if elapsed>=plan_at:
+		plan_at=elapsed+.32
+		var start:=Vector2i(roundi(enemy.x),roundi(enemy.z))
+		var end:=Vector2i(clampi(roundi(goal.x),-10,10),clampi(roundi(goal.z),-18,2))
+		route=nav.get_point_path(start,end)
+		if route.size()>1: route.remove_at(0)
+	if grace<=0 and route.size():
+		var v:=Vector3(route[0].x,0,route[0].y)
+		var proposed:=enemy.move_toward(v,dt*(1.9 if mode==40 else 2.25))
+		if free_at(proposed): enemy=proposed
+		if enemy.distance_to(v)<.05: route.remove_at(0)
+	var contact:=not grace and enemy.distance_to(pos)<1.05
+	if mode==40 and contact:
+		step+=1
+		enemy=PADS[(step+1)%3]
+		route.clear()
+		plan_at=0.
+		app.sound.ring(step,pos)
+	shade.position=enemy
+	ai.animate(elapsed,not grace,app.setting("quiet_effects"))
+	if mode==39 and contact: winner=0
+	elif mode==40 and step==3: winner=0
+	elif mode==41 and points.max()>=12.: winner=int(points[1]>points[0])
+	elif seconds==0: winner=1 if mode!=41 else int(points[1]>=points[0])
+	else: return
+	phase=3
+	frozen=true
+	if winner==team: app.journal.mark("practice27_"+str(mode))

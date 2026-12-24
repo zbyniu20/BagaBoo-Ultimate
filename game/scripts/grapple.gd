@@ -70,7 +70,7 @@ func slide(w, delta: Vector3, dt: float):
 		for axis in [Vector3.RIGHT,Vector3.BACK]:
 			var span: Vector3 = motion*axis/slices
 			if span.is_zero_approx(): continue
-			if w.allowed(w.pos+span):
+			if w.can_step(w.pos+span):
 				w.pos+=span
 			elif not w.motion.ready.has(true) and w.lift>.08 and absf(delta.dot(axis))>dt*.85 and bounce.length()<.05:
 				bounce=-span.normalized()*2.2

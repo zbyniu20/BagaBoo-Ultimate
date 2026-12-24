@@ -45,6 +45,10 @@ func run():
 		q.pos=q.STAMP
 		var cash=c.coins
 		q.action(app)
+		check(c.coins==cash and q.souvenir.visible,"cannot collect on arrival")
+		preload("seal_driver.gd").solve(q,func(): q.action(app),func(): q.tick(app,1./90.,Vector2.ZERO,[],OPEN,[false,false]))
+		check(q.ready27(),"earned stamp")
+		q.action(app)
 		q.action(app)
 		check(c.coins==cash+15,"unique stamps")
 		q.pos=q.LIFT
@@ -52,7 +56,7 @@ func run():
 		check(q.roof and q.can(q.pos),"terrace")
 		q.pos=q.DIAL
 		q.action(app)
-		check(q.stop==0,"next")
+		check(q.stop==(8 if i==1 else 0),"next")
 		if i==5:
 			q.pos=q.TRAM
 			q.action(app)
@@ -111,7 +115,22 @@ func run():
 		var gain=w.pay-w.price
 		for point in w.goals:
 			c.pos=point
+			var prevphase=w.phase
 			w.tick(app,.03)
+			if i==0:
+				check(w.phase==prevphase,"moving through evidence")
+				for k in 15: w.tick(app,.05)
+			if i==1 and prevphase!=1:
+				check(w.phase==prevphase and w.mode==i,"receipt required")
+				street.use(app)
+				w.tick(app,.03)
+			if i==3 and prevphase==1:
+				street.use(app)
+				w.tick(app,.03)
+				check(w.mode==3,"central drop rejected")
+				c.pos.x+=.83 if w.zone%2 else -.83
+				street.use(app)
+				w.tick(app,.03)
 			if w.pursuit:
 				check(w.patrol.visible,"pursuit")
 				c.pos=point+Vector3.BACK*36

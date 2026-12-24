@@ -139,7 +139,7 @@ func run():
 	check(app.crew.actors.is_empty(),"avatars removed")
 	app.go("break")
 	choose(app.menu_list().size()-1)
-	check(app.panel=="comfort" and app.menu_list().size()==10,"comfort in city")
+	check(app.panel=="comfort" and app.menu_list().size()==11 and app.setting("wrist_map"),"comfort in city")
 	for i in 4: choose(i)
 	check(is_equal_approx(app.snap_angle(),PI/4) and not app.world.lantern.shadow_enabled,"angle and shadows")
 	var other=preload("res://scripts/journal.gd").new(path)

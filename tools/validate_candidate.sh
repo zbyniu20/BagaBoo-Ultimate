@@ -8,7 +8,7 @@ mkdir -p build
 work=$(mktemp -d "$PWD/build/check.XXXXXXXX")
 echo "Validation directory $work"
 unzip -q "$apk" 'assets/*' -d "$work"
-for test in motion_body games22 port22 decisions22 undertow22 night_wire vault metro rites pier harbor_xr quay signal safety age_paths playground pocket whisper gorilla first_install expansion coast ultimate continuity collection check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages action_map; do
+for test in crossing pairs27 order27 scenes27 map27 motion_body games22 port22 decisions22 undertow22 night_wire vault metro rites pier harbor_xr quay signal safety age_paths playground pocket whisper gorilla first_install expansion coast ultimate continuity collection check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages action_map; do
   echo "Packaged assets / $test"
   timeout 180 godot --headless --path "$work/assets" --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL |leaked at exit' "$work/$test.log"; then exit 1; fi

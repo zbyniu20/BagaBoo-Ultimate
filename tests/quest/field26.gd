@@ -22,7 +22,20 @@ func run():
 	for n in range(2,7):
 		for k in 8: network(n,k)
 	for layout in 3:
-		for k in 8: play(layout,k)
+		for k in 8:
+			play(layout,k)
+			for n in range(2,7): groups(n,k,layout)
+	for layout27 in 3:
+		var route=Field.new()
+		route.kind=Field.ESCAPE
+		route.layout=layout27
+		for bits in range(1,65536):
+			route.variant=bits
+			route.task=0
+			var first_lever=route.station()
+			route.task=1
+			check(first_lever!=route.station(),"no skipped lever")
+	map_visibility()
 	soak()
 	ink.free()
 	crew.free()
@@ -136,15 +149,22 @@ func play(layout,k):
 				f.marked=2
 				f.crew_at[2]=f.crew_at[1]+Vector3.RIGHT
 				f.step(g,.05,y)
-				check(not f.marked,"rescue")
-			for i in 3:
-				f.crew_at[1]=f.spot(i)
+				check(not f.marked and f.saved==2,"rescue")
+				f.crew_at[1]=f.spot(f.station())
+			else:
+				for i in 3:
+					f.crew_at[1]=f.spot(i)
+					f.step(g,.4,y)
+				check(not f.task,"no solo levers")
+				relay(f,g,y)
+				f.crew_at[1]=f.spot(2)
 				f.step(g,.4,y)
-			check(f.switches==7,"lever drawer")
-			f.crew_at[1]=f.spot(3)
+				check(f.switches==7,"lever drawer")
+				f.crew_at[1]=f.spot(3)
+			f.using=1
 			for j in 42: f.step(g,.05,y)
 			check(not f.switches&8,"one player cannot open")
-			f.crew_at[2]=f.spot(3)+Vector3.RIGHT
+			f.crew_at[2]=f.crew_at[1]+Vector3.RIGHT
 			f.using=3
 			for j in 42: f.step(g,.05,y)
 			y.sync26(.01,false)
@@ -160,28 +180,87 @@ func play(layout,k):
 			f.elapsed=120.
 			f.step(g,.02,y)
 			check(f.result==1,"survive")
-		Field.HUNT:
-			f.noise=1
-			f.crew_at[1]=Vector3(-9,0,-1)
-			f.step(g,.01,y)
-			check(f.memory>0.,"noise")
-			f.using=1
-			f.switches=3
-			for j in 6:
-				f.hunters[0]=f.crew_at[1]+Vector3.RIGHT
-				f.step(g,.4,y)
-			check(f.result==1,"hunt")
-		Field.PORT:
+		Field.HUNT,Field.PORT:
+			if k==Field.HUNT:
+				f.noise=1
+				f.crew_at[1]=Vector3(-9,0,-1)
+				f.step(g,.01,y)
+				check(f.memory>0.,"noise")
 			f.driving=1
 			f.using=1
 			for j in 6:
 				f.crew_at[1]=f.spot(j%2)
+				f.hunters[0]=f.crew_at[1]+Vector3.RIGHT
 				f.step(g,.4,y)
-			check(f.result==1,"convoy")
+			check(not f.result,"old solo strategy rejected")
+			relay(f,g,y)
+			check(f.result==1,"hunt or convoy")
 		Field.ROAM:
 			f.elapsed=1000.
+			f.using=1
+			for j in 3:
+				f.crew_at[1]=f.spot(f.station())
+				f.step(g,.4,y)
+			check(not f.result and f.task==3,"no roam timer, optional secret")
+	y.free()
+
+func relay(f,g,y):
+	f.seats=g.count
+	for j in range(f.task,g.count if f.kind==Field.ESCAPE else 6):
+		var before_levers=f.switches
+		var expected=f.station()
+		var player=f.runner()
+		var guide=f.scout()
+		f.using=g.full()
+		f.noise=g.full()
+		f.driving=g.full() if f.kind==Field.PORT else 0
+		f.crew_at[guide]=f.spot(3 if f.kind==Field.ESCAPE else 1 if f.kind==Field.PORT and f.layout==2 else f.station())
+		f.crew_at[player]=f.spot(f.station())
+		f.hunters[0]=f.crew_at[player]+Vector3.BACK*1.4
+		for i in 15:
 			f.step(g,.05,y)
-			check(not f.result,"no roam timer")
+			if f.task==j+1: break
+		check(f.task==j+1,["role step",f.kind,f.layout,g.count,j,f.task,f.marked])
+		if f.kind==Field.ESCAPE: check(f.switches==(before_levers|(1<<expected)),"only physical lever")
+		f.step(g,.01,y)
+		check(f.task==j+1,"no duplicate")
+	check(f.helped==g.full(),"all players")
+
+func groups(n,k,layout):
+	var g=team(1,n)
+	var f=Field.new()
+	f.kind=k
+	f.layout=layout
+	f.first=n
+	f.live=true
+	f.variant=167
+	f.votes=g.full()
+	var y=Yard.new()
+	root.add_child(y)
+	y.build26(ink,f,g,crew)
+	for i in range(1,n+1): f.crew_at[i]=Vector3(0,0,13)
+	if k in [Field.PORT,Field.HUNT,Field.ESCAPE]: relay(f,g,y)
+	if k==Field.RESCUE:
+		f.marked=1
+		f.using=g.full()
+		f.step(g,.04,y)
+		for i in f.crew_at: f.crew_at[i]=f.spot(f.station())
+		for j in 32: f.step(g,.05,y)
+		check(f.switches&8 and f.helped==g.full(),"patient escort")
+	var client=Field.new()
+	client.kind=k
+	client.layout=layout
+	client.vote=true
+	var other=team(n,n)
+	var a=f.packet(g,1000)
+	var b=f.packet(g,1200)
+	check(client.receive(other,1,b,true) and not client.receive(other,1,a,true),"out of order")
+	check([client.task,client.helped,client.beacon,client.saved,client.result]==[f.task,f.helped,f.beacon,f.saved,f.result],"sync")
+	check(not f.guidance(n).contains("null"),"valid hint")
+	if not f.result:
+		f.crew_at.erase(n)
+		for j in 90: f.step(g,.05,y)
+		check(not f.live and not f.using and not f.helped,"lost player")
 	y.free()
 
 func soak():
@@ -206,3 +285,37 @@ func soak():
 			clients[j].inputs=i%4*16
 			check(host.receive(g,j+2,clients[j].packet(members[j],i*125),true),"soak input")
 	check(host.seen.size()==5 and host.signals.size()==5 and clients[4].elapsed==host.elapsed,"bounded state")
+
+func map_visibility():
+	var app=preload("res://scenes/station.tscn").instantiate()
+	app.journal=preload("res://scripts/journal.gd").new("user://field27-"+str(OS.get_process_id()))
+	root.add_child(app)
+	app.set_physics_process(false)
+	app.party23.configure(1,3,121,0)
+	var f=app.field26
+	var y=Yard.new()
+	app.yard26=y
+	app.add_child(y)
+	f.seats=3
+	f.first=1
+	f.live=true
+	f.kind=Field.ESCAPE
+	f.crew_at={1:Vector3.ZERO,2:Vector3.RIGHT,3:Vector3.LEFT}
+	y.build26(ink,f,app.party23,crew)
+	app.link_ab.session.hidden[2]=true
+	var m=app.wrist
+	m.sample(app,.25,true)
+	check(m.visible and m.friends==1 and not m.goal_visible,"map hides ignored and scout route")
+	f.beacon=1+f.station()
+	m.sample(app,.25,true)
+	check(m.goal_visible,"shared pin")
+	for k in [Field.SEEK,Field.INFECTION,Field.ROAM]:
+		f.kind=k
+		m.sample(app,.25,true)
+		check(not m.visible,"no competitive map")
+	for k in [Field.RESCUE,Field.LAVA,Field.PORT,Field.HUNT]:
+		f.kind=k
+		m.sample(app,.25,true)
+		check(m.visible and m.friends==1,"team map")
+	app.yard26=null
+	app.free()

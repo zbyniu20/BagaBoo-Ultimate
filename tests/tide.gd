@@ -27,10 +27,19 @@ func _initialize():
 	t.home()
 	for i in range(1,4):
 		t.action("mission",i)
-		for p in City.SITES[i]:
+		if i==3:
+			t.pos=City.SITES[3][0]
+			check(t.tick(.05,0,0,false)=="" and not t.seals,"heist order")
+		for index in ([2,0,1] if i==3 else range(City.SITES[i].size())):
+			var p=City.SITES[i][index]
 			check(t.road(p),"site accessible")
 			t.pos=p
 			check(t.tick(.05,0,0,false)=="cargo","trigger")
+		if i==2:
+			t.pos=Vector3.ZERO
+			check(t.tick(.05,0,0,false)!="deliver" and t.chasing,"no police in garage")
+			t.pos=Vector3(120,0,0)
+			for k in 45: t.tick(.1,0,0,false)
 		t.pos=Vector3.ZERO
 		check(t.tick(.05,0,0,false)=="deliver","bank")
 	check(t.missions==7 and t.wins==3,"all jobs")

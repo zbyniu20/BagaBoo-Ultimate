@@ -126,10 +126,7 @@ func step(w,dt:float,hands:Array,calm:bool)->String:
 					secret.hide()
 					rare_pickup.hide()
 					w.shield=maxf(8.,w.shield)
-					# Bypass one node. The transmission at number three is mandatory.
-					if w.goal==2 and not w.returning:
-						w.goal=3
-						w.count+=1
+					# The echo awards a defensive perk only. It never advances the route.
 					match w.sector:
 						0: w.decoy=6.
 						1: w.shield=16.

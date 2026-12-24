@@ -4,6 +4,9 @@ const Coast=preload("res://scripts/coast.gd")
 const Txt=preload("res://scripts/phrases.gd")
 var mode:=-1
 var phase:=0
+var contact27:=false
+var sample27:=0.
+var scan27:=Vector3.ZERO
 var goals:=[]
 var left:=0.
 var caught:=0.
@@ -90,11 +93,13 @@ func choose(app,i:int):
 	var v:=Vector3.BACK*(1. if base.z< -120 else -1.)
 	if i==3: u=-u
 	goals=[base+12*u,base+12*u+v*12,base+v*12]
-	if i==1: goals=[base+u*24,base+u*24+v*12]
+	if i==1: goals=[base+u*24,base+u*24+v*12,base+u*24]
 	if i==2: goals=[base+u*12,base-u*24+v*12]
 	if i==3: goals=[base+v*12,base-u*12-v*12]
 	mode=i
 	phase=0
+	contact27=false
+	sample27=0.
 	alarm=0.
 	changed=false
 	seen=false
@@ -113,8 +118,12 @@ func choose(app,i:int):
 	pin.position=goals[0]+Vector3.UP*1.32
 	app.go("")
 
+func confirm27(app):
+	if mode<0 or pursuit or not app.street.available(app): return
+	if app.city.pos.distance_to(goals[phase])<1.55: contact27=true
+
 func finish(app,success:bool):
-	if mode<0: return
+	if mode<0 or (success and (phase!=goals.size() or pursuit)): return
 	var c=app.city
 	var before=app.journal.snapshot(c)
 	var id:="supply"+str(zone)
@@ -201,7 +210,26 @@ func tick(app,dt:float):
 		chase(app,dt)
 		if mode<0 or pursuit: return
 	var c=app.city
-	if c.pos.distance_to(goals[phase])>=1.55: return
+	if c.pos.distance_to(goals[phase])>=1.55:
+		contact27=false
+		sample27=0.
+		return
+	# Evidence needs a steady scan. The trader collects a receipt back at
+	# the stall. The mist courier hides the cipher on one side of the pin.
+	if mode==0:
+		if sample27==0. or scan27.distance_to(c.pos)>.12:
+			scan27=c.pos
+			sample27=0.
+		sample27+=minf(dt,.1)
+		if sample27<.7: return
+	if mode==1 and phase!=1 and not contact27: return
+	if mode==3 and phase==1:
+		var offset:float=(c.pos.x-goals[phase].x)*(1 if zone%2 else -1)
+		if offset<.55 or not contact27:
+			contact27=false
+			return
+	sample27=0.
+	contact27=false
 	phase+=1
 	app.sound.ring(phase,c.pos)
 	if phase==goals.size():
@@ -221,4 +249,7 @@ func hint(app)->String:
 	if pursuit: return Words.t("witness" if witness else "patrol")+" "+"★".repeat(rank())+"  "+Txt.t(92 if seen else 85)+"   ⚠ %.1f   %.1fs"%[caught,4-hidden]
 	var d:Vector3=app.rig.basis.inverse()*(goals[phase]-app.city.pos)
 	var label:=Txt.t(89 if phase else (90 if mode>=2 else 83 if mode==0 else 89))
+	if mode==0: label+="   ■ %.1f/0.7s"%sample27
+	if mode==1 and phase!=1: label+="   A ✓"
+	if mode==3 and phase==1: label+="   A "+("E →" if zone%2 else "W ←")
 	return "%s   %d/%d   %s %s %dm   %ds"%[label,phase,goals.size(),"←" if d.x< -1 else ("→" if d.x>1 else ""),"↑" if d.z<0 else "↓",ceili(d.length()),ceili(left)]

@@ -15,6 +15,33 @@ var souvenir:Node3D
 var key:=""
 var roof:=false
 var hideout:=false
+var imprint:=0
+var sampled:=0.
+var lens27:Node3D
+
+func socket27()->Vector3:
+	var side:=1 if district%2 else -1
+	if style==0 and imprint==1: side*=-1
+	if style==3: side*=-1
+	return Vector3(1.48*side,0,-1.1)
+
+func ready27()->bool:
+	return imprint>=[2,1,2,1,1,2][style]
+
+func seal_hint()->String:
+	if ready27(): return "◆   A"
+	match style:
+		1: return "▲ "+Txt.t(76)+"   %d → %d"%[stop+1,district+1]
+		2: return "♫   A "+("✓" if beat27() else "…")+"   %d/2"%imprint
+		4: return "◷   A "+("✓" if beat27() else "…")
+		5:
+			if not imprint: return "◆ A → ○"
+	var local:Vector3=socket27()-pos
+	return "○ "+("←" if local.x<0 else "→")+"  %.1fm  "%local.length()+("■ %.1f/0.8s"%sampled if style==3 else "A")
+
+func beat27()->bool:
+	return fmod(clock,2.4)<.95 if style==2 else fmod(clock,4.)>=2.6
+
 
 func start(app,address:Vector3,type:int):
 	district=Coast.district(address)
@@ -72,6 +99,9 @@ func start(app,address:Vector3,type:int):
 	w.light("ffdeae")
 	souvenir=w.ink.shape(w,STAMP+Vector3.UP*1.27,Vector3(.54,.87,.54),GOLD,"gem")
 	souvenir.visible=not journal.has(key)
+	if style in [0,3,5] and souvenir.visible:
+		lens27=w.ink.shape(w,socket27()+Vector3.UP*.055,Vector3(1.32,.08,1.32),BLUE,"pole")
+		lens27.visible=style!=5
 	pos=Vector3(0,0,3.2)
 	app.rig.rotation.y=0
 	app.rig.position=pos+Vector3.UP*app.offset
@@ -112,6 +142,14 @@ func locate():
 func update_scene(dt:float):
 	message-=dt
 	clock+=dt
+	if not journal.has(key) and not ready27():
+		if style==3:
+			sampled=sampled+dt if pos.distance_to(socket27())<.68 else 0.
+			if sampled>=.8: imprint=1
+		if style in [2,4]: souvenir.material_override=shell.ink.paint(BLUE if beat27() else RED)
+		if lens27:
+			lens27.position=socket27()+Vector3.UP*.055
+			lens27.visible=not ready27() and (style!=5 or imprint>0)
 	dial.rotation.y=lerp_angle(dial.rotation.y,stop*TAU/9,1. if safe else minf(1,dt*6))
 	if not safe:
 		souvenir.rotation.y=clock
@@ -139,17 +177,35 @@ func focus()->int:
 	return -1
 
 func action(app):
+	if not ready27() and not journal.has(key) and pos.distance_to(socket27())<.78:
+		if style==0 or (style==5 and imprint==1):
+			imprint+=1
+			app.sound.ring(1,pos)
+			return
 	match focus():
 		74: leave(app)
 		75:
 			if journal.has(key): return
+			if not ready27():
+				match style:
+					2:
+						if not beat27(): imprint=0
+						elif imprint==0 or int(clock/2.4)>int(sampled/2.4):
+							sampled=clock
+							imprint+=1
+					4:
+						if beat27(): imprint=1
+					5: imprint=maxi(1,imprint)
+				return
 			var before=journal.snapshot(app.city)
 			app.city.coins+=15
 			journal.data.marks[key]=true
 			if not journal.commit(before,app.city): return
 			souvenir.hide()
 			app.sound.ring(3,pos)
-		76: stop=(stop+1)%9
+		76:
+			stop=(stop+1)%9
+			if style==1: imprint=int(stop==district)
 		77: leave(app,true)
 		78:
 			roof=not roof
@@ -162,6 +218,7 @@ func info(app)->Array:
 	var hint:=Txt.t(76)+" ←    ↑ "+Txt.t(77) if roof else "↑ "+Txt.t(75)+"    → "+Txt.t(78)
 	if f>=0: hint="A • "+Txt.t(f)
 	if f==75: hint+=" ✓" if journal.has(key) else " +15"
+	if not journal.has(key) and f not in [74,77,78] and not ready27(): hint=seal_hint()
 	var title:=Txt.t(73) if roof else Txt.t(67+style)
 	if hideout and not roof: title=app.street.night.T.t("base")+"   %d / 10"%journal.total("undertow")
 	var line:String=Coast.NAMES[stop if roof else district][int(app.english)]

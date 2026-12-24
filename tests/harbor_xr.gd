@@ -50,6 +50,10 @@ func run():
 		if not app.hunt: break
 		var inside=app.hunt
 		inside.pos=inside.STAMP
+		click("ax_button")
+		check(inside.souvenir.visible and c.coins==initial+i*15,"no skip")
+		preload("seal_driver.gd").solve(inside,func(): click("ax_button"),func(): pulse())
+		check(inside.ready27(),"spatial evidence")
 		click("ax_button",8)
 		check(not inside.souvenir.visible and c.coins==initial+(i+1)*15,"one reward")
 		inside.pos=inside.LIFT
@@ -57,7 +61,7 @@ func run():
 		check(inside.roof and inside.pos.y==4,"no repeated lift")
 		inside.pos=inside.TRAM
 		click("ax_button",5)
-		check(app.hunt==null and app.world.visible and c.pos.distance_to(coast.SPOTS[(i/6+1)%9])<5.,"arrival")
+		check(app.hunt==null and app.world.visible and c.pos.distance_to(coast.SPOTS[i/6 if i%6==1 else (i/6+1)%9])<5.,"arrival")
 		check(app.get_child_count()==start_nodes and not app.dash.visible,"room disposed")
 		if i%6==0: await process_frame
 	check(app.journal.total("seal")==54 and app.journal.save(),"full stamp book")

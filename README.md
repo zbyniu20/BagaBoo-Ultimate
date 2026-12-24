@@ -1,5 +1,17 @@
 # BagaBoo Ultimate
 
+**Multi-Stage 27 • gameplay branch • Godot 4.8 sources**
+
+[Polski raport z testów i lista zadań](BagaBoo_Ultimate_27_Raport.md)
+
+Follow the route in order. Cross the middle of each span and solve the three physical challenges. Touch and withdraw your hands, or use the corresponding trigger (Q/E on desktop). Use the stick to change lanes. Secrets grant separate rewards. An unfinished checkpoint from 26 may restart before an unverified task. Permanent unlocks remain.
+
+Raise the left controller in front of you to read the wrist map in the Port, Undertow and cooperative arenas. Hold M on desktop. Toggle **Comfort → Wrist map**. Undertow only maps visited rooms. In Escape the scout can reveal a destination with A.
+
+This is a source review branch. Build the same revision for every participant. The arena packets differ from 26. The older build numbers and pinned Chromebook checkout below refer to the archived beta. There is no 27 APK or device acceptance here.
+
+## Archived beta 26
+
 **26.2.0-rc.1 • Quest private test sources • proposed Android code 121**
 
 [Changes and test results (PL)](docs/MULTI_STAGE_26_PL.md) · [Chromebook guide (PL)](docs/QUEST_BETA_26_PL.md) · [Privacy draft (EN/PL)](docs/PRIVACY_26_DRAFT.md) · [Movement and body tracking in 25 (PL)](docs/MULTI_STAGE_25_PL.md)

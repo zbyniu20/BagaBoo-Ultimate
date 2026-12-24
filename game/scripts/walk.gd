@@ -41,6 +41,66 @@ var replay
 var boss
 var passage
 var stage_id := 0
+var trial
+var trial_grips:=[0.,0.]
+var trial_roll:=0
+var trial_world
+var trial_goal:=-1
+var gentle:=false
+
+var crossed:=false
+var trials_done:=0
+
+# Only the travelled spans, the active span and unlocked side rooms are solid.
+# A gap, even if it is narrower than a blink, cannot be crossed in one turn.
+func can_step(at:Vector3)->bool:
+	if not allowed(at): return false
+	if returning or at.z>=0 or (passage and passage.allows(at)): return true
+	if replay and replay.opened and absf(at.z+4.)<1. and at.x*replay.side>0 and at.x*replay.side<3.5: return true
+	for i in range(goal,0,-1):
+		if Geometry3D.get_closest_point_to_segment(at,points[i-1],points[i]).distance_squared_to(at)<1.50: return true
+	return false
+
+func turn_allowed(at:Vector3)->bool:
+	var n:=maxi(1,ceili(pos.distance_to(at)/.075))
+	if n>20: return false
+	for i in range(1,n+1):
+		if not can_step(pos.lerp(at,float(i)/n)): return false
+	return true
+
+func visit_span():
+	var start:=points[goal+(1 if returning else -1)]
+	var along:=(pos-start).dot(start.direction_to(points[goal]))
+	if along>=1.45 and along<=2.51 and Geometry3D.get_closest_point_to_segment(pos,start,points[goal]).distance_squared_to(pos)<1.50:
+		crossed=true
+
+func ordered()->bool:
+	var end:=points.size()-1
+	if returning and mode!=1: return false
+	if count!=(end*2-goal-1 if returning else goal-1): return false
+	if not crossed or (goal==3 and not scene_lock.done): return false
+	if boss and goal==end-1 and not boss.done: return false
+	if trial_world:
+		var required:=1 if count>=3 else 0
+		if count>=end/2: required|=2
+		if goal==(0 if mode==1 else end): required|=4
+		if trials_done&required!=required: return false
+	return true
+
+func link_trial():
+	if not trial_world: return
+	if trial_goal==count: return
+	if trial: trial.dispose()
+	trial=null
+	trial_goal=count
+	var end:=points.size()-1
+	var leg:=[4,end/2+1,end*2 if mode==1 else end].find(count+1)
+	if leg<0: return
+	var approach:Vector3=points[goal+(1 if returning else -1)]
+	trial=preload("res://scripts/crossing.gd").new(stage_id,leg,trial_roll,target(),approach.direction_to(target()))
+	trial.gentle=gentle
+	trial.build(trial_world)
+
 var hidden := false
 
 var layout:String
@@ -127,6 +187,10 @@ func target() -> Vector3:
 
 func fail():
 	falls += 1
+	trial_goal=-1
+	if trial:
+		trial.dispose()
+		trial=null
 	quiet=0.
 	motor=0.
 	cargo_hand=-1
@@ -135,6 +199,8 @@ func fail():
 	goal = checkpoint[0]
 	returning = checkpoint[1]
 	count = checkpoint[2]
+	crossed=false
+	trials_done=preload("res://scripts/bookmark.gd").gates(count,points.size()-1)
 	echo.clear()
 	trap = false
 	release()
@@ -169,6 +235,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 	delta = delta.limit_length(.74 if blink and not shared_clock and not gear.hanging else (3.0 if shared_clock else motion.MAX_HORIZONTAL)*speed*dt)
 	delta.y = 0
 	gear.slide(self,delta,dt)
+	visit_span()
 	motion.drift=pace
 	if warning() and delta.length()>.3*dt:
 		noise += dt*(.48 if 13 in kit else 1.)
@@ -218,7 +285,21 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 		if palms[cargo_hand]==null:
 			if palms[1-cargo_hand]==null: return ""
 			cargo_hand=1-cargo_hand
-	if not lit(): return ""
+	link_trial()
+	if trial and not trial.solved:
+		var old_errors:int=trial.errors
+		var previous:int=trial.phase
+		if pos.distance_to(target())<=1.42: shield=maxf(shield,.28)
+		if not trial.update(dt,pos,palms,trial_grips):
+			if trial.errors>old_errors:
+				if trial.errors>=3:
+					fail()
+					return "caught"
+				return "fault"
+			return "tick27" if previous!=trial.phase else ""
+		trials_done|=1<<trial.leg
+		shield=maxf(2.,shield)
+	if not ordered() or not lit(): return ""
 	if mode==6 and goal==points.size()-1:
 		if pos.distance_to(target())<.85 and delta.length()<.12*dt:
 			quiet += dt
@@ -226,6 +307,10 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 		else: quiet = 0
 		return "win" if completed else ""
 	var which := -1
+	# Past the radio, ordinary spans are traversed on foot. Keep wrist,
+	# alternating hand, pulse and silence rules at the hand-off points.
+	if trial_world and count>=3 and pos.distance_to(target())<.85 and mode not in [3,5]:
+		which=count%2
 	for i in 2:
 		if not palms[i] is Vector3: continue
 		if mode==3 and goal==points.size()-1 and i!=cargo_hand: continue
@@ -236,6 +321,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 	if which<0: return ""
 	hunter.last_touch=time
 	last_hand = which
+	crossed=false
 	count += 1
 	if record.size()<48 and time<=12: record.append([time,goal,which])
 	echo.append(which)

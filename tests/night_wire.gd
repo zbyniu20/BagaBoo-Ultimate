@@ -22,6 +22,7 @@ func run():
 		for j in 4:
 			var dive=app.hunt
 			dive.pos=dive.center(dive.order[j])
+			if j==2: check(preload("crossing_driver.gd").dive_input(dive,app),"physical lock "+str(id))
 			dive.quiet=2.
 			dive.action(app)
 			if j<3:
@@ -114,6 +115,10 @@ func run():
 	var jobs=app.street.watch
 	jobs.choose(app,0)
 	jobs.finish(app,true)
+	check(jobs.mode==0,"early reward rejected")
+	for point in jobs.goals:
+		c.pos=point
+		for k in 15: jobs.tick(app,.05)
 	check(n.value("due0",9999)==12 and c.coins==coins-110+70,"business")
 	n.choose(app,0)
 	n.choose(app,0)
@@ -169,6 +174,7 @@ func run():
 		check(dive.next_event>14. and dive.monster.position.is_finite(),"haunting")
 		for i in 4:
 			dive.pos=dive.center(dive.order[i])
+			if i==2: check(preload("crossing_driver.gd").dive_input(dive,app),"physical lock "+str(id))
 			dive.quiet=2.
 			app.redraw()
 			dive.action(app)

@@ -16,6 +16,8 @@ var faces:=[]
 var targets:=[]
 var walls:Array[AABB]=[]
 var ladder:=[]
+var handoff:=0.
+var previous_pos:=Vector3.ZERO
 var pickup:Node3D
 var actor:Node3D
 var rotor:Node3D
@@ -169,6 +171,10 @@ func action(app):
 		return
 	if task>=0:
 		if pos.distance_to(destination())>1.42: return
+		if task==1 and handoff<1.2: return
+		if task==2 and stage==1 and not (sin(clock*1.6)>.2): return
+		if task==3 and stage==1 and pos.distance_to(destination())>.6: return
+		handoff=0.
 		stage+=1
 		app.sound.ring(stage,pos)
 		if stage==3:
@@ -207,6 +213,7 @@ func action(app):
 
 func finish():
 	task=-1
+	handoff=0.
 	heat=0
 	stage=0
 	pickup.hide()
@@ -249,6 +256,11 @@ func update_scene(dt:float):
 		heat=clampf(heat+dt*(.56 if caught else (-.66 if safe else -.06)),0.,1.)
 	if task>=0:
 		timer-=dt
+		handoff=handoff+dt if task==1 and pos.distance_to(destination())<1.42 and pos.distance_to(previous_pos)<.015 else 0.
+		previous_pos=pos
+		if task==2 and stage==1:
+			pickup.material_override=pickup.get_parent().ink.paint(BLUE if sin(clock*1.6)>.2 else RED)
+		else: pickup.material_override=pickup.get_parent().ink.paint(GOLD)
 		pickup.visible=true
 		pickup.position=destination()+Vector3.UP*(1.15+.09*sin(clock*3))
 		if timer<=0 or heat>=1.:
@@ -290,5 +302,8 @@ func info(app)->Array:
 	if task<0 and site==4 and journal.has("boots"): hint="✓ "+Txt.t(30)
 	if task<0 and site==5 and journal.has("flat"): hint="✓ "+Txt.t(31)
 	if message>0: hint=last
+	if task==1: hint="♥   ■   %.1f / 1.2 s   → A"%minf(handoff,1.2)
+	if task==2 and stage==1: hint="A   "+("✓" if sin(clock*1.6)>.2 else "×")
+	if task==3 and stage==1: hint="A   ≤ 0.6 m   •   %.1f m"%pos.distance_to(destination())
 	var rep:="◈ %d   ◆ %s / %s   %s"%[balance(),str(journal.data.get("rep2",0)),str(journal.data.get("rep3",0)),["","≈","☁"][hazard]]
 	return [Txt.t(32),label,rep,hint,"A / SPACE    •    B / ESC"]

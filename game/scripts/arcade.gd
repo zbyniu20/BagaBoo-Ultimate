@@ -31,6 +31,9 @@ var tape := []
 var order := []
 var answer := 0
 var phase := 0
+var credit:=3
+var cost:=1
+var frames:=[]
 var a := 0
 var b := 0
 var cue := ""
@@ -75,13 +78,22 @@ func prepare():
 		7: answer = hits%2
 		8: cue = "▣"
 		10:
-			answer = int(a>b)
-			cue = "00:0%d     /     00:0%d"%[a,b]
+			# Restore a film strip in order. Only the two exposed ends are playable.
+			if frames.is_empty():
+				for i in range(target,0,-1):
+					if rng.randi_range(0,1): frames.append(i)
+					else: frames.push_front(i)
+			answer=int(frames.front()>frames.back())
+			cue="◀ "+str(frames.front())+"    ▶ "+str(frames.back())+"    / "+str(hits+1)
 		11: answer = int(a<b)
 		12:
 			answer = 1-order[order.size()-hits-1]
 			cue = "   ".join(order.map(func(side): return ARROWS[side]))
-		13: cue = "◆" if answer==1 else "◈"
+		13:
+			cost=rng.randi_range(1,3)
+			var intact:=answer==1
+			answer=int(intact and credit>=cost)
+			cue=("◆" if intact else "◈")+" $%d   /   $%d"%[cost,credit]
 		15: cue = "♪ ".repeat(hits)
 	update_text()
 
@@ -129,6 +141,9 @@ func tick(dt: float):
 		phase=1
 		cue="?"
 	if kind==7 and beat>2: fail()
+	if kind==9 and beat>2.4:
+		fail()
+		if not closed: prepare()
 	update_text()
 
 func tap(side: int) -> bool:
@@ -186,6 +201,21 @@ func tap(side: int) -> bool:
 		score()
 		return true
 	if kind==8 and beat<.4: return false
+	if kind==10:
+		if (frames.front() if not side else frames.back())!=hits+1:
+			fail()
+			return false
+		if side: frames.pop_back()
+		else: frames.pop_front()
+		score()
+		return true
+	if kind==13:
+		if side!=answer:
+			fail()
+			return false
+		credit=credit-cost if side else mini(5,credit+1)
+		score()
+		return true
 	if kind==11:
 		a+=1 if side else -1
 		if a==b: score()

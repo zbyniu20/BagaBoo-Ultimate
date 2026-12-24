@@ -17,6 +17,9 @@ func follow(d)->bool:
 		if d.pos.distance_to(point)>.135: return false
 		if point!=d.center(d.order[d.stage]): continue
 		var stage=d.stage
+		if stage==2 and d.trial27 and not d.trial27.solved:
+			if not preload("crossing_driver.gd").dive_input(d,app): return false
+			if d.stage!=stage: continue
 		d.action(app)
 		if stage==3: return not app.hunt
 		if not d.lock.opened: return false

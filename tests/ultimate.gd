@@ -67,7 +67,22 @@ func run():
 		w.move(.02,Vector3.ZERO,[Vector3.UP*1.1,null])
 		w.goal=w.points.size()-1
 		w.pos=w.target()
-		check(w.move(.02,Vector3.ZERO,[Vector3.UP*1.1,null])=="win" and w.delivered,"delivery")
+		w.count=w.goal-1
+		w.trials_done=3
+		w.pos=w.points[w.goal-1].lerp(w.target(),.5)
+		w.move(.02,Vector3.ZERO,[Vector3.UP*1.1,null])
+		w.pos=w.target()
+		check(w.move(.02,Vector3.ZERO,[Vector3.UP*1.1,null])!="win" and not w.delivered,"cargo cannot skip trial")
+		var driver=preload("crossing_driver.gd")
+		var c=w.trial
+		var delivery:=""
+		for frame in 400:
+			if c.solved: break
+			w.pos=driver.position(c)
+			delivery=w.move(.04,Vector3.ZERO,driver.hands(c,w.pos))
+		w.pos=w.target()
+		if not w.completed: delivery=w.move(.02,Vector3.ZERO,[Vector3.UP*1.1,null])
+		check(delivery=="win" and w.delivered,"delivery")
 	app.enter(1)
 	app.enter(1)
 	var w=app.walk
@@ -88,7 +103,7 @@ func run():
 	w.goal=2
 	w.pos=echo.alternate
 	app.loop_tick(.02,[Vector3.UP*1.1,null])
-	check(w.goal==3 and app.journal.has("bridge1") and app.journal.has("aurora1"),"shortcut and rare")
+	check(w.goal==2 and w.count==0 and app.journal.has("bridge1") and app.journal.has("aurora1"),"secret perk without skipping a node")
 	check(app.glove_unlocked(7),"earned gloves")
 	app.enter(1,"NWWNN")
 	for kind in ["vault","radio","lens"]:

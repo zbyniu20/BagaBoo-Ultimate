@@ -37,6 +37,8 @@ func boot():
 func touch():
 	var w=app.walk
 	w.shield=10.
+	w.pos=w.points[w.goal+(1 if w.returning else -1)].lerp(w.target(),.5)
+	app.trail_tick(.01,Vector2.ZERO,[Vector3.UP*1.1,Vector3.UP*1.1],OPEN,OK_HANDS)
 	w.pos=w.target()
 	w.time=snappedf(w.time,2.4)+2.4
 	if w.goal==3: w.scene_lock.done=true
@@ -44,6 +46,18 @@ func touch():
 	var palms:=[Vector3.UP*1.1,Vector3.UP*1.1]
 	if w.mode==3: w.cargo_hand=0
 	if w.mode==5: palms[w.goal%2]=Vector3.UP*2.1
+	w.link_trial()
+	var c=w.trial
+	var driver=preload("crossing_driver.gd")
+	if c:
+		var before=w.count
+		for i in 400:
+			if w.count!=before or w.completed: return
+			if c.solved: break
+			w.pos=driver.position(c)
+			app.trail_tick(.04,Vector2.ZERO,driver.hands(c,w.pos),OPEN,OK_HANDS)
+		w.pos=w.target()
+		w.time=snappedf(w.time,2.4)+2.4
 	app.trail_tick(.01,Vector2.ZERO,palms,OPEN,OK_HANDS)
 
 func run():

@@ -35,6 +35,14 @@ func run():
 			q.pos=q.destination()
 			check(q.can(q.pos),"drop")
 			q.update_scene(.1)
+			if i==1:
+				q.action(app)
+				check(q.stage==j,"no instant aid")
+				for k in 15: q.update_scene(.1)
+			if i==2 and j==1:
+				for k in 60:
+					if sin(q.clock*1.6)>.2: break
+					q.update_scene(.1)
 			q.action(app)
 		check(q.task<0 and app.journal.has("quay"+str(i)),"paid")
 	q.pos=q.targets[4]

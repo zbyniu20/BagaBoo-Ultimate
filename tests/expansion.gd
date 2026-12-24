@@ -46,10 +46,19 @@ func run():
 			for k in 540:
 				if c.pos.distance_to(gate)<.1: break
 				c.drive_step(minf(.96,c.pos.distance_to(gate)),angle)
-				if tour.mode<0: continue
+				if tour.mode<0:
+					c.speed=0.
+					continue
 				app.stamp+=.12
-				app.city_tick(.12,Vector2.ZERO,true)
+				if id==2 and tour.next==tour.LAPS[id-1].find(gate):
+					c.speed=3.
+					app.city_tick(.12,Vector2.ZERO,false)
+				else:
+					c.speed=0.
+					app.city_tick(.12,Vector2.ZERO,true)
 				if id==1 and k==77 and gate.x==96 and gate.z==0: await shoot("street")
+			if id==3 and tour.mode>0 and tour.next==tour.LAPS[id-1].find(gate):
+				for t in 6: app.city_tick(.12,Vector2.ZERO,true)
 			check(c.pos.distance_to(gate)<.11,"clear road %s %s"%[gate,c.pos])
 		check(tour.mode==-1 and app.journal.has("circuit"+str(id)),"finish "+str(id))
 	c.home()

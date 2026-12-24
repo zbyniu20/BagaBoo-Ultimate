@@ -53,6 +53,7 @@ func voyage(hz: int):
 	app._physics_process(dt)
 	check(app.has_badge and app.zone==-1,"bell to station")
 	for id in range(1,36):
+		print("Journey route ",id," @ ",hz)
 		if id<30:
 			choose(0)
 			choose(id/5)
@@ -86,12 +87,23 @@ func voyage(hz: int):
 				var requested:int=lock.pattern[lock.index]
 				if lock==app.walk.boss and lock.release: requested=3
 				for i in 2: palms[i]=Vector3.UP*(1.55 if requested in [i,2] else .95)
-			app.trail_tick(dt,Vector2.ZERO,palms,grip,ok)
+			var axis:=Vector2.ZERO
+			var c=app.walk.trial
+			if c and not c.solved and delta.length()<1.39:
+				var driver=preload("crossing_driver.gd")
+				var gap:Vector3=driver.position(c)-app.walk.pos
+				if gap.length()>.048: axis=Vector2(gap.x,-gap.z).normalized()
+				palms=driver.hands(c,app.walk.pos) if gap.length()<.10 else [Vector3.UP*1.35,Vector3.UP*1.35]
+				if c.id==17 and c.phase<c.leg+2: palms=[Vector3.UP*1.35,Vector3.UP*1.35]
+			app.trail_tick(dt,axis,palms,grip,ok)
 			if app.panel=="win": break
 		check(app.panel=="win" and app.journal.has("level"+str(id)),"route %d at %d"%( [id,hz] ))
 		if app.walk.boss: check(app.walk.boss.done and app.journal.has("boss"+str(id)),"duel cleared")
 		if app.walk.mode==3: check(app.walk.delivered,"delivered in campaign")
-		if app.panel!="win": break
+		if app.panel!="win":
+			var c=app.walk.trial
+			printerr("failure context ",[id,app.walk.goal,app.walk.count,app.walk.pos,app.walk.falls,[c.id,c.phase,c.value,c.errors,c.cue] if c else null])
+			break
 		choose(2)
 		await process_frame
 	var reloaded = preload("res://scripts/journal.gd").new(path)

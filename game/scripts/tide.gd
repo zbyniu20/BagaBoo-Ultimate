@@ -42,6 +42,10 @@ func vault_step()->int:
 
 func active_site(i:int)->bool:
 	if job==7: return vault_step()==i
+	if not online and job==3: return i==[2,0,1,-1][int(bool(seals&1))+int(bool(seals&2))+int(bool(seals&4))]
+	if not online and job==4:
+		if seals==0: return i!=1
+		if seals in [1,4]: return i==1
 	if job==6 and (not racing or seals): return false
 	if job==5 and deciphered and actual!=i: return false
 	return not (seals&(1<<i))
@@ -412,6 +416,9 @@ func contract(dt:float)->String:
 		return "cargo"
 	for i in SITES[job].size():
 		if not seals&(1<<i) and pos.distance_to(SITES[job][i])<2:
+			if job in [3,4] and not active_site(i): continue
+			if job==1 and absf(speed)>.6: continue
+			if job==4 and seals in [1,4] and i!=1: continue
 			if job==5:
 				if i!=actual:
 					if not chasing:
@@ -428,6 +435,7 @@ func contract(dt:float)->String:
 				police=pos+Vector3.BACK*10
 			return "cargo"
 	if seals==(1<<SITES[job].size())-1 and pos.length()<2:
+		if job==2 and chasing: return ""
 		return reward()
 	return ""
 

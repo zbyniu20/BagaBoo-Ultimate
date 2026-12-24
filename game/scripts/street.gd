@@ -47,7 +47,9 @@ func update(app,dt:float):
 	near=active and c.pos.distance_to(door.position)<2.35
 
 func use(app):
-	if watch.mode>=0: return
+	if watch.mode>=0:
+		watch.confirm27(app)
+		return
 	update(app,0.)
 	if night.use(app): return
 	if not near:

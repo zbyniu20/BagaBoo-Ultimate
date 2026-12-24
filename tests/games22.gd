@@ -39,6 +39,7 @@ func run():
 	check(races.start(5,c),"cup")
 	for tick in 6000:
 		c.pos=c.pos.move_toward(races.target(),1.)
+		c.speed=4. if races.mode==2 else 0.
 		var event=races.tick(app.world,j,c,false,.1,[],[false,false])
 		if event=="finish": break
 	check(j.has("series22") and j.best("series22")!="—","series")

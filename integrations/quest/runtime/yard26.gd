@@ -226,6 +226,9 @@ func sync26(dt:float,gentle:bool,clock:=-1.):
 		node.scale.y=1. if gentle or not f.haunt or f.kind==f.PORT else 1.14
 	var goal:int=f.task%2 if f.kind==f.PORT else 0 if not f.switches&1 else 1 if not f.switches&2 else 2 if f.kind==f.ESCAPE and not f.switches&4 else 3 if not f.switches&8 else 4
 	marker26.visible=f.kind in [f.RESCUE,f.ESCAPE,f.HUNT,f.PORT] and not (f.kind==f.HUNT and goal>=2)
+	if f.kind in [f.PORT,f.ROAM,f.HUNT,f.RESCUE] or (f.kind==f.ESCAPE and f.task<f.seats):
+		goal=4 if f.kind==f.RESCUE and f.switches&8 else f.station()
+		marker26.visible=not ((f.kind==f.ROAM and f.task>=3) or (f.kind==f.ESCAPE and not f.beacon))
 	marker26.position=(f.spot(goal) if goal<4 else f.escape)+Vector3.UP*2.55
 	if not gentle: marker26.rotation.y=t
 
@@ -242,7 +245,7 @@ func move26(app,dt:float,palms,tracked,axis,turn,act:bool,back:bool):
 	var rig=app.rig
 	dt=minf(dt,.05)
 	if back and not pressed: f.inputs|=8
-	var delivering:bool=wheel and foot.distance_to(f.spot(f.task%2))<2.2
+	var delivering:bool=wheel and (foot.distance_to(f.spot(f.station()))<2.2 or (f.layout==2 and foot.distance_to(f.spot(1))<2.2))
 	if act and not pressed and f.kind==f.PORT and absf(speed26)<.4 and not delivering and not f.result and not app.shift24.weak:
 		wheel=not wheel
 		steer=app.cam.global_rotation.y
@@ -298,7 +301,7 @@ func move26(app,dt:float,palms,tracked,axis,turn,act:bool,back:bool):
 		hood.visible=wheel
 		hood.position=foot
 		hood.rotation.y=steer
-	if act and not paused: button=.24
+	if act and (not paused or (f.kind==f.SEEK and id!=f.first)): button=.24
 	else: button=maxf(0.,button-dt)
 	var raised:=0
 	for i in 2:
