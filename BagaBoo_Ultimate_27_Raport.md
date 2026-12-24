@@ -7,7 +7,8 @@ Na nowej gałęzi można sprawdzić zmienione zasady i testy. Do testu grupowego
 ## A. Pochodzenie i granice zmiany
 
 - [Baza 26.2.0-rc.1](https://github.com/zbyniu20/BagaBoo-Ultimate/commit/5ccfbef30ef8abfe40bacdf8b3331852d4f3caeb) na `feature/ultimate-25-26-beta` ma SHA `5ccfbef30ef8abfe40bacdf8b3331852d4f3caeb`. Git potwierdził ten sam stan przed publikacją. Zawiera poprawkę `b92b91d` z pokazaniem Meta ID przed logowaniem i późniejszą instrukcję dla Chromebooka.
-- [Kod 27](https://github.com/zbyniu20/BagaBoo-Ultimate/commit/aca941deba103f0743bc96fa9092ada86248baef) ma SHA `aca941deba103f0743bc96fa9092ada86248baef`, drzewo `5cbd1b5bfbf9f2cd5110c07584acf048313d3e77`. Ten plik jest w kolejnym commicie na `feature/ultimate-27-gameplay-variety`. Zmiany w kodzie i testach wraz z README obejmują 46 plików, 2274 dodane i 93 usunięte linie.
+- [Kod 27](https://github.com/zbyniu20/BagaBoo-Ultimate/commit/aca941deba103f0743bc96fa9092ada86248baef) ma SHA `aca941deba103f0743bc96fa9092ada86248baef`, drzewo `5cbd1b5bfbf9f2cd5110c07584acf048313d3e77`. Pierwszą wersję raportu zapisano w `1b3c91afd33d6e4ec7db41316b7f673a6ae069d8` na `feature/ultimate-27-gameplay-variety`.
+- [Poprawki po dodatkowej kontroli](https://github.com/zbyniu20/BagaBoo-Ultimate/commit/d8c7a82ec65202e11440b50bd55fd5b11abe2d40) mają SHA `d8c7a82ec65202e11440b50bd55fd5b11abe2d40` i obejmują cztery pliki gry i dwa pliki testów. Drzewo źródeł z poprawkami przed aktualizacją tego raportu ma SHA `6c204d77552bf11662d9a7424afaabe2c604727d`. Łącznie względem 26 źródła, README i testy obejmują 46 zmienionych plików, 2355 dodanych i 95 usuniętych linii.
 - Koszt dodatkowy 0 €. Bez merge, force push, Actions, zmian w infrastrukturze i panelach. Pliki prywatne, SDK, dane testerów i pakiety instalacyjne pozostają poza Git. Serwery w testach oznaczają procesy na pętli lokalnej.
 - Baza przeszła 41 zestawów Godot i lokalną próbę profilu prywatnego. Testy nie wychwytywały zaliczania węzła przez echo, niedostępnego treningu solo i pozycji łowcy w ścianie. Pierwszy import wypisywał błędy katalogu ObjectDB i ikony edytora. Przygotowanie katalogu danych użytkownika przed czystym importem usunęło oba komunikaty. Nie zmieniano silnika.
 - README bety proponuje prywatny kod 121. Sam projekt bazowy ma starsze oznaczenie 20.0.0-alpha.1 i preset 111. To osobne ścieżki przygotowania paczki. Numery pozostały bez zmian. Nie należy mieszać klientów 26 i 27. Zachowano gałąź i instrukcję instalacji dotychczasowej bety.
@@ -225,18 +226,18 @@ Ekipa i głos → prywatny pokój → wybór gospodarza za lokalnym raportem. 2�
 | F2a Infekcja Radar | kontakt | Przerwij łańcuch zakażeń jednorazową osłoną | A przed kontaktem • osłona I | Ocalały albo wszyscy zakażeni | Kontakt | S40 | F |
 | F2b Infekcja Foundry | kontakt | Przerwij łańcuch zakażeń jednorazową osłoną | A przed kontaktem • osłona ×2 | Ocalały albo wszyscy zakażeni | Kontakt | S40 | F |
 | F2c Infekcja Prism | kontakt | Przerwij łańcuch zakażeń jednorazową osłoną | A przed kontaktem • osłona III | Ocalały albo wszyscy zakażeni | Kontakt | S40 | F |
-| F3a Ucieczka Radar | wspólne dźwignie | Wymieniaj rolę zwiadowcy i wykonawcy | Wskaż A, aktywuj A, potem szuflada i wspólny nacisk • sygnał z trasy | Wszyscy przy wyjściu | Brak uczestnika lub czas | F6 | F |
-| F3b Ucieczka Foundry | wspólne dźwignie | Wymieniaj rolę zwiadowcy i wykonawcy | Wskaż A, aktywuj A, potem szuflada i wspólny nacisk • sygnał z ×2 | Wszyscy przy wyjściu | Brak uczestnika lub czas | F6 | F |
-| F3c Ucieczka Prism | wspólne dźwignie | Wymieniaj rolę zwiadowcy i wykonawcy | Wskaż A, aktywuj A, potem szuflada i wspólny nacisk • odwrócona wskazówka | Wszyscy przy wyjściu | Brak uczestnika lub czas | F6 | F |
+| F3a Ucieczka Radar | wspólne dźwignie | Wymieniaj rolę zwiadowcy i wykonawcy | Wskaż A, aktywuj A, potem szuflada i wspólny nacisk • sygnał z trasy | Wszyscy wolni przy wyjściu | Brak uczestnika, pojmanie lub czas | F6 | F |
+| F3b Ucieczka Foundry | wspólne dźwignie | Wymieniaj rolę zwiadowcy i wykonawcy | Wskaż A, aktywuj A, potem szuflada i wspólny nacisk • sygnał z ×2 | Wszyscy wolni przy wyjściu | Brak uczestnika, pojmanie lub czas | F6 | F |
+| F3c Ucieczka Prism | wspólne dźwignie | Wymieniaj rolę zwiadowcy i wykonawcy | Wskaż A, aktywuj A, potem szuflada i wspólny nacisk • odwrócona wskazówka | Wszyscy wolni przy wyjściu | Brak uczestnika, pojmanie lub czas | F6 | F |
 | F4a Lawa Radar | eliminacja | Wybierz wysokość i odzyskaj sąsiada po fali | Ruch w górę i A • schody | Ktoś przeżywa | Wszyscy zamarzli | F6 | F |
 | F4b Lawa Foundry | eliminacja | Wybierz wysokość i odzyskaj sąsiada po fali | Ruch w górę i A • hale | Ktoś przeżywa | Wszyscy zamarzli | F6 | F |
 | F4c Lawa Prism | eliminacja | Wybierz wysokość i odzyskaj sąsiada po fali | Ruch w górę i A • przesłony | Ktoś przeżywa | Wszyscy zamarzli | F6 | F |
 | F5a Łowcy Radar | uderzenia | Zgraj pomocnika z atakiem z bliska | Wspólny nacisk A przy celu i na stacji • pomoc I | Komplet ataków z udziałem wszystkich | Czas | F7 | F |
 | F5b Łowcy Foundry | uderzenia | Zgraj pomocnika z atakiem z bliska | Wspólny nacisk A przy celu i na stacji • ×2 i zasięg | Komplet ataków z udziałem wszystkich | Czas | F7 | F |
 | F5c Łowcy Prism | uderzenia | Zgraj pomocnika z atakiem z bliska | Wspólny nacisk A przy celu i na stacji • II i hałas | Komplet ataków z udziałem wszystkich | Czas | F7 | F |
-| F6a Ratunek Radar | wyjście | Uwolnij ofiarę i doprowadź zespół do schronu | A przy koledze i zespołowe trzymanie • schron I | Pełna grupa u wyjścia | Utrata całej grupy | F3 | F |
-| F6b Ratunek Foundry | wyjście | Uwolnij ofiarę i doprowadź zespół do schronu | A przy koledze i zespołowe trzymanie • schron ×2 | Pełna grupa u wyjścia | Utrata całej grupy | F3 | F |
-| F6c Ratunek Prism | wyjście | Uwolnij ofiarę i doprowadź zespół do schronu | A przy koledze i zespołowe trzymanie • schron III | Pełna grupa u wyjścia | Utrata całej grupy | F3 | F |
+| F6a Ratunek Radar | wyjście | Uwolnij ofiarę i doprowadź zespół do schronu | A przy koledze i zespołowe trzymanie • schron I | Pełna grupa bez pojmanych u wyjścia | Utrata całej grupy | F3 | F |
+| F6b Ratunek Foundry | wyjście | Uwolnij ofiarę i doprowadź zespół do schronu | A przy koledze i zespołowe trzymanie • schron ×2 | Pełna grupa bez pojmanych u wyjścia | Utrata całej grupy | F3 | F |
+| F6c Ratunek Prism | wyjście | Uwolnij ofiarę i doprowadź zespół do schronu | A przy koledze i zespołowe trzymanie • schron III | Pełna grupa bez pojmanych u wyjścia | Utrata całej grupy | F3 | F |
 | F7a Port Radar | jazda do punktu | Przekazuj kolejne dostawy innemu kierowcy | Prowadź i potwierdź A • I i II | Każdy uczestniczy w dostawie | Czas lub brak dostępu | F5 | F |
 | F7b Port Foundry | jazda do punktu | Przekazuj kolejne dostawy innemu kierowcy | Prowadź i potwierdź A • II i ×2, para aut | Każdy uczestniczy w dostawie | Czas lub brak dostępu | F5 | F |
 | F7c Port Prism | jazda do punktu | Przekazuj kolejne dostawy innemu kierowcy | Prowadź i potwierdź A • ×2 i I, pilot na II | Każdy uczestniczy w dostawie | Czas lub brak dostępu | F5 | F |
@@ -291,11 +292,13 @@ Na trasie są ruchome rekwizyty, szale, śluzy, postacie, wskaźniki i pasy. Dot
 
 Domyślnie funkcja jest dostępna. Unieś lewy kontroler przed twarzą na ok. 0,18 s. Opuszczenie ręki zamyka mapę. Na komputerze przytrzymaj M. Zmiana w Komfort → Mapa na nadgarstku zapisuje się lokalnie. Północ jest u góry, biały grot wskazuje kierunek patrzenia, złoty romb to cel, turkusowa linia to droga w Porcie. Na piechotę widać również zaparkowany pojazd. Kwadraty oznaczają widocznych partnerów, koralowy kolor sygnalizuje oznaczoną osobę.
 
-W Porcie/GTA używana jest siatka ulic HarborMap, w Undertow tylko odwiedzone pomieszczenia i połączenia bieżącego podejścia. Nie ma podglądu potwora. Na arenach działa w Ucieczce, Ratunku, Lawie, Łowcach i drużynowym GTA. Zwiadowca może odsłonić cel partnerowi przyciskiem A. Nie ma mapy w Chowanym, Infekcji, eksploracji areny ani na zwykłych trasach. Nie włącza drugiej kamery. Siatka aktualizuje się co ok. 125 ms podczas oglądania. Pozostaje sprawdzić czy mapa nie zasłania dłoni przy celowaniu i czy kierunek patrzenia jest wygodny w pojeździe.
+W Porcie/GTA używana jest siatka ulic HarborMap, w Undertow tylko odwiedzone pomieszczenia i połączenia bieżącego podejścia. Nie ma podglądu potwora. Na arenach działa w Ucieczce, Ratunku, Lawie, Łowcach i drużynowym GTA. Zwiadowca może odsłonić cel partnerowi przyciskiem A. Nie ma mapy w Chowanym, Infekcji, eksploracji areny ani na zwykłych trasach. Nie włącza drugiej kamery. Pozycje odświeżają się co ok. 125 ms podczas oglądania. Na arenach zmiana roli, sygnału, widoczności partnera lub stanu ratunku wymusza odrysowanie przy kolejnej próbce po odebraniu danych. Pozostaje sprawdzić czy mapa nie zasłania dłoni przy celowaniu i czy kierunek patrzenia jest wygodny w pojeździe.
 
 ## G. Prywatna grupa
 
 Gospodarz rozstrzyga wynik. Kolejka zadań, maski udziału, stan sygnału i ratunku są częścią stanu pokoju. Przy utracie aktualnych pozycji próba zatrzymuje postęp, po ponad czterech sekundach braku pełnego składu następuje reset. Zmiana składu lub wyjście kończy wspólną próbę w obsługiwanej ścieżce. Akcje są związane z miejscem oraz rolą, obowiązuje odstęp między zmianami tur. Pakiety planszy i wejścia otrzymały identyfikatory 93 i 94 przy długości 60 bajtów. Nowy klient odrzuca stary typ pakietu areny. Nie dodano nagrody ekonomicznej za pakiet wyniku.
+
+W F3 i F6 drużyna musi wyjść w komplecie i bez pojmanych osób. Jeśli łowca dopadnie kogoś przy bramie, gracz widzi komunikat o oczekiwaniu na pomoc. Pozostali dostają wskazówkę, aby użyć A przy oznaczonej osobie. Na czas ratunku znikają znaczniki dalszego zadania w świecie i na nadgarstku. Po uwolnieniu wraca właściwy cel.
 
 W F3 pierwsze dwie tury prowadzą do różnych rzeczywistych dźwigni. Bez obu nie otwiera się szuflada. Kolejni gracze rotują. Na końcu jest przytrzymanie w parze i wspólne wyjście. W F6 trzeba uwolnić oznaczonego, zebrać wszystkich przy schronie, podtrzymać A i razem wyjść. W F5 i F7 rotuje osoba wykonująca zadanie i jej partner. F7 wymaga osobnego dostępu każdego gracza. F0 pozostaje swobodne. W F4 można ratować innych, zwycięstwo zależy od przetrwania przynajmniej jednej osoby. Warianty F1, F2 i F4 nadal mają wspólną zasadę końca na wszystkich trzech planszach. Nie wymuszałem pojedynczej roli na każdym uczestniku w grze swobodnej.
 
@@ -305,6 +308,9 @@ Głos jest opcjonalny. Nie wprowadzono obowiązkowej analizy mikrofonu. Pozostaj
 
 | Problem | Poprawka oraz ponowna próba |
 |---|---|
+| Gra przyznawała zwycięstwo w chwili złapania członka drużyny przy bramie | Liczenie graczy u wyjścia poprzedzało ruch łowcy. Po ruchu gra sprawdza jeszcze, czy wszyscy są wolni. PASS dla Ucieczki i Ratunku na Radar, Foundry i Prism. W każdym teście sprawdzono blokadę, pomoc partnera oraz wygraną po uwolnieniu. |
+| Po zmianie roli przez chwilę pozostawał stary cel. Ukryty gracz znikał z opóźnieniem. Znacznik kierował przedwcześnie do schronu | Zmiana widoczności i zadania odświeża mapę poza cyklem ruchu. Podpowiedź, cel 3D i mapa uwzględniają ratunek. Pierwszy test FIELD26 miał 15 niezaliczonych sprawdzeń na 774638, w tym następstwa wcześniejszego błędu bramy. Po poprawkach i dodaniu dalszych przypadków PASS 774645/774645. |
+| Po rozszerzeniu map27 test zakończył 88/88 sprawdzeń, lecz silnik zgłosił przy zamykaniu dwa zalegające obiekty i jeden zasób | Ten przebieg oznaczono FAIL. Ustalono ziarna 27000–27009 i dodano klatkę na usunięcie sceny przed odczekaniem 0,35 s. Nie udało się potwierdzić przyczyny pojedynczego komunikatu. Nowe próby bez tego ostrzeżenia, w tym czysty import. Liczba kontroli zależy od długości drogi do instrumentu. W pierwszym podglądzie zabrakło katalogu pamięci podręcznej shaderów. Po utworzeniu go powtórzono test obrazu. |
 | Sekret zaliczał punkt, stary zapis mógł przenieść za nowe zadanie | Rozdzielono nagrodę i postęp. Kontrole odcinka, kierunku i zapisu. PASS order27 400/400, continuity 271/271, ultimate 94/94. |
 | Dwie pary przechodziły na tych samych wejściach w obie strony | T4/T15 rozdziela ustabilizowanie przekaźników na pasie, T14/U7 wymóg uskoku przed zatrzaśnięciem. PASS ponowne porównanie 990 par. |
 | Niewłaściwe odpuszczenie lub utrata śledzenia ciężarka | Upuszczenie przywraca stan. Sprawdzono złapanie, błędne puszczenie i przeniesienie. PASS crossing 2810/2810. |
@@ -324,14 +330,14 @@ W katalogu jest 11 781 nieuporządkowanych par. Sprawdziłem zgodność opisów 
 
 W [pairs27.gd](tests/pairs27.gd) odtwarzane są ruchy i dłonie dla wszystkich 990 par spośród 45 nowych prób, w obu kierunkach, dla końcowej fazy. Uwzględniono ziarna 0, 1, 3, 4, 7, 9, 12 i 17 z wyrównaniem początkowej strony. Brak par zaliczanych zamiennie w obu kierunkach dla wszystkich badanych ziaren. Pozostają dopasowania jednostronne dla 29 źródeł, np. dłuższa sekwencja może zawierać poprawną odpowiedź na krótszą próbę. Wynik nie dowodzi pełnej unikalności. Niezależnie crossing sprawdza 1380 konfiguracji dla ziaren 0–11, w tym brak postępu od starego gestu na środku. W Undertow przeprowadzono 10 × 100 symulowanych przejść i osobno sprawdzono spójność grafów.
 
-Journey wchodzi od dzwonu przez menu do wyników wszystkich 35 tras, z symulowanym krokiem 72 i 90 Hz. Część sterowników czyta bieżący stan celu. W próbach scen, zapisów, przeciwników i pieczęci stosowane są też pozycje testowe, dane wejścia i aktywne profile przygotowane w teście. To odrębne dowody. Nie każdy test jest nieprzerwanym przejściem. Porównanie obrazów obejmowało podgląd desktopowy z Mesa llvmpipe 960 × 540. W trybie graficznym scenes27 714/714, map27 13/13, w trybie bez okna odpowiednio 669/669 i 12/12.
+Journey wchodzi od dzwonu przez menu do wyników wszystkich 35 tras, z symulowanym krokiem 72 i 90 Hz. Część sterowników czyta bieżący stan celu. W próbach scen, zapisów, przeciwników i pieczęci stosowane są też pozycje testowe, dane wejścia i aktywne profile przygotowane w teście. To odrębne dowody. Nie każdy test jest nieprzerwanym przejściem. Porównanie obrazów obejmowało podgląd desktopowy z Mesa llvmpipe 960 × 540. W trybie graficznym scenes27 714/714, map27 86/86, w trybie bez okna odpowiednio 669/669 i 85/85. W map27 test podaje pozycje pomieszczeń kolejno aż do pierwszego instrumentu w każdym z dziesięciu miejsc. Mierzy liczbę widocznych przejść, ukrycie celu, brak nagrody za samo spojrzenie i reset po powrocie do Portu. Ruch oraz kolejne instrumenty sprawdza osobno undertow22.
 
 ## I. Wyniki końcowe i odtworzenie
 
 **PASS** oznacza wykonaną próbę w opisanym środowisku. **FAIL** oznacza niezaliczoną próbę, w tym wcześniejsze przebiegi opisane wyżej. **BLOCKED** oznacza brak wymaganego sprzętu lub dostępu. **NOT RUN** oznacza test niewykonany.
 
 - PASS — czysty import, 46/46 zestawów Godot offline, 23/23 uruchomienia Python, test przeniesienia zapisu, 10/10 lokalnych sesji starszego protokołu, pełny domyślny quest_lab, kontrola zmian git diff --check. Czysta seria trwałości miała 909 pętli w 120,202 s, wzrost odczytu pamięci statycznej 298 580 B. To nie jest pomiar pamięci gogli.
-- PASS — profil prywatny z zastępnikami platformy. Meta ID 13/13, A/B 520/520, Recovery24 32/32, Shift24 157195/157195, FIELD26 774622/774622, Audit23 10100/10100. Większość dużej liczby kontroli to pakiety, warianty i kroki symulacji. FIELD26 obejmuje 24 kombinacje plansz i trybów, grupy 2–6 oraz 7200 wirtualnych sekund. Lokalne procesy UDP obejmowały także 5 i 6 osób. Testy C++ objęły miejsca, skład, diagnostykę i cykl głosu na zastępnikach.
+- PASS — profil prywatny z zastępnikami platformy. Meta ID 13/13, A/B 520/520, Recovery24 32/32, Shift24 157168/157168, FIELD26 774645/774645, Audit23 10100/10100. Większość dużej liczby kontroli to pakiety, warianty i kroki symulacji. FIELD26 obejmuje 24 kombinacje plansz i trybów, grupy 2–6 oraz 7200 wirtualnych sekund. Lokalne procesy UDP obejmowały także 5 i 6 osób. Testy C++ objęły miejsca, skład, diagnostykę i cykl głosu na zastępnikach.
 - FAIL — brak niezaliczonych testów w ostatniej serii na wybranym wyjściu dźwięku. Wcześniejszy problem z ALSA pozostaje ryzykiem środowiska.
 - BLOCKED — podpisany APK 27, kontrola zasobów wewnątrz tego APK, rzeczywiste Meta ID, logowanie i transmisja EOS przez internet, rzeczywiste RTC oraz pomiar na Quest 3 i 3S. Nie używano prywatnych SDK, paneli ani kluczy.
 - NOT RUN — ręczne przejście każdego wariantu przez ludzi, pełna kombinacja pauza/błąd/restart/zapis dla każdej pozycji, obserwacja czytelności stereo w każdym języku, opcjonalne 1800 s czasu rzeczywistego i test termiczny. Nie deklaruję gotowości sklepowej.
@@ -365,17 +371,19 @@ for run in '2 vault_peer.gd' '2 social_peer.gd' '2 blackout_peer.gd' '2 invite_p
 done
 ```
 
+Po zmianach w kooperacji ponowiono zestawy Godot, Python i quest_lab. Powtórkę map27, order27 i continuity wykonano także po osobnym czystym imporcie. Wyniki dziesięciu sesji starszego protokołu, testu trwałości, migracji i podglądu scenes27 pochodzą z wcześniejszej serii etapu 27.
+
 Dla przeniesienia zapisu użyto tests/upgrade.gd w dwóch izolowanych kopiach z jednym tymczasowym XDG_DATA_HOME, BBU_UPGRADE_QA=temporary oraz BBU_WAVE_QA=1. Najpierw seed na źródłach 26, potem check na 27. W obu komendach oczekiwana wersja project.godot to 20.0.0-alpha.1. Test nie symuluje podpisania ani aktualizacji Androida. Podgląd uruchomiono na lokalnym wirtualnym ekranie z parametrami --xr-mode off --rendering-method gl_compatibility --resolution 960x540 --audio-driver Dummy oraz tests/scenes27.gd i tests/map27.gd z katalogiem wyjściowym.
 
 <details>
-<summary>Końcowy dziennik testów offline i sesji lokalnych</summary>
+<summary>Zestawienie ostatnich zaliczonych prób offline i sesji lokalnych</summary>
 
 ```text
 crossing OK Crossings 2810/2810
 pairs27 OK Pairs27 990 pairs, failures 0
 order27 OK Order27 400/400
 scenes27 OK Scenes27 669/669
-map27 OK Map27 12/12
+map27 OK Map27 85/85
 motion_body OK Motion and body 74/74
 games22 OK Games22 4811/4811
 port22 OK Port22 536/536
@@ -489,11 +497,11 @@ quest/preflight24 OK
 30	0	game/scripts/undertow.gd
 87	1	game/scripts/walk.gd
 34	3	game/scripts/watch.gd
-226	0	game/scripts/wrist_map.gd
+240	0	game/scripts/wrist_map.gd
 1	0	game/scripts/wrist_map.gd.uid
-15	0	integrations/quest/runtime/entry.gd
-172	29	integrations/quest/runtime/field26.gd
-5	2	integrations/quest/runtime/yard26.gd
+18	2	integrations/quest/runtime/entry.gd
+178	29	integrations/quest/runtime/field26.gd
+6	2	integrations/quest/runtime/yard26.gd
 2	2	tests/arcade_driver.gd
 14	0	tests/continuity.gd
 43	0	tests/crossing.gd
@@ -502,13 +510,13 @@ quest/preflight24 OK
 1	0	tests/games22.gd
 5	1	tests/harbor_xr.gd
 14	2	tests/journey.gd
-57	0	tests/map27.gd
+84	0	tests/map27.gd
 20	1	tests/metro.gd
 6	0	tests/night_wire.gd
 67	0	tests/order27.gd
 42	0	tests/pairs27.gd
 8	0	tests/quay.gd
-134	21	tests/quest/field26.gd
+164	21	tests/quest/field26.gd
 85	0	tests/scenes27.gd
 30	0	tests/seal_driver.gd
 1	1	tests/session.gd
@@ -526,5 +534,5 @@ quest/preflight24 OK
 2. **Każdy gracz** — sprawdź obszar gry i kontrolery. Po kalibracji wykonaj duet przy dzwonie. W Komfort ustaw język, tempo i zasięg. Rozpocznij Druty nad przepaścią. Przejdź środkiem kładki, odczytaj gesty radia, wyrównaj szale i zaczekaj na przejazd. Przy trudnym sięganiu użyj spustów. Nie trzeba chodzić po pokoju.
 3. **Próba mapy** — wybierz Wyprawy → Undertow. Unieś lewy kontroler, przejdź do sąsiedniego pokoju, ponownie sprawdź mapę. Przy trzecim stroiku wykonaj lokalne zadanie przed A i wyborem kanału. W Porcie porównaj wskazania na piechotę i w pojeździe.
 4. **Znajomi** — tylko uprawnieni dorośli. W Ekipa i głos → Pokaż moje Meta ID odczytaj własny numer przed logowaniem. Przekaż go właścicielowi prywatnie. Uprawnienie Meta i dopuszczenie do prywatnego testu Epic to oddzielne sprawy. Do zaproszeń używaj EOS ID. Po przyznaniu dostępu wybierz logowanie do multiplayera.
-5. **Gospodarz** — zbierz 2–6 osób w jednym pokoju. Zacznij od Eksploracji. Wybierz planszę i trudność, zbierz głosy wszystkich, wybierz Start. Następnie Wspólna ucieczka. Zwiadowca sygnalizuje A, wykonawca używa A przy pokazanej dźwigni. Po zamianie ról kolej na szufladę, nacisk w parze i wyjście całej grupy. B wraca z grupą. Głos włączaj dobrowolnie.
+5. **Gospodarz** — zbierz 2–6 osób w jednym pokoju. Zacznij od Eksploracji. Wybierz planszę i trudność, zbierz głosy wszystkich, wybierz Start. Następnie Wspólna ucieczka. Zwiadowca sygnalizuje A, wykonawca używa A przy pokazanej dźwigni. Po zamianie ról kolej na szufladę, nacisk w parze i wyjście całej grupy. Przy bramie sprawdźcie, czy nikt nie został złapany. Jeśli tak, podejdź do tej osoby i użyj A. B wraca z grupą. Głos włączaj dobrowolnie.
 6. **Przed szerszym testem** — sprawdź ponowne dołączenie, rozłączenie przewodnika, ukrywanie osób, wyciszanie, działanie po uśpieniu i czytelność gestów na siedząco. Na 3S zmierz czas klatki w pojeździe, z mapą i przy sześciu awatarach. Dla 72 Hz budżet to około 13,89 ms na klatkę. Zanotuj strefę, wersję, liczbę osób, moment spadku i P95/P99, bez identyfikatorów kont.
