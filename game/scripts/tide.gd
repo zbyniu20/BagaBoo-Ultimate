@@ -151,6 +151,8 @@ func drive_step(distance:float,heading:float):
 func remaining() -> float:
 	return 90-fmod(time,90)
 
+var stride:=Vector3.ZERO
+
 func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 	time += dt
 	var prev := flooded
@@ -168,7 +170,18 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 	else:
 		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]+(1.7 if 20 in kit else 0.)))
 		heading=wrapf(yaw-steer*dt*(float(spec[5])+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
-	drive_step(speed*dt,heading)
+	if foot and not brake and not stride.is_zero_approx():
+		var walk_delta:=stride.limit_length(dt*2.8)
+		var start:=pos
+		for dir in [Vector3.RIGHT,Vector3.BACK]:
+			var change:Vector3=dir*walk_delta
+			if clearance(pos+change,heading):
+				pos+=change
+		driven+=pos.distance_to(start)
+		speed=pos.distance_to(start)/maxf(dt,.001)
+	else:
+		drive_step(speed*dt,heading)
+	stride=Vector3.ZERO
 	if flooded and Coast.basin(pos) and not (not online and foot and Coast.deck(pos)) and (vehicle not in [5,7] or foot):
 		reset_job()
 		foot=false

@@ -31,8 +31,8 @@ func start(app,address:Vector3,type:int):
 	w.block(Vector3.DOWN*.1,Vector3(10,.2,11),"55435c")
 	w.block(Vector3.UP*3.89,Vector3(10,.22,11),DARK)
 	for s in [-1,1]:
-		w.block(Vector3(5*s,1.9,0),Vector3(.16,3.8,11),hue)
-		w.block(Vector3(0,1.9,5.5*s),Vector3(10,3.8,.18),hue)
+		w.solid(Vector3(5*s,1.9,0),Vector3(.16,3.8,11),hue)
+		w.solid(Vector3(0,1.9,5.5*s),Vector3(10,3.8,.18),hue)
 		w.block(Vector3(5*s,4.45,0),Vector3(.16,.9,11),DARK)
 		w.block(Vector3(0,4.45,5.5*s),Vector3(10,.9,.18),DARK)
 		for j in 5:

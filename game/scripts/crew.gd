@@ -81,6 +81,85 @@ func link(node:Node3D,start:Vector3,end:Vector3):
 	var x:=y.cross(Vector3.BACK if absf(y.z)<.96 else Vector3.RIGHT).normalized()
 	node.basis=Basis(x,delta,x.cross(y))
 
+const BodyPose=preload("res://scripts/body_pose.gd")
+const MIRROR:=Basis(Vector3.RIGHT,Vector3.UP,Vector3.FORWARD)
+
+func outfit(a:Dictionary):
+	if a.has("hips"): return
+	a.pose_solver=BodyPose.new()
+	var tint:=tone(a.id,a.boss)
+	a.hips=ink.shape(a.root,Vector3.ZERO,Vector3(.44,.245,.31),tint,"gem")
+	a.legs=[]
+	for i in 2:
+		var pieces:=[]
+		# Reuse the avatar's UV-mapped fur and shared material on the lower body.
+		for template in [a.arms[i],a.elbows[i],a.palms[i]]:
+			var piece:=MeshInstance3D.new()
+			a.root.add_child(piece)
+			piece.mesh=template.mesh
+			piece.material_override=template.material_override
+			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pieces.append(piece)
+		a.legs.append(pieces)
+
+func limb(part:Node3D,start:Vector3,end:Vector3,width:float):
+	link(part,start,end)
+	part.basis=part.basis.scaled_local(Vector3(width,1.,width))
+
+func apply_pose(a:Dictionary,pose,valid:Array,mirror:=false,legs:=true):
+	var ref:=MIRROR if mirror else Basis.IDENTITY
+	a.chest.transform=Transform3D(ref*pose.chest.basis*ref,ref*pose.chest.origin)
+	a.hips.position=ref*pose.hips.origin
+	a.hips.quaternion=(ref*pose.hips.basis*ref).get_rotation_quaternion()
+	a.hips.visible=legs
+	for i in 2:
+		a.arms[i].visible=valid[i]
+		a.elbows[i].visible=valid[i]
+		if valid[i]:
+			link(a.arms[i],ref*pose.shoulders[i],ref*pose.elbows[i])
+			link(a.elbows[i],ref*pose.elbows[i],a.palms[i].position)
+		var pair:Array=a.legs[i]
+		for part in pair: part.visible=legs
+		if not legs: continue
+		limb(pair[0],ref*pose.thighs[i],ref*pose.knees[i],.749)
+		limb(pair[1],ref*pose.knees[i],ref*pose.feet[i],.645)
+		pair[2].position=ref*(pose.feet[i]-pose.hips.basis.z*.046)
+		pair[2].basis=Basis(a.hips.quaternion).scaled_local(Vector3(.94,1.,1.04))
+
+var local_body:Dictionary={}
+func hide_body():
+	if not local_body.is_empty():
+		local_body.root.hide()
+		local_body.pose_solver.reset()
+
+func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:bool,air:bool):
+	if local_body.is_empty():
+		local_body=model(0,false)
+		outfit(local_body)
+		local_body.root.reparent(rig,false)
+		local_body.head.hide()
+		for hand in local_body.palms: hand.hide()
+	var a:=local_body
+	a.root.show()
+	a.root.position=Vector3.DOWN*offset
+	var pose=a.pose_solver
+	var head:Vector3=cam.position+Vector3.UP*offset
+	var tips:=[]
+	for i in 2:
+		a.palms[i].position=hands[i].position+Vector3.UP*offset
+		tips.append(a.palms[i].position)
+	pose.read_source(dt,head)
+	# Root travel is in world space, limbs are in the player's yaw frame.
+	var base:Vector3=rig.global_position
+	if a.has("prev_base") and not pose.fresh:
+		pose.last+=base-a.prev_base-rig.global_basis.inverse()*(base-a.prev_base)
+	a.prev_base=base
+	pose.update(head,cam.rotation.y,tips,valid,base,dt,seated,air)
+	apply_pose(a,pose,valid,false,not seated)
+	a.chest.visible=not seated and cam.position.y+offset>.77
+	for i in 2:
+		if head.distance_to(pose.shoulders[i])<.255: a.arms[i].hide()
+
 func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 	var car := Node3D.new()
 	parent.add_child(car)
@@ -247,11 +326,13 @@ func update(room, zone: int, local: Vector3, dt: float):
 		if not a.root.position.is_equal_approx(at):
 			a.root.position = a.root.position.lerp(at,f)
 		# A stationary pose stays attached to its moving root without re-solving both arms.
-		if a.has("pose") and a.pose==q and a.giant==row[5]:
+		if a.has("pose") and a.pose==q and a.giant==row[5] and a.get("stationary_at",Vector3.INF).distance_to(at)<.015 and a.get("sat",false)==driving:
 			a.settle+=dt
 			if a.settle>.5: continue
 		else:
 			a.pose=q
+			a.stationary_at=at
+			a.sat=driving
 			a.settle=0.0
 			a.giant=row[5]
 		a.head.position = a.head.position.lerp(Vector3(q[0],q[1],q[2]),f)
@@ -266,7 +347,17 @@ func update(room, zone: int, local: Vector3, dt: float):
 			var k := 3+hand*3
 			var palm = a.palms[hand]
 			palm.position = palm.position.lerp(Vector3(q[k],q[k+1],q[k+2]),f)
-			solve_arm(a,hand)
+			if near.length_squared()>144.: solve_arm(a,hand)
+		if near.length_squared()<=144.:
+			outfit(a)
+			var pose=a.pose_solver
+			pose.update(a.head.position,a.head.rotation.y,[a.palms[0].position,a.palms[1].position],[true,true],a.root.position,dt,driving,zone!=36 and at.y>.25)
+			apply_pose(a,pose,[true,true],false,not driving)
+		elif a.has("hips"):
+			a.hips.hide()
+			for pair in a.legs:
+				for part in pair: part.hide()
+			a.pose_solver.reset()
 		gesture(a,q)
 	for id in actors.keys():
 		if not seen.has(id): drop(id)

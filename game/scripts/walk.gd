@@ -6,8 +6,7 @@ var chamber:=false
 var pieces:=0
 var gear := preload("res://scripts/grapple.gd").new()
 var kit:=[]
-var held := [false,false]
-var prior := [Vector3.ZERO,Vector3.ZERO]
+var motion:=preload("res://scripts/palm_motion.gd").new()
 var points: Array[Vector3] = []
 var pos := Vector3.ZERO
 var time := 0.0
@@ -59,47 +58,26 @@ func _init(path: String, kind: int, id := 0, custom:=false):
 	mode = kind
 	hunter.position=hunter.patrol(self)
 
-func pull(hands: Array, grips: Array, valid: Array, dt: float, basis := Basis.IDENTITY) -> Vector3:
-	if scene_lock.active or (boss and boss.active): return Vector3.ZERO
+func pull(hands:Array,grips:Array,valid:Array,dt:float,basis:=Basis.IDENTITY,head:=Vector3(0,1.58,0),stick_input:=false)->Vector3:
+	if scene_lock.active or (boss and boss.active):
+		motion.reset()
+		return Vector3.ZERO
 	gear.update(self,hands,grips,valid,basis,dt)
-	var d := Vector3.ZERO
-	var n := 0
-	var missed_tracking := false
-	var force := 0.0
-	for i in 2:
-		var hand: Vector3 = hands[i]
-		var ok: bool = i!=gear.carrying and not gear.latched[i] and valid[i] and hand.is_finite() and hand.length()<3 and grips[i]>.45
-		if not valid[i] or not hand.is_finite(): missed_tracking=true
-		if held[i] and ok:
-			var delta: Vector3 = prior[i]-hand
-			if delta.length()<.23:
-				d += Vector3(delta.x,0,delta.z)
-				n += 1
-				if hand.y<1.04 and hand.y>.56 and delta.y>0:
-					force = maxf(force,delta.y/maxf(.001,dt))
-			else:
-				missed_tracking = true
-				ok = false
-		prior[i] = hand
-		held[i] = ok
-	if missed_tracking:
-		pace=Vector3.ZERO
-		force=0
-	if gear.hanging:
+	if gear.hanging or stick_input:
+		motion.reset()
 		pace=Vector3.ZERO
 		return pace
-	if force>1.45 and lift<=0 and motor<=0:
-		flight = clampf(force*1.8,2.7,3.8)+(.55 if 1 in kit else 0.)
-		motor=.65
-	if n:
-		pace = (d*1.6/maxf(.001,n*dt)).limit_length(3)
-	else:
-		pace = pace.move_toward(Vector3.ZERO,dt*11)
-	return pace*dt
+	var free:=[valid[0] and gear.carrying!=0,valid[1] and gear.carrying!=1]
+	var delta:=motion.sample(hands,free,dt,head,basis,pos,lift,allowed)
+	pace=motion.drift
+	if motion.launch>0 and motor<=0 and (lift<=0 or (motion.wall_push and flight<=0)):
+		flight=motion.launch+(.55 if 1 in kit else 0.)
+		motor=.18
+	return basis.inverse()*delta
 
 func release():
 	gear.reset()
-	held.fill(false)
+	motion.reset()
 	pace = Vector3.ZERO
 
 func danger_angle() -> float:
@@ -188,9 +166,10 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 	shield -= dt
 	decoy -= dt
 	if mode==3 and cargo_hand<0 and pos.distance_to(last_safe)<.24: delta=Vector3.ZERO
-	delta = delta.limit_length(.74 if blink and not shared_clock and not gear.hanging else 3.0*speed*dt)
+	delta = delta.limit_length(.74 if blink and not shared_clock and not gear.hanging else (3.0 if shared_clock else motion.MAX_HORIZONTAL)*speed*dt)
 	delta.y = 0
 	gear.slide(self,delta,dt)
+	motion.drift=pace
 	if warning() and delta.length()>.3*dt:
 		noise += dt*(.48 if 13 in kit else 1.)
 	else:

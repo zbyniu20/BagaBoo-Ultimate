@@ -75,7 +75,7 @@ func reason(en:int)->String:
 
 const GUIDE:=[
 	["Pierwsze kroki","Getting started","Chwyć poręcz albo użyj lewej gałki.\nDotknij lewego stroika. Po 4 uderzeniach dotknij prawego.","Pull a rail or use the left stick.\nTouch the left pad. After 4 beats touch the right one."],
-	["Poruszanie","Movement","Lewa gałka porusza. Prawa obraca w bok.\nZłap obiema dłońmi i ciągnij. B lub Y otwiera menu.","Left stick moves. Right stick turns.\nGrip and pull with both hands. B or Y opens the menu."],
+	["Poruszanie","Movement","Odpychaj się od podłoża bez chwytu.\nSzybko w dół – skok. Prawa gałka obraca.","Push off the floor without gripping.\nPush down fast to jump. Right stick turns."],
 	["Dzwonnica","Bell tower","A usuwa echo. B zaczyna od nowa. X zatrzymuje grę.\nY otwiera menu. Po duecie przejdź przez most.","A clears echo. B restarts. X pauses.\nY opens the menu. After the duet cross the bridge."],
 	["Na trasie","On the trail","Dotykaj złotych znaczników. A odciąga potwora.\nPrzy bramie podnoś i opuszczaj dłonie według znaków.","Touch gold markers. A lures the hunter away.\nAt gates, raise and lower your hands as shown."],
 	["Soczewka","Lens","Chwyć linę i podciągnij się. Drugą ręką weź soczewkę.\nPuść ją nad złotym gniazdem, aby chronić grupę.","Grip the rope and climb. Take the lens with your free hand.\nRelease it over the gold socket for group protection."],

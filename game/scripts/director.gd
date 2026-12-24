@@ -143,6 +143,7 @@ var gate_buttons:=false
 var left_safe:=true
 var right_safe:=true
 var guided_pad:=false
+var rail_motion:=preload("res://scripts/palm_motion.gd").new()
 var pad_pressed:=[true,true]
 
 func _ready():
@@ -156,6 +157,9 @@ func _ready():
 	super._ready()
 	if not (sim or xr): return
 	cam = rig.get_child(0)
+	for side in [-1,1]:
+		for z in [0.,-8.1]:
+			rail_motion.add_box(Vector3(.49*side,1.04,z),Vector3(.063,.075,6))
 	if sim: cam.rotation.x = -.06
 	cam.add_child(hud)
 	if xr:
@@ -247,6 +251,36 @@ func round_tick(dt: float, palms: Array, tracked: Array):
 			go("standings")
 		else: go("score")
 
+func release_hands():
+	super.release_hands()
+	if rail_motion: rail_motion.reset()
+	if crew: crew.hide_body()
+	if is_instance_valid(world): world.motion.reset()
+	if hunt and city and is_instance_valid(hunt.shell): hunt.shell.motion.reset()
+
+func show_contacts(m,tracked:Array):
+	if not xr: return
+	for i in 2:
+		if not tracked[i] or not m.ready[i]: continue
+		if m.normals[i]!=Vector3.ZERO:
+			hands[i].global_position=m.display[i]
+		else:
+			var raw:Vector3=controllers[i].position+Vector3.UP*offset
+			hands[i].position=m.reach(raw,head_point())-Vector3.UP*offset
+		if m.impact[i]>0. and not gentle_haptics:
+			controllers[i].trigger_haptic_pulse("haptic",0.,m.impact[i],.035,0.)
+
+func head_point()->Vector3:
+	return cam.position+Vector3.UP*offset if xr else Vector3(0,1.58,0)
+
+func ground_axis(dt:float,axis:Vector2,palms:Array,tracked:Array)->Vector2:
+	var m=(hunt.shell if city else world).motion
+	if axis.length()>.2 or (zone<=45 and not city and hunt.frozen) or (zone==49 and hunt.climb>=0):
+		m.reset()
+		return axis
+	var d:Vector3=rig.basis.inverse()*m.sample(palms,tracked,dt,head_point(),rig.basis,hunt.pos,0.)
+	return (Vector2(d.x,-d.z)/maxf(.001,dt*3.)).limit_length()
+
 func go(menu: String, at := 0):
 	flash_time = 0.0
 	if panel=="mirror" and gallery: gallery.close()
@@ -281,7 +315,7 @@ func go(menu: String, at := 0):
 		world.tour.hold=0.
 		city.speed=0
 		sound.motor.stop()
-	if zone==-1 and world: world.station.hands=[null,null]
+	if zone==-1 and world: world.motion.reset()
 	redraw()
 
 func notice(pl: String, en: String):
@@ -1516,7 +1550,7 @@ func redraw():
 				if cursor==0: extra=line("Wejdź od południa i dotknij lampy","Enter from the south and touch the lamp")
 				elif cursor<4: extra=line("Start w garażu • przejedź przez obręcze","Start at the garage • drive through the rings")+"\n"+line("Rekord   ","Best   ")+journal.best("circuit"+str(cursor))
 			"break":
-				extra = line("Chwytaj i pociągaj. Prawa gałka obraca.","Grip and pull. Right stick turns.")
+				extra = line("Odpychaj się dłońmi. Prawa gałka obraca.","Push with palms. Right stick turns.")
 				if zone==0 and xr and cursor==4: extra=line("Zatrzymaj przy stroiku i pozwól grać chwytem","Stop by each pad and allow a grip to play")
 				elif city and cursor==(13 if room.guest else 10): extra=line("9 latarni i 3 trasy na czas","9 beacons and 3 time trials")
 				elif city and cursor==(12 if room.guest else 9):
@@ -1633,14 +1667,14 @@ func redraw():
 			var d:float=game.z-(Rules.LEFT.z if first else Rules.RIGHT.z)-.48
 			top+="   •   "+("1 / 3" if first else "2 / 3")
 			if absf(d)>.29:
-				extra=("↑" if d>0 else "↓")+"   %.1f m   •   "%absf(d)+line("Lewa gałka","Left stick")
+				extra=("↑" if d>0 else "↓")+"   %.1f m   •   "%absf(d)+line("Odepchnij się lub użyj lewej gałki","Push off or use the left stick")
 			elif first: extra=line("Dotknij stroika albo ściśnij lewy chwyt","Touch the pad or squeeze the left grip")
 			elif game.in_sync(): extra=line("Teraz ściśnij prawy chwyt","Squeeze the right grip now")
 			else: extra=line("Puść prawy chwyt i poczekaj na sygnał","Release the right grip and wait for the cue")
 			if not first: hints="● ".repeat(1+game.beat()%4)+"○ ".repeat(3-game.beat()%4)
 		elif xr and guided_pad and not paused and game.phase==Rules.Phase.BRIDGE:
 			top+="   •   3 / 3"
-			extra=line("Przejdź przez most lewą gałką","Cross the bridge with the left stick")
+			extra=line("Odepchnij się lub użyj lewej gałki","Push off or use the left stick")
 	elif zone==-1:
 		var stop: int = world.station.near
 		if stop>=0:
@@ -1662,7 +1696,7 @@ func redraw():
 		title=(gold if hunt.team==0 else mint) if hunt.team>=0 else "—"
 		sub="%ds     •     %.1f  :  %.1f"%[hunt.seconds,hunt.points[0],hunt.points[1]]
 		extra=line("Zatrzymaj się na złotym polu","Stay on the gold pad")
-		hints=line("Lewa gałka • ruch   Prawa • obrót   B • menu","Left stick • move   Right • turn   B • menu") if xr else "WASD    •    ← →    •    ESC"
+		hints=line("Dłonie • ruch   Prawa • obrót   B • menu","Palms • move   Right • turn   B • menu") if xr else "WASD    •    ← →    •    ESC"
 		if zone in [44,45]:
 			extra=Txt.t(58+zone-44)
 			if not hunt.online:
@@ -1713,7 +1747,7 @@ func redraw():
 			sub+="    %s %.1f m"%[("→" if delta.x>0 else "←") if absf(delta.x)>absf(delta.z) else ("↑" if delta.z<0 else "↓"),delta.length()]
 			if hunt.caught: extra=line("Podejdź do niebieskiego gracza, gdy łowca odejdzie","Reach the blue player when the hunter moves away")
 		if hunt.phase==2 and hunt.grace>0: sub+="   ◈ %d"%hunt.grace
-		hints=line("Lewa gałka • ruch   Prawa • obrót   B • menu","Left stick • move   Right • turn   B • menu") if xr else "WASD   •   ← →   •   ESC"
+		hints=line("Dłonie • ruch   Prawa • obrót   B • menu","Palms • move   Right • turn   B • menu") if xr else "WASD   •   ← →   •   ESC"
 	elif city:
 		title = Lang.word(Tide.AREAS[city.district()][en])
 		if absf(city.pos.x)>30 or city.pos.z< -65 or city.pos.z>6:
@@ -1814,7 +1848,7 @@ func redraw():
 		if walk.passage and walk.passage.gate and not walk.passage.opened and walk.passage.origin.distance_to(walk.pos)<1.9: extra=line("Przytrzymaj fioletowy znak","Hold the violet glyph")
 		if walk.hunter.alarm>0: extra=line("Zwiadowca • odciągnij go echem","Scout • distract with echo")
 		if walk.warning(): extra = line("STÓJ • nasłuchuje","STOP • listening")
-		hints = line("Chwyć i ciągnij   •   A  echo   •   B  pauza","Grip and pull   •   A  echo   •   B  pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
+		hints = line("Odepchnij się • A echo • B pauza","Push off • A echo • B pause") if xr else "WASD   •   ← →   •   Q / E   •   SPACE   •   ESC"
 		if walk.mode==6 and walk.goal==walk.points.size()-1:
 			extra=line("Zatrzymaj się na 3 sekundy","Stop moving for 3 seconds")
 			sub="▰".repeat(int(walk.quiet*4))
@@ -1922,7 +1956,7 @@ func turn_station(signum:int):
 		rig.position=next+Vector3.UP*offset
 	else:
 		rig.rotate_y(-angle)
-	world.station.hands=[null,null]
+	world.motion.reset()
 
 func decoy():
 	if walk and walk.decoy<=0 and stamp-last_echo>=(3 if 15 in walk.kit and not room.guest else 4):
@@ -1963,6 +1997,7 @@ func assisted_step(dt:float,palms:Array,grips:Array,tracked:Array,distance:float
 			pad_pressed[i]=true
 
 func halt_motion():
+	crew.hide_body()
 	pad_pressed=[true,true]
 	if court: court.interrupt()
 	if walk and walk.replay: walk.replay.clear_history()
@@ -1986,7 +2021,7 @@ func halt_motion():
 		city.speed=0
 		sound.motor.stop()
 	if walk: walk.release()
-	if world and zone==-1: world.station.hands=[null,null]
+	if world and zone==-1: world.motion.reset()
 	down=true
 	reset_down=true
 	stick=true
@@ -2075,8 +2110,8 @@ func check_controllers(dt:float,tracked:Array)->bool:
 	gate_buttons=x or b
 	var tagline:=line("STACJA 59   /   ZAGINIONA SEKUNDA","STATION 59   /   THE LOST SECOND")
 	var info:=line("Zostaw wokół siebie wolne miejsce.
-Graj w miejscu, lewa gałka porusza.","Clear the space around you.
-Stay in place. Move with the left stick.")
+Odpychaj się w grze. Nie uderzaj w podłogę.","Clear the space around you.
+Push in VR. Do not hit the real floor.")
 	var controls:String="X   "+Lang.NAMES[Lang.index]+"  ‹ ›     B   "+line("Łagodne efekty","Gentle effects")+"  "+on_off(setting("quiet_effects"))
 	var left_state:="✓" if tracked[0] else "–"
 	var right_state:="✓" if tracked[1] else "–"
@@ -2102,6 +2137,8 @@ func _notification(what: int):
 
 func _physics_process(dt: float):
 	if not (sim or xr): return
+	if xr and (checkin.locked or blocked or not xr_focused or panel!="" or room.access.category=="CHILD"):
+		crew.hide_body()
 	room.access.tick(dt)
 	gentle_haptics=setting("quiet_effects")
 	if room.access.category=="CHILD":
@@ -2209,7 +2246,9 @@ func _physics_process(dt: float):
 			stick=true
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if panel!="": cursor+=shift
-			elif hunt and absf(axis.x)>.65: hunt.turn(rig,cam,-shift*snap_angle())
+			elif hunt and absf(axis.x)>.65:
+				release_hands()
+				hunt.turn(rig,cam,-shift*snap_angle())
 			elif walk and absf(axis.x)>.65: turn(-shift)
 			elif zone==-1 and absf(axis.x)>.65: turn_station(-shift)
 		for i in 2:
@@ -2233,9 +2272,14 @@ func _physics_process(dt: float):
 			rig.position.y = offset
 			if not paused and not menu:
 				# Grab operates in calibrated space, render the palms in tracking space.
-				assisted_step(dt,palms,grips,tracked,-move_axis.y*dt*1.65)
+				var distance:float=-move_axis.y*dt*1.65
+				if absf(move_axis.y)<.15 and maxf(grips[0],grips[1])<.35:
+					distance=rail_motion.sample(palms,tracked,dt,head_point(),Basis.IDENTITY,Vector3.BACK*game.z,0.).z
+				else: rail_motion.reset()
+				assisted_step(dt,palms,grips,tracked,distance)
 				for k in 2:
 					if tracked[k]: hands[k].position = controllers[k].position
+				show_contacts(rail_motion,tracked)
 			if not reset_down:
 				if back:
 					restart()
@@ -2260,10 +2304,12 @@ func _physics_process(dt: float):
 			status.hide()
 		elif zone==-1:
 			gallery.animate(stamp,setting("quiet_effects"))
-			if panel=="mirror": gallery.reflect(crew,cam,[palms[0]-Vector3.UP*offset,palms[1]-Vector3.UP*offset],tracked,worn)
+			if panel=="mirror": gallery.reflect(crew,cam,[palms[0]-Vector3.UP*offset,palms[1]-Vector3.UP*offset],tracked,worn,offset,dt)
 			if panel=="round": round_tick(dt,palms,tracked)
 			if panel=="court": court_tick(dt,palms,grips,tracked)
-			if panel=="": world.station.step(rig,palms,grips,tracked,move_axis,dt,offset)
+			if panel=="":
+				world.station.step(rig,palms,grips,tracked,move_axis,dt,offset,head_point())
+				show_contacts(world.motion,tracked)
 			world.shadow.visible = not setting("quiet_effects") and fmod(stamp,17)>14.2
 			world.quiet_clue.visible=setting("quiet_effects") and not journal.has(Reels.key(36))
 			var clue:Node3D=world.quiet_clue if world.quiet_clue.visible else world.shadow
@@ -2277,7 +2323,11 @@ func _physics_process(dt: float):
 				world.dials[i].visible=panel=="music"
 				world.dials[i].position.y = .8+(.13 if panel=="music" and cursor==i else 0.)
 		elif panel=="":
-			if hunt: hunt.tick(self,dt,move_axis,palms,grips,tracked)
+			if hunt:
+				var active_hunt=hunt
+				if zone<54: move_axis=ground_axis(dt,move_axis,palms,tracked)
+				hunt.tick(self,dt,move_axis,palms,grips,tracked)
+				if zone<54 and hunt==active_hunt and panel=="": show_contacts((hunt.shell if city else world).motion,tracked)
 			elif walk: trail_tick(dt,move_axis,palms,grips,tracked)
 			elif city: city_tick(dt,move_axis,accept,palms,tracked)
 	if zone==0 and panel=="":
@@ -2290,16 +2340,23 @@ func _physics_process(dt: float):
 	if world and world.horizon and panel=="" and not hunt:
 		var danger:bool=walk.hunter.hunting if walk else city.chasing
 		world.horizon.tick(stamp,rig.position,env,danger,setting("quiet_effects"))
+	if xr and panel=="" and not paused and cam.transform.is_finite():
+		var air:bool=(walk!=null and walk.lift>.08) or (zone==-1 and world.motion.height>.08)
+		crew.local_pose(rig,cam,hands,tracked,offset,dt,city!=null and not hunt and not city.foot,air)
+	elif xr: crew.hide_body()
 	var channel:=37 if walk and current_id.begins_with("card") else zone
 	room.pose(dt,channel,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y,rig.rotation.y,post)
 	crew.update(room,channel,rig.position,dt)
-	if xr: hud.edge_shade(setting("shade_edges") and panel=="" and (move_axis.length()>.2 or (city and absf(city.speed)>1.)))
+	if xr:
+		var moving:bool=move_axis.length()>.2 or (city and absf(city.speed)>1.)
+		if world and world.motion.drift.length()>.3: moving=true
+		hud.edge_shade(setting("shade_edges") and panel=="" and moving)
 	if hud_delay<=0:
 		hud_delay=.07
 		redraw()
 
 func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked: Array):
-	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt,rig.basis)
+	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt,rig.basis,head_point(),axis.length()>.2)
 	if axis.length()<.15: blink_ready=true
 	if axis.length()>.2 and not walk.gear.hanging:
 		axis=axis.limit_length()
@@ -2339,6 +2396,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	var previous:Vector3=walk.pos
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed,setting("blink_step") and not room.guest and delta.length()>.7)
 	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
+	show_contacts(walk.motion,tracked)
 	sound.footsteps(walk,previous.distance_to(walk.pos),setting("quiet_effects"))
 	if ritual and result not in ["caught","win"]: ritual.tick(self,dt,contact,previous.distance_to(walk.pos))
 	world.tune(walk.scene_lock,contact)
@@ -2447,6 +2505,11 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 				city.flooded = city.remaining()<24
 	else:
 		if not city.foot and setting("gentle_drive"): axis*=.65
+		if city.foot and not brake and axis.length()<.2:
+			var stride:Vector3=world.motion.sample(palms,tracked,dt,head_point(),rig.basis,city.pos,0.)
+			city.stride=stride.limit_length(2.8*dt)
+			show_contacts(world.motion,tracked)
+		else: world.motion.reset()
 		result = city.tick(dt,axis.y,axis.x,brake)
 		if city.impact>1.8:
 			sound.ring(0,city.pos+Vector3.UP)

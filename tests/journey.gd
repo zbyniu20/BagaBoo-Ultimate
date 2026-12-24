@@ -75,10 +75,11 @@ func voyage(hz: int):
 			if app.walk.trap or app.walk.sentry().distance_to(app.walk.pos)<1.6:
 				app.decoy()
 			var hand := (frame/14)%2
-			grip[hand]=1.0
+			grip[hand]=0.0
 			grip[1-hand]=0.0
 			palms[1-hand]=Vector3.UP*1.1
-			palms[hand]-=d*dt*1.2
+			palms[hand]=Vector3.UP*.55-d*dt*.94*(frame%14)
+			if app.walk.mode==6 and d.is_zero_approx(): palms[hand]=Vector3.UP*1.1
 			var lock=app.walk.scene_lock
 			if app.walk.boss and app.walk.boss.active: lock=app.walk.boss
 			if lock.active:

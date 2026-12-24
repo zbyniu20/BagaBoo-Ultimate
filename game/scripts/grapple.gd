@@ -72,7 +72,7 @@ func slide(w, delta: Vector3, dt: float):
 			if span.is_zero_approx(): continue
 			if w.allowed(w.pos+span):
 				w.pos+=span
-			elif w.lift>.08 and absf(delta.dot(axis))>dt*.85 and bounce.length()<.05:
+			elif not w.motion.ready.has(true) and w.lift>.08 and absf(delta.dot(axis))>dt*.85 and bounce.length()<.05:
 				bounce=-span.normalized()*2.2
 				w.flight=maxf(w.flight,1.4)
 				tapped=true

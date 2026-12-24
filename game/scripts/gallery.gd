@@ -47,6 +47,7 @@ func animate(time:float,quiet:bool):
 
 func open(_world,crew,rig,id:=0,admin:=false):
 	avatar=crew.model(id,admin)
+	crew.outfit(avatar)
 	# The reflected left controller drives the anatomical right hand and vice versa.
 	avatar.palms.reverse()
 	avatar.root.reparent(rig,false)
@@ -64,19 +65,23 @@ func close():
 	avatar={}
 	style=-1
 
-func reflect(crew,cam,controllers,valid,code:int):
+func reflect(crew,cam,controllers,valid,code:int,offset:=0.,dt:=.011111):
 	if avatar.is_empty(): return
 	if style!=code:
 		if is_instance_valid(hat): hat.free()
 		style=code
 		hat=HAT.make(ink,avatar.head,code)
-	avatar.head.position=cam.position*Vector3(1,1,-1)
+	avatar.root.position.y=-offset
+	var head:Vector3=cam.position+Vector3.UP*offset
+	avatar.head.position=head*Vector3(1,1,-1)
 	avatar.head.rotation=Vector3(cam.rotation.x,PI-cam.rotation.y,-cam.rotation.z)
-	avatar.chest.rotation.y=PI-cam.rotation.y*.55
-	avatar.chest.position=avatar.head.position+avatar.chest.basis*Vector3(0,-.516,.02)
+	var pose=avatar.pose_solver
+	var tips:=[]
 	for i in 2:
 		var hand=avatar.palms[i]
-		for node in [hand,avatar.arms[i],avatar.elbows[i]]: node.visible=valid[i]
-		if not valid[i]: continue
-		hand.position=controllers[i]*Vector3(1,1,-1)
-		crew.solve_arm(avatar,i,true)
+		hand.visible=valid[i]
+		tips.append(controllers[i]+Vector3.UP*offset if valid[i] else Vector3.ZERO)
+		if valid[i]: hand.position=tips[i]*Vector3(1,1,-1)
+	pose.read_source(dt,head)
+	pose.update(head,cam.rotation.y,tips,valid,Vector3.ZERO,dt)
+	crew.apply_pose(avatar,pose,valid,true)

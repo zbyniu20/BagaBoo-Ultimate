@@ -237,11 +237,11 @@ func begin(app,id:int,roll:int):
 			var thick:=Vector3(abs(d.x),0,abs(d.y))*.16
 			if a+d not in graph[a]:
 				if graph.has(a+d) and d.x+d.y<0: continue
-				shell.block(edge+Vector3.UP*1.78,across*5.+thick+Vector3.UP*3.56,"34304a")
+				shell.solid(edge+Vector3.UP*1.78,across*5.+thick+Vector3.UP*3.56,"34304a")
 				shell.block(edge+Vector3.UP*.25,across*4.9+thick*1.3+Vector3.UP*.08,hue)
 			elif d.x+d.y>0:
 				for s in [-1,1]:
-					shell.block(edge+across*1.87*s+Vector3.UP*1.75,across*1.26+thick+Vector3.UP*3.5,DARK)
+					shell.solid(edge+across*1.87*s+Vector3.UP*1.75,across*1.26+thick+Vector3.UP*3.5,DARK)
 				shell.block(edge+Vector3.UP*3.,across*2.6+thick+Vector3.UP,hue)
 	shell.bake()
 	shell.light(hue)

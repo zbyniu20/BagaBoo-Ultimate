@@ -38,7 +38,7 @@ var climb:=-1
 var progress:=0.
 
 func wall(w,p:Vector3,d:Vector3,c:String):
-	w.block(p,d,c)
+	w.solid(p,d,c)
 	walls.append(AABB(p-d*.5,d).grow(.19))
 
 func citizen(w,i:int):
@@ -261,15 +261,13 @@ func tick(app,dt,axis,hands,grips,valid):
 	if hazard==1 and absf(pos.x)<3.2 and not journal.has("boots"): pace*=.5
 	if hazard==2 and pos.y>3.: pace*=.6
 	var delta:Vector3=Vector3(axis.x,0,-axis.y).limit_length()*dt*pace
-	for i in 2:
-		if valid[i] and grips[i]>.55:
-			if palms[i]!=null:
-				var pull:Vector3=palms[i]-hands[i]
-				if pull.length()<.23:
-					delta+=Vector3(pull.x,0,pull.z)
-					if climb>=0: progress+=maxf(0,pull.y)
-			palms[i]=hands[i]
-		else: palms[i]=null
+	if climb>=0:
+		for i in 2:
+			if valid[i] and grips[i]>.55:
+				if palms[i]!=null and palms[i].distance_to(hands[i])<.23: progress+=maxf(0,palms[i].y-hands[i].y)
+				palms[i]=hands[i]
+			else: palms[i]=null
+	else: palms.fill(null)
 	if climb<0: progress=0.
 	if progress>.6:
 		action(app)

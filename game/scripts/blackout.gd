@@ -54,7 +54,7 @@ func build(w,net:bool):
 		var rot:=Vector3(0,yaw,0)
 		var side:=d.cross(Vector3.UP)
 		var wall:=Vector3(0,0,-8)+d*11.54
-		w.block(wall+Vector3.UP*2.7,Vector3(23.4,6.,.4),"3c3444","box",rot)
+		w.solid(wall+Vector3.UP*2.7,Vector3(23.4,6.,.4),"3c3444","box",rot)
 		for j in 11:
 			var p:=wall+side*(j-5)*2.-d*.27
 			w.block(p+Vector3.UP*2.8,Vector3(.19,5.6,.15),"33465b","box",rot)
@@ -66,7 +66,7 @@ func build(w,net:bool):
 			w.block(p+Vector3.UP*3.22,Vector3(.41,.1,.42),"ffbf57","pole")
 	for i in BOXES.size():
 		var p:Vector3=BOXES[i]
-		w.block(p+Vector3.UP*1.46,Vector3(2.42,2.95,2.42),"182537")
+		w.solid(p+Vector3.UP*1.46,Vector3(2.42,2.95,2.42),"182537")
 		for j in 7: w.block(p+Vector3.UP*(.33+j*.4),Vector3(2.6,.067,2.6),"b57348")
 		for x in [-1,1]:
 			for z in [-1,1]:
@@ -181,13 +181,6 @@ func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 	var previous:=step
 	sync(app.room)
 	var move:=Vector3(axis.x,0,-axis.y).limit_length()*dt*3.
-	for i in 2:
-		if valid[i] and grips[i]>.48:
-			if palms[i]!=null and palms[i].distance_to(hands[i])<.22:
-				var pull:Vector3=palms[i]-hands[i]
-				move+=Vector3(pull.x,0,pull.z)*1.5
-			palms[i]=hands[i]
-		else: palms[i]=null
 	if not frozen and phase!=3 and (not online or not app.room.blackout.is_empty()):
 		move=app.rig.basis*move.limit_length(dt*(3.52 if pursuit else 3.))
 		for v in [Vector3.RIGHT,Vector3.BACK]:

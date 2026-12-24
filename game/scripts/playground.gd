@@ -198,13 +198,6 @@ func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 	if not ready: return
 	swing=maxf(0.,swing-dt)
 	var move:=Vector3(axis.x,0,-axis.y).limit_length()*dt*3.
-	for i in 2:
-		if valid[i] and grips[i]>.48:
-			if palms[i]!=null and palms[i].distance_to(hands[i])<.22:
-				var pull:Vector3=palms[i]-hands[i]
-				move+=Vector3(pull.x,0,pull.z)*1.5
-			palms[i]=hands[i]
-		else: palms[i]=null
 	if not frozen:
 		move=app.rig.basis*move.limit_length(dt*(3.46 if mode==40 and team==0 else 3.))
 		for v in [Vector3.RIGHT,Vector3.BACK]:

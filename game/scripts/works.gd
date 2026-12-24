@@ -6,6 +6,7 @@ const RED := "ff6162"
 const PALETTE := ["20747b","397263","902d47","32557c","752853","84532a"]
 var ink
 var batches := {}
+var motion:=preload("res://scripts/palm_motion.gd").new()
 const Craft=preload("res://scripts/craft.gd")
 var region:=-1
 var token: Node3D
@@ -59,6 +60,10 @@ func animate(stamp: float, at: Vector3, gentle:=false):
 		station.pulse.rotation.z=-stamp
 		station.pulse.position=Vector3(.65*sin(stamp),3.7+.65*cos(stamp),-5.24)
 	else: lantern.position=at+Vector3(0,2.4,.3)
+
+func solid(at:Vector3,dims:Vector3,col:String,kind:="box",angles:=Vector3.ZERO):
+	motion.add_box(at,dims,angles)
+	block(at,dims,col,kind,angles)
 
 func block(at: Vector3, dims: Vector3, col: String, kind := "box", angles := Vector3.ZERO):
 	var key := col+kind
@@ -151,6 +156,7 @@ func stalker() -> Node3D:
 
 func trail(walk, world: int):
 	region=world
+	walk.motion=motion
 	Craft.trail(self,walk)
 	preload("res://scripts/scenery.gd").build(self,walk)
 	preload("res://scripts/horizon.gd").landmark(self,walk)
@@ -172,8 +178,8 @@ func trail(walk, world: int):
 		for sg in [-1,1]:
 			var q: Vector3 = mid+side*1.35*sg
 			block(q+Vector3.UP*.07,d.abs()*2.1+Vector3(.08,.14,.08),GOLD)
-			block(q+Vector3.UP*.5,Vector3(.11,1,.11),BLACK)
-			block(q+Vector3.UP*1.04,Vector3(.13,.12,.13),LIGHT)
+			solid(q+Vector3.UP*.5,Vector3(.11,1,.11),BLACK)
+			solid(q+Vector3.UP*1.04,Vector3(.13,.12,.13),LIGHT)
 			var out: Vector3 = q+side*sg*1.05
 			# Keep chunky props away from adjacent bridges and inside turns.
 			if walk.near_path(out,1.96): continue
@@ -218,6 +224,7 @@ func trail(walk, world: int):
 	ink.shape(device,Vector3(0,2.58,0),Vector3(2.62,.16,.32),BLACK)
 	for s in [-1,1]:
 		ink.shape(device,Vector3(s*1.25,1.3,0),Vector3(.15,2.65,.21),tone)
+		motion.add_box(device.position+device.basis*Vector3(s*1.25,1.3,0),Vector3(.15,2.65,.21),device.rotation)
 		var bar=ink.shape(device,Vector3(s*.61,1.18,0),Vector3(.26,.26,.26),GOLD,"gem")
 		arms.append(bar)
 		for j in 6:
@@ -236,7 +243,7 @@ func trail(walk, world: int):
 	block(rope.ROPE+Vector3.UP*3.23,Vector3(3.4,.15,.18),BLACK)
 	lens=ink.shape(self,rope.LENS,Vector3.ONE*.2,LIGHT,"gem")
 	socket=ink.shape(self,rope.SOCKET,Vector3(.3,.08,.3),GOLD,"pole")
-	block(rope.SOCKET-Vector3.UP*.56,Vector3(.1,1.1,.1),BLACK,"pole")
+	solid(rope.SOCKET-Vector3.UP*.56,Vector3(.1,1.1,.1),BLACK,"pole")
 	# A second room behind the spawn. Follow the three lit ivory keys.
 	block(Vector3(0,-.12,2.3),Vector3(2.3,.22,2.4),BLACK)
 	block(Vector3(0,-.13,5),Vector3(4.95,.25,4.1),tone)

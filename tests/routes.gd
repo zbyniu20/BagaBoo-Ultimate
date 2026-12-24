@@ -30,10 +30,11 @@ func travel(id: int, hz: int):
 			level.trap = false
 			last_decoy = level.time
 		var hand := (frame/14)%2
-		grasp[hand] = 1.0
+		grasp[hand] = 0.0
 		grasp[1-hand] = 0.0
 		hands[1-hand] = Vector3.UP*1.1
-		hands[hand] -= d*dt*1.2
+		hands[hand]=Vector3.UP*.55-d*dt*.94*(frame%14)
+		if level.mode==6 and d.is_zero_approx(): hands[hand]=Vector3.UP*1.1
 		var lock=level.scene_lock
 		if lock.active:
 			var requested:int=lock.pattern[lock.index]
