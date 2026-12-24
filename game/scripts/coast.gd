@@ -111,6 +111,12 @@ func build(w,local_city:=true):
 	if expanded:
 		civic=pool(w,region_mat)
 		annexes=pool(w,region_mat)
+		for id in 9:
+			var lane=w.get_script().new()
+			lane.ink=w.ink
+			w.add_child(lane)
+			Roads.build(lane,id)
+			roads35.append(lane)
 		for tile in landmarks:
 			var crown=w.get_script().new()
 			crown.ink=w.ink
@@ -175,6 +181,9 @@ func update(at:Vector3):
 	if next==center: return
 	area=district(at)
 	road_mat.set_shader_parameter("tint",Color(TINT[area]))
+	for id in roads35.size():
+		var d:=clampf(at.x-Roads.origin(id),0.,144.)
+		roads35[id].visible=at.distance_squared_to(Roads.center(id,d))<114.*114.
 	for h in crowns: h.visible=at.distance_squared_to(h.position)<96.*96.
 	for h in houses: h.visible=at.distance_squared_to(h.position)<108.*108.
 	for x in range(next.x-RADIUS,next.x+RADIUS+1):
@@ -190,6 +199,8 @@ static var squares:Dictionary={}
 static var links:Dictionary={}
 static var landmarks:Dictionary={}
 var expanded:=true
+const Roads=preload("res://scripts/arteries35.gd")
+var roads35:=[]
 
 static func prepare():
 	if not landmarks.is_empty(): return
@@ -219,7 +230,7 @@ static func prepare():
 				7: open=d.x in [-2,-1,0,1] and d.y in [-1,0,1]
 				8: open=absi(d.x)+absi(d.y) in [2,3]
 			if id==7 and (cell in [Vector2i(0,-1),Vector2i(0,0)] or basin(p)): continue
-			if open or posmod(x*31+z*13+x*z*7,23)<3: squares[cell]=id
+			if Roads.reserve(p,id) or open or posmod(x*31+z*13+x*z*7,23)<3: squares[cell]=id
 	# Join two shops across selected north-south roads. Keep racing lines,
 	# the floodplain, the railway and the perimeter clear.
 	for x in range(-25,26):

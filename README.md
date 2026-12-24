@@ -1,6 +1,12 @@
 # BagaBoo Ultimate
 
-**Multi-Stage 32 • Skyline • Godot 4.8**
+**Multi-Stage 35 • Rozdroża • Godot 4.8**
+
+[Etap 35 · Trasy, podziemia i napady w duecie](docs/stage35/BagaBoo35.md) · [Etap 34 · Życie miasta](docs/stage34/BagaBoo34.md) · [Etap 33 · Nocna zmiana](docs/stage33/BagaBoo33.md)
+
+![Most przypływu w Scary GTA](docs/stage35/Span6.jpg)
+
+## Stage 32 · Skyline
 
 [Raport i zrzuty ekranu](docs/BagaBoo_32_Raport.md) · [35 tras i ich zadania](docs/stage32/Kampania.md)
 

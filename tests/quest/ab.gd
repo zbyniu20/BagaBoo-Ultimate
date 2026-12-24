@@ -341,7 +341,7 @@ func interface_ab(app):
 	check(app.port_ab() and app.zone==36 and not app.room.guest and not app.lamp_ab,"private port")
 	app.go("break",1)
 	app.select()
-	check(app.panel=="network" and app.network_choices().size()==12,"port voice controls")
+	check(app.panel=="network" and app.network_choices().size()==15 and app.network_choices()[12]==app.street.heist.option(0),"port voice and duo contracts")
 	app.cursor=11
 	app.select()
 	check(wire.trip.relay and app.panel=="","relay opt in")

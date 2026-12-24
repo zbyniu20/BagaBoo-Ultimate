@@ -158,7 +158,7 @@ func update(city,stamp:float):
 		if not dot.visible: continue
 		var point:Vector3=sites[i]
 		var mask:int=city.seals if city.job else (city.unavailable if city.online else city.load_mask)
-		dot.visible=(not (mask&(1<<i))) and (not city.flooded or not City.Coast.basin(point) or city.vehicle in [5,7])
+		dot.visible=(not (mask&(1<<i))) and (not city.flooded or not City.Coast.basin(point) or city.vehicle in [5,7,11])
 		if city.job and not city.active_site(i): dot.hide()
 		dot.position=chart(point)
 		dot.scale=Vector3.ONE*(.010+i*.006 if city.job==6 else .017)

@@ -247,3 +247,5 @@ Stop your vehicle at the drop-off|Am Ziel anhalten|Para en el destino|Arrête-to
 Lose the patrol for 5 s and reach the drop|Patrouille 5 s abschütteln und zum Ziel|Pierde la patrulla 5 s y llega al destino|Sème la patrouille 5 s et livre|Schud de politie 5 s af en lever af|Semina la pattuglia 5 s e consegna|Despista a patrulha 5 s e entrega
 Shield found • take the ramp down|Schild gefunden • Rampe hinunter|Escudo encontrado • baja la rampa|Bouclier trouvé • descends la rampe|Schild gevonden • ga de helling af|Scudo trovato • scendi la rampa|Escudo encontrado • desce a rampa
 Reach dry ground before exiting|Vor dem Aussteigen an Land fahren|Llega a tierra antes de bajar|Rejoins la terre ferme avant de sortir|Ga aan land voor je uitstapt|Raggiungi terra prima di scendere|Chega a terra antes de sair
+Lynx 900|Luchs 900|Lince 900|Lynx 900|Lynx 900|Lince 900|Lince 900
+Manta launch|Manta-Boot|Lancha Manta|Vedette Manta|Manta motorboot|Motoscafo Manta|Lancha Manta

@@ -9,6 +9,8 @@ var address:=Vector3.ZERO
 var near:=false
 var active:=false
 var rear:=false
+var heist=preload("res://scripts/heist35.gd").new()
+var drive=preload("res://scripts/drive35.gd").new()
 var life=preload("res://scripts/life34.gd").new()
 var board=preload("res://scripts/dispatch33.gd").new()
 
@@ -31,10 +33,12 @@ func build(w,app):
 	night.build(w,app)
 	board.build(w,app)
 	life.build(w,app)
+	drive.build(w)
+	heist.build(w)
 
 func available(app)->bool:
 	var c=app.city
-	return not c.busy34 and c.foot and not c.job and not c.load_mask and not app.room.active and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0
+	return not c.road35 and not c.busy34 and c.foot and not c.job and not c.load_mask and not app.room.active and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0
 
 func update(app,dt:float):
 	clock+=dt
@@ -70,7 +74,10 @@ func use(app):
 		watch.confirm27(app)
 		return
 	update(app,0.)
-	if life.use(app): return
+	if app.city.pair35:
+		heist.use(app.city)
+		return
+	if app.city.road35 or life.use(app): return
 	if board.use(app): return
 	if board.job<0 and night.use(app): return
 	if not near:
@@ -86,6 +93,8 @@ func use(app):
 	app.go("")
 
 func label(app)->String:
+	if heist.id>=0: return heist.hud(app.city)
+	if drive.id>=0: return drive.hint(app.city)
 	var info:String=life.prompt(app)
 	if info!="": return info
 	if board.job>=0:

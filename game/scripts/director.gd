@@ -49,6 +49,7 @@ var city
 var street
 var ritual
 var dash: Node3D
+var cabin35: Node3D
 var cam: Camera3D
 const Txt=preload("res://scripts/phrases.gd")
 var subject:=0
@@ -498,10 +499,12 @@ func enter(id: int, custom := "", resume_run:=false):
 		phone=preload("res://scripts/pocket.gd").new()
 		phone.build(world,journal,cam)
 		if journal.has("lighthouse"): world.port_view.radio_step=4
-		island.shape(dash,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
-		island.shape(dash,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
+		cabin35=Node3D.new()
+		dash.add_child(cabin35)
+		island.shape(cabin35,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
+		island.shape(cabin35,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
 		for s in [-1,1]:
-			island.shape(dash,Vector3(s*.75,1.41,-.92),Vector3(.055,.92,.07),"253042")
+			island.shape(cabin35,Vector3(s*.75,1.41,-.92),Vector3(.055,.92,.07),"253042")
 		go("contract" if city.online else "")
 		return
 	current_id = "level"+str(id) if custom.is_empty() else "card"+post
@@ -823,6 +826,7 @@ func menu_list() -> Array:
 			for i in 10: sites.append(("✓  " if journal.has("dive"+str(i)) else "")+Undertow.SITES[i])
 			return sites
 		"life34","house34","bay34","atlas34","choice34": return street.life.rows(self,panel)
+		"routes35": return street.drive.rows(journal)
 		"cases33": return street.board.options(self)
 		"district": return street.watch.options(self)
 		"languages": return Lang.NAMES
@@ -913,7 +917,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [Copy22.t("retry") if journal.failed else line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([line("Fabuła • zlecenia • broń","Story • contracts • weapons"),street.life.Words.t("city")] if street and not hunt and not street.night.paired else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")]+([] if hunt.trial else [hunt.course.t(0)]) if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [Copy22.t("retry") if journal.failed else line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([line("Fabuła • zlecenia • broń","Story • contracts • weapons"),street.life.Words.t("city"),street.drive.t(street.drive.TITLE)] if street and not hunt and not street.night.paired else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")]+([] if hunt.trial else [hunt.course.t(0)]) if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -1015,7 +1019,7 @@ func parent_menu():
 		"handset": go("phone",street.night.page+4)
 		"bay34","atlas34","house34": go("life34")
 		"life34","choice34": go("")
-		"cases33","district","phone","tour","ride","garage","tune","mission": go("break")
+		"routes35","cases33","district","phone","tour","ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
 			contract_pending=0
@@ -1198,6 +1202,7 @@ func select():
 				sound.ring(3,rig.position)
 				notice("Założono!","Equipped!")
 		"life34","house34","bay34","atlas34","choice34": street.life.choose(self,panel,cursor)
+		"routes35": street.drive.choose(self,cursor)
 		"cases33": street.board.choose(self,cursor)
 		"district": street.watch.choose(self,cursor)
 		"handset","phone": device.select(self)
@@ -1471,13 +1476,19 @@ func select():
 				return
 			var first:=7 if room.guest else 4
 			if city and cursor>=first:
+				if street and cursor==first+12 and not street.night.paired:
+					go("routes35",0 if city.road35 else 1+Tide.Coast.district(city.pos))
+					return
+				if street and city.road35:
+					go("routes35",0)
+					return
 				if street and cursor==first+11 and not street.night.paired:
 					go("life34")
 					return
 				if street and cursor==first+10 and not street.night.paired:
 					go("cases33",1)
 					return
-				if street and (city.reserved33 or city.busy34) and cursor-first not in [3,7]:
+				if street and (city.reserved33 or city.busy34 or city.pair35) and cursor-first not in [3,7]:
 					notice("Najpierw zakończ zlecenie","Finish your contract first")
 					return
 				if street and cursor==first+9:
@@ -1619,6 +1630,10 @@ func redraw():
 				top=life.Words.t(panel)+"   /   $%d"%city.coins
 				sub=street.night.district(life.blocks.district if panel in ["bay34","house34"] else cursor if panel=="atlas34" else Tide.Coast.district(city.pos))
 				extra=life.describe(self,panel,cursor)
+			"routes35":
+				top=street.drive.t(street.drive.TITLE)+"    %d/9"%journal.total("road35_")
+				sub=street.night.district(cursor-1) if cursor else ""
+				extra=street.drive.detail(journal,cursor-1)
 			"cases33":
 				top=line("Nocna zmiana","Night Shift")+"   /   $%d"%city.coins
 				sub="◆  %d/3    •    %d"%[street.board.chapter(journal),street.board.completed_runs(journal)]
@@ -1978,6 +1993,13 @@ func redraw():
 		if street and street.night.active(self): destination_point=street.night.navigation.next(city,street.night.destination())
 		var returning:bool=tour.mode==0 and city.foot and city.pos.distance_to(destination_point)>30.
 		if returning: destination_point=city.parking
+		if street and city.pair35 and street.heist.step<3:
+			destination_point=street.heist.target()
+			title=street.heist.NAMES[street.heist.id].split("|")[Lang.index]
+		if street and city.road35:
+			var trip=street.drive
+			destination_point=trip.goal if trip.running or trip.goal.distance_to(city.pos)<14. else trip.nav.next(city,trip.goal)
+			title=trip.t(trip.NAMES[trip.id])
 		if street and street.life.enabled and (street.life.event.active or street.life.route>=0):
 			var goal:Vector3=street.life.destination(city)
 			destination_point=street.life.nav.next(city,goal) if city.pos.distance_to(goal)>13. else goal
@@ -2849,7 +2871,13 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 			city.stride=stride.limit_length(2.8*dt)
 			show_contacts(world.motion,tracked)
 		else: world.motion.reset()
-		result = city.tick(dt,axis.y,axis.x,brake)
+		if street and street.drive.running:
+			city.impact=0.
+			street.drive.drive(self,dt,axis,brake)
+		else:
+			result = city.tick(dt,axis.y,axis.x,brake)
+			if street and city.road35 and absf(city.speed)<.48 and city.pos.distance_to(street.drive.goal)<2.55:
+				street.drive.launch(city,setting("gentle_drive"))
 		if city.impact>1.8:
 			sound.ring(0,city.pos+Vector3.UP)
 			if xr and not setting("quiet_effects"):
@@ -2867,7 +2895,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 			journal.mark("lighthouse")
 			notice("Ostatni prom","The last ferry")
 		else: notice("Nadajnik","Transmitter")
-	rig.position = city.pos+Vector3.UP*offset
+	rig.position = city.pos+Vector3.UP*(offset+(street.drive.height if street else 0.))
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask
 	world.coast.update(city.pos)
@@ -2894,12 +2922,18 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 	if street and street.life.law.level:
 		world.port_view.cop.show()
 		world.port_view.cop.position=world.port_view.chart(street.life.law.cars[0].body.position)
-	if street and (street.life.event.active or street.life.route>=0):
+	if street and (city.road35 or street.life.event.active or street.life.route>=0):
 		var gps=world.port_view.dots[0]
 		gps.show()
-		gps.position=world.port_view.chart(street.life.destination(city))
+		gps.position=world.port_view.chart(street.drive.goal if city.road35 else street.life.destination(city))
 	world.port_view.vault_update(world,city,stamp,setting("quiet_effects"))
 	dash.visible=not city.foot
+	cabin35.visible=true
+	if street:
+		var drive=street.drive
+		if not drive.running: drive.free_view(city)
+		cabin35.visible=not drive.cockpit.visible
+		if not cabin35.visible: world.port_view.mirror.hide()
 	if city.foot: sound.motor.stop()
 	else: sound.engine(city.pos,city.speed)
 	if city.foot and not world.parked:

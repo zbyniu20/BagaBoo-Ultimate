@@ -5,7 +5,7 @@ const Coast=preload("res://scripts/coast.gd")
 const GARAGE := Vector3.ZERO
 const CARGO := [Vector3(-12,0,-12),Vector3(12,0,-24),Vector3(0,0,-36)]
 const AREAS := [["Górny Wał","High Wall"],["Targ","Market"],["Białe Bloki","Flats"],["Promy","Ferries"],["Reflektory","Searchlights"],["Dno","Below"]]
-const FLEET := [["Iskra","Spark",0,9.,4.8,1.5],["Widmo GT","Ghost GT",180,11.,6.5,1.34],["Tropiciel","Scout",310,8.6,5.6,1.95],["Furgon","Van",460,8.,4.1,1.7],["Holownik","Tow truck",580,7.6,6.,2.05],["Amfibia","Amphibian",820,7.,4.,1.62],["Motocykl","Motorbike",240,11.6,7.8,2.1],["Ślizgacz","Airboat",650,8.2,3.4,1.21],["Zorza XR","Aurora XR",475,12.4,7.3,1.28],["Borsuk 4x4","Badger 4x4",530,9.3,6.1,1.85]]
+const FLEET := [["Iskra","Spark",0,9.,4.8,1.5],["Widmo GT","Ghost GT",180,11.,6.5,1.34],["Tropiciel","Scout",310,8.6,5.6,1.95],["Furgon","Van",460,8.,4.1,1.7],["Holownik","Tow truck",580,7.6,6.,2.05],["Amfibia","Amphibian",820,7.,4.,1.62],["Motocykl","Motorbike",240,11.6,7.8,2.1],["Ślizgacz","Airboat",650,8.2,3.4,1.21],["Zorza XR","Aurora XR",475,12.4,7.3,1.28],["Borsuk 4x4","Badger 4x4",530,9.3,6.1,1.85],["Ryś 900","Lynx 900",420,13.4,8.9,1.78],["Motorówka Manta","Manta launch",690,10.6,4.7,1.35]]
 const MODS := [["Sprężarka","Supercharger",125],["Hamulce","Brakes",180],["Pancerz","Armour",240]]
 const JOBS := [["Dostawy","Crates",0],["Nocny kurier","Night courier",190],["Widmowy kurier","Ghost run",450],["Napad na wczoraj","Yesterday's heist",1200],
 	["Czarny przypływ","Black tide",900],["Pusty fotel","Empty seat",520],["Dwa konwoje","Two convoys",700],["Skarbiec mgły","Fog vault",1800]]
@@ -100,6 +100,8 @@ var contracts := -1
 var online := false
 var reserved33:=false
 var busy34:=false
+var road35:=false
+var pair35:=false
 var damage34:=0
 var setup34:=0
 var paint34:=0
@@ -116,8 +118,8 @@ func road(p: Vector3) -> bool:
 # enclosing the chassis so rounding a junction cannot put a bonnet in a wall.
 func clearance(at:Vector3,angle:float)->bool:
 	if not road(at): return false
-	var radius:=.24 if foot else (1.22 if vehicle in [5,7] else (.55 if vehicle==6 else 1.02))
-	var arm:=0. if foot else (1.08 if vehicle==6 else (.75 if vehicle in [1,2,5,7] else .58))
+	var radius:=.24 if foot else (1.22 if vehicle in [5,7,11] else (.55 if vehicle in [6,10] else 1.02))
+	var arm:=0. if foot else (1.08 if vehicle in [6,10] else (.75 if vehicle in [1,2,5,7,11] else .58))
 	var forward:=Vector3.FORWARD.rotated(Vector3.UP,angle)*arm
 	for k in range(-1,2):
 		var p:=at+forward*k
@@ -173,7 +175,7 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 	var limit:float=spec[3]+(.65 if tuning&1 else 0.)
 	limit*=1.-damage34*.055
 	if setup34==1: limit+=1.2
-	if vehicle==7 and flooded and Coast.basin(pos): limit+=.65
+	if vehicle in [7,11] and flooded and Coast.basin(pos): limit+=.65
 	var stop:=19. if tuning&2 else 14.
 	if setup34==2: stop+=8.
 	if 21 in kit: stop+=5
@@ -197,7 +199,7 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 	else:
 		drive_step(speed*dt,heading)
 	stride=Vector3.ZERO
-	if flooded and Coast.basin(pos) and not (not online and foot and Coast.deck(pos)) and (vehicle not in [5,7] or foot):
+	if flooded and Coast.basin(pos) and not (not online and foot and Coast.deck(pos)) and (vehicle not in [5,7,11] or foot):
 		reset_job()
 		foot=false
 		pos = GARAGE
@@ -210,7 +212,7 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		if tuning_time>=2: deciphered=true
 	if online: return "alarm" if flooded and not prev else ""
 	if job: return contract(dt)
-	if foot or reserved33 or busy34: return ""
+	if foot or reserved33 or busy34 or road35 or pair35: return ""
 	for i in 3:
 		if (load_mask & (1<<i))==0 and pos.distance_to(CARGO[i])<2:
 			load_mask |= 1<<i
@@ -242,7 +244,7 @@ func target() -> Vector3:
 	var best := GARAGE
 	var dist := INF
 	for i in 3:
-		if (unavailable & (1<<i)) or (i==2 and flooded and vehicle not in [5,7]): continue
+		if (unavailable & (1<<i)) or (i==2 and flooded and vehicle not in [5,7,11]): continue
 		var d := pos.distance_to(CARGO[i])
 		if d<dist:
 			best=CARGO[i]
@@ -312,7 +314,7 @@ func restore(data:Array):
 	if data.size()!=6: return
 	for number in data:
 		if typeof(number) not in [TYPE_INT,TYPE_FLOAT] or number<0 or number>100000000: return
-	owned=(int(data[0])&1023)|1
+	owned=(int(data[0])&4095)|1
 	vehicle=clampi(int(data[1]),0,FLEET.size()-1)
 	if not owned&(1<<vehicle): vehicle=0
 	tuning=int(data[2])&7
@@ -321,9 +323,11 @@ func restore(data:Array):
 	wins=int(data[5])
 
 func action(op:String,idx:int)->String:
+	if pair35 and op!="park": return "busy"
 	if op=="rescue":
 		home()
 		return "ok"
+	if road35: return "busy"
 	if op=="park":
 		if foot:
 			if parking.distance_to(pos)>2.6: return "walk"

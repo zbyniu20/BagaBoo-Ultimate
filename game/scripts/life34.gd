@@ -29,7 +29,7 @@ func progress(app,d:int):
 func idle(app)->bool:
 	var s=app.street
 	var c=app.city
-	return not s.night.paired and not c.online and not app.room.active and not c.job and not c.load_mask and not c.reserved33 and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0 and s.watch.mode<0 and s.traffic.guest<0 and s.night.apps.task<0
+	return not c.road35 and not s.night.paired and not c.online and not app.room.active and not c.job and not c.load_mask and not c.reserved33 and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0 and s.watch.mode<0 and s.traffic.guest<0 and s.night.apps.task<0
 
 func tick(app,dt:float):
 	var c=app.city

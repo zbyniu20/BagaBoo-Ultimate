@@ -394,7 +394,9 @@ func city_tick(dt:float,axis:Vector2,brake:bool,palms:=[Vector3.ZERO,Vector3.ZER
 		city.yaw=wrapf(city.yaw-axis.x*minf(dt,.08)*1.6,-PI,PI)
 		axis.x=0.
 	super.city_tick(dt,axis,brake,palms,tracked)
-	if trip.checkpoint(city,remote,dt,now,host): sound.ring(trip.step,city.pos)
+	if city.pair35:
+		street.heist.tick(self,remote,now)
+	elif trip.checkpoint(city,remote,dt,now,host): sound.ring(trip.step,city.pos)
 	if trip.rider and not host: dash.hide()
 
 func embark_ab():
@@ -499,6 +501,7 @@ func network_choices()->Array:
 			return options
 		options.append("End ride" if link_ab.trip.offered else ("Offer ride   /   10s" if s.self_id==1 else "Request ride   /   10s"))
 		options.append(Copy22.t("restart") if s.self_id==1 and link_ab.trip.step==4 else "Night relay   "+on_off(link_ab.trip.relay))
+		for i in 3: options.append(street.heist.option(i))
 	elif party23.count>1: return group_options23(options)
 	elif journal.has("lock6"):
 		options.append("Waiting for partner" if link_ab.ready else "Enter Port together")
@@ -513,6 +516,7 @@ func stop_ab(reason_ab:=21):
 	tour24=Tour24.new()
 	intro24=-1
 	if stayed:
+		street.heist.cancel(city,Time.get_ticks_msec())
 		street.night.paired=false
 		street.night.apps.story.pairing=false
 		street.night.apps.story.pending=0
@@ -712,8 +716,17 @@ func select():
 				elif journal.has("lock6"):
 					link_ab.ready=true
 					cmd_ab(6,link_ab.event(5,36))
+			12,13,14:
+				if port_ab() and not tour24.city and not s.hidden.has(peer):
+					link_ab.trip.release()
+					link_ab.trip.relay=false
+					street.heist.choose(self,cursor-12,s.self_id==1,now_ab)
+					go("")
+					if not city.pair35 and not street.night.idle(self):
+						notice(street.life.Words.t("busy"),street.life.Words.t("busy"))
+					return
 			11:
-				if port_ab():
+				if port_ab() and not city.pair35:
 					link_ab.trip.toggle(s.self_id==1)
 					go("")
 					return
@@ -917,6 +930,9 @@ func _physics_process(dt:float):
 	for i in 48:
 		var b:PackedByteArray=bridge_ab.pull(ticket_ab,false)
 		if b.size()<3: break
+		if b[1]==0 and b.size()==23 and b[2]==35:
+			if not radio_group and port_ab() and b[0]==peer: street.heist.read(s,peer,b.slice(2),t)
+			continue
 		if b[1]==0 and b.size()==15:
 			if radio_group or b[0]==peer: link_ab.poses.read_cosmetic(s,b[0],b.slice(2),t)
 			continue
@@ -956,13 +972,17 @@ func _physics_process(dt:float):
 	var port:=port_ab()
 	if port:
 		var trip=link_ab.trip
+		if not radio_group:
+			if s.hidden.has(peer): street.heist.cancel(city,t)
+			var pulse35:PackedByteArray=street.heist.packet(s.generation,t,panel!="")
+			if pulse35.size(): cmd_ab(5,pulse35)
 		if trip.offered and not trip.rider and t>=trip.expires:
 			trip.expired=true
 			trip.release()
 		if panel!="": trip.reset_stop()
 		if remote_ab().is_empty(): trip.release()
 		var tx:="MIC" if s.transmitting else "PTT" if s.armed else "MIC OFF"
-		street.night.team_status=tx+"   /   "+("PORT    %d/6"%party23.count if tour24.city else trip.hud(city,s.self_id==1,t))
+		street.night.team_status=tx+"   /   "+("PORT    %d/6"%party23.count if tour24.city else street.heist.hud(city) if city.pair35 else trip.hud(city,s.self_id==1,t))
 	if link_ab.poses.allow(0 if radio_group else peer,t,0,link_ab.Packet.CITY_SIZE if port else link_ab.Packet.SIZE):
 		link_ab.seq+=1
 		var root_ab:=rig.position
@@ -1079,6 +1099,7 @@ func map_crew()->Array:
 	return crew_points
 
 func map_destination(p:Vector3)->Vector3:
+	if port_ab() and city.pair35 and street.heist.step<3: return street.heist.target()
 	if port_ab() and link_ab.trip.step in range(4) and link_ab.trip.relay:
 		return link_ab.trip.ROUTE[link_ab.trip.step]
 	return p

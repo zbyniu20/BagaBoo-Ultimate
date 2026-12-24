@@ -17,6 +17,7 @@ var roof:=false
 var hideout:=false
 var from_rear:=false
 var wing
+var cellar
 
 var imprint:=0
 var sampled:=0.
@@ -105,7 +106,11 @@ func start(app,address:Vector3,type:int):
 			var loc:=Vector3((i%5-2)*.82,1.44+floori(i/5.)*.81,-5.12)
 			w.block(loc,Vector3(.51,.68,.18),GOLD if journal.has("undertow"+str(i)) else "263046","gem")
 		w.block(Vector3(4.22,1.67,1.73),Vector3(.06,3.34,1.67),BLUE)
-	if wing: app.street.life.blocks.decorate(w,journal,address)
+	if wing:
+		app.street.life.blocks.decorate(w,journal,address)
+		if address in app.street.life.blocks.homes:
+			cellar=preload("res://scripts/cellar35.gd").new()
+			cellar.build(w,district,hue,journal)
 	w.bake()
 	w.light("ffdeae")
 	souvenir=w.ink.shape(w,STAMP+Vector3.UP*1.27,Vector3(.54,.87,.54),GOLD,"gem")
@@ -143,6 +148,7 @@ func display(w,p:Vector3,hue:String):
 			for i in 5: w.block(p+Vector3(.36*sin(i*4.),.2+i*.23,.45),Vector3(.38,.21,.17),GOLD if i%2 else BLUE,"gem")
 
 func can(p:Vector3)->bool:
+	if cellar and cellar.inside: return cellar.can(p)
 	if wing and p.y<3 and p.x< -4.65:
 		if p.x< -16.64 or absf(p.z)>5.08: return false
 		for box in walls:
@@ -163,6 +169,9 @@ func locate():
 func update_scene(dt:float):
 	message-=dt
 	clock+=dt
+	if cellar and cellar.inside:
+		cellar.tick(pos,dt)
+		return
 	if wing: wing.tick(pos,dt)
 	if not journal.has(key) and not ready27():
 		if style==3:
@@ -203,6 +212,12 @@ func contract_room(app)->bool:
 	return wing and board.step==board.SEARCH and board.address==wing.address
 
 func action(app):
+	if cellar and cellar.inside:
+		cellar.use(self,app)
+		return
+	if cellar and pos.distance_to(cellar.LIFT)<.95:
+		cellar.transfer(self,app)
+		return
 	if wing and pos.x< -4.7:
 		if pos.distance_to(wing.OUT)<1.32:
 			app.city.pos=wing.address+Vector3.FORWARD*3.35
@@ -266,6 +281,7 @@ func action(app):
 			app.rig.position=pos+Vector3.UP*app.offset
 
 func info(app)->Array:
+	if cellar and cellar.inside: return cellar.info(pos)
 	var f:=focus()
 	var hint:=Txt.t(76)+" ←    ↑ "+Txt.t(77) if roof else "↑ "+Txt.t(75)+"    → "+Txt.t(78)
 	if f>=0: hint="A • "+Txt.t(f)
@@ -286,5 +302,6 @@ func info(app)->Array:
 		hint="←  "+app.line("Zaplecze • włącz zasilanie i odzyskaj dokumenty","Back rooms • restore power and recover the files")
 	var title:=Txt.t(73) if roof else Txt.t(67+style)
 	if hideout and not roof: title=app.street.night.T.t("base")+"   %d / 10"%journal.total("undertow")
+	if cellar and not roof and pos.distance_to(cellar.LIFT)<.95: hint="A / SPACE   ↓   "+cellar.TRAVEL.t(cellar.NAMES[district])
 	var line:String=Coast.NAMES[stop if roof else district][int(app.english)]
 	return [title,Txt.Book.word(line),"$%d    ◆ %d/54"%[app.city.coins,journal.total("seal")],hint,"A / SPACE    •    B / ESC"]

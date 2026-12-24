@@ -199,6 +199,35 @@ func vehicle(parent: Node3D, team: bool, model_id:=0,custom:="") -> Node3D:
 	if model_id==8: paint="407ebb"
 	if model_id==9: paint="d08444"
 	if custom!="": paint=custom
+	if model_id==10:
+		if custom=="": paint="d95736"
+		ink.shape(car,Vector3(0,.63,0),Vector3(.58,.42,1.62),"1c273f")
+		ink.shape(car,Vector3(0,.82,-.26),Vector3(.66,.62,.94),paint,"gem")
+		ink.shape(car,Vector3(0,.96,.46),Vector3(.5,.14,.81),"302039")
+		ink.shape(car,Vector3(0,1.15,-.72),Vector3(.6,.52,.14),"47809b").rotation.x=.39
+		ink.shape(car,Vector3(0,.85,-.91),Vector3(.41,.14,.14),"fff6ac")
+		ink.shape(car,Vector3(0,1.17,-.53),Vector3(.94,.07,.07),"818996")
+		for s in [-1,1]:
+			var axle:=Vector3(0,.36,s*.92)
+			for r in 3:
+				ink.shape(car,axle,Vector3.ONE*([.72,.5,.18][r])+Vector3.UP*[-.46,-.22,.13][r],["151829","606579",paint][r],"pole").rotation.z=PI/2
+			ink.shape(car,Vector3(.19*s,.64,-.79),Vector3(.069,.8,.069),"edab56").rotation.x=.34
+			ink.shape(car,Vector3(.33*s,.42,.55),Vector3(.12,.12,.98),"777489").rotation.x=-.24
+		ink.combine(car,"lynx35"+paint)
+		return car
+	if model_id==11:
+		if custom=="": paint="2bc8b1"
+		ink.shape(car,Vector3(0,.38,.28),Vector3(1.71,.56,2.1),paint)
+		ink.shape(car,Vector3(0,.46,-.73),Vector3(1.75,.59,1.94),paint,"gem")
+		ink.shape(car,Vector3(0,.67,.42),Vector3(1.41,.2,1.39),"203251")
+		ink.shape(car,Vector3(0,1.,-.37),Vector3(1.46,.54,.11),"6394aa").rotation.x=.32
+		for s in [-1,1]:
+			ink.shape(car,Vector3(.43*s,.86,.61),Vector3(.48,.52,.43),"fff0bc")
+			ink.shape(car,Vector3(.42*s,.49,1.47),Vector3(.42,.91,.32),"242c45")
+			ink.shape(car,Vector3(.83*s,.66,.29),Vector3(.12,.14,2.22),"ffbf57")
+			ink.shape(car,Vector3(.45*s,.68,-.96),Vector3(.11,.12,1.42),"ffbf57").rotation.y=.57*s
+		ink.combine(car,"manta35"+paint)
+		return car
 	if model_id in [6,7]:
 		var bike:=model_id==6
 		ink.shape(car,Vector3(0,.52,0),Vector3(.49 if bike else 1.65,.32,1.68 if bike else 2.64),paint)
