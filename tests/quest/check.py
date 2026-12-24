@@ -153,7 +153,7 @@ class Checks(unittest.TestCase):
             p.stage(out,sdk,self.meta if diag else self.client,voice,diag)
             build=out/"game/android/build"
             preset=(out/"game/export_presets.cfg").read_text()
-            self.assertIn("version/code="+("119" if diag else "120"),preset)
+            self.assertIn("version/code="+("119" if diag else "121"),preset)
             self.assertIn("permissions/record_audio="+str(voice).lower(),preset)
             self.assertTrue((out/"game/quest/entry.gd").is_file())
             self.assertFalse((build/"vendor/arm64-v8a/libother.so").exists())

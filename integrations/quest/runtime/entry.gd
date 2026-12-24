@@ -11,6 +11,17 @@ const Tour24=preload("tour24.gd")
 const Night24=preload("night24.gd")
 var shift24:=Shift24.new()
 var tour24:=Tour24.new()
+const Field26=preload("field26.gd")
+const Yard26=preload("yard26.gd")
+var field26:=Field26.new()
+var yard26:Yard26
+var home26:=Transform3D.IDENTITY
+var time26:=0
+var count26:=0.
+var refresh26:=90
+var last_field26:=[]
+var last_board26:=0
+var local_time26:=0.
 var set24:Node3D
 var intro24:=-1
 var station_text24:=[]
@@ -52,6 +63,8 @@ func roster23(msg:String,t:int)->bool:
 	if seat_ids23==aliases and gen==admission23.roster: return s.self_id==local
 	for k in seat_ids23.size():
 		params23[seat_ids23[k]]=[s.muted.has(k+1),s.hidden.has(k+1),s.levels.get(k+1,1.)]
+	leave26()
+	field26=Field26.new()
 	var continuing=party23.me==1 and local==1
 	tour24=Tour24.new()
 	shift24.weak=false
@@ -164,12 +177,47 @@ func group_options23(options:Array)->Array:
 			elif not g.request.is_empty(): action_label=label_ab(20)
 			if i==0: options[1]=action_label
 			else: options.insert(1+i,action_label)
+	var f=field26
+	f.menu_id=-1
+	if g.mode!=Party23.Mode.LIVE:
+		f.menu_id=options.size()
+		var title=f.name_for(Lang.index==1) if f.kind!=f.PORT or journal.has("lock6") else line("Zablokowane","Locked")
+		options.append(title+"   "+on_off(f.vote)+"   %d/%d"%[f.count(f.votes),g.count])
+		if leader:
+			options.append(line("Tryb","Mode")+" • "+title)
+			options.append(line("Trasa","Route")+" • "+["Radar","Foundry","Prism"][f.layout])
+			options.append(line("Poziom","Difficulty")+" • "+str(f.difficulty+1))
+			options.append("Start • "+title)
 	return options
 
 func group_action23()->bool:
 	var g=party23
 	var s=link_ab.session
 	network_choices()
+	var f=field26
+	if f.menu_id>=0 and cursor>=f.menu_id:
+		if tour24.flags or tour24.willing or link_ab.ready or offers23:
+			notice("Anuluj Port i zaproszenia","Cancel Port votes and invites")
+			return true
+		var allowed=journal.has("lock6")
+		if cursor==f.menu_id: f.consent(g,allowed)
+		elif g.me==1:
+			match cursor-f.menu_id:
+				1:
+					f.reset()
+					f.kind=(f.kind+1)%(8 if allowed else 7)
+				2:
+					f.reset()
+					f.layout=(f.layout+1)%3
+				3:
+					f.reset()
+					f.difficulty=(f.difficulty+1)%3
+				4:
+					if not f.start(g,allowed): notice("Czekaj na głosy","Wait for votes")
+		return true
+	if (f.vote or f.votes) and (cursor in [1,12,13,shift24.job_id,shift24.travel_id,shift24.recover_id] or (g.count==2 and cursor==15)):
+		notice("Anuluj gotowość na arenie","Cancel arena votes")
+		return true
 	if cursor==shift24.mic_id:
 		disconnect_voice_ab()
 		if not bridge_ab.has_method("probe_mic") or not bridge_ab.voice_available(ticket_ab):
@@ -181,7 +229,7 @@ func group_action23()->bool:
 		else: notice(label_ab(22),label_ab(22))
 		return true
 	if cursor==shift24.info_id:
-		if shift24.export_summary(g,journal,checkin,zone): notice("Zapisano beta24.json","Saved beta24.json")
+		if shift24.export_summary(g,journal,checkin,zone,last_field26): notice("Zapisano beta26.json","Saved beta26.json")
 		else: notice("Błąd zapisu","Save failed")
 		return true
 	if cursor==shift24.job_id or cursor==shift24.recover_id:
@@ -247,6 +295,13 @@ func group_tick23(t:int)->bool:
 		notice("Połączono • głos wyłączony","Reconnected • voice off")
 	if status==1 and g.me==1 and g.mode==Party23.Mode.LIVE:
 		g.until=maxi(g.until,t+3000)
+	if zone==-1 and g.mode!=Party23.Mode.LIVE:
+		tick26(t)
+		if ticket_ab<0: return false
+		if spatial_active(): return true
+	elif spatial_active() or field26.live:
+		leave26()
+		field26.reset()
 	if g.count>=3:
 		var board=tour24.packet(g,t)
 		if board.size():
@@ -286,7 +341,7 @@ func group_tick23(t:int)->bool:
 	if t>=last_group_ui23:
 		last_group_ui23=t+125
 		if bridge_ab.has_method("level"): shift24.level=bridge_ab.level(ticket_ab)
-		var key=g.summary(t)+str(g.request.size())+str([g.job,shift24.weak,shift24.level,tour24.flags,shift24.probe_until>t,flash_time>0])
+		var key=g.summary(t)+str(g.request.size())+str([field26.votes,field26.kind,field26.layout,field26.difficulty,g.job,shift24.weak,shift24.level,tour24.flags,shift24.probe_until>t,flash_time>0])
 		if display23!=key:
 			display23=key
 			redraw()
@@ -426,6 +481,8 @@ func network_choices()->Array:
 	return options
 
 func stop_ab(reason_ab:=21):
+	leave26()
+	field26=Field26.new()
 	var stayed:=port_ab()
 	clear_stage24()
 	shift24=Shift24.new()
@@ -769,6 +826,7 @@ func parent_menu():
 
 func _process(dt:float):
 	super._process(dt)
+	if spatial_active(): yard26.quality(dt,refresh26)
 	if ticket_ab>0 and panel=="network" and not blocked and (not xr or not checkin.locked): checkin.sample(dt)
 
 func _physics_process(dt:float):
@@ -781,6 +839,9 @@ func _physics_process(dt:float):
 		for id in party23.last_seen: party23.last_seen[id]=Time.get_ticks_msec()
 	super._physics_process(dt)
 	if ticket_ab<0: return
+	if spatial_active() and (blocked or (xr and checkin.locked)):
+		stop_ab()
+		return
 	if not login_ab() or (link_ab.session.phase>=States.LOBBY and not eligible_ab()) or (panel!="network" and not port_ab()) or (xr and not xr_focused):
 		stop_ab()
 		return
@@ -825,7 +886,9 @@ func _physics_process(dt:float):
 					party23.last_seen[id]=t
 					link_ab.seen=t
 			elif b[1]==1:
-				if party23.count>=3 and b.size()==Tour24.SIZE+2:
+				if b.size()==Field26.SIZE+2 and zone==-1 and party23.mode!=Party23.Mode.LIVE:
+					if field26.receive(party23,id,b.slice(2),journal.has("lock6")) and id==1: last_board26=t
+				elif party23.count>=3 and b.size()==Tour24.SIZE+2 and not field26.live:
 					tour24.receive(party23,id,b.slice(2),journal.has("lock6"))
 				elif party23.count==2 and b.size()==11 and b[2]==5: link_ab.receive(id,1,b.slice(2),t)
 				else: party23.receive(id,b.slice(2),t)
@@ -836,7 +899,7 @@ func _physics_process(dt:float):
 		if t-link_ab.seen>12000: stop_ab(16)
 		return
 	if radio_group and not group_tick23(t): return
-	if zone==-1 and link_ab.ready and link_ab.partner_ready and party23.mode!=Party23.Mode.LIVE:
+	if zone==-1 and not spatial_active() and link_ab.ready and link_ab.partner_ready and party23.mode!=Party23.Mode.LIVE:
 		embark_ab()
 		radio_group=false
 	if s.hidden.has(peer): link_ab.trip.release()
@@ -852,7 +915,12 @@ func _physics_process(dt:float):
 		street.night.team_status=tx+"   /   "+("PORT    %d/6"%party23.count if tour24.city else trip.hud(city,s.self_id==1,t))
 	if link_ab.poses.allow(0 if radio_group else peer,t,0,link_ab.Packet.CITY_SIZE if port else link_ab.Packet.SIZE):
 		link_ab.seq+=1
-		var pose_ab:=link_ab.Packet.encode(s.generation,link_ab.seq,t,s.zone,[rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position],[cam.global_basis,hands[0].global_basis,hands[1].global_basis],-1,link_ab.trip.state(city) if port else [])
+		var root_ab:=rig.position
+		var bias_ab:=Vector3.ZERO
+		if spatial_active():
+			root_ab.y-=offset
+			bias_ab.y=offset
+		var pose_ab:=link_ab.Packet.encode(s.generation,link_ab.seq,t,s.zone,[root_ab,rig.basis*cam.position+bias_ab,rig.basis*hands[0].position+bias_ab,rig.basis*hands[1].position+bias_ab],[cam.global_basis,hands[0].global_basis,hands[1].global_basis],-1,link_ab.trip.state(city) if port else [])
 		if pose_ab.size():
 			# A paused partner cannot satisfy a stop or drive the other seat.
 			if port and panel!="": pose_ab[link_ab.Packet.SIZE+3]&=1
@@ -863,18 +931,19 @@ func _physics_process(dt:float):
 	party_ab.guest=s.self_id
 	party_ab.personal=s.personal
 	party_ab.seat=peer if port and link_ab.trip.rider else 0
-	party_ab.team=link_ab.poses.rows(s,t) if port else link_ab.poses.station_rows(s,t)
-	if radio_group and not port and party23.count>2:
+	party_ab.team=link_ab.poses.rows(s,t) if port or spatial_active() else link_ab.poses.station_rows(s,t)
+	if radio_group and not port and not spatial_active() and party23.count>2:
 		for row in party_ab.team:
 			var seat=posmod(row[0]-s.self_id,party23.count)
 			row[2][0]+=(seat-party23.count*.5)*1.12
 			row[2][2]-=.8
 	party_ab.remote_speakers=s.speaking
-	actors_ab.update(party_ab,s.zone,rig.position,dt)
-	if radio_group and not port: station_tags23()
+	actors_ab.update(party_ab,s.zone,rig.position,dt,spatial_active())
+	if spatial_active(): labels26()
+	if radio_group and not port and not spatial_active(): station_tags23()
 	for id in actors_ab.actors:
-		if link_ab.poses.peers.has(id): link_ab.poses.orient(id,actors_ab.actors[id],dt,not port)
-	if not port and s.ledger.has("door0") and not is_instance_valid(lamp_ab):
+		if link_ab.poses.peers.has(id): link_ab.poses.orient(id,actors_ab.actors[id],dt,not port and not spatial_active())
+	if not port and not spatial_active() and s.ledger.has("door0") and not is_instance_valid(lamp_ab):
 		lamp_ab=Node3D.new()
 		add_child(lamp_ab)
 		lamp_ab.position=rig.position+rig.basis*Vector3(0,0,-2.5)
@@ -903,6 +972,9 @@ func _physics_process(dt:float):
 	if old_tx!=s.transmitting or old_rx!=last_rx_ab: redraw()
 
 func redraw():
+	if spatial_active():
+		hud26()
+		return
 	if panel!="network" or party23.count<2 or zone!=-1 or not hud:
 		super.redraw()
 		return
@@ -914,6 +986,10 @@ func redraw():
 	var guide=party23.hint(Lang.index==1)
 	if party23.mode==Party23.Mode.WON: guide=line("Sukces • rewanż lub zmiana misji","Success • rematch or change mission")
 	if party23.mode==Party23.Mode.LOST: guide=line("Porażka • spróbuj ponownie","Failed • try again")
+	if field26.menu_id>=0 and cursor>=field26.menu_id:
+		heading="ARENA • %d / %d"%[field26.count(field26.votes),party23.count]
+		guide=line("A • głos na tryb, gospodarz startuje","A • vote for mode, host starts") if cursor==field26.menu_id else line("Zmiana kasuje głosy","Changes reset votes")
+		hint=["Radar","Foundry","Prism"][field26.layout]+"  •  "+line("Poziom ","Difficulty ")+str(field26.difficulty+1)
 	if flash_time>0: hint=flash
 	if journal.failed: hint=Copy22.t("again")
 	hud.categories([],cursor)
@@ -934,3 +1010,128 @@ func end_session():
 
 func _exit_tree():
 	if ticket_ab>0 and bridge_ab: bridge_ab.stop_session()
+
+func spatial_active()->bool: return is_instance_valid(yard26)
+func spatial_moving()->bool: return spatial_active() and (yard26.motion.drift.length()>.3 or absf(yard26.speed26)>.3)
+func spatial_air()->bool: return spatial_active() and yard26.motion.height>.085
+func spatial_step(dt,palms,tracked,move,axis,action,back):
+	yard26.move26(self,dt,palms,tracked,move,axis,action,back)
+
+func leave26():
+	if not spatial_active(): return
+	last_field26=[field26.kind,field26.layout,field26.difficulty,yard26.peak_tier,refresh26]
+	yard26.queue_free()
+	if is_instance_valid(lamp_ab): lamp_ab.show()
+	yard26=null
+	for id in actors_ab.actors.keys(): actors_ab.drop(id)
+	link_ab.poses.peers.clear()
+	if is_instance_valid(world): world.show()
+	rig.transform=home26
+	release_hands()
+	cursor=1
+	display23=""
+	down=true
+
+func tick26(t:int):
+	var g=party23
+	var f=field26
+	var s=link_ab.session
+	var dt:=clampf((t-time26)*.001,0.,.1)
+	time26=t
+	if f.inputs&8 and g.me==1: f.reset()
+	if f.live and g.me!=1 and t-last_board26>3500:
+		# Lost reliable host state. Leave the session instead of replaying input.
+		stop_ab(16)
+		return
+	if f.live and not spatial_active():
+		clear_stage24()
+		home26=rig.transform
+		world.hide()
+		if is_instance_valid(lamp_ab): lamp_ab.hide()
+		for id in actors_ab.actors.keys(): actors_ab.drop(id)
+		link_ab.poses.peers.clear()
+		var runtime=XRServer.find_interface("OpenXR") if xr else null
+		if runtime and runtime.has_method("get_display_refresh_rate"):
+			var rate:float=runtime.get_display_refresh_rate()
+			refresh26=72 if rate>0 and rate<80 else 90
+		yard26=Yard26.new()
+		add_child(yard26)
+		yard26.build26(island,f,g,actors_ab)
+		local_time26=f.elapsed
+		rig.transform=Transform3D(Basis.IDENTITY,yard26.foot+Vector3.UP*offset)
+		release_hands()
+		count26=0.
+	if not f.live: leave26()
+	if spatial_active():
+		if not shift24.weak:
+			f.crew_at.clear()
+			f.crew_at[g.me]=yard26.previous
+			for id in link_ab.poses.peers:
+				var peer=link_ab.poses.peers[id]
+				if peer.until>=t and absf(peer.at.x)<18. and absf(peer.at.z)<18. and absf(peer.at.y)<8.:
+					f.crew_at[id]=peer.at+Vector3(peer.q[0],0,peer.q[2])
+			f.step(g,dt,yard26)
+			if f.result:
+				count26+=dt
+				if count26>7. and g.me==1: f.reset()
+		if g.me!=1 and not shift24.weak:
+			# Smooth the elevator and falling platform between reliable snapshots.
+			local_time26=clampf(local_time26+dt,f.elapsed,f.elapsed+.16)
+		yard26.sync26(dt,setting("quiet_effects"),local_time26 if g.me!=1 else f.elapsed)
+	var board=f.packet(g,t)
+	if board.size():
+		for id in s.members:
+			if id!=g.me and (id==1 or g.me==1): bridge_ab.command(ticket_ab,6,id,board)
+
+func labels26():
+	var f=field26
+	for k in yard26.cars:
+		var car=yard26.cars[k]
+		car.visible=bool(f.driving&f.bit(k)) and f.crew_at.has(k) and not link_ab.session.hidden.has(k)
+		if not car.visible: continue
+		var p:Vector3=f.crew_at[k]
+		var d:Vector3=p-car.position
+		if d.length()>.02: car.rotation.y=atan2(-d.x,-d.z)
+		car.position=p
+		if k==party23.me:
+			car.rotation.y=yard26.steer
+			car.visible=false
+	for id in actors_ab.actors:
+		var actor=actors_ab.actors[id]
+		var role=" ●" if f.marked&f.bit(id) else ""
+		actor.tag.text="#%d"%id+role+[""," L"," R"," ↑↑"][f.signals.get(id,0)]
+		actor.tag.modulate=Color("ff6162" if role!="" else "37eed1")
+
+func hud26():
+	var f=field26
+	var me=party23.me
+	var action=line("A • użyj","A • use")
+	if f.kind==f.PORT: action=line("A • auto | lewy drążek • jedź","A • car | left stick • drive")
+	var hint=""
+	match f.kind:
+		f.SEEK,f.INFECTION:
+			hint=line("Łap","Tag") if f.marked&f.bit(me) else line("Uciekaj","Run")
+			if f.kind==f.SEEK and f.elapsed<15.: hint+=" • %ds"%ceili(15.-f.elapsed)
+			hint+="   %d/%d"%[f.count(f.marked),party23.count]
+		f.LAVA: hint=line("Na podesty!","Climb!") if f.lava() else line("Znajdź podest","Find high ground")
+		f.PORT: hint=line("Jedź do znacznika i wciśnij A","Drive to beacon and press A")+" %d/6"%f.task
+		f.ROAM: hint=line("Zbadaj tunele i podesty","Explore tunnels and platforms")
+		_:
+			if f.kind==f.RESCUE and f.marked: hint=line("A przy oznaczonym graczu","A near marked player")
+			elif f.switches&3!=3: hint=line("Dźwignie I i II","Levers I and II")
+			elif f.kind==f.HUNT: hint=line("A blisko łowcy","A near hunter")+" %d/6"%f.task
+			elif f.kind==f.ESCAPE and not f.switches&4: hint=line("Szuflada III na piętrze","Drawer III upstairs")
+			elif not f.switches&8: hint=line("Dwie osoby • trzymaj A przy ×2","Pair up • hold A at ×2")+" %.1f/2"%f.hold
+			else: hint=line("Wszyscy do bramy","All to the gate")
+	if f.frozen(me): hint=line("Czekaj","Wait")+" • "+hint
+	if f.result: hint=line("Cel osiągnięty","Goal reached") if f.result==1 else line("Koniec rundy","Round over")
+	if f.kind==f.LAVA and not f.lava():
+		hint+=" • %ds"%ceili((22.-f.difficulty-f.elapsed) if f.elapsed<12. else (10.-f.difficulty-fmod(f.elapsed-12.,18.)))
+	if f.kind==f.SEEK and me!=f.first and f.marked&f.bit(me): hint=line("Złapany • obserwuj","Caught • spectate")
+	if f.kind==f.LAVA and f.frozen(me): hint=line("Poza grą • obserwuj","Out • spectate")
+	if f.result and f.kind in [f.SEEK,f.INFECTION]:
+		hint=line("Wszyscy złapani","All caught") if f.result==1 else line("Uciekinierzy wygrali","Runners win")
+	if shift24.weak: hint=line("Czekam na sieć","Reconnecting")
+	var tx="MIC" if link_ab.session.transmitting else "PTT" if link_ab.session.armed else "MIC OFF"
+	hud.categories([],0)
+	hud.show_text([f.name_for(Lang.index==1)+" • %ds   "%int(f.elapsed)+tx,"","",hint,action+line("   B • powrót grupy","   B • return group")],false)

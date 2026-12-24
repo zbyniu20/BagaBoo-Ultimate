@@ -71,9 +71,10 @@ func hand(parent: Node3D, side: float, color: String) -> Node3D:
 	for k in 3: shape(palm,Vector3(.035*(k-1),.052,.014),Vector3(.009,.009,.05),MINT)
 	return palm
 
-func flex(palm: Node3D,strength: float):
+func flex(palm: Node3D,strength: float,index_curl:=-1.):
 	var t:=clampf(strength,0,1)
 	for i in range(1,4):
+		t=clampf(index_curl if i==1 and index_curl>=0 else strength,0.,1.)
 		var finger: Node3D=palm.get_child(i)
 		finger.rotation.x=-1.38*t
 		finger.position.y=-.048*t

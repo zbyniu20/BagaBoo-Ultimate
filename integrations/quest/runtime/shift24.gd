@@ -57,10 +57,10 @@ func monitor(p,t:int)->int:
 		return 2
 	return 0
 
-func export_summary(p,j,checkin,zone:int)->bool:
-	var out=FileAccess.open("user://beta24.json",FileAccess.WRITE)
+func export_summary(p,j,checkin,zone:int,arena:=[])->bool:
+	var out=FileAccess.open("user://beta26.json",FileAccess.WRITE)
 	if not out: return false
-	var report={"schema":1,"candidate":120,"players":p.count,"activity":p.job,"zone":zone,
+	var report={"schema":2,"arena":arena,"candidate":121,"players":p.count,"activity":p.job,"zone":zone,
 		"round":p.round_id,"stage":p.beat,"interruptions":drops,"resumed":recovered,
 		"longest_gap_ms":worst,"frames":checkin.frames,"p95_ms":checkin.percentile(95),
 		"p99_ms":checkin.percentile(99),"slow":checkin.over72,"tracking_losses":checkin.losses,

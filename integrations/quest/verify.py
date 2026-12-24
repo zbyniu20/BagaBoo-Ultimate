@@ -44,7 +44,7 @@ def inspect(path,voice=False,review=None,meta=None):
     tool("zipalign","-c","-P","16","4",path)
     with zipfile.ZipFile(path) as z:
         names=z.namelist()
-        for module in ("arrival","signal_party","shift24","tour24","night24"):
+        for module in ("arrival","signal_party","shift24","tour24","night24","field26","yard26"):
             require((f"assets/quest/{module}.gdc" in names)==online,"private group runtime")
         require(not any(n.startswith(("assets/tests/","assets/tools/")) or "party23.gd" in n for n in names),"test data")
         require(len(names)==len(set(names)),"duplicate archive entries")

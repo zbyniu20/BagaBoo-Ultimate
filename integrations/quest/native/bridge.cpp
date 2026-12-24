@@ -201,7 +201,7 @@ bool createLobby() {
     o.PermissionLevel=EOS_ELobbyPermissionLevel::EOS_LPL_INVITEONLY;
     o.bDisableHostMigration=EOS_TRUE; o.bEnableJoinById=EOS_FALSE;
     o.bAllowInvites=EOS_TRUE; o.bPresenceEnabled=EOS_FALSE;
-    o.BucketId="BagaQuest24Night";
+    o.BucketId="BagaQuest26Yard";
 #ifdef BAGA_RTC
     o.bEnableRTCRoom=EOS_TRUE; o.LocalRTCOptions=&localRTC;
     o.RTCRoomJoinActionType=EOS_ELobbyRTCRoomJoinActionType::EOS_LRRJAT_ManualJoin;
@@ -232,7 +232,7 @@ bool answerInvite(bool accept) {
     EOS_LobbyDetails_Info* info=nullptr;
     bool ok=EOS_LobbyDetails_CopyInfo(details,&read,&info)==EOS_EResult::EOS_Success && info &&
         !info->bAllowJoinById && info->PermissionLevel==EOS_ELobbyPermissionLevel::EOS_LPL_INVITEONLY && info->MaxMembers==6 && info->LobbyOwnerUserId==target &&
-        info->BucketId && !strcmp(info->BucketId,"BagaQuest24Night");
+        info->BucketId && !strcmp(info->BucketId,"BagaQuest26Yard");
 #ifdef BAGA_RTC
     ok=ok && info->bRTCRoomEnabled;
 #else
@@ -299,7 +299,7 @@ extern "C" JNIEXPORT jboolean JNICALL API(open)(JNIEnv* env,jobject,jobject ctx,
         android.OptionalInternalDirectory=cachePath.c_str();
         EOS_InitializeOptions init{};
         init.ApiVersion=EOS_INITIALIZE_API_LATEST;
-        init.ProductName="BagaBooUltimate"; init.ProductVersion="24.0.0";
+        init.ProductName="BagaBooUltimate"; init.ProductVersion="26.2.0";
         init.SystemInitializeOptions=&android;
         initialized=EOS_Initialize(&init)==EOS_EResult::EOS_Success;
         if (!initialized) return false;
@@ -325,7 +325,7 @@ extern "C" JNIEXPORT jboolean JNICALL API(open)(JNIEnv* env,jobject,jobject ctx,
     relay.ApiVersion=EOS_P2P_SETRELAYCONTROL_API_LATEST; relay.RelayControl=EOS_ERelayControl::EOS_RC_ForceRelays;
     if (EOS_P2P_SetRelayControl(transport,&relay)!=EOS_EResult::EOS_Success) return false;
     socketId.ApiVersion=EOS_P2P_SOCKETID_API_LATEST;
-    strcpy(socketId.SocketName,"BagaParty24");
+    strcpy(socketId.SocketName,"BagaParty26");
     EOS_Connect_AddNotifyAuthExpirationOptions exp{};
     exp.ApiVersion=EOS_CONNECT_ADDNOTIFYAUTHEXPIRATION_API_LATEST;
     expiry=EOS_Connect_AddNotifyAuthExpiration(connectApi,&exp,context(),expiring);

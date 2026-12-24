@@ -29,6 +29,8 @@ python3 tests/quest/duo22.py "$work/game"
 run_test --script "$PWD/tests/quest/party_policy.gd"
 run_test --script "$PWD/tests/quest/shift24.gd"
 run_test --script "$PWD/tests/quest/recovery24.gd"
+run_test --script "$PWD/tests/quest/field26.gd"
+QUEST_FIELD26=1 python3 tests/quest/party23.py "$work/game" 2 3 4 5 6
 run_test --script "$PWD/tests/quest/party23.gd" -- cycles
 python3 tests/quest/party23.py "$work/game"
 QUEST_SHIFT24=1 python3 tests/quest/party23.py "$work/game" 3 6

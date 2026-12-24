@@ -7,6 +7,14 @@ const MAX_HORIZONTAL := 4.65
 const MAX_VERTICAL := 4.9
 const WINDOW := .055
 const CELL := 2.0
+enum Surface { WOOD, STEEL, ICE, WET }
+const TRACTION:=[1.,.83,.24,.55]
+const DRAG:=[10.,6.,.95,3.8]
+var floor_kind:=Surface.WOOD
+var material:=[0,0]
+var sliding:=0
+var rail_time:=0.
+var rail_cool:=0.
 var grid := {}
 var previous := [Vector3.ZERO,Vector3.ZERO]
 var ready := [false,false]
@@ -26,6 +34,9 @@ var rise := 0.
 
 func reset():
 	ready.fill(false)
+	rail_time=0.
+	rail_cool=0.
+	sliding=0
 	normals.fill(Vector3.ZERO)
 	impact.fill(0.)
 	drift=Vector3.ZERO
@@ -38,13 +49,13 @@ func reset():
 func cell(p:Vector3)->Vector2i:
 	return Vector2i(floori(p.x/CELL),floori(p.z/CELL))
 
-func add_box(center:Vector3,size:Vector3,rotation:=Vector3.ZERO):
+func add_box(center:Vector3,size:Vector3,rotation:=Vector3.ZERO,surface:=Surface.WOOD):
 	var xf:=Transform3D(Basis.from_euler(rotation),center)
 	var box:=AABB(-size*.5,size).grow(RADIUS)
 	var bounds:AABB=(xf*box).grow(.26)
 	var a:=cell(bounds.position)
 	var b:=cell(bounds.end)
-	var item:=[xf,xf.inverse(),box]
+	var item:=[xf,xf.inverse(),box,clampi(surface,0,3)]
 	for x in range(a.x,b.x+1):
 		for z in range(a.y,b.y+1):
 			var key:=Vector2i(x,z)
@@ -62,6 +73,7 @@ static func reach(hand:Vector3,head:Vector3)->Vector3:
 
 func contact(i:int,point:Vector3,start:Vector3,floor_y:float,ground:Callable)->Vector3:
 	display[i]=point
+	material[i]=floor_kind
 	var normal:=Vector3.ZERO
 	var on_floor:=point.y<=floor_y+RADIUS
 	if on_floor and (not ground.is_valid() or ground.call(Vector3(point.x,floor_y,point.z))):
@@ -73,7 +85,12 @@ func contact(i:int,point:Vector3,start:Vector3,floor_y:float,ground:Callable)->V
 		var box:AABB=item[2]
 		var local:Vector3=item[1]*point
 		var touch:Vector3=local
-		if not box.has_point(local):
+		var old:Vector3=item[1]*start
+		if old!=local and not box.has_point(old):
+			var first_hit=box.intersects_segment(old,local)
+			if first_hit!=null: touch=first_hit
+			elif not box.has_point(local): continue
+		elif not box.has_point(local):
 			var hit=box.intersects_segment(item[1]*start,local)
 			if hit==null or normals[i]!=Vector3.ZERO: continue
 			touch=hit
@@ -85,6 +102,7 @@ func contact(i:int,point:Vector3,start:Vector3,floor_y:float,ground:Callable)->V
 				gap=dist
 				side=Vector3.ZERO
 				side[axis]=1. if touch[axis]>=0 else -1.
+		material[i]=item[3]
 		normal=item[0].basis*side
 		display[i]=item[0]*(touch+side*gap)
 		break
@@ -97,6 +115,8 @@ func sample(hands:Array,valid:Array,dt:float,head:Vector3,basis:Basis,origin:Vec
 	if not is_finite(dt) or dt<=0 or dt>.055 or not head.is_finite() or not basis.is_finite():
 		reset()
 		return Vector3.ZERO
+	rail_time=maxf(0.,rail_time-dt)
+	rail_cool=maxf(0.,rail_cool-dt)
 	var count:=0
 	var sum:=Vector3.ZERO
 	var lost:=false
@@ -116,7 +136,7 @@ func sample(hands:Array,valid:Array,dt:float,head:Vector3,basis:Basis,origin:Vec
 		previous[i]=tip
 		var point:=base+tip
 		var before:Vector3=normals[i]
-		var n:=contact(i,point,point-d if seen and not discontinuity else point,origin.y,ground)
+		var n:=contact(i,point,anchors[i] if seen and not discontinuity and before!=Vector3.ZERO else (point-d if seen and not discontinuity else point),origin.y,ground)
 		normals[i]=n
 		if discontinuity:
 			anchors[i]=display[i]
@@ -146,7 +166,12 @@ func sample(hands:Array,valid:Array,dt:float,head:Vector3,basis:Basis,origin:Vec
 			tangent.y=maxf(0.,tangent.y-.45)
 		else:
 			tangent*=1.08
-		sum+=tangent+n*outward
+		sliding=material[i]
+		var grip:float=TRACTION[sliding]
+		if wall and tangent.length()>1.4 and lift>.04 and grip>.5 and rail_cool<=0.:
+			rail_time=.28
+			rail_cool=.42
+		sum+=tangent*grip+n*outward*(1.12 if wall else 1.)
 		count+=1
 	if lost and count==0:
 		drift=Vector3.ZERO
@@ -170,11 +195,11 @@ func sample(hands:Array,valid:Array,dt:float,head:Vector3,basis:Basis,origin:Vec
 			pushing=false
 			average=Vector3.ZERO
 			age=0.
-		drift=drift.move_toward(Vector3.ZERO,dt*(.85 if lift>.01 else 10.))
+		drift=drift.move_toward(Vector3.ZERO,dt*(.85 if lift>.01 else DRAG[sliding]))
 	return drift*dt
 
 func bounce(dt:float):
 	if launch>0. and (height==0. or (wall_push and rise<0.)): rise=launch
-	rise=maxf(-5.,rise-9.81*dt)
+	rise=maxf(-5.,rise-(3.4 if rail_time>0. and rise<0. else 9.81)*dt)
 	height=maxf(0.,height+rise*dt)
 	if height<=0.: rise=0.

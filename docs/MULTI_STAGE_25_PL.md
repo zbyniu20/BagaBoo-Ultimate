@@ -3,7 +3,6 @@
 Kod eksperymentalny do prób na Quest 3 i 3S. Bazą jest [wariant prywatnej bety 24](https://github.com/zbyniu20/BagaBoo-Ultimate/tree/c3acd14c6d7941b14f84e0469b78829476b46e86). Oznaczenie 25 dotyczy zmian w kodzie. Identyfikator pakietu i numer kompilacji Android pozostają bez zmian.
 
 
-Kadr testowy z Godota pokazuje pozycję stojącą, obniżenie ciała i uniesienie ręki. Do rozwiązania pozy użyto symulowanych współrzędnych głowy i dłoni. Widok w goglach może się różnić.
 
 ## Co pokazało porównanie
 

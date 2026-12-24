@@ -82,7 +82,7 @@ func run():
 	var stats=preload("res://scripts/flight_check.gd").new()
 	stats.sample(.02)
 	check(shift.export_summary(p,restored,stats,-1),"report")
-	var report=JSON.parse_string(FileAccess.get_file_as_string("user://beta24.json"))
+	var report=JSON.parse_string(FileAccess.get_file_as_string("user://beta26.json"))
 	check(report is Dictionary and report.players==3 and report.interruptions==1 and report.p95_ms==20 and not report.has("identity"),"report fields")
 	for suffix in ["",".new",".bak",".reserve"]: damage(fn+suffix)
 	var bad=Journal.new(fn)

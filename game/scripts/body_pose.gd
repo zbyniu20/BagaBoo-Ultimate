@@ -8,6 +8,9 @@ const JOINTS:=[XRBodyTracker.JOINT_CHEST,XRBodyTracker.JOINT_HIPS,XRBodyTracker.
 var source:XRBodyTracker
 var refresh:=0.
 var joints:={}
+var arm:=[.476,.476]
+var recovery:=[1.,1.]
+var observed:=[false,false]
 var facing:=0.
 var last:=Vector3.ZERO
 var speed:=Vector3.ZERO
@@ -23,6 +26,8 @@ var feet:=[Vector3.ZERO,Vector3.ZERO]
 
 func reset():
 	fresh=true
+	observed.fill(false)
+	recovery.fill(1.)
 	phase=0.
 	speed=Vector3.ZERO
 	joints.clear()
@@ -85,6 +90,7 @@ func update(head:Vector3,yaw:float,palms:Array,valid:Array,root:Vector3,dt:float
 	if joints.has(XRBodyTracker.JOINT_LEFT_UPPER_ARM) and joints.has(XRBodyTracker.JOINT_RIGHT_UPPER_ARM):
 		var span:Vector3=joints[XRBodyTracker.JOINT_RIGHT_UPPER_ARM]-joints[XRBodyTracker.JOINT_LEFT_UPPER_ARM]
 		if span.length()>.16: target=atan2(-span.z,span.x)
+	var initial:=fresh
 	var weight:=1. if fresh else 1.-exp(-8.*dt)
 	facing=lerp_angle(facing,target,weight)
 	fresh=false
@@ -107,10 +113,21 @@ func update(head:Vector3,yaw:float,palms:Array,valid:Array,root:Vector3,dt:float
 		var s:=2.*i-1.
 		var default_shoulder:=chest*Vector3(.303*s,.179,.005)
 		var shoulder:=hint(JOINTS[2+i],default_shoulder,.12)
+		var live:bool=valid[i] and palms[i] is Vector3 and palms[i].is_finite()
+		if live:
+			var extension:Vector3=palms[i]-shoulder
+			shoulder+=extension.limit_length(.18)*smoothstep(.48,.98,extension.length())*.36
+			# Estimate each arm only during extended, plausible reaches.
+			var span:=extension.length()
+			if span>.62 and span<1.12 and absf(extension.y)<.43:
+				arm[i]=lerpf(arm[i],clampf(span*.55,.39,.55),1.-exp(-dt*1.7))
+		if live!=observed[i] and not initial: recovery[i]=0.
+		observed[i]=live
+		recovery[i]=minf(1.,recovery[i]+dt*8.)
 		shoulders[i]=shoulder
-		var palm:Vector3=palms[i] if valid[i] else shoulder+forward*Vector3(.12*s,-.69,.13)
-		var elbow:=joint(shoulder,palm,rotation*Vector3(.82*s,-1.,.61),.476)
-		elbows[i]=hint(JOINTS[4+i],elbow,.21)
+		var palm:Vector3=palms[i] if live else shoulder+forward*Vector3(.12*s,-.69,.13)
+		var elbow:=joint(shoulder,palm,rotation*Vector3(.82*s,-1.,.61),arm[i])
+		elbows[i]=elbows[i].lerp(hint(JOINTS[4+i],elbow,.21),recovery[i])
 		var hip:=hips*Vector3(.123*s,0,0)
 		thighs[i]=hip
 		var foot:=hips.origin+forward*Vector3(.18*s,0,-.09-crouch*.45)
@@ -120,6 +137,9 @@ func update(head:Vector3,yaw:float,palms:Array,valid:Array,root:Vector3,dt:float
 		else:
 			foot+=speed.normalized()*(.246*s*cos(phase)*stride)
 			foot.y+=.13*maxf(0.,sin(phase)*s)*stride
-		feet[i]=hint(JOINTS[8+i],foot,.35)
+		var target_foot:=hint(JOINTS[8+i],foot,.35)
+		if not initial and not air and not seated and target_foot.distance_to(feet[i])<.28:
+			target_foot=feet[i].lerp(target_foot,1.-exp(-26.*dt))
+		feet[i]=target_foot
 		feet[i].y=maxf(.045,feet[i].y)
 		knees[i]=hint(JOINTS[6+i],joint(hip,feet[i],forward*Vector3(.18*s,0,-1),.385),.17)

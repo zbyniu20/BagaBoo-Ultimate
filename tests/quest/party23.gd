@@ -117,6 +117,9 @@ func run():
 	bridge.events.append(roster)
 	app._physics_process(.02)
 	if app.party23.count!=n or app.room.admin: quit(1);return
+	if OS.get_environment("QUEST_FIELD26")=="1":
+		await expedition26(id,n)
+		return
 	if OS.get_environment("QUEST_SHIFT24")=="1":
 		await expedition24(id,n)
 		return
@@ -364,3 +367,44 @@ func expedition24(id,n):
 	app.queue_free()
 	await create_timer(.2).timeout
 	quit(int(not passed))
+
+func expedition26(id,n):
+	var f=app.field26
+	var g=app.party23
+	var begin=Time.get_ticks_msec()
+	var entered=0
+	var seen=false
+	var moved=false
+	var restored=false
+	var home=app.rig.transform
+	while Time.get_ticks_msec()-begin<18000:
+		app._physics_process(.025)
+		if not bridge.live: break
+		if app.spatial_active():
+			if not entered: entered=Time.get_ticks_msec()
+			if app.actors_ab.actors.size()==n-1 and f.crew_at.size()==n:
+				var all_near=true
+				for peer in app.actors_ab.actors:
+					var here=app.actors_ab.actors[peer].root.position
+					if here.distance_to(f.crew_at[peer])>.12 or here.z<12.: all_near=false
+				seen=seen or all_near
+			if id==1 and Time.get_ticks_msec()-entered>1450 and app.yard26.foot.z>10.9:
+				app.spatial_step(.025,[Vector3.ZERO,Vector3.ZERO],[false,false],Vector2.UP*-1,Vector2.ZERO,false,false)
+			if f.crew_at.has(1) and f.crew_at[1].z<11.3: moved=true
+			if id==2 and Time.get_ticks_msec()-entered>4100:
+				f.inputs|=8
+		elif entered:
+			restored=app.world.visible and app.rig.transform==home and not f.vote
+			break
+		elif app.actors_ab.actors.size()==n-1:
+			app.network_choices()
+			if not f.vote: press(f.menu_id)
+			elif id==1 and f.votes==g.full(): press(f.menu_id+4)
+		await create_timer(.02).timeout
+	var ok=restored and seen and moved and not app.room.admin and app.panel=="network" and not app.link_ab.session.listening
+	print("RADIO23 FIELD26 ",[id,n,entered,seen,moved,restored,bridge.bytes]," result ",int(not ok))
+	app.stop_ab()
+	bridge.udp.close()
+	app.queue_free()
+	await create_timer(.2).timeout
+	quit(int(not ok))

@@ -239,7 +239,7 @@ func drop(id: int):
 	actors[id].root.queue_free()
 	actors.erase(id)
 
-func update(room, zone: int, local: Vector3, dt: float):
+func update(room, zone: int, local: Vector3, dt: float, spatial:=false):
 	if not room.guest and actors.is_empty(): return
 	# During physics catch-up interpolate visible avatars only once per rendered frame.
 	var frame := Engine.get_process_frames()
@@ -320,7 +320,7 @@ func update(room, zone: int, local: Vector3, dt: float):
 			# Keep the driver's view forward clear when everyone spawns in the garage.
 			var slot := (id-1)%30
 			at = local+Vector3((slot%10-4.5)*2.1,0,3.8+floori(slot/10.0)*3.3).rotated(Vector3.UP,row[9])
-		elif near.length()<.86:
+		elif not spatial and near.length()<.86:
 			var angle := TAU*(id%30)/30
 			at = local+Vector3(sin(angle),0,-cos(angle))*(1.3+.38*(id%3))
 		if not a.root.position.is_equal_approx(at):

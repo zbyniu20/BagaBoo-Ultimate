@@ -2137,7 +2137,7 @@ func _notification(what: int):
 
 func _physics_process(dt: float):
 	if not (sim or xr): return
-	if xr and (checkin.locked or blocked or not xr_focused or panel!="" or room.access.category=="CHILD"):
+	if xr and (checkin.locked or blocked or not xr_focused or (panel!="" and not spatial_active()) or room.access.category=="CHILD"):
 		crew.hide_body()
 	room.access.tick(dt)
 	gentle_haptics=setting("quiet_effects")
@@ -2225,7 +2225,7 @@ func _physics_process(dt: float):
 			shortcut=shortcut or controllers[1].is_button_pressed("primary_click")
 		var current := accept or back or menu or shortcut
 		var closing := panel!=""
-		if not down:
+		if not down and not spatial_active():
 			if menu or (back and (panel!="" or zone!=0)): parent_menu()
 			elif shortcut: toggle_handset()
 			elif accept and panel!="": select()
@@ -2245,7 +2245,8 @@ func _physics_process(dt: float):
 			last_steer=stamp+(.48 if stamp-last_steer>.18 else .17)
 			stick=true
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
-			if panel!="": cursor+=shift
+			if spatial_active(): pass
+			elif panel!="": cursor+=shift
 			elif hunt and absf(axis.x)>.65:
 				release_hands()
 				hunt.turn(rig,cam,-shift*snap_angle())
@@ -2261,7 +2262,7 @@ func _physics_process(dt: float):
 		for i in 2:
 			if not Input.is_key_pressed(KEY_Q if i==0 else KEY_E): palms[i].y = 1.94
 	for i in 2:
-		island.flex(hands[i],grips[i])
+		island.flex(hands[i],grips[i],controllers[i].get_float("trigger") if xr and tracked[i] else -1.)
 		if street and not hunt and panel=="" and city.foot and tracked[i]:
 			var available22:bool=street.night.focus>=0 or street.night.venue>=0 or street.near
 			hands[i].get_child(6).material_override=island.paint(Island.MINT if available22 else (preload("res://scripts/gallery.gd").DYES[glove_id] if glove_id else Island.TEAL))
@@ -2297,11 +2298,13 @@ func _physics_process(dt: float):
 			notice("Odznaka Dzwonnicy!","Bell Tower badge!")
 	else:
 		for i in 2:
-			hands[i].visible = tracked[i] and panel in ["","round","court"]
+			hands[i].visible = tracked[i] and (spatial_active() or panel in ["","round","court"])
 			hands[i].position = palms[i]-Vector3.UP*offset
 		if zone==0:
 			hint.hide()
 			status.hide()
+		elif spatial_active():
+			spatial_step(dt,palms,tracked,move_axis,axis,accept,back or menu)
 		elif zone==-1:
 			gallery.animate(stamp,setting("quiet_effects"))
 			if panel=="mirror": gallery.reflect(crew,cam,[palms[0]-Vector3.UP*offset,palms[1]-Vector3.UP*offset],tracked,worn,offset,dt)
@@ -2336,12 +2339,12 @@ func _physics_process(dt: float):
 	if hunt and city:
 		hunt.safe=setting("quiet_effects")
 		hunt.shell.animate(stamp,rig.position,hunt.safe)
-	elif world: world.animate(stamp,rig.position,setting("quiet_effects"))
+	elif world and not spatial_active(): world.animate(stamp,rig.position,setting("quiet_effects"))
 	if world and world.horizon and panel=="" and not hunt:
 		var danger:bool=walk.hunter.hunting if walk else city.chasing
 		world.horizon.tick(stamp,rig.position,env,danger,setting("quiet_effects"))
-	if xr and panel=="" and not paused and cam.transform.is_finite():
-		var air:bool=(walk!=null and walk.lift>.08) or (zone==-1 and world.motion.height>.08)
+	if xr and (panel=="" or spatial_active()) and not paused and cam.transform.is_finite():
+		var air:bool=spatial_air() or (walk!=null and walk.lift>.08) or (zone==-1 and world.motion.height>.08)
 		crew.local_pose(rig,cam,hands,tracked,offset,dt,city!=null and not hunt and not city.foot,air)
 	elif xr: crew.hide_body()
 	var channel:=37 if walk and current_id.begins_with("card") else zone
@@ -2350,10 +2353,16 @@ func _physics_process(dt: float):
 	if xr:
 		var moving:bool=move_axis.length()>.2 or (city and absf(city.speed)>1.)
 		if world and world.motion.drift.length()>.3: moving=true
-		hud.edge_shade(setting("shade_edges") and panel=="" and moving)
+		if spatial_active(): moving=moving or spatial_moving()
+		hud.edge_shade(setting("shade_edges") and (panel=="" or spatial_active()) and moving)
 	if hud_delay<=0:
 		hud_delay=.07
 		redraw()
+
+func spatial_active()->bool: return false
+func spatial_moving()->bool: return false
+func spatial_air()->bool: return false
+func spatial_step(_dt,_palms,_tracked,_move,_axis,_action,_back): pass
 
 func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked: Array):
 	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt,rig.basis,head_point(),axis.length()>.2)
