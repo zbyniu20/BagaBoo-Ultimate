@@ -67,9 +67,13 @@ def hidden_secret():
         except (getpass.GetPassWarning, EOFError, KeyboardInterrupt, OSError):
             raise Blocked("secret entry cancelled or unavailable") from None
 
-def validate(data, review, voice, *, without_secret=False):
+def validate(data, review, voice, *, without_secret=False, cloud=None):
     check_ids(data)
-    require(set(data)==set(FIELDS) and set(review)==EVIDENCE, "unexpected or missing fields")
+    expected=EVIDENCE | ({"cloud_sha256"} if cloud else set())
+    require(set(data)==set(FIELDS) and set(review)==expected, "unexpected or missing fields")
+    if cloud:
+        key=cloud_key(cloud,data["EOS_DEPLOYMENT_ID"])
+        require(review["cloud_sha256"]==hashlib.sha256(key.encode()).hexdigest(),"different cloud key")
     for k in FIELDS:
         v=data[k]
         if k == SECRET and without_secret:
@@ -196,7 +200,27 @@ def wire(game,diagnostic=False):
     end=src.index('\t\t\t"type":',start)
     director.write_text(src[:start]+'\t\t\t"network": extra=call("hint_ab")\n'+src[end:])
 
-def stage(dest,sdk,data,voice,diagnostic=False):
+def cloud_key(path, deployment):
+    doc=private(path)
+    require(set(doc)=={"PDS_KEY","EOS_DEPLOYMENT_ID","own_files_read_write_only","meta_backup_reviewed"}
+            and doc["EOS_DEPLOYMENT_ID"]==deployment and doc["own_files_read_write_only"] is True
+            and doc["meta_backup_reviewed"] is True, "cloud deployment review")
+    key=doc["PDS_KEY"]
+    require(type(key) is str and re.fullmatch(r"[a-fA-F0-9]{64}",key)
+            and len(set(key.lower()))>=8, "cloud encryption key")
+    return key
+
+# Only progress and three prior snapshots. Never include EOS cache, profile links,
+# diagnostic files, preferences, private build material or microphone data.
+BACKUP_INCLUDE='<include domain="file" path="station59.json.timeline"/>'
+BACKUPS={
+    "station_backup": "<full-backup-content>"+BACKUP_INCLUDE+"</full-backup-content>",
+    "station_extract": "<data-extraction-rules><cloud-backup>"+BACKUP_INCLUDE+
+        "</cloud-backup><device-transfer>"+BACKUP_INCLUDE+"</device-transfer></data-extraction-rules>"
+}
+
+def stage(dest,sdk,data,voice,diagnostic=False,cloud=None):
+    require(not (cloud and diagnostic),"no cloud in diagnostic profile")
     profile=DIAG if diagnostic else PROFILE
     plugin="BagaProbe" if diagnostic else "BagaQuest"
     dest=outside(dest)
@@ -241,6 +265,14 @@ def stage(dest,sdk,data,voice,diagnostic=False):
             (build/"config/probe.txt").write_text(data["META_APP_ID"])
         else:
             cfg={**data,"VOICE":voice,"EOS_JAVA_CLASS":java_class(sdk/"eos-sdk.aar",build/"vendor/eos-sdk.aar")}
+            if cloud:
+                cfg["PDS_KEY"]=cloud_key(cloud,data["EOS_DEPLOYMENT_ID"])
+                xml=build/"station-res/xml"
+                xml.mkdir(parents=True)
+                for name,rules in BACKUPS.items(): (xml/(name+".xml")).write_text(rules)
+                gradle+="\nandroid.sourceSets.main.res.srcDirs += ['station-res']\n"
+                with (build/"native/CMakeLists.txt").open("a") as out:
+                    out.write("\ntarget_compile_definitions(bagaquest PRIVATE BAGA_PDS=1)\n")
             (build/"config/quest.json").write_text(json.dumps(cfg,separators=(',',':')))
         with (build/"build.gradle").open("a") as out:
             out.write("\n"+gradle)
@@ -254,6 +286,7 @@ def stage(dest,sdk,data,voice,diagnostic=False):
 def main():
     parser=argparse.ArgumentParser()
     for arg in ("sdk","client","review","out"): parser.add_argument("--"+arg,type=Path)
+    parser.add_argument("--cloud-file",type=Path)
     parser.add_argument("--voice",action="store_true")
     parser.add_argument("--diagnostic",action="store_true")
     mode=parser.add_mutually_exclusive_group()
@@ -262,6 +295,9 @@ def main():
     mode.add_argument("--prompt-secret",action="store_true",help="read EOS client credential without echo")
     args=parser.parse_args()
     require(not args.check_ids or not (args.out or args.sdk or args.diagnostic), "ID check only")
+    if args.cloud_file:
+        require(not args.check_ids and not args.diagnostic and args.sdk,"private online SDK required")
+        require((args.sdk/"include/eos_playerdatastorage.h").is_file(),"Player Data Storage headers")
     if args.check_ids:
         require(args.client, "client file required")
         data=private(args.client)
@@ -288,9 +324,10 @@ def main():
     require(args.client and args.review and args.client.resolve()!=args.review.resolve(),"separate local client and deployment review required")
     data=private(args.client)
     review=private(args.review)
+    if args.cloud_file: cloud_key(args.cloud_file,data.get("EOS_DEPLOYMENT_ID"))
     require(args.prompt_secret or args.preflight, "use interactive --prompt-secret or --preflight")
     if args.prompt_secret or args.preflight:
-        validate(data,review,args.voice,without_secret=True)
+        validate(data,review,args.voice,without_secret=True,cloud=args.cloud_file)
         if args.preflight:
             require(args.sdk and not args.out, "preflight requires SDK and no output")
             print("Local SDK and review checked. No credentials loaded.")
@@ -298,10 +335,10 @@ def main():
         if args.out:
             require(args.sdk and not outside(args.out).exists(), "SDK and fresh output required")
         data[SECRET]=hidden_secret()
-    validate(data,review,args.voice)
+    validate(data,review,args.voice,cloud=args.cloud_file)
     if args.out:
         require(args.sdk,"missing vendor kit")
-        stage(args.out,args.sdk,data,args.voice)
+        stage(args.out,args.sdk,data,args.voice,cloud=args.cloud_file)
     print("Local profile validated. Portal status is not inferred.")
 
 if __name__=="__main__":

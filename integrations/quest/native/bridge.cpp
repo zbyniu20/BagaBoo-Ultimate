@@ -7,6 +7,9 @@
 #include <eos_connect.h>
 #include <eos_lobby.h>
 #include <eos_p2p.h>
+#ifdef BAGA_PDS
+#include <eos_playerdatastorage.h>
+#endif
 #ifdef BAGA_RTC
 #include <eos_rtc.h>
 #include <eos_rtc_audio.h>
@@ -259,8 +262,17 @@ bool answerInvite(bool accept) {
     if (!ok) resetPair();
     return true;
 }
+bool storageOnly=false;
+#ifdef BAGA_PDS
+#include "storage.inc"
+#endif
 void closeAll() {
-    serial=-1; inspectOnly=false; request=0; pollAccount=0; checkAt=0; step=OFF;
+    storageOnly=false;
+    serial=-1;
+#ifdef BAGA_PDS
+    release30();
+#endif
+    inspectOnly=false; request=0; pollAccount=0; checkAt=0; step=OFF;
     if (platform) {
         if (expiry) EOS_Connect_RemoveNotifyAuthExpiration(connectApi,expiry);
         if (invites) EOS_Lobby_RemoveNotifyLobbyInviteReceived(lobby,invites);
@@ -278,7 +290,13 @@ void closeAll() {
 }
 #define API(name) Java_game_bagaboo_quest_BagaQuest_##name
 extern "C" JNIEXPORT jboolean JNICALL API(open)(JNIEnv* env,jobject,jobject ctx,jint ticket,jstring path,jobjectArray values,jboolean inspect) {
-    if (platform || ticket<1 || env->GetArrayLength(values)!=6) return false;
+    if (platform || ticket<1) return false;
+    const auto count=env->GetArrayLength(values);
+    if (count!=6 && (count!=7 || inspect)) return false;
+    storageOnly=count==7;
+#ifndef BAGA_PDS
+    if (storageOnly) return false;
+#endif
     serial=ticket; inspectOnly=inspect;
     for (int i=0;i<6;++i) {
         auto s=static_cast<jstring>(env->GetObjectArrayElement(values,i));
@@ -315,9 +333,26 @@ extern "C" JNIEXPORT jboolean JNICALL API(open)(JNIEnv* env,jobject,jobject ctx,
     localRTC.ApiVersion=EOS_LOBBY_LOCALRTCOPTIONS_API_LATEST;
     localRTC.bUseManualAudioInput=EOS_TRUE; localRTC.bUseManualAudioOutput=EOS_TRUE;
 #endif
+    std::string encryption;
+    if (storageOnly) {
+        auto key=static_cast<jstring>(env->GetObjectArrayElement(values,6));
+        encryption=str(env,key);
+        env->DeleteLocalRef(key);
+        if (encryption.size()!=64 || encryption.find_first_not_of("0123456789abcdefABCDEF")!=std::string::npos) {
+            zero(encryption); return false;
+        }
+        p.EncryptionKey=encryption.c_str();
+    }
     platform=EOS_Platform_Create(&p);
+    zero(encryption);
     if (!platform) return false;
     connectApi=EOS_Platform_GetConnectInterface(platform);
+    if (storageOnly) {
+        if (!connectApi) return false;
+        step=ENTITLED;
+        request=ovr_Entitlement_GetIsViewerEntitled();
+        return request!=0;
+    }
     lobby=EOS_Platform_GetLobbyInterface(platform);
     transport=EOS_Platform_GetP2PInterface(platform);
     if (!connectApi || !lobby || !transport) return false;
@@ -344,7 +379,7 @@ extern "C" JNIEXPORT jstring JNICALL API(pump)(JNIEnv* env,jobject,jint ticket) 
     if ((!platform && !inspectOnly) || ticket!=serial) return env->NewStringUTF("");
     metaTick(); if (platform) EOS_Platform_Tick(platform);
     if (logged && EOS_Connect_GetLoginStatus(connectApi,me)!=EOS_ELoginStatus::EOS_LS_LoggedIn && step==READY) fail();
-    if (logged && step==READY && !connections) {
+    if (!storageOnly && logged && step==READY && !connections) {
         EOS_P2P_AddNotifyPeerConnectionRequestOptions o{};
         o.ApiVersion=EOS_P2P_ADDNOTIFYPEERCONNECTIONREQUEST_API_LATEST;
         o.LocalUserId=me; o.SocketId=&socketId;
@@ -371,7 +406,7 @@ extern "C" JNIEXPORT jstring JNICALL API(pump)(JNIEnv* env,jobject,jint ticket) 
     return env->NewStringUTF(event.c_str());
 }
 extern "C" JNIEXPORT jboolean JNICALL API(dispatch)(JNIEnv *env,jobject,jint ticket,jint op,jint index,jbyteArray data) {
-    if (!platform || serial!=ticket || step!=READY || index<0 || index>30) return false;
+    if (storageOnly || !platform || serial!=ticket || step!=READY || index<0 || index>30) return false;
     if (op==1) return createLobby();
     if (op==2 || op==3) return answerInvite(op==2);
     if (op==4) { leave(); return true; }
@@ -456,3 +491,21 @@ extern "C" JNIEXPORT jboolean JNICALL API(connected)(JNIEnv*,jobject,jint ticket
     return ticket==serial && step==READY && logged && me && connectApi &&
         EOS_Connect_GetLoginStatus(connectApi,me)==EOS_ELoginStatus::EOS_LS_LoggedIn;
 }
+
+#ifdef BAGA_PDS
+extern "C" JNIEXPORT jboolean JNICALL API(startStorage)(JNIEnv *env,jobject,jint ticket,jbyteArray data) {
+    if (ticket!=serial || !storageOnly || !data || !logged) return false;
+    const auto size=env->GetArrayLength(data);
+    if (size<0 || static_cast<size_t>(size)>cap30) return false;
+    std::vector<uint8_t> input(size);
+    if (size) env->GetByteArrayRegion(data,0,size,reinterpret_cast<jbyte*>(input.data()));
+    return !env->ExceptionCheck() && begin30(std::move(input));
+}
+extern "C" JNIEXPORT jbyteArray JNICALL API(takeStorage)(JNIEnv *env,jobject,jint ticket) {
+    if (ticket!=serial || step!=READY || !storageOnly || io30!=IO30::ready) return nullptr;
+    auto data=env->NewByteArray(bytes30.size());
+    if (data) env->SetByteArrayRegion(data,0,bytes30.size(),reinterpret_cast<const jbyte*>(bytes30.data()));
+    release30();
+    return data;
+}
+#endif

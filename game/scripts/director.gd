@@ -33,6 +33,7 @@ const HOST_CHARS := "abcdefghijklmnopqrstuvwxyz0123456789.-"
 const DIGITS := "0123456789"
 const Journal = preload("res://scripts/journal.gd")
 var journal: Journal
+var vault30=preload("res://scripts/vault30.gd").new()
 var room := preload("res://scripts/room.gd").new()
 var voice := preload("res://scripts/voice.gd").new()
 var crew := preload("res://scripts/crew.gd").new()
@@ -161,6 +162,7 @@ var pad_pressed:=[true,true]
 
 func _ready():
 	if not journal: journal=Journal.new()
+	vault30.attach(journal)
 	journal.rotate()
 	kit=Kit.loadout(journal.data)
 	if journal.data.get("draft") is String and Atlas.valid_edit(journal.data.draft): draft=journal.data.draft
@@ -212,6 +214,17 @@ func _ready():
 			coach.open(self,true)
 	equip(int(journal.data.get("equipped",0)))
 	redraw()
+
+func reload30():
+	journal.rotate()
+	kit=Kit.loadout(journal.data)
+	draft=journal.data.draft if journal.data.get("draft") is String and Atlas.valid_edit(journal.data.draft) else "N"
+	worn=clampi(int(journal.data.get("hat",0)),0,200)
+	guided_pad=journal.data.get("guided_pad",false)==true
+	enter(-1)
+	equip(int(journal.data.get("equipped",0)))
+	sync_outfit()
+	go("saves30")
 
 func apply_volume():
 	AudioServer.set_bus_volume_db(0,-12. if setting("low_sound") else 0.)
@@ -731,7 +744,7 @@ var training22:=false
 var undertow_site:=0
 const Run22=preload("res://scripts/last_run.gd")
 const Copy22=preload("res://scripts/wire_text.gd")
-const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42,46],[2],[4,11,21,22,10,15,47],[12,19,13],[16,6,7,17,18,48]]
+const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42,46],[2],[4,11,21,22,10,15,47],[12,19,13],[16,6,7,17,18,48,49]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -757,6 +770,7 @@ func destination(id:int)->String:
 	if cached_labels.is_empty(): cached_labels=[line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),line("Język","Language")+" • "+Lang.NAMES[Lang.index],line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status"),line("Fonoteka • 40","Tape library • 40")]
 	if id<20: return cached_labels[id]
 	match id:
+		49: return line("Zapisy gry","Game saves")
 		48: return coach.t(1)
 		47: return shop.t(8)
 		20: return line("Wznów trasę","Resume trail")
@@ -792,6 +806,7 @@ func gloves(i:int):
 
 func menu_list() -> Array:
 	match panel:
+		"saves30": return vault30.options(self).values()
 		"practice","drill": return [coach.t(0)]
 		"academy": return coach.rows(self)
 		"manual": return lessons.map(func(row): return row[0])
@@ -947,6 +962,10 @@ func parent_menu():
 		return
 	input = ""
 	match panel:
+		"saves30":
+			vault30.confirm=""
+			group=5
+			go("section",GROUPS[group].find(49))
 		"run22": go("section",10)
 		"board22": go("section",11)
 		"undertow": go("section",9)
@@ -1004,6 +1023,7 @@ func select():
 	cursor = posmod(cursor,items.size())
 	var choice: String = items[cursor]
 	match panel:
+		"saves30": vault30.select(self)
 		"run22":
 			if Run22.progress(journal)==0: Run22.intro(self)
 			elif journal.has("lock6") and not room.active and not room.guest:
@@ -1075,6 +1095,12 @@ func select():
 			enter(53)
 		"section":
 			match GROUPS[group][cursor]:
+				49:
+					if room.active or room.guest or zone!=-1:
+						notice("Rozłącz","Disconnect")
+						return
+					vault30.capture(journal)
+					go("saves30")
 				48:
 					coach.from_guide=false
 					go("academy")
@@ -1521,6 +1547,9 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"saves30":
+				top=destination(49)+"   /   UTC"
+				extra=vault30.hint(self)
 			"practice","drill":
 				var lesson=coach.practice_text(self) if panel=="practice" else coach.drill_text(self)
 				top=lesson[0]
@@ -1708,7 +1737,8 @@ func redraw():
 			"section":
 				var chosen:int=GROUPS[group][cursor]
 				sub=destination(GROUP_TITLES[group])+"   •   "+sub
-				if chosen==48: extra=coach.t(0)+"   •   "+coach.t(2)
+				if chosen==49: extra=vault30.hint(self)
+				elif chosen==48: extra=coach.t(0)+"   •   "+coach.t(2)
 				elif chosen==47: extra=shop.t(14)+"    •    %d ◆"%shop.balance(journal)
 				elif chosen==43: extra="Solo   /   "+Txt.t(52)
 				elif chosen in [25,26,27]: extra=line("Pokój • 2–30 osób","Room • 2–30 players")
@@ -2153,6 +2183,7 @@ func decoy():
 		sound.ring(4,walk.target())
 
 func _process(dt:float):
+	if journal: vault30.tick(journal,zone==-1)
 	if panel=="dummy29" and lab29.active and not blocked and (not xr or (xr_focused and not checkin.locked)):
 		lab29.tick(self,minf(.05,dt))
 	if not blocked and (not xr or not checkin.locked) and panel in ["","round","court"]:
@@ -2219,6 +2250,7 @@ func halt_motion():
 	right_safe=false
 
 func end_session():
+	if journal: vault30.capture(journal)
 	room.access.suspended=true
 	var denied:bool=room.access.category=="CHILD"
 	var online_city:bool=city!=null and room.guest!=0

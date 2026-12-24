@@ -48,11 +48,12 @@ def check_native(sdk, mode):
     args = [clang, "--target=aarch64-linux-android29", "-std=c++17", "-fsyntax-only",
             "-I", sdk/"include", ROOT/"integrations/quest"/source]
     if mode=="voice": args.append("-DBAGA_RTC=1")
+    if mode!="diagnostic" and os.environ.get("QUEST_CLOUD_FILE"): args.append("-DBAGA_PDS=1")
     result = subprocess.run(args,capture_output=True,timeout=90,stdin=subprocess.DEVNULL)
     if result.returncode:
         # Keep paths, source lines and account values out of the checklist.
         for line in result.stderr.decode(errors="replace").splitlines():
-            match=re.search(r"(bridge.cpp|probe.cpp|pair.inc|voice.inc|guest_list.hpp):(\d+):\d+: .*error:",line)
+            match=re.search(r"(bridge.cpp|probe.cpp|pair.inc|storage.inc|voice.inc|guest_list.hpp):(\d+):\d+: .*error:",line)
             if match:
                 print("C++",match[1],match[2])
                 break
@@ -118,7 +119,7 @@ def main():
         test("Meta review",lambda: p.validate_meta(p.private(client)) is None,"Potwierdź wariant Meta ID w prywatnym pliku przeglądu.")
     else:
         test("5 ID",check_client,"Sprawdź QUEST_CLIENT_FILE, pusty sekret, chmod 600 i zgodność z panelem.")
-        test("Review",lambda: p.validate(p.private(client),p.private(review),voice,without_secret=True) is None,
+        test("Review",lambda: p.validate(p.private(client),p.private(review),voice,without_secret=True,cloud=os.environ.get("QUEST_CLOUD_FILE")) is None,
              "Po sprawdzeniu obu paneli wykonaj review.py dla tego profilu z nowym plikiem poza Git.")
     pins=(ROOT/"tools/quest.py").read_text()
     for key,pattern in (("XR_AAR",r"XR_SHA = '([a-f0-9]{64})'"), ("GODOT_TEMPLATE",r"template.read_bytes\(\)\).hexdigest\(\) != '([a-f0-9]{64})'")):

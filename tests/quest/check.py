@@ -8,6 +8,7 @@ ROOT=Path(__file__).resolve().parents[2]
 HERE=ROOT/"integrations/quest"
 sys.path.insert(0,str(HERE))
 import prepare as p
+import verify
 import review as wizard
 from verify import NS,check_manifest
 
@@ -118,6 +119,57 @@ class Checks(unittest.TestCase):
         (self.dir/".git").mkdir()
         self.assertRaises(p.Blocked,p.private,file)
 
+    def cloud(self):
+        path=self.dir/"private.cloud.json"
+        doc=dict(PDS_KEY=secrets.token_hex(32),EOS_DEPLOYMENT_ID=self.client["EOS_DEPLOYMENT_ID"],
+                 own_files_read_write_only=True,meta_backup_reviewed=True)
+        path.write_text(json.dumps(doc))
+        path.chmod(0o600)
+        return path,doc
+
+    def test_cloud_wizard(self):
+        path=self.dir/"quest.cloud.json"
+        client={**self.client,p.SECRET:""}
+        ids=[client[k] for k in p.FIELDS if k!=p.SECRET]+[self.review["PUBLIC_DEPLOYMENT_ID"]]
+        for n in (12,11):
+            with patch.object(wizard.getpass,"getpass",side_effect=ids),patch("builtins.input",side_effect=["TAK"]*n),patch("builtins.print"):
+                data=wizard.review(client,True,path)
+            key=p.cloud_key(path,client["EOS_DEPLOYMENT_ID"])
+            if n==12: initial=key
+            self.assertEqual(key,initial)
+            self.assertNotIn(key,json.dumps(data))
+            p.validate(self.client,data,True,cloud=path)
+            self.assertRaises(p.Blocked,p.validate,self.client,data,True)
+            self.assertRaises(p.Blocked,p.validate,self.client,self.review,False,cloud=path)
+            self.assertRaises(p.Blocked,p.validate,self.client,{**data,"cloud_sha256":"wrong"},True,cloud=path)
+
+    def test_cloud_gate(self):
+        path,doc=self.cloud()
+        deployment=self.client["EOS_DEPLOYMENT_ID"]
+        self.assertEqual(p.cloud_key(path,deployment),doc["PDS_KEY"])
+        for bad in [dict(PDS_KEY="a"*64),dict(PDS_KEY="."*64),dict(PDS_KEY=""),
+                    dict(own_files_read_write_only=False),dict(meta_backup_reviewed=1),
+                    dict(EOS_DEPLOYMENT_ID="other"),dict(server=True)]:
+            path.write_text(json.dumps({**doc,**bad}))
+            self.assertRaises(p.Blocked,p.cloud_key,path,deployment)
+
+    def test_backup_allowlist(self):
+        root=ET.Element("manifest")
+        app=ET.SubElement(root,"application",{NS+"fullBackupContent":"@ref/0x7f050001",
+                                             NS+"dataExtractionRules":"@ref/0x7f050002"})
+        dump=b"resource 0x7f050001 xml/station_backup\nresource 0x7f050002 xml/station_extract"
+        legacy,modern=[xml.encode() for xml in p.BACKUPS.values()]
+        for raw in [legacy,modern]:
+            for node in ET.fromstring(raw).iter("include"):
+                self.assertEqual(node.attrib,dict(domain="file",path="station59.json.timeline"))
+        with patch.object(verify,"tool",side_effect=[dump,legacy,modern]):
+            verify.backup_rules("fixture",root)
+        with patch.object(verify,"tool",side_effect=[dump,legacy,modern.replace(b"station59.json.timeline",b".")]):
+            self.assertRaises(p.Blocked,verify.backup_rules,"fixture",root)
+        app.set(NS+"fullBackupContent","@ref/0x7f050002")
+        with patch.object(verify,"tool",side_effect=[dump]):
+            self.assertRaises(p.Blocked,verify.backup_rules,"fixture",root)
+
     def test_manifest(self):
         for online,voice,diag in [(False,False,False),(False,False,True),(True,False,False),(True,True,False)]:
             v=p.DIAG if diag else p.PROFILE if online else dict(code=111,version="20.0.0-alpha.1")
@@ -134,6 +186,14 @@ class Checks(unittest.TestCase):
             if voice: perms.append("android.permission.RECORD_AUDIO")
             for name in perms: ET.SubElement(root,"uses-permission",{NS+"name":name})
             check_manifest(root,online,voice,diag)
+            if online:
+                app.set(NS+"allowBackup","true")
+                self.assertRaises(p.Blocked,check_manifest,root,online,voice,diag,True)
+                app.set(NS+"fullBackupContent","@xml/station_backup")
+                app.set(NS+"dataExtractionRules","@xml/station_extract")
+                check_manifest(root,online,voice,diag,True)
+                self.assertRaises(p.Blocked,check_manifest,root,online,voice,diag)
+                app.set(NS+"allowBackup","false")
             ET.SubElement(root,"uses-permission-sdk-23",{NS+"name":"android.permission.CAMERA"})
             self.assertRaises(p.Blocked,check_manifest,root,online,voice,diag)
     def test_stage(self):
@@ -165,6 +225,18 @@ class Checks(unittest.TestCase):
             self.assertEqual((build/"native/probe.cpp").exists(),diag)
             self.assertFalse((out/"game/quest/session.gd").exists()==diag)
             self.assertRaises(p.Blocked,p.stage,out,sdk,self.client,False)
+        private_cloud,key=self.cloud()
+        cloud_out=self.dir/"private_stage"
+        self.assertRaises(p.Blocked,p.stage,cloud_out,sdk,self.meta,False,True,private_cloud)
+        p.stage(cloud_out,sdk,self.client,True,cloud=private_cloud)
+        build=cloud_out/"game/android/build"
+        self.assertEqual(json.loads((build/"config/quest.json").read_text())["PDS_KEY"],key["PDS_KEY"])
+        self.assertIn("BAGA_PDS=1",(build/"native/CMakeLists.txt").read_text())
+        self.assertIn("BAGA_RTC=1",(build/"native/CMakeLists.txt").read_text())
+        for name,xml in p.BACKUPS.items():
+            self.assertEqual((build/"station-res/xml"/(name+".xml")).read_text(),xml)
+        self.assertFalse((out/"game/android/build/station-res").exists())
+        self.assertNotIn("PDS_KEY",json.loads((out/"game/android/build/config/quest.json").read_text()))
         aar=sdk/"eos-sdk.aar"
         with zipfile.ZipFile(aar,"a") as z:
             z.writestr("jni/arm64-v8a/libEOSSDK.so",b"fixture")

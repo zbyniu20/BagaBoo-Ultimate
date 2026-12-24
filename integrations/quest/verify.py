@@ -2,10 +2,11 @@
 import argparse, json, os, re, subprocess, sys, zipfile
 import xml.etree.ElementTree as ET
 from pathlib import Path
-from prepare import require, PROFILE, DIAG, validate_meta, arm64, Blocked, private, validate, unique
+from prepare import require, PROFILE, DIAG, validate_meta, arm64, Blocked, private, validate, unique, cloud_key, BACKUPS
 
 NS="{http://schemas.android.com/apk/res/android}"
-def check_manifest(root,online,voice,diagnostic=False):
+def check_manifest(root,online,voice,diagnostic=False,cloud=False):
+    require(not cloud or online,"cloud requires online")
     require(not (online and diagnostic),"conflicting profiles")
     variant=DIAG if diagnostic else PROFILE if online else dict(code=111,version="20.0.0-alpha.1")
     require(not voice or online,"solo voice")
@@ -13,7 +14,10 @@ def check_manifest(root,online,voice,diagnostic=False):
     require(root.get(NS+"versionCode")==str(variant["code"]),"code")
     require(root.get(NS+"versionName")== variant["version"],"version")
     app=root.find("application")
-    require(app is not None and app.get(NS+"allowBackup")=="false" and app.get(NS+"debuggable","false")=="false","backup/debug")
+    require(app is not None and app.get(NS+"allowBackup")==str(bool(cloud)).lower() and app.get(NS+"debuggable","false")=="false","backup/debug")
+    if cloud:
+        require(app.get(NS+"fullBackupContent") and app.get(NS+"dataExtractionRules")
+                and not app.get(NS+"backupAgent"),"restricted cloud manifest")
     require(not root.findall(".//intent-filter/data"),"unexpected link")
     expected={"org.khronos.openxr.permission.OPENXR","org.khronos.openxr.permission.OPENXR_SYSTEM"}
     if online or diagnostic: expected.add("android.permission.INTERNET")
@@ -37,10 +41,24 @@ def cert(path):
     require(len(match)==1,"signer")
     return match[0]
 
-def inspect(path,voice=False,review=None,meta=None):
+def tree(node):
+    return node.tag,dict(node.attrib),[tree(child) for child in node]
+
+def backup_rules(path,root):
+    dump=tool("aapt2","dump","resources",path).decode()
+    for attr,name in zip(("fullBackupContent","dataExtractionRules"),BACKUPS):
+        ref=root.find("application").get(NS+attr)
+        match=re.search(r"resource (0x[0-9a-fA-F]+) (?:[\w.]+:)?xml/"+name+r"\b",dump)
+        require(match and ref in ("@xml/"+name,"@ref/"+match[1],"@"+match[1]),"backup resource reference")
+        rules=tool("apkanalyzer","resources","xml","--file","res/xml/"+name+".xml",path)
+        require(tree(ET.fromstring(rules))==tree(ET.fromstring(BACKUPS[name])),"backup allowlist")
+
+def inspect(path,voice=False,review=None,meta=None,cloud=None):
     diagnostic=bool(meta)
     online=bool(review)
-    check_manifest(ET.fromstring(tool("apkanalyzer","manifest","print",path)),online,voice,diagnostic)
+    manifest=ET.fromstring(tool("apkanalyzer","manifest","print",path))
+    check_manifest(manifest,online,voice,diagnostic,bool(cloud))
+    if cloud: backup_rules(path,manifest)
     tool("zipalign","-c","-P","16","4",path)
     with zipfile.ZipFile(path) as z:
         names=z.namelist()
@@ -73,7 +91,9 @@ def inspect(path,voice=False,review=None,meta=None):
             require(cfg.pop("VOICE") is voice,"voice flag")
             name=cfg.pop("EOS_JAVA_CLASS")
             require(("L"+name.replace(".","/")+";").encode() in dex,"EOS Java")
-            validate(cfg,private(review),voice)
+            if cloud:
+                require(cfg.pop("PDS_KEY")==cloud_key(cloud,cfg["EOS_DEPLOYMENT_ID"]),"cloud config mismatch")
+            validate(cfg,private(review),voice,cloud=cloud)
             require(any(n.startswith("assets/quest/entry.") for n in names),"runtime")
     return cert(path)
 
@@ -84,14 +104,16 @@ if __name__=="__main__":
     p.add_argument("--meta")
     p.add_argument("--online")
     p.add_argument("--review")
+    p.add_argument("--cloud-file")
     p.add_argument("--voice",action="store_true")
     args=p.parse_args()
     try:
         require(bool(args.online)==bool(args.review) and (args.online or not args.voice),"review and online APK required together")
         require(bool(args.diagnostic)==bool(args.meta),"diagnostic and Meta file required together")
+        require(not args.cloud_file or args.online,"online profile required")
         reference=inspect(args.solo)
         if args.diagnostic: require(inspect(args.diagnostic,meta=args.meta)==reference,"diagnostic certificate mismatch")
-        if args.online: require(inspect(args.online,args.voice,args.review)==reference,"signing certificate mismatch")
+        if args.online: require(inspect(args.online,args.voice,args.review,cloud=args.cloud_file)==reference,"signing certificate mismatch")
         print("PASS signed APK 111", str(DIAG["code"]) if args.diagnostic else "", str(PROFILE["code"]) if args.online else "")
     except Blocked as e: print("BLOCKED:",e);sys.exit(2)
     except Exception: print("BLOCKED: archive, Android tools or signature");sys.exit(2)

@@ -414,6 +414,7 @@ func _ready():
 	actors_ab.ink=island
 	actors_ab.voice=voice
 	if Engine.has_singleton("BagaQuest"): bridge_ab=Engine.get_singleton("BagaQuest")
+	vault30.available=bridge_ab!=null and bridge_ab.has_method("cloud_available") and bridge_ab.cloud_available()
 
 func label_ab(i:int)->String:
 	return Labels.word(i,Lang.index)
@@ -594,6 +595,7 @@ func select():
 		go("network",0)
 		return
 	if s.phase==States.SOLO:
+		close30()
 		if cursor==2:
 			intro24=0
 			go("network",0)
@@ -878,6 +880,7 @@ func _physics_process(dt:float):
 		modal23=false
 		for id in party23.last_seen: party23.last_seen[id]=Time.get_ticks_msec()
 	super._physics_process(dt)
+	cloud_tick30(Time.get_ticks_msec())
 	if ticket_ab<0: return
 	if spatial_active() and (blocked or (xr and checkin.locked)):
 		stop_ab()
@@ -1051,6 +1054,7 @@ func redraw():
 		("‹ ›   A   /   B" if xr else "← →   Enter   /   Esc")+"    •    "+label_ab(2)],false)
 
 func end_session():
+	close30()
 	# Android may temporarily take focus for the permission or private ID
 	# dialog. Never capture audio or broadcast poses while it owns focus.
 	if ticket_ab>0 and bridge_ab and bridge_ab.has_method("modal_open") and bridge_ab.modal_open(ticket_ab):
@@ -1063,6 +1067,7 @@ func end_session():
 	super.end_session()
 
 func _exit_tree():
+	close30()
 	if ticket_ab>0 and bridge_ab: bridge_ab.stop_session()
 
 func map_crew()->Array:
@@ -1225,3 +1230,56 @@ func hud26():
 	var tx="MIC" if link_ab.session.transmitting else "PTT" if link_ab.session.armed else "MIC OFF"
 	hud.categories([],0)
 	hud.show_text([f.name_for(Lang.index==1)+" • %ds   "%int(f.elapsed)+tx,"",coach.message,hint,action+line("   B • powrót grupy","   B • return group")],false)
+
+# Save traffic never owns a multiplayer ticket. Give up the plugin immediately
+# on navigation, loss of focus or a multiplayer login; queued changes are durable.
+var transfer30:=-1
+var deadline30:=0
+
+func close30(retry:=true):
+	if transfer30<=0: return
+	bridge_ab.stop_session()
+	transfer30=-1
+	if retry: vault30.abort()
+	if panel=="saves30": go(panel)
+
+func cloud_tick30(now:int):
+	var v=vault30
+	if not v.enabled or not v.available or ticket_ab>0 or not login_ab() or room.active or blocked or (xr and not xr_focused) or zone!=-1 or panel not in ["","top","section","saves30"]:
+		close30()
+		return
+	if transfer30<0:
+		if now<v.next or v.confirm!="" or v.status in ["blocked","account"]: return
+		if not v.conflict.is_empty() and v.choice=="" and v.next!=0: return
+		if v.status=="ok" and v.next!=0 and v.seen==journal.revision: return
+		sequence_ab+=1
+		if not bridge_ab.cloud_begin(sequence_ab):
+			v.abort()
+			if panel=="saves30": redraw()
+			return
+		v.busy=true
+		transfer30=sequence_ab
+		deadline30=now+45000
+		if panel=="saves30": go(panel)
+		return
+	if now>=deadline30:
+		close30()
+		return
+	var event:String=bridge_ab.step(transfer30)
+	match event:
+		"","entitlement","proof","invalid_user": return
+		"login","created":
+			if not v.start(journal,bridge_ab.cloud_tag(transfer30)):
+				close30(false)
+			elif not bridge_ab.cloud_transfer(transfer30,PackedByteArray()): close30()
+		"read30","empty30":
+			var raw:PackedByteArray=bridge_ab.cloud_result(transfer30) if event=="read30" else PackedByteArray()
+			var action=v.received(journal,raw.get_string_from_utf8(),event=="empty30")
+			if action=="write":
+				if not bridge_ab.cloud_transfer(transfer30,v.pack(v.pending).to_utf8_buffer()): close30()
+			else:
+				close30(false)
+				if action=="reload": reload30()
+		"wrote30":
+			if not bridge_ab.cloud_transfer(transfer30,PackedByteArray()): close30()
+		_: close30()

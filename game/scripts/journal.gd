@@ -1,6 +1,8 @@
 extends RefCounted
 
 # Guest achievements only. No account IDs or device identifiers.
+var fresh:=false
+var revision:=0
 var path: String
 var data := {}
 var failed := false
@@ -43,16 +45,20 @@ func _init(filename := "user://station59.json"):
 			return
 	# Do not overwrite the only copy when none of the candidates parse.
 	damaged=FileAccess.file_exists(path) or FileAccess.file_exists(path+".bak") or FileAccess.file_exists(path+".reserve") or FileAccess.file_exists(path+".new")
+	fresh=not damaged
 	data = {"schema":1,"seed":randi_range(1,2147483646),"marks":{},"best":{},"home":0,"pet":0}
 	save()
 
 func read_file(filename: String) -> Dictionary:
 	if not FileAccess.file_exists(filename): return {}
-	var parser := JSON.new()
 	var f=FileAccess.open(filename,FileAccess.READ)
 	if not f or f.get_length()>4194304: return {}
 	var raw=f.get_as_text()
 	f.close()
+	return decode(raw)
+
+static func decode(raw:String)->Dictionary:
+	var parser:=JSON.new()
 	if parser.parse(raw)!=OK: return {}
 	var parsed = parser.data
 	if not parsed is Dictionary or parsed.get("schema") != 1: return {}
@@ -99,6 +105,7 @@ func save() -> bool:
 	if failed:
 		DirAccess.remove_absolute(tmp)
 		if moved: DirAccess.rename_absolute(path+".bak",path)
+	if not failed: revision+=1
 	return not failed
 
 func has(id: String) -> bool:

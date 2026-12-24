@@ -323,3 +323,21 @@ Vault|Tresor|Bóveda|Coffre|Kluis|Caveau|Cofre
 Disable alarm|Alarm ausschalten|Desactiva la alarma|Désactive l’alarme|Schakel alarm uit|Disattiva l’allarme|Desative o alarme
 Crew unavailable • play solo|Team nicht verfügbar • solo spielen|Sin equipo • juega en solitario|Équipe indisponible • joue en solo|Geen team • speel solo|Squadra non disponibile • gioca in solo|Sem equipe • jogue solo
 13+ • A confirms age • scares|13+ • A bestätigt Alter • Grusel|13+ • A confirma edad • sustos|13+ • A confirme l’âge • frissons|13+ • A bevestigt leeftijd • schrik|13+ • A conferma età • paura|13+ • A confirma idade • sustos
+Game saves|Spielstände|Partidas guardadas|Sauvegardes|Opgeslagen spellen|Salvataggi|Jogos salvos
+Syncing…|Abgleich…|Sincronizando…|Synchronisation…|Synchroniseren…|Sincronizzazione…|Sincronizando…
+A again • confirm   B • cancel|A erneut • bestätigen   B • abbrechen|A otra vez • confirmar   B • cancelar|A à nouveau • valider   B • annuler|Nogmaals A • bevestig   B • annuleer|Ancora A • conferma   B • annulla|A de novo • confirmar   B • cancelar
+Missing or invalid cloud save • paused|Cloud-Spielstand fehlt oder defekt • Pause|Copia ausente o dañada • en pausa|Copie absente ou invalide • pause|Cloudbestand ontbreekt of is beschadigd • pauze|Copia assente o non valida • pausa|Cópia ausente ou inválida • pausa
+Check profile • access blocked|Profil prüfen • gesperrt|Revisa el perfil • bloqueado|Vérifier le profil • accès bloqué|Controleer profiel • geblokkeerd|Verifica profilo • bloccato|Confira o perfil • bloqueado
+Local save failed|Speichern fehlgeschlagen|Error al guardar|Échec de sauvegarde|Opslaan mislukt|Salvataggio fallito|Falha ao salvar
+Save restored|Spielstand geladen|Partida recuperada|Sauvegarde restaurée|Spel hersteld|Salvataggio ripristinato|Jogo restaurado
+Conflict • choose a save|Konflikt • Spielstand wählen|Conflicto • elige una partida|Conflit • choisir une sauvegarde|Conflict • kies een versie|Conflitto • scegli un salvataggio|Conflito • escolha um jogo salvo
+Local • cloud not configured|Lokal • Cloud nicht eingerichtet|Local • nube sin configurar|Local • cloud non configuré|Lokaal • cloud niet ingesteld|Locale • cloud non configurato|Local • nuvem não configurada
+Optional • progress to Epic EOS|Optional • Fortschritt an Epic EOS|Opcional • progreso a Epic EOS|Facultatif • progrès vers Epic EOS|Optioneel • voortgang naar Epic EOS|Facoltativo • progressi su Epic EOS|Opcional • progresso no Epic EOS
+Up to date|Aktuell|Al día|À jour|Bijgewerkt|Aggiornato|Atualizado
+Pending • retry at station|Ausstehend • erneut am Bahnhof|Pendiente • reintento en estación|En attente • réessai en gare|In wachtrij • opnieuw op station|In attesa • riprova in stazione|Pendente • repetir na estação
+Device|Gerät|Dispositivo|Appareil|Apparaat|Dispositivo|Dispositivo
+Cloud|Cloud|Nube|Cloud|Cloud|Cloud|Nuvem
+Sync now|Jetzt abgleichen|Sincronizar ahora|Synchroniser|Nu synchroniseren|Sincronizza ora|Sincronizar agora
+Turn sync off|Abgleich aus|Desactivar sincronización|Désactiver la synchro|Synchronisatie uit|Disattiva sincronizzazione|Desativar sincronização
+Enable EOS sync|EOS-Abgleich aktivieren|Activar sincronización EOS|Activer la synchro EOS|EOS-synchronisatie aan|Attiva sincronizzazione EOS|Ativar sincronização EOS
+Restore|Wiederherstellen|Restaurar|Restaurer|Herstellen|Ripristina|Restaurar

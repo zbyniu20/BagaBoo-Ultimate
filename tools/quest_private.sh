@@ -17,6 +17,10 @@ esac
 args+=(--sdk "$QUEST_PRIVATE_SDK")
 if [[ -n ${QUEST_CLIENT_FILE:-} ]]; then args+=(--client "$QUEST_CLIENT_FILE"); fi
 if [[ $mode != diagnostic && -n ${QUEST_REVIEW_FILE:-} ]]; then args+=(--review "$QUEST_REVIEW_FILE"); fi
+if [[ $mode != diagnostic && -n ${QUEST_CLOUD_FILE:-} ]]; then
+    args+=(--cloud-file "$QUEST_CLOUD_FILE")
+    verify+=(--cloud-file "$QUEST_CLOUD_FILE")
+fi
 if [[ $mode = voice ]]; then args+=(--voice); verify+=(--voice); fi
 if [[ $mode == diagnostic ]]; then
     python3 integrations/quest/prepare.py "${args[@]}"

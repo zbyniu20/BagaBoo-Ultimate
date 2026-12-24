@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Linux / Chromebook. No automatic SDK installation, upload, device reset or secret file.
+# Linux / Chromebook. No automatic SDK installation, upload or device reset.
 set -euo pipefail
 umask 077
 cd "$(dirname "$0")/.."
@@ -35,6 +35,7 @@ case "${1:-check}" in
     fi
     args=()
     if [[ $mode == voice ]]; then args+=(--voice); fi
+    if [[ -n ${QUEST_CLOUD_FILE:-} ]]; then args+=(--cloud-file "$QUEST_CLOUD_FILE"); fi
     exec python3 integrations/quest/review.py --client "$QUEST_CLIENT_FILE" --review "$QUEST_REVIEW_FILE" "${args[@]}" ;;
   build)
     mkdir -p "$bb"
@@ -47,6 +48,7 @@ case "${1:-check}" in
         args+=(--diagnostic "$apk" --meta "$QUEST_CLIENT_FILE")
     else
         args+=(--online "$apk" --review "$QUEST_REVIEW_FILE")
+        if [[ -n ${QUEST_CLOUD_FILE:-} ]]; then args+=(--cloud-file "$QUEST_CLOUD_FILE"); fi
         if [[ $mode == voice ]]; then args+=(--voice); fi
     fi
     python3 integrations/quest/verify.py "$QUEST_SOLO" "${args[@]}"

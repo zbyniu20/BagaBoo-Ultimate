@@ -1,6 +1,12 @@
 # BagaBoo Ultimate
 
-**Multi-Stage 27 • gameplay branch • Godot 4.8 sources**
+**Multi-Stage 30 • Godot 4.8 • save history and optional Quest cloud sync**
+
+[Raport i konfiguracja chmury (PL)](docs/BagaBoo_30_Raport.md) · [Etap 29 (PL)](docs/BagaBoo_29_Raport.md)
+
+At Station 59 open **Comfort → Game saves**. Offline history works without an account. The private Quest build can add Epic Player Data Storage and a restricted Meta backup. EOS sync requires a configured private build and explicit player opt-in. Live platform checks and a signed headset build are still pending. The older checkout instructions below target earlier branches.
+
+## Archived stage 27
 
 [Polski raport z testów i lista zadań](BagaBoo_Ultimate_27_Raport.md)
 

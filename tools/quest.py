@@ -28,6 +28,16 @@ def quest_manifest(base, loader):
     app.set(A+'label','BagaBoo Ultimate')
     app.set(A+'icon','@*com.godot.game:mipmap/icon')
     app.set(A+'appCategory','game')
+    # Rebuild resource references here: the final manifest is linked separately
+    # against the Gradle APK. A partial set of rules must never enable backup.
+    with ZipFile(base) as archive:
+        rules=[("res/xml/"+n+".xml") in archive.namelist() for n in ("station_backup","station_extract")]
+    if any(rules):
+        if not all(rules) or "game.bagaboo.quest.BagaQuest" not in [node.get(A+"value") for node in app.findall("meta-data")]:
+            raise ValueError("Incomplete private backup profile")
+        app.set(A+"allowBackup","true")
+        app.set(A+"fullBackupContent","@*com.godot.game:xml/station_backup")
+        app.set(A+"dataExtractionRules","@*com.godot.game:xml/station_extract")
     for child in list(app.findall('profileable')):
         app.remove(child)
     for entry in loader:

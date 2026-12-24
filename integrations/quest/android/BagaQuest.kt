@@ -214,7 +214,37 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
     @Synchronized @UsedByGodot
     fun inspect_account(generation: Int): Boolean = beginMode(generation,true)
 
-    private fun beginMode(generation: Int, inspect: Boolean): Boolean {
+    private external fun startStorage(generation: Int, data: ByteArray): Boolean
+    private external fun takeStorage(generation: Int): ByteArray?
+
+    @Synchronized @UsedByGodot
+    fun cloud_available(): Boolean = try {
+        activity?.assets?.open("quest.json")?.bufferedReader()?.use {
+            JSONObject(it.readText()).has("PDS_KEY")
+        } == true
+    } catch (_: Exception) { false }
+
+    @Synchronized @UsedByGodot
+    fun cloud_begin(generation: Int): Boolean = cloud_available() && beginMode(generation,false,true)
+
+    @Synchronized @UsedByGodot
+    fun cloud_tag(generation: Int): String {
+        if (!private_session(generation)) return ""
+        val id=localCode(generation)
+        if (id.isEmpty()) return ""
+        return java.security.MessageDigest.getInstance("SHA-256")
+            .digest(("station30:"+id).toByteArray()).joinToString("") { "%02x".format(it) }
+    }
+
+    @Synchronized @UsedByGodot
+    fun cloud_transfer(generation: Int, data: ByteArray): Boolean =
+        private_session(generation) && startStorage(generation,data)
+
+    @Synchronized @UsedByGodot
+    fun cloud_result(generation: Int): ByteArray =
+        if (private_session(generation)) takeStorage(generation) ?: byteArrayOf() else byteArrayOf()
+
+    private fun beginMode(generation: Int, inspect: Boolean, storage: Boolean=false): Boolean {
         val ctx = activity ?: return false
         if (generation <= 0 || ticket != -1) return false
         return try {
@@ -229,8 +259,9 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
                 System.loadLibrary("bagaquest")
                 loaded = true
             }
-            voiceProfile = cfg.getBoolean("VOICE")
-            val params = arrayOf("META_APP_ID","EOS_PRODUCT_ID","EOS_SANDBOX_ID","EOS_DEPLOYMENT_ID","EOS_CLIENT_ID","EOS_CLIENT_SECRET").map { cfg.getString(it) }.toTypedArray()
+            voiceProfile = !storage && cfg.getBoolean("VOICE")
+            var params = arrayOf("META_APP_ID","EOS_PRODUCT_ID","EOS_SANDBOX_ID","EOS_DEPLOYMENT_ID","EOS_CLIENT_ID","EOS_CLIENT_SECRET").map { cfg.getString(it) }.toTypedArray()
+            if (storage) params += cfg.getString("PDS_KEY")
             ticket = generation
             inspecting=inspect
             if (open(ctx,generation,ctx.filesDir.path,params,inspect)) true else { stop_session(); false }

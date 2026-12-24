@@ -37,3 +37,4 @@ game/assets/station_bank.res
 /integrations/quest/client.json
 /integrations/quest/deployment.json
 /integrations/quest/diagnostic/meta.json
+*.cloud.json
