@@ -46,11 +46,38 @@ func run():
 	app.go("")
 	m.sample(app,.25,true)
 	check(m.visible,"restored")
+	app.city.foot=true
+	for site in 10:
+		seed(27000+site)
+		app.street.night.dive(app,site,false)
+		d=app.hunt
+		m.sample(app,.25,true)
+		check(m.visible and m.area=="dive" and m.visited.size()==1 and not m.lines and not m.goal_visible,"fresh fog "+str(site))
+		var room=d.start_cell
+		var explored:={room:true}
+		for step in d.graph.size():
+			if room==d.order[0]: break
+			room=d.step_to(room,d.order[0])
+			# Feed room positions to the map only. Movement is tested in undertow22.
+			d.pos=d.center(room)
+			explored[room]=true
+			m.sample(app,.15,true)
+			var links:=0
+			for a in explored:
+				for b in d.graph[a]:
+					if explored.has(b) and a<b: links+=1
+			check(m.visited.size()==explored.size() and m.lines==links and m.goal_visible==(room==d.order[0]),"no unvisited hint "+str(site))
+		check(m.goal_visible and not d.stage and not app.journal.has("undertow"+str(site)),"seeing the instrument never awards it")
+		d.leave(app)
+		m.sample(app,.25,true)
+		check(m.area=="port" and m.visited.is_empty(),"clear explored rooms on return")
 	app.halt_motion()
 	check(not m.visible,"focus loss")
 	check(m.pt(Vector3.FORWARD).y>0,"north")
 	app.queue_free()
-	await create_timer(.2).timeout
+	# Let the last queued scene leave the tree before measuring cleanup time.
+	await process_frame
+	await create_timer(.35).timeout
 	for ext in ["",".cfg",".bak",".new",".reserve"]:
 		if FileAccess.file_exists(fn+ext): DirAccess.remove_absolute(fn+ext)
 	print("Map27 ",passed,"/",passed+failed)

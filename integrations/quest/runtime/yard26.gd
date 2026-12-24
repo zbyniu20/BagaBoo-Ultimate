@@ -229,6 +229,7 @@ func sync26(dt:float,gentle:bool,clock:=-1.):
 	if f.kind in [f.PORT,f.ROAM,f.HUNT,f.RESCUE] or (f.kind==f.ESCAPE and f.task<f.seats):
 		goal=4 if f.kind==f.RESCUE and f.switches&8 else f.station()
 		marker26.visible=not ((f.kind==f.ROAM and f.task>=3) or (f.kind==f.ESCAPE and not f.beacon))
+	if f.needs_rescue() or f.result: marker26.hide()
 	marker26.position=(f.spot(goal) if goal<4 else f.escape)+Vector3.UP*2.55
 	if not gentle: marker26.rotation.y=t
 

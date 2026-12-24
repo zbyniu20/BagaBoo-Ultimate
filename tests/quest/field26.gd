@@ -170,6 +170,17 @@ func play(layout,k):
 			y.sync26(.01,false)
 			check(y.open26 and not y.gate.visible,"two player gate")
 			f.crew_at={1:f.escape,2:f.escape+Vector3.RIGHT}
+			# A hunter can reach the gate on precisely the extraction frame.
+			f.elapsed+=10.
+			f.using=0
+			f.hunters[0]=f.escape
+			f.step(g,.05,y)
+			check(f.marked==1 and not f.result,"last-frame capture blocks extraction")
+			y.sync26(.01,false)
+			check(not y.marker26.visible and f.guidance(2)=="","rescue takes priority over exit directions")
+			f.using=2
+			f.step(g,.05,y)
+			check(not f.marked,"partner frees the last captive")
 			f.step(g,.05,y)
 			check(f.result==1,"extraction")
 		Field.LAVA:
@@ -309,6 +320,25 @@ func map_visibility():
 	f.beacon=1+f.station()
 	m.sample(app,.25,true)
 	check(m.goal_visible,"shared pin")
+	f.beacon=0
+	f.task=1
+	m.sample(app,.01,true)
+	check(not m.goal_visible,"drop old pin immediately after role change")
+	f.beacon=1+f.station()
+	m.sample(app,.25,true)
+	app.link_ab.session.hidden[3]=true
+	m.sample(app,.01,true)
+	check(m.friends==0,"ignore takes effect before next scheduled refresh")
+	app.link_ab.session.hidden.erase(3)
+	f.marked=1
+	m.sample(app,.01,true)
+	check(not m.goal_visible,"no lever while partner needs rescue")
+	f.kind=Field.RESCUE
+	y.sync26(.01,false)
+	check(not y.marker26.visible,"rescue before shelter marker")
+	f.marked=0
+	y.sync26(.01,false)
+	check(y.marker26.visible,"shelter marker returns after release")
 	for k in [Field.SEEK,Field.INFECTION,Field.ROAM]:
 		f.kind=k
 		m.sample(app,.25,true)

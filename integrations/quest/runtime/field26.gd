@@ -202,6 +202,9 @@ func spot(i:int)->Vector3:
 func duration()->float: return [720.,540.,360.][difficulty]
 func lava()->bool: return kind==LAVA and elapsed>12. and fmod(elapsed-12.,18.)>10.-difficulty
 func threats()->int: return 2 if kind in [ESCAPE,HUNT,RESCUE,PORT] and difficulty>0 else int(kind in [ESCAPE,HUNT,RESCUE,PORT])
+func needs_rescue()->bool:
+	return marked!=0 and kind in [ESCAPE,RESCUE]
+
 func frozen(id:int)->bool:
 	return bool(result or (kind==SEEK and id==first and elapsed<15.) or (kind in [LAVA,RESCUE,ESCAPE] and marked&bit(id)))
 
@@ -311,6 +314,7 @@ func aid_team(dt:float):
 					break
 
 func guidance(me:int)->String:
+	if needs_rescue(): return ""
 	var names:=["I","II","III","×2"]
 	var label:String=names[station()]
 	var turn:="#%d"%runner()
@@ -413,7 +417,9 @@ func step(g,dt:float,map):
 			elif elapsed>=duration(): result=2
 		ESCAPE,RESCUE:
 			if marked==g.full(): result=2
-			elif switches&8 and helped==g.full() and at_exit==g.count and (kind==RESCUE or switches&4): result=1
+			# at_exit is sampled before the hunters move. A late capture
+			# must be cleared by a teammate before anyone can extract.
+			elif not marked and switches&8 and helped==g.full() and at_exit==g.count and (kind==RESCUE or switches&4): result=1
 		LAVA:
 			if marked==g.full(): result=2
 			elif elapsed>=120.: result=1

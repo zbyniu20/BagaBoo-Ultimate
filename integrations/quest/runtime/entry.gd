@@ -1165,13 +1165,14 @@ func hud26():
 		f.PORT: hint=line("Jedź do znacznika i wciśnij A","Drive to beacon and press A")+" %d/6"%f.task
 		f.ROAM: hint=line("Zbadaj tunele i podesty","Explore tunnels and platforms")
 		_:
-			if f.kind==f.RESCUE and f.marked: hint=line("A przy oznaczonym graczu","A near marked player")
+			if f.needs_rescue():
+				hint=line("Czekaj na ratunek","Wait for rescue") if f.frozen(me) else line("A przy oznaczonym graczu","A near marked player")
 			elif f.switches&3!=3: hint=line("Dźwignie I i II","Levers I and II")
 			elif f.kind==f.HUNT: hint=line("A blisko łowcy","A near hunter")+" %d/6"%f.task
 			elif f.kind==f.ESCAPE and not f.switches&4: hint=line("Szuflada III na piętrze","Drawer III upstairs")
 			elif not f.switches&8: hint=line("Dwie osoby • trzymaj A przy ×2","Pair up • hold A at ×2")+" %.1f/2"%f.hold
 			else: hint=line("Wszyscy do bramy","All to the gate")
-	if f.frozen(me): hint=line("Czekaj","Wait")+" • "+hint
+	if f.frozen(me) and not f.needs_rescue(): hint=line("Czekaj","Wait")+" • "+hint
 	if f.result: hint=line("Cel osiągnięty","Goal reached") if f.result==1 else line("Koniec rundy","Round over")
 	if f.kind==f.LAVA and not f.lava():
 		hint+=" • %ds"%ceili((22.-f.difficulty-f.elapsed) if f.elapsed<12. else (10.-f.difficulty-fmod(f.elapsed-12.,18.)))

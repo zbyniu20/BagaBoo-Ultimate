@@ -16,6 +16,7 @@ const EDGE:=.92
 var visited:={}
 var scene_id:=0
 var refresh:=0.
+var team_state:=-1
 var delay:=0.
 var area:=""
 var friends:=0
@@ -43,6 +44,8 @@ func _init():
 func reset():
 	hide()
 	area=""
+	team_state=-1
+	lines=0
 	visited.clear()
 	delay=0.
 	refresh=0.
@@ -147,10 +150,10 @@ func arena(app):
 	for id in f.crew_at:
 		if id==app.party23.me or app.link_ab.session.hidden.has(id): continue
 		pin(f.crew_at[id],Color("ff897e") if f.marked&f.bit(id) else FRIEND,false)
+	if f.needs_rescue(): return
 	if f.kind==f.ESCAPE and f.task<f.seats:
 		if f.beacon or app.party23.me==f.scout(): pin(f.spot(f.station()),GOLD,true)
 		if f.layout==1 and not f.beacon and app.party23.me==f.scout(): pin(f.spot(3),WHITE,true)
-	elif f.kind==f.RESCUE and f.marked: pass
 	elif f.kind in [f.RESCUE,f.ESCAPE]:
 		pin(f.escape if f.switches&8 else f.spot(f.station() if f.kind==f.RESCUE else 3 if f.switches&4 else 2),GOLD,true)
 	elif f.kind in [f.PORT,f.HUNT]:
@@ -189,6 +192,17 @@ func sample(app,dt:float,raised:bool):
 	if delay<.18: return
 	show()
 	refresh-=dt
+	# Keep movement at 8 Hz but invalidate visibility and role changes
+	# immediately. Six seats, three mode bits and bounded board fields.
+	if area=="team":
+		var f=app.field26
+		var pins:=0
+		for id in f.crew_at:
+			if id!=app.party23.me and not app.link_ab.session.hidden.has(id): pins|=f.bit(id)
+		var state:int=pins|(f.marked<<6)|(f.kind<<12)|(f.task<<15)|(f.beacon<<18)|(f.switches<<20)
+		if team_state!=state:
+			team_state=state
+			refresh=0.
 	if refresh>0.: return
 	refresh=.125
 	shape.clear_surfaces()
