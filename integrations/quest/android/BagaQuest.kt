@@ -52,6 +52,7 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
 
     // Private Android dialog. Do not copy identity values into the Godot scene.
     private var inspecting = false
+    private var accountClosed = false
     private var permissionDeadline = 0L
     @Synchronized @UsedByGodot
     fun modal_open(generation: Int): Boolean = ticket>0 && generation==ticket &&
@@ -94,10 +95,15 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
                             field.text.clear()
                         }
                     }
+                } else if (inspecting) {
+                    builder.setMessage(local + "\n\nOnly share privately with the beta host.\nPrzekaż prywatnie tylko gospodarzowi bety.")
                 } else builder.setMessage(local)
-                dialog=builder.setNegativeButton(android.R.string.cancel,null).create()
+                dialog=builder.setNegativeButton(if (inspecting) android.R.string.ok else android.R.string.cancel,null).create()
                 dialog?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
-                dialog?.setOnDismissListener { synchronized(this) { if (it===dialog) dialog=null } }
+                dialog?.setOnDismissListener { synchronized(this) { if (it===dialog) {
+                    dialog=null
+                    if (inspecting && ticket==generation) accountClosed=true
+                } } }
                 dialog?.show()
                 dialog?.window?.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
                 val visible=dialog
@@ -241,6 +247,7 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
     @Synchronized @UsedByGodot
     fun step(generation: Int): String {
         if (ticket < 0 || generation != ticket) return "denied"
+        if (inspecting && accountClosed) return "account_closed"
         inviteTarget?.let {
             inviteTarget=null
             val sent=dispatch(ticket,10,0,it)
@@ -273,6 +280,8 @@ class BagaQuest(godot: Godot) : GodotPlugin(godot) {
 
     @Synchronized @UsedByGodot
     fun stop_session() {
+        accountClosed=false
+        inspecting=false
         forgetGuests()
         val old=dialog
         dialog=null

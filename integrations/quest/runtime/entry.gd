@@ -38,6 +38,7 @@ var speakers23:={}
 var offers23:=0
 var muted_all23:=false
 var inspect23:=false
+var account_shown:=false
 var saved_round23:=0
 var display23:=""
 var seat_ids23:=[]
@@ -410,6 +411,10 @@ func label_ab(i:int)->String:
 func hint_ab()->String:
 	var s=link_ab.session
 	if intro24>=0: return intro_hint24()
+	if inspect23:
+		return line("Podaj numer prywatnie gospodarzowi","Share only with the host") if account_shown else line("Odczyt Meta ID…","Reading Meta ID…")
+	if s.phase==States.SOLO and cursor==0 and can_inspect():
+		return line("Dla testera • bez logowania do Epic","For testers • no Epic login")
 	if bridge_ab==null and OS.has_feature("android"): return "Q01 • "+line("Brak modułu Quest","Quest plugin missing")
 	if journal.damaged: return "S02 • "+line("Uszkodzony zapis","Save damaged")
 	if s.phase==States.SOLO and journal.restored_from!="": return "S01 • "+line("Odzyskano zapis","Save recovered")
@@ -451,6 +456,9 @@ func intro_hint24()->String:
 		2: return line("Gotowy • A zatwierdza • B wraca","Ready • A confirms • B returns")
 	return line("Lewy chwyt nadaje po zgodzie","Opt in • hold left grip to talk")
 
+func can_inspect()->bool:
+	return bridge_ab!=null and bridge_ab.has_method("inspect_account")
+
 func network_choices()->Array:
 	var s=link_ab.session
 	var p:=link_ab.peer
@@ -458,8 +466,13 @@ func network_choices()->Array:
 	if intro24>=0: return [line("Pierwsze kroki","First steps")+"   %d / 4"%(intro24+1),label_ab(2)]
 	if inspect23: return [label_ab(2)]
 	if s.phase==States.SOLO:
-		if bridge_ab.has_method("probe_mic"): return [label_ab(0),"Meta ID   /   Private",line("Pierwsze kroki","First steps"),label_ab(2)]
-		return [label_ab(0),"Meta ID   /   Private",label_ab(2)]
+		var choices=[label_ab(0)]
+		if can_inspect():
+			choices=[line("Pokaż moje Meta ID","Show my Meta ID"),line("Multiplayer • zaloguj","Multiplayer • sign in")]
+		else: choices.append(line("Meta ID niedostępne","Meta ID unavailable"))
+		if bridge_ab.has_method("probe_mic"): choices.append(line("Pierwsze kroki","First steps"))
+		choices.append(label_ab(2))
+		return choices
 	if s.phase==States.READY and not eligible_ab(): return ["EOS ID",label_ab(2)]
 	if incoming_ab: return [label_ab(6),label_ab(5),label_ab(2)]
 	if s.phase==States.READY and not s.deadline: return [line("Utwórz pokój","Create private room"),line("Dołącz • mój EOS ID","Join • my EOS ID"),label_ab(2)]
@@ -500,6 +513,7 @@ func stop_ab(reason_ab:=21):
 	modal23=false
 	offers23=0
 	inspect23=false
+	account_shown=false
 	saved_round23=0
 	seat_ids23.clear()
 	params23.clear()
@@ -553,6 +567,9 @@ func select():
 	if not login_ab():
 		stop_ab(1)
 		return
+	if inspect23:
+		close_account()
+		return
 	if s.phase!=States.PLAY and cursor==network_choices().size()-1:
 		stop_ab()
 		return
@@ -571,10 +588,13 @@ func select():
 			intro24=0
 			go("network",0)
 			return
+		if cursor not in [0,1] or (cursor==1 and not can_inspect()):
+			stop_ab()
+			return
 		sequence_ab+=1
 		s.start(now_ab,login_ab(),bridge_ab!=null)
 		ticket_ab=sequence_ab
-		inspect23=cursor==1
+		inspect23=cursor==0 and can_inspect()
 		if not (bridge_ab.inspect_account(ticket_ab) if inspect23 else bridge_ab.begin(ticket_ab)):
 			stop_ab(1)
 			return
@@ -693,11 +713,21 @@ func select():
 		cursor=shown23
 	go("network",mini(cursor,network_choices().size()-1))
 
+func close_account(failed:=false):
+	stop_ab()
+	go("network",0)
+	if failed: notice("Brak Meta ID • sprawdź dostęp do bety","No Meta ID • check beta access")
+
 func event_ab(msg:String,t:int):
 	var s=link_ab.session
 	if msg.is_empty(): return
-	if msg=="account" and inspect23:
-		s.deadline=0
+	if inspect23:
+		if msg=="entitlement" and not account_shown and s.result(s.epoch,msg,true): return
+		if msg=="account" and s.phase==States.PROOF and not account_shown:
+			account_shown=true
+			s.deadline=t+25000
+			redraw()
+		else: close_account(msg!="account_closed" or not account_shown)
 		return
 	if msg.begins_with("offers:"):
 		offers23=clampi(int(msg.get_slice(":",1)),0,3)
@@ -850,6 +880,10 @@ func _physics_process(dt:float):
 	if (s.listening or joining_audio_ab) and not bridge_ab.allowed(): disconnect_voice_ab()
 	if s.transmitting and not grip_ab(): cmd_ab(8)
 	if panel not in ["","network"]: confirm_ab=false
+	if inspect23:
+		if t>=s.deadline: close_account(true)
+		else: event_ab(bridge_ab.step(ticket_ab),t)
+		return
 	event_ab(bridge_ab.step(ticket_ab),t)
 	if ticket_ab<0: return
 	if incoming_ab and t>=shift24.ui_next:
