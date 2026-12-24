@@ -1,5 +1,15 @@
 # BagaBoo Ultimate
 
+**26.2.0-rc.1 • Quest private test sources • proposed Android code 121**
+
+[Changes and test results (PL)](docs/MULTI_STAGE_26_PL.md) · [Chromebook guide (PL)](docs/QUEST_BETA_26_PL.md) · [Privacy draft (EN/PL)](docs/PRIVACY_26_DRAFT.md) · [Movement and body tracking in 25 (PL)](docs/MULTI_STAGE_25_PL.md)
+
+The online profile includes three spatial arenas for groups of 2–6 authorized adults. Join the same private room, then move past **Save local report**. The host selects mode, route and difficulty. Everyone votes on the mode name. The host picks **Start** with the corresponding name. Try Free Roam first. B returns the whole party. Voice starts off. The experimental arena controls and hints are in English and Polish.
+
+Use the same release on every headset. Building the default offline Godot project alone omits the private multiplayer integration. A signed APK, portal checks, real RTC and headset validation are pending.
+
+## Archived release 24
+
 **Multi-Stage 24.0 + 24.1 + 24.2 • Private Quest beta preparation**
 
 This branch contains source code and desktop tests. A signed 120 APK, Epic and Meta dashboard checks, headset acceptance and real voice calls are still pending. For a fresh install the language is English. Use **Crew & voice → First steps** in the online profile. The private test targets 2–6 authorized adults. Voice starts off. Do not mix builds 23 and 24.
