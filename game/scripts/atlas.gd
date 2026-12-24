@@ -57,7 +57,19 @@ const MOVES := {"N":Vector3.FORWARD,"W":Vector3.LEFT,"S":Vector3.BACK,"E":Vector
 static func world(id: int) -> int:
 	return id/5 if id<30 else (id-30)%6
 
+# Authored approach per campaign. Preserve the number of spans and gate
+# indices so an existing save can be reconstructed without moving any rewards.
+const START32:=[
+	"NNENWN","NWNNEN","NENNWN","NWNENN","NNWNEEN","NENWWNN",
+	"NNENWN","NNNWNW","NWNWNW","NEENNE","NENENWN","NNNEENW",
+	"NWWNNN","NWNNNN","NWNNWW","NNNNEE","NNENNNN","NNWNNNN",
+	"NWWNNE","NNEENE","NWWNNW","NEENNN","NNWWNEN","NWNWWNE",
+	"NWNNNE","NWWNEN","NEENNW","NNNENN","NNENEEN","NWNNWNW",
+	"NWNNEE","NEENEN","NWWNWN","NWNENE","NENNENE","NWNEENE"]
 static func campaign(id:int)->String:
+	return START32[id]+PATHS[id][2]
+
+static func campaign31(id:int)->String:
 	var prefix:String=["NNENWN","NWNNEN","NENNWN","NWNENN","NNWNEEN","NENWWNN"][id%6]
 	return prefix+PATHS[id][2]
 

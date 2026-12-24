@@ -31,6 +31,13 @@ func _init(stage:int,world:int):
 	var a:=id%2
 	pattern=[[a,1-a,2],[2,3,a],[1-a,2,a],[3,a,1-a],[a,1-a,a],[a,2,3]][sector]
 
+	# 36 distinct triples with a required change of pose at each step.
+	if stage in range(1,36):
+		var code:=(stage*13+2)%36
+		var first:=code/9
+		var second:=(first+1+code/3%3)%4
+		pattern=[first,second,(second+1+code%3)%4]
+
 func high(hand)->bool:
 	return hand is Vector3 and hand.y>1.31
 

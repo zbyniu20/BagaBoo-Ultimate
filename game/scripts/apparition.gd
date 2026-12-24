@@ -29,7 +29,48 @@ func part(parent:Node3D,at:Vector3,size:Vector3,color:String,shape:="box",rot:=0
 	node.rotation.z=rot
 	return node
 
-func build(w,region:int,style:int):
+var variant32:=0
+
+func ornaments(coat:String,accent:String):
+	# Attach only to existing fused meshes. Keep the attack origin unchanged.
+	for s in [-1,1]:
+		match kind:
+			0,9: # directional listening horns
+				part(face,Vector3(.58*s,.18,0),Vector3(.58,.68,.39),BRASS,"roof",PI*.5*s)
+				part(face,Vector3(.89*s,.18,0),Vector3(.14,.46,.39),BLACK,"gem")
+			1,10: # forked resonators
+				for j in 3: part(torso,Vector3(s*(.55+j*.14),.7+j*.14,-.12),Vector3(.07,.87+j*.25,.09),accent if j==2 else BRASS,"box",-.4*s)
+			2,14: # orbiting dial
+				for j in 9:
+					var a:=PI*j/9
+					part(torso,Vector3(s*.86*sin(a),.78+.93*cos(a),-.38),Vector3(.16,.29,.12),BONE if j%3==0 else BRASS,"box",-s*a)
+			3,5: # mantle of scale leaves
+				for j in 5: part(torso,Vector3(s*(.42+.075*j),.49-.13*j,.13),Vector3(.29,.64,.26),["46715a","28513f","985039"][j%3],"gem",s*.88)
+			4: # spindly, folded spider legs
+				for j in 3:
+					part(torso,Vector3(s*.7,.4-.27*j,-.08),Vector3(.115,1.14,.12),coat,"box",-1.02*s)
+					part(torso,Vector3(s*1.29,.21-.27*j,-.08),Vector3(.12,1.09,.12),BONE,"roof",s*2.88)
+			6,12:
+				part(torso,Vector3(.54*s,.53,0),Vector3(.67,.29,.68),BRASS,"pole")
+				for j in 4: part(torso,Vector3((.47+.12*j)*s,.42-.09*j,.09),Vector3(.15,.55,.18),coat if j%2 else BONE,"roof",s*2.61)
+			7,13:
+				part(face,Vector3(.48*s,.04,0),Vector3(.42,.91,.39),TINT32[variant32],"gem",s*.52)
+				part(face,Vector3(.56*s,-.31,.11),Vector3(.14,.36,.19),accent,"pole")
+			8:
+				part(face,Vector3(.36*s,.65,-.13),Vector3(.43,.92,.35),coat,"gem",-.33*s)
+				part(face,Vector3(.36*s,.65,.02),Vector3(.24,.57,.11),BONE,"gem",-.33*s)
+			11:
+				part(torso,Vector3(.59*s,.74,.07),Vector3(.45,.7,.42),BONE,"gem",-.43*s)
+				part(torso,Vector3(.59*s,.78,.28),Vector3(.29,.083,.045),BLACK)
+			15:
+				part(torso,Vector3(.51*s,.12,-.17),Vector3(.52,1.08,.72),coat,"box",.26*s)
+				part(torso,Vector3(.53*s,.52,.23),Vector3(.41,.19,.08),BONE)
+		for j in variant32:
+			part(torso,Vector3((.36+j*.065)*s,-.28-j*.08,.05),Vector3(.087,.45,.12),TINT32[variant32],"roof",s*2.27)
+const TINT32:=["a4cdee","c95d43","ffe1ae","37eed1","ce9bff","ffbf57","fb90c4"]
+
+func build(w,region:int,style:int,stage:=0):
+	variant32=stage%7
 	ink=w.ink
 	sector=region
 	kind=style
@@ -38,7 +79,8 @@ func build(w,region:int,style:int):
 	face=pivot(torso,Vector3.UP*.91)
 	var coat:String=["26354c","343225","852749","213e5c","471631","483130"][sector]
 	var accent:String=[JADE,"ffbf57","ff6162","72bdff","fb90c4","ffbf57"][sector]
-	var tag:="apparition"+str(kind)+"_"+str(sector)
+	var tag:="apparition"+str(kind)+"_"+str(sector)+"_"+str(stage)
+	ornaments(coat,accent)
 	match sector:
 		0: # A receiver carried by two long, suspended antennae.
 			part(torso,Vector3.ZERO,Vector3(.65,1.55,.47),coat,"roof")
@@ -153,4 +195,23 @@ func animate(stamp:float,chase:bool,calm:bool):
 		hands[i].rotation.x=-.3+sin(phase+PI*i)*.36-(.93 if chase else 0.)
 		hands[i].rotation.z=(i*2-1)*(.26+absf(sin(phase))*.20)
 		eyes[i].scale.y=.022 if fmod(stamp+kind*.1,5.3)>.15 and fmod(stamp+kind*.1,5.3)<.32 else (.09 if chase else .06)
+	# Body language distinguishes a crawling weaver, ticking dial and hovering listener.
+	var stride:=phase*(.8+variant32*.067)
+	match kind:
+		4,8:
+			torso.position.y=.69+.13*amount*absf(sin(stride*1.8))
+			torso.scale.y=.74
+			torso.rotation.x+=.37
+			for i in 2: hands[i].rotation.z+=(i*2-1)*(.57+.16*amount*cos(stride*2.))
+		2,14,15:
+			face.rotation.z=amount*snappedf(sin(stride),.33)*.45
+			torso.rotation.y+=amount*.24*snappedf(cos(stride),.5)
+		0,1,9,10:
+			torso.position.y+=amount*.15*(1.+cos(stride))
+			face.rotation.y+=amount*.37*sin(stride*1.62)
+		3,5,11:
+			torso.scale.x*=1.23
+			face.rotation.x+=amount*.22*cos(stride)
+		_:
+			for i in 2: hands[i].rotation.z+=(i*2-1)*(.26+.41*amount*cos(stride+i*PI))
 	if wheel: wheel.rotation.z=-floorf(stamp*3.)*PI/6

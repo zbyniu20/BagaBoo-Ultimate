@@ -1,9 +1,9 @@
 extends RefCounted
 
 # A rope and a recessed cache at the first arch of every expedition.
-const ROPE := Vector3(.94,0,-1.45)
-const LENS := Vector3(.94,2.52,-1.45)
-const SOCKET := Vector3(-.84,1.12,-.32)
+var ROPE := Vector3(.94,0,-1.45)
+var LENS := Vector3(.94,2.52,-1.45)
+var SOCKET := Vector3(-.84,1.12,-.32)
 var latched := [false,false]
 var previous := [Vector3.ZERO,Vector3.ZERO]
 var carrying := -1
@@ -12,6 +12,13 @@ var installed := false
 var bounce := Vector3.ZERO
 var hanging := false
 var tapped := false
+
+func position_at(landing):
+	if landing.level==1: return
+	var sign_x:=1 if landing.level%2==0 else -1
+	ROPE=Vector3(sign_x*(landing.extent-.83),0,-1.62+.23*(landing.level%4))
+	LENS=ROPE+Vector3.UP*2.52
+	SOCKET=Vector3(-sign_x*(landing.extent-1.11),1.12,-.56)
 
 func reset():
 	latched.fill(false)

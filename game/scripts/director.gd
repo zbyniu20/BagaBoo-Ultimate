@@ -2029,7 +2029,9 @@ func redraw():
 		extra = Lang.word(Atlas.GOAL[walk.mode][en])
 		if walk.mode==5: extra = line("Lewa dłoń","Left hand") if walk.goal%2 else line("Prawa dłoń","Right hand")
 		if walk.mode==6 and walk.goal<walk.points.size()-1: extra=Lang.word(Atlas.GOAL[0][en])
-		if walk.pos.length()<2.3 and not walk.gear.installed:
+		if walk.count==0 and walk.basin and walk.basin.act and walk.pos.length()<1.25:
+			extra=walk.basin.act.title[en]
+		if walk.pos.distance_to(walk.gear.ROPE)<1.86 and not walk.gear.installed:
 			extra = line("Lina • wspinaj się po soczewkę","Rope • climb for the lens")
 		if walk.gear.carrying>=0: extra=line("Puść nad złotym gniazdem","Release above the gold socket")
 		if walk.hunter.hunting and walk.decoy<=0: extra=Lang.word(walk.hunter.skin[en])+" • "+Lang.word(walk.hunter.skin[2+en])
@@ -2061,6 +2063,11 @@ func redraw():
 			extra=b.hint(not english)
 			title=b.RULES[b.region][en]+("  !" if b.alert>0 else ("  ◇" if b.hiding else ""))
 			sub="%s  %.1f m"%[arrow,d.length()]
+			if b.gallery.taken and walk.ground_height()>1. and (not b.act or not b.act.top or b.done): title=line("Tarcza zdobyta • zejdź rampą","Shield found • take the ramp down")
+			elif not b.gallery.taken:
+				var ramp_dir:Vector3=rig.basis.inverse()*(b.gallery.foot(b.gallery.run+b.gallery.depth*.5,0)-walk.pos)
+				var bearing:=("→" if ramp_dir.x>0 else "←") if absf(ramp_dir.x)>absf(ramp_dir.z) else ("↑" if ramp_dir.z<0 else "↓")
+				title+="   ◆ +12 s "+bearing
 		if walk.trial and not walk.trial.solved:
 			var task=walk.trial
 			extra=task.hint()
@@ -2122,7 +2129,7 @@ func _unhandled_key_input(e: InputEvent):
 		if e.keycode in [KEY_Q,KEY_E]: strike(int(e.keycode==KEY_E))
 	elif panel!="":
 		if panel=="phone" and e.keycode in [KEY_UP,KEY_DOWN]:
-			cursor+=5 if e.keycode==KEY_DOWN else -5
+			cursor+=4 if e.keycode==KEY_DOWN else -4
 		elif e.keycode in [KEY_LEFT,KEY_UP]: cursor -= 1
 		elif e.keycode in [KEY_RIGHT,KEY_DOWN]: cursor+=1
 		elif e.keycode==KEY_ENTER:
@@ -2474,7 +2481,7 @@ func _physics_process(dt: float):
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if spatial_active(): pass
 			elif panel in ["practice","drill"]: pass
-			elif panel=="phone" and absf(axis.y)>=absf(axis.x): cursor+=5*shift
+			elif panel=="phone" and absf(axis.y)>=absf(axis.x): cursor+=4*shift
 			elif panel!="": cursor+=shift
 			elif hunt and absf(axis.x)>.65:
 				release_hands()
@@ -2656,7 +2663,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	if walk.trial: walk.trial.controls(self,tracked)
 	var previous:Vector3=walk.pos
 	var result: String = walk.move(dt,rig.basis*delta*speed,contact,speed,setting("blink_step") and not room.guest and delta.length()>.7)
-	rig.position = walk.pos+Vector3.UP*(offset+walk.lift)
+	rig.position = walk.pos+Vector3.UP*(offset+walk.lift+walk.ground_height())
 	show_contacts(walk.motion,tracked)
 	sound.footsteps(walk,previous.distance_to(walk.pos),setting("quiet_effects"))
 	if ritual and result not in ["caught","win"]: ritual.tick(self,dt,contact,previous.distance_to(walk.pos))
@@ -2697,10 +2704,11 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	else: world.lens.position=gear.LENS
 	walk.link_trial()
 	world.token.visible=not walk.trial or walk.trial.solved
-	world.token.position = walk.target()+Vector3.UP*(1.1+.05*sin(stamp*3))
+	world.token.position = walk.target()+Vector3.UP*((walk.basin.gallery.elevation(walk.target()) if walk.exploring() else 0.)+1.1+.05*sin(stamp*3))
 	world.token.rotation.y = stamp*1.4
 	world.token.material_override = island.paint(Island.BRASS if walk.lit() else Island.DARK)
 	world.monster.position = walk.target() if walk.trap else walk.sentry()
+	if walk.exploring(): world.monster.position.y+=walk.basin.gallery.elevation(world.monster.position)
 	world.monster.visible = walk.decoy<=0 and not (walk.boss and walk.boss.active)
 	if world.monster.visible: world.apparition.animate(stamp,walk.hunter.hunting,setting("quiet_effects"))
 	world.monster.rotation.y = atan2(walk.pos.x-world.monster.position.x,walk.pos.z-world.monster.position.z)

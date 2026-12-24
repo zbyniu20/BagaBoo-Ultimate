@@ -49,6 +49,9 @@ var trial_goal:=-1
 var gentle:=false
 
 var basin
+func ground_height()->float:
+	return basin.gallery.elevation(pos) if exploring() else 0.
+
 func exploring()->bool:
 	return basin!=null and not returning and count==basin.first
 
@@ -58,7 +61,10 @@ var trials_done:=0
 # Only the travelled spans, the active span and unlocked side rooms are solid.
 # A gap, even if it is narrower than a blink, cannot be crossed in one turn.
 func can_step(at:Vector3)->bool:
-	if exploring() and basin.inside(at): return true
+	if basin and basin.gallery.entrance(at): return true
+	if exploring():
+		if basin.inside(at) or basin.gallery.contains(at): return true
+		if basin.gallery.along(pos)>.08 and basin.gallery.contains(pos): return false
 	if not allowed(at): return false
 	if returning or at.z>=0 or (passage and passage.allows(at)): return true
 	if replay and replay.opened and absf(at.z+4.)<1. and at.x*replay.side>0 and at.x*replay.side<3.5: return true
@@ -161,7 +167,10 @@ func callout() -> int:
 	return sector
 
 func allowed(at: Vector3) -> bool:
-	if exploring() and basin.inside(at): return true
+	if basin and basin.gallery.entrance(at): return true
+	if exploring():
+		if basin.inside(at) or basin.gallery.contains(at): return true
+		if basin.gallery.along(pos)>.08 and basin.gallery.contains(pos): return false
 	if passage and passage.allows(at): return true
 	if at.z>=0 and at.z<=6.65 and (absf(at.x)<.94 or (at.z>3.32 and absf(at.x)<2.12)): return true
 	if replay and replay.opened and absf(at.z+4.)<1. and at.x*replay.side>0 and at.x*replay.side<3.5: return true
@@ -261,7 +270,7 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 				pieces+=1
 				chamber=pieces==3
 				return "chamber" if chamber else "seal"
-	var near_monster := (pos+Vector3.UP*lift).distance_to(sentry())<.54
+	var near_monster := (pos+Vector3.UP*(lift+ground_height())).distance_to(sentry())<.54
 	if lift>.41 and sector in [0,2,5]: near_monster=false
 	if shield<=0 and decoy<=0 and (noise>.32 or near_monster or (trap and pos.distance_to(target())<1.6)):
 		trap = false

@@ -44,7 +44,7 @@ func touch():
 			if dir.length()>.24 and not w.warning(): dir=dir.normalized()
 			else: dir=Vector3.ZERO
 			w.shield=5.
-			app.trail_tick(.04,Vector2(dir.x,-dir.z),[Vector3.UP*1.51,Vector3.UP*1.51],OPEN,OK_HANDS)
+			app.trail_tick(.04,Vector2(dir.x,-dir.z),preload("act_driver32.gd").palms(w),OPEN,OK_HANDS)
 		check(false,"basin timeout")
 		return
 	w.pos=w.points[w.goal+(1 if w.returning else -1)].lerp(w.target(),.5)

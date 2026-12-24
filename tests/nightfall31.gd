@@ -22,9 +22,9 @@ func run():
 	for i in 20:
 		app.go("phone",i)
 		var bar=screen.selection[0]
-		check(absf(bar.position.x-(i%5-2)*.232)<.001 and absf(bar.position.y-(.12+(1.5-int(i/5))*.1675-.077))<.001,"cursor")
+		check(absf(bar.position.x-(i%4-1.5)*.220)<.001 and absf(bar.position.y-(-.32 if i>=16 else .536-int(i/4)*.205))<.001,"cursor")
 		press(KEY_UP)
-		check(app.cursor==posmod(i-5,20),"grid up")
+		check(app.cursor==posmod(i-4,20),"grid up")
 		press(KEY_DOWN)
 		check(app.cursor==i,"grid down")
 		press(KEY_RIGHT)

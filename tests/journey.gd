@@ -115,7 +115,7 @@ func play_route(id:int,hz:int,dt:float,ok:Array)->bool:
 			if c.id==17 and c.phase<c.leg+2: palms=[Vector3.UP*1.35,Vector3.UP*1.35]
 		if app.walk.exploring() and not app.walk.warning():
 			axis=Vector2(d.x,-d.z)
-			palms=[Vector3.UP*1.52,Vector3.UP*1.52]
+			palms=preload("act_driver32.gd").palms(app.walk)
 		app.trail_tick(dt,axis,palms,grip,ok)
 		if app.panel=="win": break
 	check(app.panel=="win" and app.journal.has("level"+str(id)),"route %d at %d"%( [id,hz] ))

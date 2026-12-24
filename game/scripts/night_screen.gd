@@ -25,41 +25,43 @@ var unread
 var last_route_m:=-1
 var next_m:=-1
 
-func sheet(texture):
-	var tile=plate(0,.12,1.16,.67,"ffffff",.03)
-	tile.material_override.albedo_texture=texture
+var bezel
+const MAP_SIZE=Vector2(.812,.54)
+const MAP_Y=.118
+
+func art(texture,size:Vector2,depth:=0.):
+	var tile=plate(0,0,size.x,size.y,"ffffff",depth)
+	var mat=tile.material_override
+	mat.albedo_texture=texture
+	mat.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA_SCISSOR
+	mat.alpha_scissor_threshold=.4
 	return tile
 
 func _ready():
 	add_child(board)
-	plate(0,0,1.54,1.82,"325664",0)
-	plate(0,0,1.51,1.79,"091525",.01)
-	plate(0,.718,1.49,.195,"102c3c",.02)
-	plate(0,.849,.29,.037,"030916",.03)
-	plate(0,-.644,1.34,.005,"335265",.02)
-	plate(0,-.841,.31,.013,"8acccc",.03)
-	focus_bar=plate(0,.14,1.39,.17,"164b57",.02)
-	launcher=sheet(preload("res://assets/launcher31.svg"))
-	unread=plate(.556,.098,.039,.039,"ff7059",.06)
-	for side in [-1,1]:
-		selection.append(plate(0,0,.196,.009,"ffdc90",.05))
-		selection.append(plate(0,0,.009,.155,"ffdc90",.05))
-
-	map.append(sheet(preload("res://assets/districts31.svg")))
+	bezel=art(preload("res://assets/slate32.svg"),Vector2(1.02,2.06))
+	launcher=art(preload("res://assets/launcher31.svg"),Vector2(1.02,2.06))
+	focus_bar=plate(0,.14,.822,.18,"184972",.02)
+	unread=plate(.179,-.008,.033,.033,"ff4253",.04)
+	selection.append(art(preload("res://assets/focus32.svg"),Vector2(.199,.199),.03))
+	var district=art(preload("res://assets/districts31.svg"),MAP_SIZE,.02)
+	district.position.y=MAP_Y
+	map.append(district)
 	for k in 10: map.append(plate(0,0,.015,.015,"faa688",.05))
 	for k in 12: track.append(plate(0,0,.012,.012,"b8f365",.06))
 	here=plate(0,0,.036,.036,"60ffce",.07)
 	pin=plate(0,0,.038,.038,"ffae54",.07)
-	line_at(.717,36,"80ebd7")
-	line_at(.53,44,"fff4e2")
+	line_at(.911,31,"ffffff")
+	lines[0].position.x=-.282
+	line_at(.73,45,"fff4e2")
 	for y in [.34,.14,-.06]: line_at(y,46 if y==.14 else 32,"ffdb99" if y==.14 else "91acc7")
-	line_at(-.315,41,"f1efdf")
-	line_at(-.514,35,"85dfd6")
-	line_at(-.737,32,"a4b8db")
+	line_at(-.552,43,"f1efdf")
+	line_at(-.67,35,"85dfd6")
+	line_at(-.817,30,"a4b8db")
 
 func dot(node,p:Vector3):
-	node.position.x=p.x/720.*1.16
-	node.position.y=.12-(p.z+192.)/480.*.67
+	node.position.x=p.x/720.*MAP_SIZE.x
+	node.position.y=MAP_Y-(p.z+192.)/480.*MAP_SIZE.y
 
 func display(app,os,items:Array):
 	var i:int=app.cursor
@@ -71,17 +73,16 @@ func display(app,os,items:Array):
 	show()
 	if v==last_view: return
 	last_view=v
-	scale=Vector3(1.,1.,1.) if app.xr else Vector3(1.28,1.28,1.)
+	scale=Vector3(1.,1.,1.) if app.xr else Vector3(1.29,1.29,1.)
 	launcher.visible=home
 	unread.visible=home and os.apps.unread(app.journal)>0
 	focus_bar.visible=not geo and not home
-	for k in selection.size():
-		var marker=selection[k]
-		marker.visible=home
-		if home:
-			var side:float=-1. if k<2 else 1.
-			marker.position.x=(i%5-2)*.232+(.096*side if k%2 else 0.)
-			marker.position.y=.12+(1.5-int(i/5))*.1675+(.077*side if k%2==0 else 0.)
+	bezel.visible=not home
+	var marker=selection[0]
+	marker.visible=home
+	if home:
+		marker.position.x=(i%4-1.5)*.220
+		marker.position.y=-.32 if i>=16 else .536-int(i/4)*.205
 	last_route_m=-1
 	next_m=-1
 	for tile in map: tile.visible=geo
@@ -107,7 +108,7 @@ func display(app,os,items:Array):
 			var b:Vector3=road[k+1]
 			var segment=track[k]
 			dot(segment,(a+b)*.5)
-			segment.mesh.size=Vector2(maxf(.008,absf(a.x-b.x)*1.16/720.),maxf(.008,absf(a.z-b.z)*.67/480.))
+			segment.mesh.size=Vector2(maxf(.008,absf(a.x-b.x)*MAP_SIZE.x/720.),maxf(.008,absf(a.z-b.z)*MAP_SIZE.y/480.))
 			segment.show()
 		if road.is_empty(): caption=os.trn(os.Quick.WORDS[9])
 		else:
@@ -121,16 +122,17 @@ func display(app,os,items:Array):
 		title+"    %02d / %02d"%[i+1,items.size()],items[(i-1+items.size())%items.size()],items[i],items[(i+1)%items.size()],items[i] if (geo or home) else "",caption,
 		"↑ ↓   /   A   •   B   /   X" if app.xr else "↑ ↓    ENTER    ESC    P"]
 	if home:
-		fields[1]="NIGHTWIRE   /   %02d"%[i+1]
+		fields[1]="%s    •    $%d"%["AURORA" if os.total==45 else "Nightwire",app.city.coins]
 		fields[7]="← ↑ ↓ →    ENTER    ESC    P"
 	if quick_id>=0: fields[5]=os.Quick.title(os,quick_id)
 	if app.xr and home: fields[7]=os.T.t("hand")
 	if os.page==9: fields[5]="Tylko w grze" if os.Lang.index==1 else "Local   /   No real calls"
 	if app.flash_time>0: fields[6]=app.flash
 	if app.journal.failed: fields[6]=os.T.t("again")
-	lines[0].modulate=Color("da9fff" if os.total==45 else "80ebd7")
+	fields[0]="%02d:%02d"%[int(app.phone.clock/60.)%24,int(app.phone.clock)%60]
 	for k in fields.size():
 		var label:Label3D=lines[k]
 		label.visible=not (geo or home) or k not in [2,3,4]
 		label.text=fields[k]
-		label.pixel_size=minf(.0021,1.3/maxf(1.,measure(label.text,label.font_size)))
+		var width:=.19 if k==0 else .776
+		label.pixel_size=minf(.00186,width/maxf(1.,measure(label.text,label.font_size)))

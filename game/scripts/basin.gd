@@ -19,6 +19,8 @@ const RULES:=[
 	["Kurtyna • skryj się w cieniu","Curtain • hide in shade"],
 	["Dzwon • stań przy impulsie","Bell • freeze on pulse"]]
 const TONES:=["38bddd","95c766","feb440","a0b7fa","e87593","edd389"]
+var act
+var gallery
 var first:int
 var last:int
 var kind:int
@@ -70,7 +72,15 @@ func _init(w):
 	var margin:=Vector3(3.2,0,3.2)
 	low-=margin
 	high+=margin
-	radius=minf(4.5,minf(high.x-low.x,high.z-low.z)*.5-.85)
+	act=preload("res://scripts/acts32.gd").new(w.stage_id) if w.stage_id>7 else null
+	gallery=preload("res://scripts/promenade32.gd").new(w,self)
+	radius=minf(4.5,minf(minf(centre.x-low.x,high.x-centre.x),minf(centre.z-low.z,high.z-centre.z))-.85)
+	if act:
+		for command in act.score:
+			var anchor:Vector3=act.destination(self,command[0])
+			if anchor not in pads: pads.append(anchor)
+		moving=pads[0]
+		return
 	var n:=3+variant%3
 	for i in n:
 		var theta:=TAU*i/n+variant*.69
@@ -81,14 +91,17 @@ func inside(p:Vector3)->bool:
 	return p.x>=low.x and p.x<=high.x and p.z>=low.z and p.z<=high.z
 
 func build(w):
+	var mid:=(low+high)*.5
 	var dim:=high-low+Vector3(0,.22,0)
 	var tone:String=TONES[region]
-	w.block(centre-Vector3.UP*.135,dim,["154963","244332","562537","2b365d","3a1636","40332d"][region])
+	gallery.build(w,tone)
+	w.block(mid-Vector3.UP*.135,dim,["154963","244332","562537","2b365d","3a1636","40332d"][region])
 	# The coloured hazard band has the same width as the detector.
-	w.block(centre-Vector3.UP*.012,Vector3(dim.x,.014,2.1),tone)
+	w.block(mid-Vector3.UP*.012,Vector3(dim.x,.014,2.1),tone)
 	for s in [-1,1]:
 		for side in [Vector3.RIGHT,Vector3.BACK]:
-			var edge:Vector3=centre+side*dim*.5*s
+			if side.x==1 and s==gallery.side: continue
+			var edge:Vector3=mid+side*dim*.5*s
 			var across:Vector3=Vector3.ONE-side-Vector3.UP
 			w.block(edge,across*dim+Vector3(.06,.018,.06),tone)
 			var high_edge:=edge+Vector3.UP*3.94
@@ -106,7 +119,8 @@ func build(w):
 					3: w.block(p+Vector3.UP*2.9,Vector3(.3,1.,.3),tone,"gem",Vector3(.38,0,.2))
 					4: w.block(p+Vector3.UP*3.,across*dim*.2+Vector3(.09,1,.09),"962549")
 					5: w.block(p+Vector3.UP*3.,Vector3(.62,.44,.62),tone,"roof")
-	for p in pads:
+	for anchor in pads:
+		var p:Vector3=anchor+Vector3.UP*gallery.elevation(anchor)
 		w.block(p,Vector3(1.71,.036,1.71),"785344" if kind==TIDE else "17273b","pole")
 		lamps.append(w.ink.shape(w,p+Vector3.UP*.16,Vector3(.38,.24,.38),"ffbf57","gem"))
 	w.block(centre,Vector3(.94,.05,.94),"081927","pole")
@@ -117,12 +131,15 @@ func build(w):
 	visible(false)
 
 func visible(on:bool):
-	for node in lamps: node.visible=on and kind not in [ORBIT,HUNT]
+	for node in lamps: node.visible=on and (act!=null or kind not in [ORBIT,HUNT])
 	if ripple: ripple.visible=on and (kind==TIDE or region==5)
 	if beam: beam.visible=on and region==2
-	if buoy: buoy.visible=on and kind==HUNT
+	if buoy: buoy.visible=on and (act!=null or kind==HUNT)
 
 func reset():
+	if act: act.reset()
+	gallery.taken=false
+	if gallery.prize: gallery.prize.show()
 	active=false
 	done=false
 	hold=0.
@@ -155,6 +172,7 @@ func nearest(p:Vector3)->int:
 
 func target(p:Vector3)->Vector3:
 	if done: return finish
+	if act: return act.aim(self)
 	if kind==HUNT: return moving
 	if kind==ORBIT:
 		var a:=angle+.61*direction() if tracing else variant*.69
@@ -166,6 +184,10 @@ func target(p:Vector3)->Vector3:
 func hint(pl:bool)->String:
 	var lang:=0 if pl else 1
 	if done: return ["Brama otwarta • idź do wyjścia","Gate open • head to the exit"][lang]
+	if act:
+		var msg:String=act.hint(pl)
+		if kind==TIDE: msg+="  %.1f s"%maxf(0.,limit()-phase)
+		return msg
 	var suffix:="  %d/%d"%[step,pads.size()]
 	match kind:
 		RELAY:
@@ -176,13 +198,14 @@ func hint(pl:bool)->String:
 		HUNT: suffix="  %d/%d"%[step,2+variant%2]
 	return TASKS[kind][lang]+suffix
 
-func limit()->float: return 8.-variant*.45+assist_time
+func limit()->float: return (13. if act and act.top else 9. if act else 8.-variant*.45)+assist_time
 
 func sense(w,dt:float,speed:float):
 	alert=maxf(0.,alert-dt)
 	var rel:Vector3=w.pos-centre
 	var band:bool=absf(rel.z)<=1.05
-	var scan:=sin(timer*1.35)*(high.x-centre.x)
+	var scan:=sin(timer*1.35)
+	scan*=high.x-centre.x if scan>0 else centre.x-low.x
 	var hit:=false
 	hiding=false
 	if beam: beam.position=centre+Vector3(scan,.045,0)
@@ -204,6 +227,7 @@ func tick(w,dt:float,palms:Array,speed:float)->String:
 	if not active:
 		active=true
 		visible(true)
+	gallery.collect(w)
 	timer+=dt
 	assist_time=2. if w.gentle or w.falls>1 else 0.
 	phase+=dt
@@ -215,6 +239,23 @@ func tick(w,dt:float,palms:Array,speed:float)->String:
 	sense(w,dt,speed)
 	if done: return ""
 	var p:Vector3=w.pos
+	if act:
+		if kind==TIDE and phase>limit():
+			w.fail()
+			return "caught"
+		var hit:bool=act.advance(self,w,dt,palms,speed)
+		if hit:
+			step=act.index
+			phase=0.
+			done=step==act.score.size()
+			if done: visible(false)
+		if buoy and not done:
+			var point:Vector3=act.aim(self)
+			buoy.position=point+Vector3.UP*(.60+gallery.elevation(point))
+			buoy.visible=act.cue()!="W" or act.green
+			if hit or step==0:
+				for i in lamps.size(): lamps[i].visible=pads[i]==act.destination(self,act.score[step][0])
+		return "tick27" if hit else ""
 	var old:=step
 	var dest:=target(p)
 	var close:=p.distance_to(dest)<.79

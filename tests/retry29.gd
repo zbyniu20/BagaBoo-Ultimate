@@ -18,7 +18,10 @@ func run():
 			var w=app.walk
 			check(w.checkpoint[2]>=w.basin.last,"basin exit protected")
 			await process_frame
+		app.sound.ambience(-1)
+		await process_frame
 		app.free()
+		await create_timer(.3).timeout
 		for ext in ["",".cfg",".bak",".new",".reserve"]:
 			if FileAccess.file_exists(path+ext): DirAccess.remove_absolute(path+ext)
 	print("Retry29 ",passed,"/",passed+faults)

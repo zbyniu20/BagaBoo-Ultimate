@@ -129,6 +129,7 @@ func moon(world: int, walk=null):
 		var a := i*TAU/40
 		var p := Vector3(sin(a)*29,-3,cos(a)*29-11)
 		if walk and walk.near_path(Vector3(p.x,0,p.z),3.7): continue
+		if walk and walk.basin and (walk.basin.gallery.contains(p,2.7) or walk.basin.inside(p)): continue
 		var h := 4+fposmod(44.3*i,15)
 		block(p,Vector3(3,h,3),BLACK)
 		if i%3==0:
@@ -195,6 +196,9 @@ func stalker() -> Node3D:
 func trail(walk, world: int):
 	region=world
 	walk.motion=motion
+	if walk.basin:
+		walk.basin.gallery.build_entrance(self)
+		preload("res://scripts/landmarks32.gd").new().build(self,walk)
 	Craft.trail(self,walk)
 	preload("res://scripts/scenery.gd").build(self,walk)
 	preload("res://scripts/horizon.gd").landmark(self,walk)
@@ -211,17 +215,25 @@ func trail(walk, world: int):
 		var mid: Vector3 = (p+walk.points[i-1])*.5
 		var d: Vector3 = (p-walk.points[i-1]).normalized()
 		var side := d.cross(Vector3.UP)
-		for j in 9:
+		var style:int=walk.stage_id%7 if walk.basin else 0
+		var boards:int=[9,4,6,8,2,5,7][style]
+		for j in boards:
 			var deck: Array=[["293849","384651"],["492d2d","603f34"],["472d42","873845"],["22324d","37496a"],["3e162d","60263c"],["2e2634","524239"]][world]
-			block(mid+d*(j-4)*.42-Vector3.UP*.06,Vector3.ONE*.10+side.abs()*2.68+d.abs()*.31,deck[j%2])
+			var row:Vector3=mid+d*((j+.5)/boards-.5)*3.78
+			var broad:float=2.63+(.16*sin(j*2.33) if style==2 else 0.)
+			var length:=3.78/boards-.11
+			block(row-Vector3.UP*.06,Vector3.ONE*.10+side.abs()*broad+d.abs()*length,deck[j%2])
+			if style in [1,3,6] and j%2==0:
+				block(row,Vector3(.062,.009,.062)+side.abs()*(1.9 if style==1 else .7),["72bdff","37eed1","ff6162","ce9bff","fb90c4","ffbf57"][world])
 		for sg in [-1,1]:
+			if walk.basin and i==1: continue
 			var q: Vector3 = mid+side*1.35*sg
 			block(q+Vector3.UP*.07,d.abs()*2.1+Vector3(.08,.14,.08),"b57348")
 			solid(q+Vector3.UP*.5,Vector3(.11,1,.11),BLACK)
 			solid(q+Vector3.UP*1.04,Vector3(.13,.12,.13),preload("res://scripts/lanterns.gd").COLOURS[world])
 			var out: Vector3 = q+side*sg*1.05
 			# Keep chunky props away from adjacent bridges and inside turns.
-			if walk.near_path(out,1.96): continue
+			if walk.near_path(out,1.96) or (walk.basin and walk.basin.inside(out)): continue
 			if absf(out.z+4.)<1.6 and absf(out.x)<4.6: continue
 			if i in [1,2,3,walk.points.size()/2,walk.points.size()-2] or (i+walk.stage_id)%4==0: continue
 			match world:
@@ -275,7 +287,8 @@ func trail(walk, world: int):
 		if world==1: point.y=1.96-absf(sin(a))*.3
 		if world==3: point=Vector3((j-5.5)*.167,1.94+(j%2)*.13,0)
 		ink.shape(device,point,Vector3(.09,.18,.09),tone,"roof" if world in [0,2] else "pole").rotation.z=-a
-	var rope := preload("res://scripts/grapple.gd")
+	var rope=walk.gear
+	if walk.basin: rope.position_at(walk.basin.gallery)
 	block(rope.ROPE+Vector3.UP*1.6,Vector3(.048,3.2,.048),GOLD,"pole")
 	for i in 12:
 		block(rope.ROPE+Vector3.UP*(.20+i*.23),Vector3(.082,.045,.082),LIGHT if i%2 else BLACK,"pole")
@@ -300,7 +313,7 @@ func trail(walk, world: int):
 	shade=stalker()
 	shade.hide()
 	apparition=preload("res://scripts/apparition.gd").new()
-	monster=apparition.build(self,world,walk.hunter.kind)
+	monster=apparition.build(self,world,walk.hunter.kind,walk.stage_id)
 	egg = ink.shape(self,walk.extra_artifact()+Vector3.UP*.15,Vector3(.31,.1,.19),"775041")
 	for i in [-1,1]: ink.shape(egg,Vector3(.22*i,.55,0),Vector3(.22,.15,.38),GOLD,"pole")
 	token = ink.shape(self,Vector3.ZERO,Vector3.ONE*.44,GOLD,"gem")

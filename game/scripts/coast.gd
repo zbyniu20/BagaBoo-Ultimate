@@ -177,12 +177,22 @@ func update_slot(x:int,z:int):
 	var id:=district(p)
 	var pick:=posmod(x*52189+z*7349+x*z*37,997)
 	var h:float=[3.,6.,5.,4.,11.,8.,3.,5.,5.][id]+(pick%5)*[.9,1.6,1.4,1.2,3.7,2.6,.7,1.6,.92][id]
-	if pick%7==0: h=2.8
+	# Each parcel has a street floor and whole storeys above it.
+	var storeys:=maxi(0,roundi((h-3.)/2.42))
+	if id==7: storeys=[1,3,2,1,2,4,0][pick%7]
+	h=3.0+storeys*2.42
 	var hue:=Color(TINT[id])
 	var dx:=4.24 if pick%3 else 3.98
 	var shift:=1.26 if pick%2 else -1.26
 	var top:=p+Vector3.UP*h
 	set_box(walls,idx,p+Vector3.UP*h*.5,Vector3(dx,h,4.24),hue,0.)
+	var pitched:=id in [0,5,6,7] and pick%3!=0
+	if pitched:
+		# The vertex shader folds this box into a pitched roof.
+		set_box(roof,idx,top+Vector3.UP*.83,Vector3(dx+.29,1.78,4.58),hue,.38)
+		set_box(detail,idx,top+Vector3(-1.16,.94,.84),Vector3(.52,2.1,.55),hue,.50)
+		set_box(things,idx,p+Vector3.UP*2.37,Vector3(dx+.48,.24,4.67),hue,.86)
+		return
 	set_box(roof,idx,top,Vector3(dx+.24,.25,4.47),hue,.25)
 	if id in [0,3,5]:
 		set_box(detail,idx,top+Vector3(shift,1.72,1.21),Vector3(.58,3.58,.59),hue,.5)

@@ -60,6 +60,7 @@ static func trail(w,walk):
 	var stations:=[]
 	for i in range(1,path.size()):
 		# Three set pieces. Keep the two echo sockets and lateral bridge clear.
+		if walk.basin and (i<=2 or (i>walk.basin.first and i<=walk.basin.last)): continue
 		if i not in [1,2,3,path.size()/2,path.size()-2] and (i+id)%4: continue
 		var d:Vector3=(path[i]-path[i-1]).normalized()
 		var s:=d.cross(Vector3.UP)
@@ -71,6 +72,7 @@ static func trail(w,walk):
 		for side in [-1,1]:
 			var n:Vector3=s*side
 			var foot:Vector3=m+n*reach
+			if walk.basin and walk.basin.inside(foot): continue
 			if walk.near_path(foot,1.95) or (absf(foot.z+4.)<1.6 and absf(foot.x)<4.6): continue
 			if stations.any(func(p): return p.distance_to(foot)<2.95): continue
 			stations.append(foot)

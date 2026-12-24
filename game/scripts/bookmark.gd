@@ -24,7 +24,7 @@ static func valid(b,id:int)->bool:
 		if not b.get(k) is bool: return false
 	if int(b.v) not in [1,VERSION] or b.id!=id or b.lit>3 or b.pieces>3 or b.ms<1 or (b.taken and not b.bridge): return false
 	var path:String=Atlas.campaign(id)
-	if not b.get("path") is String or b.path!=path or b.mode!=Atlas.PATHS[id][3]: return false
+	if not b.get("path") is String or b.path not in [path,Atlas.campaign31(id)] or b.mode!=Atlas.PATHS[id][3]: return false
 	var end:=path.length()
 	var n:=int(b.count)
 	if n<1 or n>=end*(2 if b.mode==1 else 1): return false
@@ -33,7 +33,7 @@ static func valid(b,id:int)->bool:
 	return spot!=(end+1)/2
 
 static func restore(b,w,lights)->bool:
-	if not valid(b,w.stage_id) or b.path!=w.layout or not w.replay: return false
+	if not valid(b,w.stage_id) or w.layout!=Atlas.campaign(w.stage_id) or not w.replay: return false
 	var end:int=w.points.size()-1
 	w.resumed=true
 	w.time=b.ms*.001

@@ -17,6 +17,7 @@ static func build(w,walk):
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=walk.stage_id+521
 	for i in range(1,walk.points.size()):
+		if walk.basin and (i==1 or (i>walk.basin.first and i<=walk.basin.last)): continue
 		var end:Vector3=walk.points[i]
 		var d:Vector3=(end-walk.points[i-1]).normalized()
 		var p:=end-2.*d

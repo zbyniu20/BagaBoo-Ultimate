@@ -1,5 +1,13 @@
 # BagaBoo Ultimate
 
+**Multi-Stage 32 • Skyline • Godot 4.8**
+
+[Raport i zrzuty ekranu](docs/BagaBoo_32_Raport.md) · [35 tras i ich zadania](docs/stage32/Kampania.md)
+
+Each campaign approach has a distinct layout and gesture code. Eight missions use the upper deck as an objective. Nightwire uses four columns. Quest 3S performance still requires device testing.
+
+## Stage 31
+
 **Multi-Stage 31 • Nightfall • Godot 4.8**
 
 [Raport, pomiary i 14 ujęć z gry (PL)](docs/BagaBoo_31_Raport.md)
