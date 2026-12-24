@@ -13,7 +13,7 @@ cd "$HOME" &&
 B26=$(mktemp -d "$HOME/BagaBoo-26.XXXXXXXX") &&
 git clone --single-branch --branch feature/ultimate-25-26-beta https://github.com/zbyniu20/BagaBoo-Ultimate.git "$B26/src" &&
 cd "$B26/src" &&
-CODE26=be25c98e176e5f45f2a92916d0c8d0ccdb8e386e &&
+CODE26=b92b91dfd0b10d5bbb848eb676dfb92f7cc4fd23 &&
 git merge-base --is-ancestor "$CODE26" HEAD &&
 git diff --exit-code "$CODE26" HEAD -- game integrations tests tools &&
 pwd &&
@@ -56,7 +56,13 @@ bash tools/quest_beta.sh check voice
 
 W Meta sprawdź pakiet com.zbyniu20.bagabooultimate, uprawnienie do aplikacji, User ID Active, DDA, DUC, odbiorców, treść [informacji o prywatności](PRIVACY_26_DRAFT.md) i zgody. Ustal najwyższy versionCode we wszystkich kanałach i na urządzeniach. 119 i 121 to propozycje, bez rezerwacji. Jeśli potrzebny kod był użyty lub jest zbyt niski, zatrzymaj procedurę i zaktualizuj profile oraz testy. Nie obniżaj wersji i nie odinstalowuj gry w celu obejścia problemu.
 
-**Gdy masz już właściwe identyfikatory Meta testerów, pomiń 119.** W przeciwnym razie po formalnościach użyj profilu diagnostycznego bez EOS i mikrofonu. Pozwala odczytać ID użytkownika właściwe dla tej aplikacji. Pierwsza kontrola może zgłosić brak pliku przeglądu, który utworzy review. Potwierdzaj wyłącznie sprawdzone fakty.
+**Jeśli masz już zbudowaną betę z tym menu**, tester z dostępem przez Meta może odczytać ID bez logowania do Epic.
+
+1. Na stacji otwórz **Crew & voice → Show my Meta ID** (po polsku **Pokaż moje Meta ID**) i potwierdź przyciskiem A.
+2. Przekaż numer wyłącznie gospodarzowi prywatnym kanałem. Okno Androida zamknie się po 20 sekundach. Odczyt można powtórzyć.
+3. Po przyznaniu dostępu w Epic wybierz **Multiplayer • sign in**. Numer Meta służy do przyznania dostępu. Zaproszenia do pokoju nadal używają EOS ID.
+
+**Pierwsze budowanie** wymaga potwierdzenia grupy 2–6 dorosłych kont w kroku 4. Jeżeli nie masz jeszcze ID dwóch osób i nie masz gotowej bety, użyj profilu diagnostycznego 119 bez EOS i mikrofonu. W pozostałych przypadkach możesz go pominąć. Pozwala odczytać ID użytkownika właściwe dla tej aplikacji. Pierwsza kontrola może zgłosić brak pliku przeglądu, który utworzy review. Potwierdzaj wyłącznie sprawdzone fakty.
 
 ```bash
 bash tools/quest_beta.sh check diagnostic
