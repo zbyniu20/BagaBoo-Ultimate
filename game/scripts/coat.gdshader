@@ -13,7 +13,10 @@ void vertex(){
 		vec3 painted=tint*(base.r*1.35+.07)+vec3(.07*base.g);
 		fur=OUTPUT_IS_SRGB ? painted : painted*painted;
 	}
-	COLOR.rgb = mix(base,fur,UV.x);
+	// Soft frost along the outward edges of the fur. No extra pass.
+	vec3 n=normalize(MODELVIEW_NORMAL_MATRIX*NORMAL);
+	float edge=1.-abs(n.z);
+	COLOR.rgb=mix(base,fur*(.93+.13*n.y)+vec3(.046,.095,.123)*edge*edge,UV.x);
 	int part=int(round(UV.y*4.0));
 	if (part>0) {
 		int mode=kit%8;

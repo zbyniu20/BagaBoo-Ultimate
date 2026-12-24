@@ -22,7 +22,7 @@ const TUNES:=[
 func build(scene,w,audio):
 	sector=w.sector if w else 6
 	hue=Palette.COLOURS[sector] if w else "37eed1"
-	rest=Color(Palette.MIST[sector] if w else "383451")
+	rest=Color(Palette.MIST[sector] if w else "182f49")
 	score=audio
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=895+sector

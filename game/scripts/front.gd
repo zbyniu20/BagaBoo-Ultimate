@@ -1,14 +1,14 @@
 extends Node3D
 var labels := []
-var palette := ["37eed1","fff0cf","ffbf57","e7e8ee","a5d9ec"]
+var palette := ["80e6d9","fff3d4","ffcb84","e1f4ff","b1ccdf"]
 var board := Node3D.new()
 var gauge := []
 var strips:=[]
 var gentle:=false
 
 func plate(x: float, y: float, w: float, h: float, color: String, depth: float):
-	var tile := BoxMesh.new()
-	tile.size = Vector3(w,h,.004)
+	var tile := QuadMesh.new()
+	tile.size = Vector2(w,h)
 	var part := MeshInstance3D.new()
 	part.mesh = tile
 	var mat := StandardMaterial3D.new()
@@ -23,17 +23,17 @@ func plate(x: float, y: float, w: float, h: float, color: String, depth: float):
 
 func _ready():
 	add_child(board)
-	plate(0,0,2.38,1.42,"111521",0)
-	plate(0,.554,2.38,.21,"1c2736",.01)
+	plate(0,0,2.38,1.42,"0c1624",0)
+	plate(0,.554,2.38,.21,"16344a",.01)
 	plate(0,-.55,2.38,.006,"31485c",.01)
-	plate(0,.708,2.38,.012,"b45b34",.01)
+	plate(0,.708,2.38,.012,"69dcc9",.01)
 	for x in [-1,1]:
 		for y in [-1,1]:
 			plate(x*1.155,y*.643,.013,.089,"ce9057",.012)
 			plate(x*1.107,y*.687,.108,.009,"ce9057",.012)
 	for x in [-1,1]:
-		for i in 12:
-			var bar = plate(x*(1.09-i*.032),.554,.014,.026,"39d5bc",.02)
+		for i in 5:
+			var bar = plate(x*(1.09-i*.041),.554,.014,.026,"39d5bc",.02)
 			gauge.append(bar)
 	for i in 5:
 		var label := Label3D.new()
@@ -51,7 +51,7 @@ func _ready():
 		var bar=plate(0,0,1,.115,"0b1322",.022)
 		bar.reparent(self,false)
 		bar.material_override.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
-		bar.material_override.albedo_color=Color("090f20ba")
+		bar.material_override.albedo_color=Color("071223db")
 		bar.hide()
 		strips.append(bar)
 
@@ -88,7 +88,7 @@ func show_text(lines: Array, panel: bool,store:=false):
 		if panel:
 			label.position.y = [.54,.31,.112,-.205,-.60][i]
 		else:
-			label.position.y = [.777,.624,.472,-.52,-.65][i]
+			label.position.y = [.951,.807,.669,-.71,-.848][i]
 			strips[i].position.y=label.position.y
 
 # Measure real glyph advances. Uppercase, accented text and narrow letters

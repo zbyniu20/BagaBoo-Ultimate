@@ -91,6 +91,12 @@ func build(w):
 			var edge:Vector3=centre+side*dim*.5*s
 			var across:Vector3=Vector3.ONE-side-Vector3.UP
 			w.block(edge,across*dim+Vector3(.06,.018,.06),tone)
+			var high_edge:=edge+Vector3.UP*3.94
+			for corner in [-1,1]:
+				var outer:Vector3=high_edge+across*dim*.46*corner
+				w.block(outer-Vector3.UP*.69,Vector3(.16,2.23,.16),"33465b")
+				w.block(outer,Vector3(.27,.3,.27),tone,"gem")
+				preload("res://scripts/scenery.gd").beam(w,outer,high_edge-Vector3.UP*.55,.069,"b57348")
 			for k in range(-2,3):
 				var p:Vector3=edge+across*dim*.19*k
 				match region:

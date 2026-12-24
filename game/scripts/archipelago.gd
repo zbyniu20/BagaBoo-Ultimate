@@ -48,7 +48,8 @@ func shape(parent: Node3D, at: Vector3, size: Vector3, hex: String, kind := "box
 		part.mesh = gem
 	else:
 		var drum := CylinderMesh.new()
-		drum.radial_segments = 12
+		drum.radial_segments = 10
+		drum.rings = 0
 		drum.height = 1.0
 		drum.top_radius = 0.02 if kind == "roof" else 0.5
 		part.mesh = drum

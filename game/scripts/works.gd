@@ -3,7 +3,7 @@ const GOLD := "ffbf57"
 const LIGHT := "37eed1"
 const BLACK := "0b1020"
 const RED := "ff6162"
-const PALETTE := ["20747b","397263","902d47","32557c","752853","84532a"]
+const PALETTE := ["21556a","224e49","69213c","283c60","451930","5c3931"]
 var ink
 var batches := {}
 var motion:=preload("res://scripts/palm_motion.gd").new()
@@ -46,7 +46,7 @@ func light(tint: String):
 	add_child(lantern)
 	glow=Color(tint)
 	lantern.light_color=glow
-	lantern.light_energy=2.2
+	lantern.light_energy=1.34
 	lantern.omni_range=6.2
 	lantern.position=Vector3(0,2.7,-1.7)
 	lantern.shadow_enabled=cast_shadows
@@ -54,7 +54,7 @@ func light(tint: String):
 
 func animate(stamp: float, at: Vector3, gentle:=false):
 	if not lantern: return
-	lantern.light_energy=1.85 if gentle else 1.85+.22*sin(stamp*3)+.04*sin(stamp*13)
+	lantern.light_energy=1.34 if gentle else 1.34+.14*sin(stamp*3)+.04*sin(stamp*13)
 	if station:
 		if gentle: return
 		station.pulse.rotation.z=-stamp
@@ -70,32 +70,70 @@ func block(at: Vector3, dims: Vector3, col: String, kind := "box", angles := Vec
 	if not batches.has(key): batches[key] = []
 	batches[key].append(Transform3D(Basis.from_euler(angles).scaled_local(dims),at))
 
+# Static geometry only. Keep the original colliders and dynamic interactables.
+# Share a draw across colours and keep a separate shader variant per substrate.
+static var shapes31:={}
+static func scenery_mesh(kind:String)->PrimitiveMesh:
+	if not shapes31.has(kind):
+		if kind=="box": shapes31[kind]=BoxMesh.new()
+		elif kind=="gem":
+			var stone:=SphereMesh.new()
+			stone.radial_segments=7
+			stone.rings=2
+			shapes31[kind]=stone
+		else:
+			var drum:=CylinderMesh.new()
+			drum.radial_segments=7
+			drum.rings=0
+			drum.height=1.
+			drum.top_radius=.02 if kind=="roof" else .5
+			shapes31[kind]=drum
+	return shapes31[kind]
+
 func bake():
-	for key: String in batches:
-		var inst := MultiMeshInstance3D.new()
-		var mm := MultiMesh.new()
-		mm.transform_format = MultiMesh.TRANSFORM_3D
-		var m = ink.shape(self,Vector3.ZERO,Vector3.ONE,key.left(6),key.substr(6))
-		mm.mesh = m.mesh
-		var style:=Craft.layer(key.left(6),region)
-		inst.material_override = Craft.material(key.left(6),style) if style>=0 and key.substr(6)=="box" else m.material_override
-		m.free()
-		mm.instance_count = batches[key].size()
-		for i in mm.instance_count: mm.set_instance_transform(i,batches[key][i])
-		inst.multimesh = mm
-		if mm.instance_count>50: inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var groups:={}
+	for key:String in batches:
+		var kind:=key.substr(6)
+		var style:int=Craft.layer(key.left(6),region) if kind=="box" else -1
+		var group:=[kind,style]
+		if not groups.has(group): groups[group]=[]
+		groups[group].append(key)
+	for group in groups:
+		var inst:=MultiMeshInstance3D.new()
+		var mm:=MultiMesh.new()
+		mm.transform_format=MultiMesh.TRANSFORM_3D
+		mm.use_custom_data=true
+		mm.mesh=scenery_mesh(group[0])
+		var count:=0
+		for key in groups[group]: count+=batches[key].size()
+		mm.instance_count=count
+		var i:=0
+		for key in groups[group]:
+			var hex:String=key.left(6)
+			var color:=Color(hex)
+			color.a=1. if hex in [LIGHT,RED,GOLD,"72bdff","fb90c4","fff6ac","ce9bff","ffe1ae"] else 0.
+			for placement in batches[key]:
+				mm.set_instance_transform(i,placement)
+				mm.set_instance_custom_data(i,color)
+				i+=1
+		inst.multimesh=mm
+		inst.material_override=Craft.material(group[1])
+		if count>50 or group[1]==-1: inst.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		add_child(inst)
 	batches.clear()
 
 func moon(world: int, walk=null):
 	var col: String = PALETTE[world]
 	block(Vector3(9,9,-35),Vector3.ONE*7.7,"fff6ac","gem")
-	for i in 48:
-		var a := i*TAU/48
+	for i in 40:
+		var a := i*TAU/40
 		var p := Vector3(sin(a)*29,-3,cos(a)*29-11)
 		if walk and walk.near_path(Vector3(p.x,0,p.z),3.7): continue
 		var h := 4+fposmod(44.3*i,15)
 		block(p,Vector3(3,h,3),BLACK)
+		if i%3==0:
+			for floor_id in 3:
+				block(p-Vector3(sin(a),0,cos(a))*1.51+Vector3.UP*(h*.5-.8-floor_id*.72),Vector3(1.84,.12,.14),col if floor_id else "b57348","box",Vector3(0,a,0))
 		block(p+Vector3.UP*h*.5,Vector3(3.1,.18,3.1),col)
 		if i%2==1:
 			block(p+Vector3.UP*(h*.5+2),Vector3(.09,4,.09),BLACK)
@@ -178,9 +216,9 @@ func trail(walk, world: int):
 			block(mid+d*(j-4)*.42-Vector3.UP*.06,Vector3.ONE*.10+side.abs()*2.68+d.abs()*.31,deck[j%2])
 		for sg in [-1,1]:
 			var q: Vector3 = mid+side*1.35*sg
-			block(q+Vector3.UP*.07,d.abs()*2.1+Vector3(.08,.14,.08),GOLD)
+			block(q+Vector3.UP*.07,d.abs()*2.1+Vector3(.08,.14,.08),"b57348")
 			solid(q+Vector3.UP*.5,Vector3(.11,1,.11),BLACK)
-			solid(q+Vector3.UP*1.04,Vector3(.13,.12,.13),LIGHT)
+			solid(q+Vector3.UP*1.04,Vector3(.13,.12,.13),preload("res://scripts/lanterns.gd").COLOURS[world])
 			var out: Vector3 = q+side*sg*1.05
 			# Keep chunky props away from adjacent bridges and inside turns.
 			if walk.near_path(out,1.96): continue

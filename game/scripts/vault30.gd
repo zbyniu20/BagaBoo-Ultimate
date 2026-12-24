@@ -5,7 +5,7 @@ extends RefCounted
 const Journal=preload("res://scripts/journal.gd")
 const FIELDS:=[
 	"schema","seed","marks","best","home","pet","equipped","badges","hat","xp","shelter",
-	"style28","locker28","garage","story","last_trail","gloves","cycles","checkpoint",
+	"routes31","style28","locker28","garage","story","last_trail","gloves","cycles","checkpoint",
 	"kit","draft","training28","course_active28","no_tips28","guided_pad","brass","duty",
 	"night_ritual","blocks","host_course29","gates29","old_mask22","old_phone22","design22",
 	"wire_identity","wire_silent","wire_shell","wire_stride","wire_instinct","wire_attack","wire_weak"]

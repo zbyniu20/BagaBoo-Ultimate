@@ -18,6 +18,20 @@ var ticker:=0.
 func build(w):
 	ink=w.ink
 	radio_build(w)
+	# Cantilever lamps and overhead tram power. One shared static batch per finish.
+	for z in [-9,-21,-33]:
+		for side in [-1,1]:
+			var p:=Vector3(3.55*side,0,z)
+			w.block(p+Vector3.UP*2.35,Vector3(.108,4.7,.108),NAVY)
+			w.block(p+Vector3.UP*.61,Vector3(.18,1.22,.18),"33465b")
+			w.block(p+Vector3(-.57*side,4.59,0),Vector3(1.32,.11,.13),NAVY)
+			w.block(p+Vector3(-1.04*side,4.47,0),Vector3(.58,.14,.28),"ffe1ae")
+			for y in [1.32,1.53]:
+				w.block(p+Vector3.UP*y,Vector3(.131,.089,.131),LIME if side==1 else RED)
+		w.block(Vector3(0,4.56,z),Vector3(7.14,.043,.043),NAVY)
+		w.block(Vector3(0,4.13,z),Vector3(2.42,.68,.09),"16203a")
+		for i in 5:
+			w.block(Vector3(.38*(i-2),4.12,z+.062),Vector3(.095,.38,.04),RED if i==2 else LIME,"box",Vector3(0,0,.49 if i<2 else -.49))
 	# The elevated line sits above the second crossing. Its pylons are off the road.
 	for j in [-1,1]:
 		w.block(Vector3(0,5.92,-18+j*1.14),Vector3(76,.27,.25),NAVY)

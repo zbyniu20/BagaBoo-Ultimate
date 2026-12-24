@@ -11,6 +11,8 @@ var lantern:Node3D
 var last_tap:=-10.
 var errors:={}
 const ORDER:=[7,6,3,0,1,2,5,8,4]
+const Quick=preload("res://scripts/dispatch31.gd")
+var quick=Quick.new()
 const APPS:=[
 	"Night map|Mapa nocna|Nachtkarte|Mapa nocturno|Carte de nuit|Nachtkaart|Mappa notturna|Mapa noturno",
 	"Dead letters|Martwe listy|Tote Briefe|Cartas perdidas|Lettres perdues|Dode brieven|Lettere perse|Cartas perdidas",
@@ -21,7 +23,7 @@ const APPS:=[
 	"Identities|Tożsamości|Identitäten|Identidades|Identités|Identiteiten|Identità|Identidades",
 	"Dispatch|Dyspozytornia|Leitstelle|Central|Centrale|Centrale|Centrale|Central",
 	"Night radio|Nocne radio|Nachtradio|Radio nocturna|Radio de nuit|Nachtradio|Radio notturna|Rádio noturna",
-	"Ghost dial|Telefon widmo|Geisterruf|Línea fantasma|Ligne fantôme|Spooklijn|Linea fantasma|Linha fantasma",T.BOOK.inbox,T.BOOK.calls,T.BOOK.cases,T.BOOK.last,T.BOOK.base]
+	"Ghost dial|Telefon widmo|Geisterruf|Línea fantasma|Ligne fantôme|Spooklijn|Linea fantasma|Linha fantasma",T.BOOK.inbox,T.BOOK.calls,T.BOOK.cases,T.BOOK.last,T.BOOK.base,Quick.NAME]
 const MAIL:=[
 	"01   I mailed this tomorrow. Check the west pier.",
 	"02   My shadow took the last tram. Follow the ash.",
@@ -364,6 +366,7 @@ func yield_income():
 		if journal.has("lease"+str(i)): journal.data["wire_due"+str(i)]=mini(9999,value("due"+str(i),9999)+profit(i))
 
 func rows(app)->Array:
+	if page==15: return quick.rows(self)
 	var out:=[]
 	match page:
 		-1:
@@ -399,6 +402,7 @@ func pin(i:int):
 	if target!=apps.task+20 and target!=19: apps.task=-1
 
 func detail(app,i:int)->String:
+	if page==15: return quick.detail(self,i)
 	if page>=10: return apps.detail(self,i)
 	if page<0 and i>=10: return trn(APPS[i])
 	var watch=app.street.watch
@@ -429,6 +433,9 @@ func choose(app,i:int):
 		secret_call=false
 		page=i
 		app.go("handset")
+		return
+	if page==15:
+		quick.choose(app,self,i)
 		return
 	if page>=10:
 		apps.choose(app,self,i)

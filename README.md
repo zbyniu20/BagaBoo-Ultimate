@@ -1,5 +1,13 @@
 # BagaBoo Ultimate
 
+**Multi-Stage 31 • Nightfall • Godot 4.8**
+
+[Raport, pomiary i 14 ujęć z gry (PL)](docs/BagaBoo_31_Raport.md)
+
+In Scary GTA open Nightwire with X or the right stick click (P on desktop). Choose the star to save a route, find an entrance or return to base. Desktop render counters improved in 12 matched frames. Quest 3S frame times are pending device tests.
+
+## Stage 30
+
 **Multi-Stage 30 • Godot 4.8 • save history and optional Quest cloud sync**
 
 [Raport i konfiguracja chmury (PL)](docs/BagaBoo_30_Raport.md) · [Etap 29 (PL)](docs/BagaBoo_29_Raport.md)

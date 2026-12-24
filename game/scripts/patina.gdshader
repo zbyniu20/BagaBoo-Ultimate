@@ -1,7 +1,8 @@
 shader_type spatial;
 render_mode diffuse_burley, specular_schlick_ggx;
 uniform sampler2D patina : repeat_enable, filter_linear_mipmap;
-uniform vec4 base : source_color;
+varying vec3 pigment;
+varying float shade;
 uniform int surface;
 varying vec2 tile;
 varying float roll;
@@ -12,14 +13,18 @@ void vertex(){
 	vec2 v=normal.y>.65 ? p.xz : vec2(normal.x>.65 ? p.z : p.x,p.y);
 	if(normal.y>.65 && length(MODEL_MATRIX[0].xyz)>length(MODEL_MATRIX[2].xyz)) v=v.yx;
 	tile=v;
+	pigment=OUTPUT_IS_SRGB ? INSTANCE_CUSTOM.rgb : INSTANCE_CUSTOM.rgb*INSTANCE_CUSTOM.rgb;
+	// Cold skylight along upper edges, ambient occlusion below the waist.
+	shade=.54+.35*smoothstep(-.4,2.4,p.y)+.11*normal.y;
+	shade*=.92+.08*VERTEX.y;
 	height=p.y;
 	roll=normal.y;
 }
 void fragment(){
 	vec3 a=texture(patina,tile*.61).rgb;
-	vec3 b=texture(patina,tile*1.47+vec2(.31,.43)).rgb;
+	vec3 b=a.gbr;
 	float dirt=a.r*.65+b.r*.35;
-	vec3 c=base.rgb;
+	vec3 c=pigment;
 	// Antialiased mineral veins and staggered grout instead of a uniform grid.
 	float detail=1.-smoothstep(.032,.21,max(fwidth(tile.x),fwidth(tile.y)));
 	float grain=0.;
@@ -42,7 +47,7 @@ void fragment(){
 		ROUGHNESS=.77;
 	}else if(surface==2){
 		float oxide=smoothstep(.45,.94,a.b*.73+b.b*.27);
-		c=mix(c*(.76+.53*b.r),vec3(.44,.195,.112)*(.62+dirt),oxide*.81);
+		c=mix(c*(.76+.53*b.r),vec3(.30,.154,.105)*(.62+dirt),oxide*.62);
 		grain=b.b;
 		METALLIC=.58-.42*oxide;
 		ROUGHNESS=.39+.55*oxide;
@@ -54,8 +59,8 @@ void fragment(){
 		grain=a.r;
 		ROUGHNESS=.93;
 	}
-	ALBEDO=c*(.74+.26*smoothstep(.05,1.,height)+roll*.11);
+	ALBEDO=c*shade;
 	// A soft floor bounce preserves detail at the far end of an unlit passage.
-	EMISSION=c*(.16+.15*roll)+c*vec3(.11,.057,.024)*(1.-roll)*smoothstep(1.8,3.6,height);
+	EMISSION=c*vec3(.095,.12,.17)*(.5+shade)+c*.13*roll;
 	NORMAL_MAP=vec3(.5+.18*(grain-.5),.5+.13*(b.r-.5),1.);
 }

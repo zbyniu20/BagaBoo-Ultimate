@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="720" height="480" viewBox="0 0 720 480">
+<defs><pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse"><path d="M0 24V0H24" fill="none" stroke="#5995a5" stroke-width="2"/></pattern></defs>
+<rect width="720" height="480" fill="#081426"/>
+<rect x="2" y="2" width="236" height="156" rx="12" fill="#17324b"/>
+<rect x="242" y="2" width="236" height="156" rx="12" fill="#193e54"/>
+<rect x="482" y="2" width="236" height="156" rx="12" fill="#25405c"/>
+<rect x="2" y="162" width="236" height="156" rx="12" fill="#3e3044"/>
+<rect x="242" y="162" width="236" height="156" rx="12" fill="#283557"/>
+<rect x="482" y="162" width="236" height="156" rx="12" fill="#243d56"/>
+<rect x="2" y="322" width="236" height="156" rx="12" fill="#1c3747"/>
+<rect x="242" y="322" width="236" height="156" rx="12" fill="#184051"/>
+<rect x="482" y="322" width="236" height="156" rx="12" fill="#1b4848"/>
+<rect width="720" height="480" fill="url(#grid)"/>
+<path d="M0 84H720M0 240H720M0 420H720M120 0V480M360 0V480M600 0V480" fill="none" stroke="#568597" stroke-width="4"/>
+<rect x="330" y="366" width="60" height="36" rx="4" fill="#0f83bc"/>
+<path d="M372 366V402" stroke="#97dee2" stroke-width="5"/>
+<path d="M685 41L695 12L705 41L695 34Z" fill="#fff3cc"/>
+</svg>

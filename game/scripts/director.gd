@@ -412,11 +412,13 @@ func enter(id: int, custom := "", resume_run:=false):
 	var region:=Atlas.world(id) if id>0 and id<36 else -1
 	env.fog_light_color = Color(Lanterns.MIST[region] if region>=0 else "383451")
 	env.sky.sky_material.sky_top_color=Color(Lanterns.HIGH[region] if region>=0 else "101127")
-	var dusk:=Color(Lanterns.MIST[region]).lightened(.085) if region>=0 else Color("bd6555")
+	var dusk:=Color(Lanterns.MIST[region]).lightened(.085) if region>=0 else Color("385070" if id==36 else "784555")
 	env.sky.sky_material.sky_horizon_color=dusk
 	env.sky.sky_material.ground_horizon_color=dusk
 	env.fog_density = .022
-	env.ambient_light_energy = .66 if id==0 else .44
+	env.ambient_light_color=Color(["a5cfef","99c9dc","edb8d7","c7c1ff","ddafda","ffcfb0"][region] if region>=0 else "c3d6fd")
+	env.ambient_light_energy = .51 if id==0 else .34
+	island.get_child(1).light_color=Color("fbd7ae" if id in [0,-1] else "b9dafe")
 	island.get_child(1).light_energy = .97 if id==0 else .65
 	if id==0:
 		restart()
@@ -2119,7 +2121,9 @@ func _unhandled_key_input(e: InputEvent):
 	elif panel=="round":
 		if e.keycode in [KEY_Q,KEY_E]: strike(int(e.keycode==KEY_E))
 	elif panel!="":
-		if e.keycode in [KEY_LEFT,KEY_UP]: cursor -= 1
+		if panel=="phone" and e.keycode in [KEY_UP,KEY_DOWN]:
+			cursor+=5 if e.keycode==KEY_DOWN else -5
+		elif e.keycode in [KEY_LEFT,KEY_UP]: cursor -= 1
 		elif e.keycode in [KEY_RIGHT,KEY_DOWN]: cursor+=1
 		elif e.keycode==KEY_ENTER:
 			if panel=="type" and input!="": submit_text()
@@ -2470,6 +2474,7 @@ func _physics_process(dt: float):
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if spatial_active(): pass
 			elif panel in ["practice","drill"]: pass
+			elif panel=="phone" and absf(axis.y)>=absf(axis.x): cursor+=5*shift
 			elif panel!="": cursor+=shift
 			elif hunt and absf(axis.x)>.65:
 				release_hands()

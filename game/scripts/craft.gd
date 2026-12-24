@@ -7,14 +7,15 @@ const BONE:="ffe1ae"
 const Lamp=preload("res://scripts/lanterns.gd")
 const Beam=preload("res://scripts/scenery.gd")
 static var painted:={}
-static func material(color:String,style:int):
-	var key:=color+str(style)
+static func material(style:int):
+	var key:=style
 	if not painted.has(key):
 		var mat:=ShaderMaterial.new()
-		mat.shader=preload("res://scripts/patina.gdshader")
-		mat.set_shader_parameter("patina",preload("res://assets/patina.png"))
-		mat.set_shader_parameter("base",Color(color))
-		mat.set_shader_parameter("surface",style)
+		if style<0: mat.shader=preload("res://scripts/enamel31.gdshader")
+		else:
+			mat.shader=preload("res://scripts/patina.gdshader")
+			mat.set_shader_parameter("patina",preload("res://assets/patina.png"))
+			mat.set_shader_parameter("surface",style)
 		painted[key]=mat
 	return painted[key]
 
@@ -94,11 +95,12 @@ static func trail(w,walk):
 					# Crooked orchard with exposed root fans and hanging lantern fruit.
 					var fork:Vector3=foot+n*.45+Vector3.UP*3.4
 					Beam.beam(w,foot-Vector3.UP*2.,fork,.65,wood)
-					for k in 6:
+					for k in 5:
 						var drift:float=rng.randf_range(-1.73,1.73)
 						var branch:Vector3=fork+d*drift+n*rng.randf_range(-1.7,1.5)+Vector3.UP*rng.randf_range(.41,2.14)
 						Beam.beam(w,fork-Vector3.UP*.55,branch,.19,wood)
-						w.block(branch,Vector3(2.07,1.5,2.2),["294839","397263","204051"][k%3],"gem")
+						w.block(branch,Vector3(2.17,2.85,2.28),["143a38","265042","142531"][k%3],"roof")
+						if k%2==0: w.block(branch+Vector3.UP*.86,Vector3(1.63,2.76,1.66),"143734","roof")
 						Beam.beam(w,foot+Vector3.UP*.51,foot+d*drift-n*.83-Vector3.UP*.7,.21,wood)
 						if k%2==0:
 							var tip:=branch-Vector3.UP*1.36
@@ -120,35 +122,51 @@ static func trail(w,walk):
 				3:
 					# Archive drawers with brass pulls, shelves and missing volumes.
 					w.block(foot+Vector3.UP*2.2,Vector3(.41,5.3,3.91),"3c3444","box",rot)
-					for shelf in 7:
+					for shelf in 6:
 						var v:Vector3=foot-n*.28+Vector3.UP*(.26+shelf*.62)
 						w.block(v,Vector3(.54,.075,3.79),wood,"box",rot)
 						for j in 5:
+							if (j*7+shelf+id)%8==0: continue
 							var p:Vector3=v+d*(j-2)*.736+Vector3.UP*.306
 							w.block(p,Vector3(.55,.498,.69),["33465b","46556b","37496a"][(j+shelf)%3],"box",rot)
 							w.block(p-n*.296,Vector3(.094,.089,.215),BRASS if (j+shelf+id)%9 else color,"box",rot)
 				4:
-					# Theatre boxes. Pleated curtains over a sloped balcony.
-					w.block(foot+Vector3.UP*1.5,Vector3(.3,5.,3.92),"51262f","box",rot)
-					for k in 10:
-						var p:Vector3=foot-n*.29+d*(k-4.5)*.373
-						w.block(p+Vector3.UP*2.48,Vector3(.47,3.95,.47),"752853" if k%2 else "4e1738","pole")
-						w.block(p+Vector3.UP*(3.25+.42*cos(k*.72)),Vector3(.61,.71,.64),BRASS,"gem")
+					# Alternate a proscenium, suspended portraits and empty rigging.
+					var variant:=(id+i+int(side>0))%3
+					var open_stage:=id%5==4 and i%2==1
+					if not open_stage:
+						w.block(foot+Vector3.UP*1.5,Vector3(.32,5.,3.92),"210f22","box",rot)
+						for k in 6:
+							var p:Vector3=foot-n*.29+d*(k-2.5)*.62
+							w.block(p+Vector3.UP*2.35,Vector3(.42,4.2,.72),"681a32" if k%2 else "340f25","pole")
 					for y in [.35,1.04,3.98]:
 						var p:Vector3=foot-n*.73+Vector3.UP*y
 						Beam.beam(w,p-d*1.91,p+d*1.91,.094,BRASS)
-					for j in 4:
-						var p:Vector3=foot+d*(j-1.5)*.87-n*.8+Vector3.UP*1.59
-						w.block(p,Vector3(.37,.65,.42),"e5b582","gem")
-						for eye in [-1,1]: w.block(p-n*.158+d*.081*eye,Vector3(.09,.064,.073),DARK,"gem")
+					for j in 3:
+						var p:Vector3=foot+d*(j-1)*1.24-n*.82+Vector3.UP*(1.71+.11*cos(id+j))
+						if open_stage or variant==1:
+							Beam.beam(w,p+Vector3.DOWN*.64,p+Vector3.UP*2.43,.026,BRASS)
+							w.block(p,Vector3(.34,1.18,.34),"121324","roof")
+							w.block(p+Vector3.UP*.54,Vector3(.19,.28,.19),"fff6ac","gem")
+						elif variant==0 or j==1:
+							# Spectators in mourning. Inset eyes and stitched mouths.
+							w.block(p+Vector3.DOWN*.48,Vector3(.46,.79,.78),"161327","roof")
+							w.block(p,Vector3(.38,.57,.44),"c5ad8d","gem")
+							for eye in [-1,1]:
+								var socket:Vector3=p-n*.166+d*.081*eye
+								w.block(socket,Vector3(.055,.122,.104),"100c1e","box",rot)
+								w.block(socket-n*.028,Vector3.ONE*.038,"ff6162")
+							w.block(p-n*.175-Vector3.UP*.138,Vector3(.041,.045,.147),DARK,"box",rot)
 				5:
 					# Pendulum shafts with suspended weights.
-					for k in 4:
-						var p:Vector3=foot+d*(k-1.5)*.81
+					for k in 3:
+						var p:Vector3=foot+d*(k-1)*1.2
 						var tip:Vector3=p+Vector3.UP*(.38+fposmod(id+k*.83,2.4))
 						Beam.beam(w,p-Vector3.UP*3.,p+Vector3.UP*5.2,.055,BRASS)
 						w.block(tip,Vector3(.44,1.48,.44),IRON if k%2 else BRASS,"pole")
 						for y in [-.58,.58]: w.block(tip+Vector3.UP*y,Vector3(.46,.13,.46),color if k==0 else "905038","pole")
+		if i==1 or (i+id)%3==0:
+			portal(w,m,s,d,region,id+i)
 		if region in [0,3,4,5]:
 			var top:=m+Vector3.UP*height
 			Beam.beam(w,top-s*2.66,top+s*2.66,.25,DARK)
@@ -161,3 +179,54 @@ static func trail(w,walk):
 				var p:Vector3=m+s*(j-6)*.38+Vector3.UP*(3.6+.068*(j-6)*(j-6))
 				if j<12: Beam.beam(w,p,p+s*.38+Vector3.UP*(.068*(2*j-11)),.04,DARK)
 				w.block(p-Vector3.UP*.141,Vector3.ONE*.156,[BONE,color,"37eed1"][j%3],"gem")
+
+# Raised architectural silhouettes. Never place a solid in hand or head space.
+static func portal(w,m:Vector3,s:Vector3,d:Vector3,r:int,seed_id:int):
+	var tone:String=Lamp.COLOURS[r]
+	var peak:=m+Vector3.UP*(3.46+.15*(seed_id%3))
+	for side in [-1,1]:
+		var edge:Vector3=peak+s*side*1.92
+		var knee:=edge-Vector3.UP*.84
+		match r:
+			0:
+				for k in 3:
+					var v:=knee+d*(k-1)*.19
+					Beam.beam(w,v,v-s*side*.73+Vector3.UP*.64,.075,BRASS if k==1 else IRON)
+				Beam.beam(w,knee,knee+Vector3.UP*1.35,.15,DARK)
+			1:
+				var fork:Vector3=knee+s*side*.37
+				Beam.beam(w,fork-Vector3.UP*2.36,fork,.27,"442934")
+				Beam.beam(w,fork,peak+d*.52,.21,"593139")
+				for k in 4:
+					var thorn:Vector3=fork.lerp(peak+d*.52,.18*k)
+					Beam.beam(w,thorn,thorn+Vector3.UP*(.45+.26*k)+s*side*.16,.079,"351f2b")
+					var bud:Vector3=thorn-Vector3.UP*(.24+.17*(k%2))
+					Beam.beam(w,bud,thorn,.024,DARK)
+					w.block(bud,Vector3(.13,.21,.13),"ffbf57" if k==1 else "ff6162","gem")
+			2,4:
+				var top:=peak+Vector3.UP*.31
+				for j in 7:
+					var a:=j*PI/14.
+					var b:=(j+1)*PI/14.
+					var p:Vector3=top+s*side*sin(a)*1.94+Vector3.UP*(cos(a)-1.)*.95
+					var q:Vector3=top+s*side*sin(b)*1.94+Vector3.UP*(cos(b)-1.)*.95
+					Beam.beam(w,p,q,.18,"7a2340" if r==4 else "532535")
+					w.block((p+q)*.5-d*.105,Vector3.ONE*.091,"ffe1ae" if j%2 else tone,"gem")
+				if r==4:
+					Beam.beam(w,knee,edge+Vector3.UP*1.21,.17,BRASS)
+					Beam.beam(w,knee,knee-Vector3.UP*1.51,.06,"411827")
+			3:
+				Beam.beam(w,knee,peak,.21,IRON)
+				Beam.beam(w,knee+Vector3.UP*.22,peak+Vector3.UP*.22,.05,BRASS)
+				for k in 4:
+					var card:=knee.lerp(peak,.15+k*.23)
+					Beam.beam(w,card,card-Vector3.UP*.29,.029,DARK)
+					w.block(card-Vector3.UP*.34,Vector3(.19,.21,.06),tone if k==1 else BONE,"box",Vector3(.15,k*.8,.31))
+			5:
+				Beam.beam(w,knee,peak,.17,BRASS)
+				var axis:=knee+Vector3.UP*.39
+				for k in 12:
+					var a:=TAU*k/12
+					var v:=Vector3.UP*cos(a)+s*sin(a)
+					Beam.beam(w,axis+v*.39,axis+v*.63,.112,tone if k%3==0 else BRASS)
+					if k%3==0: Beam.beam(w,axis,axis+v*.4,.057,DARK)
