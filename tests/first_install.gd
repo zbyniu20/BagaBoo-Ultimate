@@ -114,13 +114,39 @@ func trial():
 	left.set_input("primary",Vector2.UP*-1)
 	frames(rate*5)
 	check(app.zone==-1 and app.journal.has("level0") and not app.voice.live,"station")
+	check(app.panel=="practice" and app.coach.lesson==0,"held travel cannot skip training")
+	for i in 2:
+		trackers[i].set_pose(&"grip",Transform3D(Basis.IDENTITY,Vector3(.23*(2*i-1),.93-app.offset,-.28)),Vector3.ZERO,Vector3.ZERO,XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+	await process_frame
+	for i in 7:
+		left.set_input("primary",Vector2.ZERO)
+		right.set_input("primary",Vector2.ZERO)
+		left.set_input("grip",0.)
+		right.set_input("trigger",0.)
+		frames(3)
+		match i:
+			0: left.set_input("primary",Vector2(0,1))
+			1: right.set_input("primary",Vector2.RIGHT)
+			2: left.set_input("grip",.82)
+			3: right.set_input("trigger",.82)
+			4,5:
+				trackers[i-4].set_pose(&"grip",Transform3D(Basis.IDENTITY,Vector3(.23*(2*(i-4)-1),1.42-app.offset,-.28)),Vector3.ZERO,Vector3.ZERO,XRPose.XR_TRACKING_CONFIDENCE_HIGH)
+				await process_frame
+			6: right.set_input("ax_button",true)
+		frames(ceili(rate*.25))
+		check(app.coach.lesson==i+1,"XR exercise %d at %d Hz"%[i,rate])
+	right.set_input("ax_button",false)
+	frames(3)
+	right.set_input("ax_button",true)
+	frames(1)
+	check(app.panel=="top" and app.coach.progress(app)==7,"training saved")
 	app.queue_free()
 	await process_frame
 	for t in trackers: XRServer.remove_tracker(t)
 	trackers.clear()
 	await create_timer(.15).timeout
 	boot5(fn)
-	check(app.zone==-1 and not app.english and not app.voice.live,"second launch")
+	check(app.zone==-1 and app.panel=="top" and app.coach.progress(app)==7 and not app.english and not app.voice.live,"second launch")
 	if DisplayServer.get_name()!="headless":
 		await process_frame
 		await RenderingServer.frame_post_draw

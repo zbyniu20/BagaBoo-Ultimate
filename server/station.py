@@ -394,7 +394,7 @@ class Station:
         if op=="invite_level": return self.invitations.send(self.guests,g,args,now)
         if op=="answer_level": return self.invitations.answer(self.guests,g,args,now)
         if op=="cup": return self.relay.handle(g,args)
-        if op=="look" and len(args)==1 and type(args[0]) is int and 0<=args[0]<=200:
+        if op=="look" and len(args)==1 and type(args[0]) is int and 0<=args[0]<201*17*6**4*8**2:
             g.style=args[0]
             return
         if op=="sign" and len(args)==1 and type(args[0]) is int and 0<=args[0]<10:

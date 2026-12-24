@@ -15,7 +15,16 @@ const STORIES := [
 	["Drugi głos","Second voice","Ocalone nagrania odpowiadają twoim głosem. Kto teraz prowadzi audycję?","Rescued tapes answer in your voice. Who is hosting now?"],
 	["Ostatni prom","The last ferry","Wszystkie drzwi są otwarte. W głośniku słychać kroki. Wrócili.","Every door opens. Footsteps on the radio. They made it back."]]
 var cap_type:=0
+var coach=preload("res://scripts/academy.gd").new()
+var lessons:=[]
 var worn:=0
+var shop=preload("res://scripts/atelier.gd").new()
+
+func sync_outfit():
+	shop.saved=shop.load_style(journal,worn,glove_id)
+	crew.local_style=shop.saved
+	if room.guest: room.send(["look",shop.saved])
+
 var last_rotation:=-60.
 const Relics = preload("res://scripts/relics.gd")
 const Arcade = preload("res://scripts/arcade.gd")
@@ -182,6 +191,8 @@ func _ready():
 	add_child(crew)
 	crew.ink = island
 	crew.voice = voice
+	gloves(clampi(int(journal.data.get("gloves",0)),0,7))
+	sync_outfit()
 	room.identity_path=journal.path
 	room.quiet=setting("private_play")
 	room.event.connect(network_event)
@@ -195,7 +206,10 @@ func _ready():
 	var fresh_prologue:=not (has_badge or journal.has("level0"))
 	guided_pad=journal.data.get("guided_pad",fresh_prologue)==true
 	if has_badge: journal.mark("level0")
-	if has_badge or journal.has("level0"): enter(-1)
+	if has_badge or journal.has("level0"):
+		enter(-1)
+		if journal.data.get("course_active28",false)==true and coach.progress(self)<7:
+			coach.open(self,true)
 	equip(int(journal.data.get("equipped",0)))
 	redraw()
 
@@ -291,6 +305,11 @@ func ground_axis(dt:float,axis:Vector2,palms:Array,tracked:Array)->Vector2:
 
 func go(menu: String, at := 0):
 	if menu!="": wrist.suspend()
+	if menu=="manual": lessons=coach.cards(self)
+	if menu in ["court","round","key"]: coach.reset()
+	if zone==-1 and world: world.visible=menu not in ["shop","try_on","checkout","sets","replace"]
+	if menu not in ["shop","try_on","checkout","sets","replace"]: shop.close()
+	if menu not in ["caps","dye","mirror","gloves"]: shop.return_shop=false
 	flash_time = 0.0
 	if panel=="mirror" and gallery: gallery.close()
 	if zone==-1 and world and world.friend: world.friend.visible=menu not in ["court","mirror"]
@@ -363,6 +382,7 @@ func enter(id: int, custom := "", resume_run:=false):
 	city = null
 	hunt=null
 	walk = null
+	coach.reset()
 	zone = id
 	cinema_hold=0
 	sound.ambience(-1 if id<=0 or id>=38 else (6 if id==36 else Atlas.world(id)))
@@ -644,7 +664,7 @@ func network_event(p: Array):
 			notice("Zgłoszenia"+info,Lang.word("Reports")+info)
 		"lit": notice("Latarnia chroni ekipę","Beacon shields the team")
 		"welcome":
-			room.send(["look",worn])
+			room.send(["look",shop.saved])
 			if room.quiet: room.send(["quiet",true])
 			for id in room.ticket: journal.mark("lock"+str(id))
 			if zone>=30: enter(-1)
@@ -707,7 +727,7 @@ var training22:=false
 var undertow_site:=0
 const Run22=preload("res://scripts/last_run.gd")
 const Copy22=preload("res://scripts/wire_text.gd")
-const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42,46],[2],[4,11,21,22,10,15],[12,19,13],[16,6,7,17,18]]
+const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42,46],[2],[4,11,21,22,10,15,47],[12,19,13],[16,6,7,17,18,48]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -733,6 +753,8 @@ func destination(id:int)->String:
 	if cached_labels.is_empty(): cached_labels=[line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),line("Język","Language")+" • "+Lang.NAMES[Lang.index],line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status"),line("Fonoteka • 40","Tape library • 40")]
 	if id<20: return cached_labels[id]
 	match id:
+		48: return coach.t(1)
+		47: return shop.t(8)
 		20: return line("Wznów trasę","Resume trail")
 		21: return line("Lustro","Mirror")
 		22: return line("Rękawice","Gloves")
@@ -766,6 +788,10 @@ func gloves(i:int):
 
 func menu_list() -> Array:
 	match panel:
+		"practice","drill": return [coach.t(0)]
+		"academy": return coach.rows(self)
+		"manual": return lessons.map(func(row): return row[0])
+		"shop","try_on","checkout","sets","replace": return shop.choices(panel)
 		"run22": return ["♫   1","♫   2","♫   3"] if Run22.progress(journal)==0 else [Run22.chapter(journal)]
 		"board22": return ["Undertow   %d / 10"%journal.total("dive"),Run22.chapter(journal)]+(["Nightwire   %d / 45"%wire_count()] if journal.has("lock6") else [])
 		"undertow":
@@ -791,7 +817,7 @@ func menu_list() -> Array:
 				if i>=30 and i<=35 and not journal.has("lock"+str(i-30)): title=Lang.word(Locks.RUMORS[i-30][int(english)])
 				names.append(("★ " if journal.has(Reels.key(i)) else "")+title)
 			return names
-		"guide": return checkin.GUIDE.map(func(row): return Lang.word(row[int(english)]))
+		"guide": return checkin.GUIDE.map(func(row): return Lang.word(row[int(english)]))+[coach.t(1)]+([coach.t(28)] if coach.current_trial(self) else [])
 		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back"),"P95 / P99","72 Hz / 90 Hz","JSON  ↓"]
 		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows"))]+[20,21,22,24,25].map(func(i): return Txt.t(i)+" "+on_off(setting(COMFORT_KEYS[[20,21,22,24,25].find(i)+4])))+[wrist.NAME.split("|")[Lang.index]+" "+on_off(setting("wrist_map")),line("Wróć","Back")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return Lang.word(row[int(english)]))
@@ -920,7 +946,29 @@ func parent_menu():
 		"creature": go("section",8)
 		"top","break": go("")
 		"section": go("top",group)
-		"mirror","gloves": go("top",3)
+		"drill":
+			coach.exercise=null
+			if coach.instant:
+				coach.instant=false
+				go("guide",11)
+			else: go("manual",coach.page)
+		"practice": coach.leave(self)
+		"academy":
+			if coach.from_guide: go("guide",10)
+			else:
+				group=5
+				go("section",GROUPS[group].find(48))
+		"manual": go("academy",coach.chapter)
+		"shop":
+			group=3
+			go("section",GROUPS[group].find(47))
+		"replace": go("sets",shop.save_index)
+		"sets": go("shop",9)
+		"try_on": go("shop",shop.ORDER.find(shop.slot))
+		"checkout": go("try_on",shop.candidate)
+		"caps","mirror","gloves":
+			if shop.return_shop: go("shop",{"caps":6,"mirror":8,"gloves":7}[panel])
+			else: go("top",3)
 		"court": go("motion",sport)
 		"motion": go("top",1)
 		"languages": go("top",5)
@@ -972,12 +1020,29 @@ func select():
 			court=Arena.new()
 			court.build(rig,island,sport,offset)
 			go("court")
-		"mirror": go("caps")
+		"practice":
+			if coach.lesson==7: coach.leave(self)
+		"academy":
+			coach.chapter=cursor
+			coach.choose(self)
+		"manual":
+			if coach.chapter in [4,5]:
+				coach.instant=false
+				coach.drill(self,cursor+(1 if coach.chapter==4 else 36))
+			else: cursor=(cursor+1)%items.size()
+		"drill":
+			if coach.exercise.solved:
+				if coach.exercise.leg<2: coach.drill(self,coach.exercise.id,coach.exercise.leg+1)
+				else: parent_menu()
+		"shop","try_on","checkout","sets","replace": shop.select(self)
+		"mirror": go("shop") if shop.return_shop else go("caps")
 		"gloves":
 			if glove_unlocked(cursor):
-				gloves(cursor)
+				var before=journal.snapshot()
 				journal.data.gloves=cursor
-				journal.save()
+				if not journal.commit(before): return
+				gloves(cursor)
+				sync_outfit()
 				sound.ring(3,rig.position)
 		"creature": Designs.choose(self,cursor,false)
 		"undertow":
@@ -988,6 +1053,10 @@ func select():
 			enter(53)
 		"section":
 			match GROUPS[group][cursor]:
+				48:
+					coach.from_guide=false
+					go("academy")
+				47: go("shop")
 				43: go("undertow",undertow_site)
 				44: go("run22")
 				45: go("board22")
@@ -1290,7 +1359,13 @@ func select():
 			if world: world.lantern.shadow_enabled=setting("dynamic_shadows")
 			if not journal.save(): notice("Błąd zapisu","Save failed")
 		"guide":
-			if cursor==items.size()-1: parent_menu()
+			if cursor==11 and coach.current_trial(self):
+				coach.instant=true
+				coach.drill(self,coach.current_trial(self))
+			elif cursor==10:
+				coach.from_guide=true
+				go("academy")
+			elif cursor==9: parent_menu()
 			else: cursor+=1
 		"stats":
 			if cursor==3:
@@ -1421,6 +1496,30 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"practice","drill":
+				var lesson=coach.practice_text(self) if panel=="practice" else coach.drill_text(self)
+				top=lesson[0]
+				title=lesson[1]
+				sub=lesson[2]
+				extra=lesson[3]
+				hints=lesson[4]
+			"academy":
+				top=coach.t(1)
+				if cursor==0: extra=coach.t(0)+"    %d / 7"%coach.progress(self)
+				elif cursor==1: extra=coach.t(18)+"   •   8 / 18 s"
+				elif cursor!=12: extra=coach.t(1)+"    →    "+title
+			"manual":
+				top=coach.rows(self)[coach.chapter]
+				extra=lessons[cursor][1]
+				if coach.chapter in [4,5]:
+					hints=("‹ ›    A   " if xr else "← →     ENTER   ")+coach.t(13)+("     B" if xr else "     ESC")
+			"shop","try_on","checkout","sets","replace":
+				var detail=shop.render(self)
+				top=detail[0]
+				title=detail[1]
+				sub=detail[2]
+				extra=detail[3]
+				hints="‹  ›     A   /   B" if xr else "←  →     ENTER   /   ESC"
 			"creature": extra=Copy22.t(["stop","look","move"][Designs.design(journal,false)[4]])
 			"run22":
 				extra="59   •   "+"♫ ".repeat(1+int(journal.data.seed)%3) if not Run22.progress(journal) else ("A   /   Nightwire" if journal.has("lock6") else "◈   6   /   ?")
@@ -1542,7 +1641,10 @@ func redraw():
 				else:
 					extra=Lang.word(Reels.clue(cursor,en))+"\n"+line("A • Idź do tropu","A • Follow clue")
 			"guide":
-				extra=line("Brak dostępu do ekipy • graj solo","Crew unavailable • play solo") if cursor==6 and not room.access.social() else Lang.word(checkin.GUIDE[cursor][2+en])
+				top="←   "+coach.t(1)+"    •    "+coach.t(0) if cursor==0 else coach.t(1)
+				if cursor==11: extra=coach.detail(coach.current_trial(self))
+				elif cursor==10: extra=coach.t(0)+"    •    "+coach.t(2)
+				else: extra=line("Brak dostępu do ekipy • graj solo","Crew unavailable • play solo") if cursor==6 and not room.access.social() else Lang.word(checkin.GUIDE[cursor][2+en])
 			"stats":
 				match cursor:
 					0:
@@ -1569,12 +1671,14 @@ func redraw():
 				elif city: extra=line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause")
 			"top":
 				extra = line("Ślady","Traces")+"   %d    •    "%journal.stars()+line("Mikrofon domyślnie wyłączony","Microphone off by default")
-				extra=Copy22.t(["story","quick","team"][cursor]) if cursor<3 else ""
+				extra=Copy22.t(["story","quick","team"][cursor]) if cursor<3 else (shop.t(8)+"    •    "+shop.t(20) if cursor==3 else "")
 				sub="%02d / 06     •     LV %d    •    %d XP"%[cursor+1,journal.rank(),journal.xp()]
 			"section":
 				var chosen:int=GROUPS[group][cursor]
 				sub=destination(GROUP_TITLES[group])+"   •   "+sub
-				if chosen==43: extra="Solo   /   "+Txt.t(52)
+				if chosen==48: extra=coach.t(0)+"   •   "+coach.t(2)
+				elif chosen==47: extra=shop.t(14)+"    •    %d ◆"%shop.balance(journal)
+				elif chosen==43: extra="Solo   /   "+Txt.t(52)
 				elif chosen in [25,26,27]: extra=line("Pokój • 2–30 osób","Room • 2–30 players")
 				elif chosen==28: extra=line("A • buduj lub usuń czwartym kliknięciem","A • build or remove on fourth press")
 				elif chosen in [40,41,42]: extra=Txt.t(112)
@@ -1689,7 +1793,7 @@ func redraw():
 	elif zone==-1:
 		var stop: int = world.station.near
 		if stop>=0:
-			title=Lang.word(world.station.STOPS[stop][en])
+			title=shop.t(8) if stop==2 else Lang.word(world.station.STOPS[stop][en])
 			extra=line("A • otwórz","A • open") if xr else "ENTER"
 		else: extra=line("Podejdź do stanowiska","Walk to a booth")
 		hints = "B" if xr else "ESC"
@@ -1906,7 +2010,7 @@ func redraw():
 	if ritual and ritual.enabled and panel=="" and ritual.eye.visible:
 		hints=ritual.hint(self)
 	if room.invites and city and panel=="": extra = line("B • wsiądź do auta #","B • ride with #")+str(room.invites[0])
-	if flash_time>0 and panel!="key" and not (walk and (walk.scene_lock.active or (walk.boss and walk.boss.active))): extra = flash
+	if flash_time>0 and panel not in ["key","practice","drill"] and not (walk and (walk.scene_lock.active or (walk.boss and walk.boss.active))): extra = flash
 	if panel=="network" and room.profile: sub+="    •    ID %d"%room.profile
 	if panel=="reset_profile": extra=line("Utracisz dostęp do tego portfela i roli","You lose access to this wallet and role")
 	if room.can_answer():
@@ -1914,13 +2018,22 @@ func redraw():
 		var name_level:String= destination(level-14) if level>=38 else line("Stacja 59","Station 59") if level==-1 else (Lang.word(Atlas.PATHS[level][en]) if level>=0 and level<37 else line("Pocztówka","Postcard"))
 		top="#%d  •  %s  •  %d s  •  %d/3"%[room.offer[1],name_level,room.seconds_left(),room.offer[4]]
 		hints=line("Przytrzymaj X  •  A dołącz   B odrzuć","Hold X  •  A join   B decline") if xr else line("J dołącz • N odrzuć","J join • N decline")
+	if coach.message and panel in ["","court","round","key"] and not paused and flash_time<=0 and not room.can_answer() and not room.invites and not journal.failed:
+		if panel=="key": sub=coach.t(18)+"   •   "+coach.message
+		elif walk and (walk.scene_lock.active or (walk.boss and walk.boss.active)):
+			extra="◇   "+coach.message
+		elif not (walk and walk.warning()):
+			top="◇   "+coach.message
+			if walk and not walk.trap and not walk.gear.hanging and walk.gear.carrying<0 and not walk.hunter.hunting and not (walk.trial and walk.trial.active):
+				extra=coach.t(18)+"   •   "+(coach.t(19) if xr else "WASD")
 	if journal.failed: extra = Copy22.t("again")
 	hud.categories(menu_list() if panel=="top" else [],cursor)
 	hud.gentle=setting("quiet_effects")
-	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"])
+	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"],panel in ["shop","try_on","checkout","sets","replace"])
 
 func _unhandled_key_input(e: InputEvent):
 	if room.access.category=="CHILD" or not sim or not e is InputEventKey or not e.pressed or e.echo: return
+	if panel in ["practice","drill"] and e.keycode not in [KEY_TAB,KEY_ESCAPE,KEY_ENTER]: return
 	if e.keycode==KEY_P and street and not hunt and panel!="type":
 		toggle_handset()
 		return
@@ -2281,6 +2394,7 @@ func _physics_process(dt: float):
 			stick=true
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if spatial_active(): pass
+			elif panel in ["practice","drill"]: pass
 			elif panel!="": cursor+=shift
 			elif hunt and absf(axis.x)>.65:
 				release_hands()
@@ -2330,11 +2444,27 @@ func _physics_process(dt: float):
 				journal.data.equipped=1
 				journal.save()
 			enter(-1)
-			notice("Odznaka Dzwonnicy!","Bell Tower badge!")
+			if not journal.data.has("training28") and not room.guest:
+				coach.open(self,true)
+			else: notice("Odznaka Dzwonnicy!","Bell Tower badge!")
 	else:
 		for i in 2:
-			hands[i].visible = tracked[i] and (spatial_active() or panel in ["","round","court"])
+			hands[i].visible = tracked[i] and (spatial_active() or panel in ["","round","court","practice"])
 			hands[i].position = palms[i]-Vector3.UP*offset
+		if panel=="drill":
+			var hit:=-1
+			for i in 2:
+				if xr:
+					if tracked[i] and controllers[i].get_float("trigger")>.65: hit=i
+				elif Input.is_key_pressed(KEY_Q if i==0 else KEY_E): hit=i
+			coach.sample_drill(dt,move_axis,hit,tracked[0] and tracked[1])
+		if panel=="practice":
+			var trigger:float=controllers[1].get_float("trigger") if xr and tracked[1] else 0.
+			if not xr:
+				axis.x=float(Input.is_key_pressed(KEY_RIGHT))
+				grips=[float(Input.is_key_pressed(KEY_Q)),float(Input.is_key_pressed(KEY_E))]
+				trigger=grips[1]
+			coach.practice(self,dt,move_axis,axis,grips,tracked,palms,accept,trigger)
 		if zone==0:
 			hint.hide()
 			status.hide()
@@ -2342,7 +2472,7 @@ func _physics_process(dt: float):
 			spatial_step(dt,palms,tracked,move_axis,axis,accept,back or menu)
 		elif zone==-1:
 			gallery.animate(stamp,setting("quiet_effects"))
-			if panel=="mirror": gallery.reflect(crew,cam,[palms[0]-Vector3.UP*offset,palms[1]-Vector3.UP*offset],tracked,worn,offset,dt)
+			if panel=="mirror": gallery.reflect(crew,cam,[palms[0]-Vector3.UP*offset,palms[1]-Vector3.UP*offset],tracked,shop.saved,offset,dt)
 			if panel=="round": round_tick(dt,palms,tracked)
 			if panel=="court": court_tick(dt,palms,grips,tracked)
 			if panel=="":
@@ -2390,6 +2520,7 @@ func _physics_process(dt: float):
 		if world and world.motion.drift.length()>.3: moving=true
 		if spatial_active(): moving=moving or spatial_moving()
 		hud.edge_shade(setting("shade_edges") and (panel=="" or spatial_active()) and moving)
+	coach.tick(self,dt)
 	wrist.follow(self,dt,tracked[0])
 	if hud_delay<=0:
 		hud_delay=.07
@@ -2680,10 +2811,11 @@ func wear(id:int):
 	if id and journal.progress()<Wardrobe.required(id):
 		notice("Odkrywaj kolejne ślady","Find more traces")
 		return
-	worn=id
+	var before=journal.snapshot()
 	journal.data.hat=id
-	journal.save()
-	if room.guest: room.send(["look",id])
+	if not journal.commit(before): return
+	worn=id
+	sync_outfit()
 	sound.ring(3,rig.position)
 	notice("Zapisano strój","Outfit saved")
 

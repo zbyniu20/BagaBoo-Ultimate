@@ -1,7 +1,12 @@
 extends Node3D
-const COATS:=["7a30bc","bd242c","188563","3452a4","753d50","242229"]
-const CHARCOAL:=5
+const COATS:=["a265bd","cc343e","46a18a","578bd3","b55b79","a34a2b"]
+const COPPER:=5
 const Gorilla=preload("res://assets/gorilla.glb")
+const Distant=preload("res://assets/operator_lite.glb")
+var distant_parts:={}
+var close_parts:={}
+const Atelier=preload("res://scripts/atelier.gd")
+var local_style:=0
 const Fur=preload("res://scripts/coat.gdshader")
 var actors := {}
 var ink
@@ -10,24 +15,78 @@ var last_frame := -1
 var deferred_dt := 0.0
 var coats:={}
 
-func material(color:String)->ShaderMaterial:
-	if not coats.has(color):
+func material(color:String,trim:=0,custom:=false)->ShaderMaterial:
+	var key:=color+str(trim)+str(custom)
+	if not coats.has(key):
 		var mat:=ShaderMaterial.new()
 		mat.shader=Fur
-		mat.set_shader_parameter("atlas",preload("res://assets/gorilla_gorilla_atlas.png"))
-		mat.set_shader_parameter("coat",Color(color))
-		coats[color]=mat
-	return coats[color]
+		var ratio:=Color(color)/Color(COATS[COPPER])
+		mat.set_shader_parameter("dye",Vector3(ratio.r,ratio.g,ratio.b))
+		mat.set_shader_parameter("tint",Vector3(Color(color).r,Color(color).g,Color(color).b))
+		mat.set_shader_parameter("custom_fur",custom)
+		mat.set_shader_parameter("kit",trim)
+		if coats.size()>=160: coats.clear()
+		coats[key]=mat
+	return coats[key]
+
+func dress(a:Dictionary,code:int):
+	if code<0 or code>=Atelier.LIMIT: code=0
+	if a.get("look",-1)==code: return
+	var parts=Atelier.unpack(code)
+	var previous=Atelier.unpack(a.get("look",0))
+	a.look=code
+	if not a.has("extras"): a.extras={}
+	var copper:String=Atelier.COLORS[parts[1]] if parts[1] else tone(a.id,a.boss)
+	var trim:int=parts[7]
+	# A watch replaces the original cuff. The radio headset yields to headphones.
+	if parts[3]: trim+=8
+	if parts[0] in range(21,41): trim+=16
+	var skin=material(copper,trim,parts[1]>1)
+	for part in a.parts: part.material_override=skin
+	if parts[6]:
+		var color:String=preload("res://scripts/gallery.gd").DYES[parts[6]]
+		for hand in a.palms: hand.material_override=ink.paint(color)
+	for slot in [0,2,3,4,5]:
+		if parts[slot]==previous[slot]: continue
+		if a.extras.has(slot):
+			a.extras[slot].free()
+			a.extras.erase(slot)
+		if parts[slot]==0: continue
+		if slot==0:
+			var hat=Atelier.Hats.make(ink,a.head,parts[0])
+			ink.combine(hat,"hat"+str(parts[0]))
+			hat.get_child(0).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			a.extras[0]=hat
+		else: a.extras[slot]=Atelier.mount(ink,a,slot,parts[slot])
+
 
 func tone(id:int,boss:bool)->String:
-	return "ffb844" if boss else COATS[id%6 if id>0 else CHARCOAL]
+	return "ffb844" if boss else COATS[id%6 if id>0 else COPPER]
+
+# Share existing meshes. Never instance a second visible avatar per player.
+func set_distance(a:Dictionary,squared:float):
+	var far:bool=a.get("far",false)
+	if (far and squared>25.) or (not far and squared<49.): return
+	if distant_parts.is_empty():
+		var proxy:=Distant.instantiate()
+		for item in proxy.get_children():
+			if item is MeshInstance3D: distant_parts[item.name]=item.mesh
+		proxy.free()
+	var parts:=close_parts if far else distant_parts
+	for part in a.parts: part.mesh=parts[part.name]
+	a.far=not far
+	for slot in a.get("extras",{}):
+		if slot!=0: a.extras[slot].visible=far
 
 func model(id:int,boss:bool)->Dictionary:
 	var body:=Gorilla.instantiate()
 	add_child(body)
 	var skin:=material(tone(id,boss))
+	var parts:=[]
 	for part in body.get_children():
 		if part is MeshInstance3D:
+			parts.append(part)
+			close_parts[part.name]=part.mesh
 			part.material_override=skin
 			part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var head:MeshInstance3D=body.get_node("Head")
@@ -47,7 +106,7 @@ func model(id:int,boss:bool)->Dictionary:
 	tag.pixel_size=.0019
 	tag.position.y=.48 if boss else .36
 	tag.billboard=BaseMaterial3D.BILLBOARD_ENABLED
-	return {"id":id,"root":body,"tag":tag,"chest":chest,"head":head,
+	return {"id":id,"parts":parts,"root":body,"tag":tag,"chest":chest,"head":head,
 		"palms":[body.get_node("HandLeft"),body.get_node("HandRight")],
 		"arms":[body.get_node("UpperLeft"),body.get_node("UpperRight")],
 		"elbows":[body.get_node("ForearmLeft"),body.get_node("ForearmRight")],
@@ -85,46 +144,18 @@ const BodyPose=preload("res://scripts/body_pose.gd")
 const MIRROR:=Basis(Vector3.RIGHT,Vector3.UP,Vector3.FORWARD)
 
 func outfit(a:Dictionary):
-	if a.has("hips"): return
-	a.pose_solver=BodyPose.new()
-	var tint:=tone(a.id,a.boss)
-	a.hips=ink.shape(a.root,Vector3.ZERO,Vector3(.44,.245,.31),tint,"gem")
-	a.legs=[]
-	for i in 2:
-		var pieces:=[]
-		# Reuse the avatar's UV-mapped fur and shared material on the lower body.
-		for template in [a.arms[i],a.elbows[i],a.palms[i]]:
-			var piece:=MeshInstance3D.new()
-			a.root.add_child(piece)
-			piece.mesh=template.mesh
-			piece.material_override=template.material_override
-			piece.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			pieces.append(piece)
-		a.legs.append(pieces)
+	if not a.has("pose_solver"): a.pose_solver=BodyPose.new()
 
-func limb(part:Node3D,start:Vector3,end:Vector3,width:float):
-	link(part,start,end)
-	part.basis=part.basis.scaled_local(Vector3(width,1.,width))
-
-func apply_pose(a:Dictionary,pose,valid:Array,mirror:=false,legs:=true):
+# The tracking source may supply full body data, but the operator ends at the waist.
+func apply_pose(a:Dictionary,pose,valid:Array,mirror:=false):
 	var ref:=MIRROR if mirror else Basis.IDENTITY
 	a.chest.transform=Transform3D(ref*pose.chest.basis*ref,ref*pose.chest.origin)
-	a.hips.position=ref*pose.hips.origin
-	a.hips.quaternion=(ref*pose.hips.basis*ref).get_rotation_quaternion()
-	a.hips.visible=legs
 	for i in 2:
 		a.arms[i].visible=valid[i]
 		a.elbows[i].visible=valid[i]
 		if valid[i]:
 			link(a.arms[i],ref*pose.shoulders[i],ref*pose.elbows[i])
 			link(a.elbows[i],ref*pose.elbows[i],a.palms[i].position)
-		var pair:Array=a.legs[i]
-		for part in pair: part.visible=legs
-		if not legs: continue
-		limb(pair[0],ref*pose.thighs[i],ref*pose.knees[i],.749)
-		limb(pair[1],ref*pose.knees[i],ref*pose.feet[i],.645)
-		pair[2].position=ref*(pose.feet[i]-pose.hips.basis.z*.046)
-		pair[2].basis=Basis(a.hips.quaternion).scaled_local(Vector3(.94,1.,1.04))
 
 var local_body:Dictionary={}
 func hide_body():
@@ -140,6 +171,7 @@ func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:boo
 		local_body.head.hide()
 		for hand in local_body.palms: hand.hide()
 	var a:=local_body
+	dress(a,local_style)
 	a.root.show()
 	a.root.position=Vector3.DOWN*offset
 	var pose=a.pose_solver
@@ -155,7 +187,7 @@ func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:boo
 		pose.last+=base-a.prev_base-rig.global_basis.inverse()*(base-a.prev_base)
 	a.prev_base=base
 	pose.update(head,cam.rotation.y,tips,valid,base,dt,seated,air)
-	apply_pose(a,pose,valid,false,not seated)
+	apply_pose(a,pose,valid)
 	a.chest.visible=not seated and cam.position.y+offset>.77
 	for i in 2:
 		if head.distance_to(pose.shoulders[i])<.255: a.arms[i].hide()
@@ -293,12 +325,7 @@ func update(room, zone: int, local: Vector3, dt: float, spatial:=false):
 			a.phantom=phantom
 			a.team=convoy
 		if a.has("passenger"): a.passenger.rotation.y=row[9]
-		var cap:=int(row[11]) if row.size()>11 else 0
-		if cap!=a.get("hat_id",0):
-			if a.has("hat"): a.hat.free()
-			a.hat=preload("res://scripts/wardrobe.gd").make(ink,a.head,cap)
-			if cap: ink.combine(a.hat,"hat"+str(cap))
-			a.hat_id=cap
+		dress(a,int(row[11]) if row.size()>11 else 0)
 		var driving: bool = zone==36 and int(row[6])==0 and room.seat!=id and (row.size()<14 or not row[13])
 		var coop := int(row[10])==1
 		var spec:=int(row[12]) if row.size()>=13 else 0
@@ -325,6 +352,8 @@ func update(room, zone: int, local: Vector3, dt: float, spatial:=false):
 			at = local+Vector3(sin(angle),0,-cos(angle))*(1.3+.38*(id%3))
 		if not a.root.position.is_equal_approx(at):
 			a.root.position = a.root.position.lerp(at,f)
+		# Check distance even when the sender is stationary and the viewer moves.
+		set_distance(a,near.length_squared()/(2.89 if row[5] else 1.))
 		# A stationary pose stays attached to its moving root without re-solving both arms.
 		if a.has("pose") and a.pose==q and a.giant==row[5] and a.get("stationary_at",Vector3.INF).distance_to(at)<.015 and a.get("sat",false)==driving:
 			a.settle+=dt
@@ -352,11 +381,8 @@ func update(room, zone: int, local: Vector3, dt: float, spatial:=false):
 			outfit(a)
 			var pose=a.pose_solver
 			pose.update(a.head.position,a.head.rotation.y,[a.palms[0].position,a.palms[1].position],[true,true],a.root.position,dt,driving,zone!=36 and at.y>.25)
-			apply_pose(a,pose,[true,true],false,not driving)
-		elif a.has("hips"):
-			a.hips.hide()
-			for pair in a.legs:
-				for part in pair: part.hide()
+			apply_pose(a,pose,[true,true])
+		elif a.has("pose_solver"):
 			a.pose_solver.reset()
 		gesture(a,q)
 	for id in actors.keys():

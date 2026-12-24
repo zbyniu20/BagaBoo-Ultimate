@@ -63,6 +63,8 @@ func read_file(filename: String) -> Dictionary:
 	if parsed.seed < 1 or parsed.home not in range(6) or parsed.pet not in range(4): return {}
 	for key in ["equipped","badges","hat","xp","shelter"]:
 		if typeof(parsed.get(key,0)) not in [TYPE_INT,TYPE_FLOAT] or parsed.get(key,0)<0 or parsed.get(key,0)>1000000000: return {}
+	if typeof(parsed.get("style28",0)) not in [TYPE_INT,TYPE_FLOAT] or parsed.get("style28",0)<0 or parsed.get("style28",0)>=preload("res://scripts/atelier.gd").LIMIT: parsed.erase("style28")
+	if not parsed.get("locker28",{}) is Dictionary: parsed.erase("locker28")
 	if not parsed.get("garage",[]) is Array: return {}
 	if typeof(parsed.get("story",0)) not in [TYPE_FLOAT,TYPE_INT]: parsed.erase("story")
 	for k in parsed:

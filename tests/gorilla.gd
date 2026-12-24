@@ -30,7 +30,14 @@ func run():
 	check(crew.actors[5].head.material_override==crew.actors[11].head.material_override,"shared fur")
 	check(crew.actors[5].head.material_override!=crew.actors[6].head.material_override,"distinct colors")
 	for a in crew.actors.values():
-		check(a.head.mesh==crew.actors[5].head.mesh,"shared mesh")
+		var remote:bool=a.id>=5
+		check(a.head.mesh==crew.actors[5 if remote else 1].head.mesh,"shared mesh at same distance")
+		check(a.get("far",false)==remote and a.parts.size()==8 and a.root.get_child_count()==8,"only upper body")
+		var triangles:=0
+		for part in a.parts:
+			check(part.mesh.get_surface_count()==1 and part.material_override==a.head.material_override,"one shared coat")
+			triangles+=part.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3
+		check(triangles>0 and triangles<=(4100 if remote else 11277),"triangle limit")
 		for i in 2:
 			var hand:Node3D=a.palms[i]
 			var shoulder:Vector3=a.chest.position+a.chest.basis*Vector3(.303*(2*i-1),.179,.005)
@@ -44,11 +51,20 @@ func run():
 				check((arm.position-arm.basis.y*.5).is_equal_approx(shoulder),"shoulder")
 				check((arm.position+arm.basis.y*.5).is_equal_approx(fore.position-fore.basis.y*.5),"elbow")
 				check((fore.position+fore.basis.y*.5).is_equal_approx(target),"wrist")
+	var walker=crew.actors[5]
+	var distant=walker.head.mesh
+	var near=crew.actors[1].head.mesh
+	check(near!=distant,"simplified mesh")
+	for sample in [[2.,distant],[3.,near],[1.,near],[0.,distant]]:
+		await process_frame
+		crew.update(room,-1,Vector3(sample[0],0,0),.02)
+		check(walker.head.mesh==sample[1] and walker.parts.size()==8,"stationary player and distance hysteresis")
 	gallery.open(null,crew,rig,room.guest,false)
 	cam.position=Vector3.UP*1.58
 	var palms:=[Vector3(-.4,.81,-.32),Vector3(.42,1.2,-.44)]
 	gallery.reflect(crew,cam,palms,[true,false],0)
 	var a=gallery.avatar
+	check(a.parts.size()==8 and a.root.get_child_count()==8 and not a.has("legs"),"waist up reflection")
 	check(a.palms[0].name=="HandRight" and a.palms[0].position.is_equal_approx(Vector3(-.4,.81,.32)),"reflection")
 	check(not a.arms[1].visible and not a.elbows[1].visible and not a.palms[1].visible,"tracking loss")
 	gallery.reflect(crew,cam,palms,[true,true],1)

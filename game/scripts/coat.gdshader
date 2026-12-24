@@ -1,22 +1,32 @@
 shader_type spatial;
 render_mode diffuse_lambert, specular_disabled;
-uniform sampler2D atlas : source_color, filter_nearest_mipmap, repeat_disable;
-uniform vec4 coat : source_color = vec4(0.14, 0.13, 0.16, 1.0);
+uniform vec3 dye = vec3(1.);
+uniform vec3 tint = vec3(1.);
+uniform bool custom_fur = false;
+uniform int kit = 0;
+// Each accessory's vertices have the same UV.y. Collapse hidden parts to
+// a single point before rasterization. No discarded fragments or alpha pass.
+void vertex(){
+	vec3 base = OUTPUT_IS_SRGB ? sqrt(COLOR.rgb) : COLOR.rgb;
+	vec3 fur = base * (OUTPUT_IS_SRGB ? dye : dye*dye);
+	if (custom_fur) {
+		vec3 painted=tint*(base.r*1.35+.07)+vec3(.07*base.g);
+		fur=OUTPUT_IS_SRGB ? painted : painted*painted;
+	}
+	COLOR.rgb = mix(base,fur,UV.x);
+	int part=int(round(UV.y*4.0));
+	if (part>0) {
+		int mode=kit%8;
+		if (mode==1 || (mode==2 && part<=2) || (mode==3 && part==2)
+			|| (mode==4 && part==1) || (part==3 && (kit&8)!=0)
+			|| (part==1 && kit>=16)) VERTEX=vec3(0.);
+		if (mode>=5) {
+			vec3 accent=mode==5 ? vec3(.16,1.,.86) : (mode==6 ? vec3(1.,.72,.24) : vec3(.82,.43,1.));
+			COLOR.rgb=max(max(base.r,base.g),base.b)*(OUTPUT_IS_SRGB ? accent : accent*accent);
+		}
+	}
+}
 void fragment(){
-    vec2 sample_uv=UV;
-    if (UV.y<-.01) {
-        sample_uv=vec2(UV.x*.96+UV.y*.01,.24+UV.y*.074);
-    }
-    vec3 sample_color=texture(atlas,sample_uv).rgb;
-    if (UV.y<.5) {
-        float grain=sample_color.r/(OUTPUT_IS_SRGB ? .14118 : .01764);
-        if (UV.y<-.01){
-            float rim=1.0-clamp(dot(NORMAL,VIEW),0.0,1.0);
-            grain=1.07+(grain-1.)*.80+rim*rim*.58;
-        }
-        ALBEDO=coat.rgb*clamp(grain,.48,2.1);
-    } else {
-        ALBEDO=sample_color;
-    }
-    ROUGHNESS=1.;
+	ALBEDO = COLOR.rgb;
+	ROUGHNESS = 1.;
 }

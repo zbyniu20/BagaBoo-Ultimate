@@ -103,7 +103,9 @@ func rows(s,now:int)->Array:
 			continue
 		if s.hidden.has(id): continue
 		var p:Vector3=item.at
-		output.append([id,s.zone,[p.x,p.y,p.z],item.q,false,false,0,0,[],0.,0,0,0,false,0,-1,-1,item.sign])
+		var outfit:Array=looks.get(id,[])
+		var code:int=outfit[3] if outfit and outfit[0]==s.generation and outfit[2]>now else 0
+		output.append([id,s.zone,[p.x,p.y,p.z],item.q,false,false,0,0,[],0.,0,code,0,false,0,-1,-1,item.sign])
 		if s.zone==36:
 			var row:Array=output.back()
 			row[9]=item.car[0]
@@ -138,3 +140,33 @@ func orient(peer:int,actor:Dictionary,dt:float,station:=true):
 		else: smooth[i]=smooth[i].slerp(target,blend).normalized()
 		parts[i].quaternion=smooth[i]
 	actor.smoothed_rotations=smooth
+
+# Optional datagram on the pose channel. Older clients ignore its distinct size.
+# No inventory, currency or account information leaves the profile.
+const Style=preload("res://scripts/atelier.gd")
+var looks:={}
+var next_style:=0
+var sent_style:=0
+func cosmetic(gen:int,seq:int,code:int,now:int)->PackedByteArray:
+	var b:=PackedByteArray()
+	if gen<=0 or seq<=0 or code<0 or code>=Style.LIMIT: return b
+	if code==sent_style and (not code or now<next_style): return b
+	sent_style=code
+	next_style=now+2500
+	b.resize(13)
+	b[0]=28
+	b.encode_u32(1,gen)
+	b.encode_u32(5,seq)
+	b.encode_u32(9,code)
+	return b
+
+func read_cosmetic(s,peer:int,b:PackedByteArray,now:int)->bool:
+	if b.size()!=13 or b[0]!=28 or peer==s.self_id or s.hidden.has(peer): return false
+	var gen:=b.decode_u32(1)
+	var seq:=b.decode_u32(5)
+	var code:=b.decode_u32(9)
+	if not gen or not seq or not s.allows(peer,gen) or code>=Style.LIMIT: return false
+	var previous:Array=looks.get(peer,[])
+	if previous and gen==previous[0] and (seq<=previous[1] or now<previous[2]-7350): return false
+	looks[peer]=[gen,seq,now+7500,code]
+	return true

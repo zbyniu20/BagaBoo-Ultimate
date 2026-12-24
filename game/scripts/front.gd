@@ -55,7 +55,15 @@ func _ready():
 		bar.hide()
 		strips.append(bar)
 
-func show_text(lines: Array, panel: bool):
+var split:=false
+func show_text(lines: Array, panel: bool,store:=false):
+	if store!=split:
+		split=store
+		board.scale.x=.50 if split else 1.
+		board.position.x=-.594 if split else 0.
+		for tag in labels:
+			tag.position.x=-.57 if split else 0.
+			tag.remove_meta("original")
 	board.visible = panel
 	if panel:
 		for i in gauge.size():
@@ -68,7 +76,7 @@ func show_text(lines: Array, panel: bool):
 			label.set_meta("panel",panel)
 			fit(label,value,i==3 and panel)
 			if i==0 and panel:
-				var clear_edges:=measure(label.text,label.font_size)*label.pixel_size<1.38
+				var clear_edges:=not split and measure(label.text,label.font_size)*label.pixel_size<1.38
 				for bar in gauge: bar.visible=clear_edges
 			strips[i].visible=not panel and not value.strip_edges().is_empty()
 			if strips[i].visible:
@@ -108,7 +116,7 @@ func fit(label:Label3D,text:String,paragraph:bool):
 	var width:=1.
 	for row in rows: width=maxf(width,measure(row,size))
 	label.text="\n".join(rows)
-	label.pixel_size=minf(.00158,SAFE_WIDTH/width)
+	label.pixel_size=minf(.00158,(1.02 if split else SAFE_WIDTH)/width)
 
 # A compact destination board, updated only when focus or language changes.
 var entries:=[]

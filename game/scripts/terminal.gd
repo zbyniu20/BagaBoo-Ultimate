@@ -3,7 +3,7 @@ const Lang=preload("res://scripts/locale_book.gd")
 
 const STOPS := [
 	["Reżyserka","Control room","music"],["Szyb antenowy","Radio mast","world"],
-	["Charakteryzatornia","Dressing room","caps"],["Dyspozytornia","Dispatch","world"],
+	["Charakteryzatornia","Dressing room","shop"],["Dyspozytornia","Dispatch","world"],
 	["Mój schron","Shelter","home"],["Montażownia","Cutting room","post"],
 	["Archiwum","Archive","rumors"]]
 const NEON := ["ff6162","72bdff","fb90c4","ffbf57","37eed1","ce9bff","fff6ac"]
@@ -44,7 +44,7 @@ func build(w,en: int):
 		tag.rotation=rot
 		tag.font_size=42
 		tag.pixel_size=.0047
-		tag.text=Lang.word(STOPS[i][en])
+		tag.text=preload("res://scripts/atelier.gd").t(8) if i==2 else Lang.word(STOPS[i][en])
 		tag.modulate=Color(col)
 		labels.append(tag)
 	pulse=w.ink.shape(w,Vector3(0,4.35,-5.24),Vector3(.09,1.3,.09),"ff6162")
@@ -55,7 +55,7 @@ func build(w,en: int):
 		w.block(Vector3(0,3.7,-5.3)+Vector3(-.2+i*.73,.28,0),Vector3(.09,1,.09),"37eed1","box",Vector3(0,0,.68-i*1.86))
 
 func localize(en:int):
-	for i in labels.size(): labels[i].text=Lang.word(STOPS[i][en])
+	for i in labels.size(): labels[i].text=preload("res://scripts/atelier.gd").t(8) if i==2 else Lang.word(STOPS[i][en])
 
 func step(rig, palms: Array,_grips: Array,tracking: Array,axis: Vector2,dt: float,offset: float,head:=Vector3(0,1.58,0)):
 	var move := Vector3(axis.x,0,-axis.y)*2.5*dt

@@ -119,6 +119,7 @@ func travel24(to_city:bool):
 	for id in actors_ab.actors.keys(): actors_ab.drop(id)
 	clear_stage24()
 	link_ab.poses.peers.clear()
+	link_ab.poses.looks.clear()
 	s.zone=36 if to_city else -1
 	enter(s.zone)
 	if zone!=s.zone or (to_city and street==null):
@@ -904,6 +905,9 @@ func _physics_process(dt:float):
 	for i in 48:
 		var b:PackedByteArray=bridge_ab.pull(ticket_ab,false)
 		if b.size()<3: break
+		if b[1]==0 and b.size()==15:
+			if radio_group or b[0]==peer: link_ab.poses.read_cosmetic(s,b[0],b.slice(2),t)
+			continue
 		if radio_group:
 			var id=int(b[0])
 			if id==s.self_id or not s.allows(id,s.generation): continue
@@ -958,10 +962,15 @@ func _physics_process(dt:float):
 		if pose_ab.size():
 			# A paused partner cannot satisfy a stop or drive the other seat.
 			if port and panel!="": pose_ab[link_ab.Packet.SIZE+3]&=1
+			var look=link_ab.poses.cosmetic(s.generation,link_ab.seq,shop.saved,t)
 			if radio_group:
 				for id in s.members:
-					if id!=s.self_id: bridge_ab.command(ticket_ab,5,id,pose_ab)
-			else: cmd_ab(5,pose_ab)
+					if id!=s.self_id:
+						bridge_ab.command(ticket_ab,5,id,pose_ab)
+						if look.size(): bridge_ab.command(ticket_ab,5,id,look)
+			else:
+				cmd_ab(5,pose_ab)
+				if look.size(): cmd_ab(5,look)
 	party_ab.guest=s.self_id
 	party_ab.personal=s.personal
 	party_ab.seat=peer if port and link_ab.trip.rider else 0
@@ -1062,6 +1071,15 @@ func spatial_active()->bool: return is_instance_valid(yard26)
 func spatial_moving()->bool: return spatial_active() and (yard26.motion.drift.length()>.3 or absf(yard26.speed26)>.3)
 func spatial_air()->bool: return spatial_active() and yard26.motion.height>.085
 func spatial_step(dt,palms,tracked,move,axis,action,back):
+	var f=field26
+	if f.live and not f.result and not shift24.weak and not journal.data.get("no_tips28",false):
+		var goal:=[28,f.kind,f.epoch,f.task,f.switches,f.marked,f.beacon]
+		var tip:=coach.t(21)
+		if f.kind in [f.SEEK,f.INFECTION]: tip=coach.team(25).split("\n")[int(bool(f.marked&f.bit(party23.me)))]
+		elif f.needs_rescue(): tip=line("Czekaj na ratunek","Wait for rescue") if f.frozen(party23.me) else line("A przy oznaczonym graczu","A near marked player")
+		elif f.kind==f.ROAM: tip=line("Zbadaj tunele i podesty","Explore tunnels and platforms")
+		coach.observe(dt,goal,INF,0,tip)
+	elif coach.context: coach.reset()
 	yard26.move26(self,dt,palms,tracked,move,axis,action,back)
 
 func leave26():
@@ -1073,6 +1091,7 @@ func leave26():
 	yard26=null
 	for id in actors_ab.actors.keys(): actors_ab.drop(id)
 	link_ab.poses.peers.clear()
+	link_ab.poses.looks.clear()
 	if is_instance_valid(world): world.show()
 	rig.transform=home26
 	release_hands()
@@ -1098,6 +1117,7 @@ func tick26(t:int):
 		if is_instance_valid(lamp_ab): lamp_ab.hide()
 		for id in actors_ab.actors.keys(): actors_ab.drop(id)
 		link_ab.poses.peers.clear()
+		link_ab.poses.looks.clear()
 		var runtime=XRServer.find_interface("OpenXR") if xr else null
 		if runtime and runtime.has_method("get_display_refresh_rate"):
 			var rate:float=runtime.get_display_refresh_rate()
@@ -1184,4 +1204,4 @@ func hud26():
 	if shift24.weak: hint=line("Czekam na sieć","Reconnecting")
 	var tx="MIC" if link_ab.session.transmitting else "PTT" if link_ab.session.armed else "MIC OFF"
 	hud.categories([],0)
-	hud.show_text([f.name_for(Lang.index==1)+" • %ds   "%int(f.elapsed)+tx,"","",hint,action+line("   B • powrót grupy","   B • return group")],false)
+	hud.show_text([f.name_for(Lang.index==1)+" • %ds   "%int(f.elapsed)+tx,"",coach.message,hint,action+line("   B • powrót grupy","   B • return group")],false)

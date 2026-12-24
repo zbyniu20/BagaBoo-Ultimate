@@ -1,9 +1,7 @@
 extends RefCounted
 
-const HAT=preload("res://scripts/wardrobe.gd")
 const DYES:=["11687c","72bdff","37eed1","ff6162","ce9bff","fb90c4","ffbf57","fff6ac"]
 var avatar:Dictionary
-var hat
 var style:=-1
 var glints:=[]
 var ink
@@ -68,9 +66,8 @@ func close():
 func reflect(crew,cam,controllers,valid,code:int,offset:=0.,dt:=.011111):
 	if avatar.is_empty(): return
 	if style!=code:
-		if is_instance_valid(hat): hat.free()
 		style=code
-		hat=HAT.make(ink,avatar.head,code)
+		crew.dress(avatar,code)
 	avatar.root.position.y=-offset
 	var head:Vector3=cam.position+Vector3.UP*offset
 	avatar.head.position=head*Vector3(1,1,-1)

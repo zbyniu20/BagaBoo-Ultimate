@@ -113,12 +113,12 @@ func run():
 		rig.position.z-=.015
 		crew.local_pose(rig,cam,hands,OK,0.,.011,false,false)
 	var a=crew.local_body
-	check(not a.head.visible and a.chest.visible and a.hips.visible and a.legs.size()==2,"first person body")
-	check(a.legs[0][2].position.distance_to(a.legs[1][2].position)>.36,"opposite footfalls")
+	check(not a.head.visible and a.chest.visible and not a.has("hips") and not a.has("legs") and a.root.get_child_count()==8,"first person body")
+	check(a.pose_solver.feet[0].distance_to(a.pose_solver.feet[1])>.36,"opposite footfalls remain internal to pose estimation")
 	crew.local_pose(rig,cam,hands,[false,true],0.,.011,false,false)
 	check(not a.arms[0].visible and a.elbows[1].visible and cam.position==HEAD,"tracking loss leaves camera intact")
 	crew.local_pose(rig,cam,hands,OK,0.,.011,true,false)
-	check(not a.hips.visible and not a.chest.visible and a.arms[0].visible,"driving clearance")
+	check(not a.has("hips") and not a.chest.visible and a.arms[0].visible,"driving clearance")
 	crew.hide_body()
 	check(not a.root.visible and a.pose_solver.fresh,"suspend")
 	crew.ink.free()
