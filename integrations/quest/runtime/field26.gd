@@ -1,10 +1,49 @@
 extends RefCounted
 # Reliable controls are independent of the legacy station challenge.
 # Position, voice playback and privacy remain on the existing group channels.
-enum {ROAM, SEEK, INFECTION, ESCAPE, LAVA, HUNT, RESCUE, PORT}
-const EN:=["Free Roam","Hide & Seek","Infection","Escape Together","Floor is Lava","Monster Hunt","Rescue","Scary GTA"]
-const PL:=["Eksploracja","Chowany","Infekcja","Wspólna ucieczka","Gorąca lawa","Łowcy","Ratunek","Scary GTA"]
+enum {ROAM, SEEK, INFECTION, ESCAPE, LAVA, HUNT, RESCUE, PORT, RACE, EXHIBIT}
+const EN:=["Free Roam","Hide & Seek","Infection","Escape Together","Floor is Lava","Monster Hunt","Rescue","Scary GTA","Workshop race","Monster exhibition"]
+const PL:=["Eksploracja","Chowany","Infekcja","Wspólna ucieczka","Gorąca lawa","Łowcy","Ratunek","Scary GTA","Wyścig z warsztatu","Wystawa potworów"]
+const Course=preload("res://scripts/course.gd")
+const Lab29=preload("res://scripts/menagerie.gd")
 const SIZE:=60
+const RACE_SIZE:=SIZE+Course.BYTES
+const EXHIBIT_SIZE:=SIZE+12
+var course:=PackedByteArray()
+var plan:={}
+var models:={}
+var mine:=0
+var racers:={}
+var verified:={}
+var winner:=0
+func load_track(j)->bool:
+	course=Course.read_slot(j,layout)
+	plan=Course.decode(course)
+	return not plan.is_empty()
+func post(which:int)->Vector3:
+	return Course.cell(plan.marks[which])+Vector3.BACK*8
+func progress29(id:int)->int:
+	return 2 if marked&bit(id) else 1
+func race(dt:float,map):
+	if elapsed<3.: return
+	if elapsed>180.:
+		result=2
+		return
+	for id in crew_at:
+		var at:Vector3=crew_at[id]*Vector3(1,0,1)
+		var prev:Vector3=racers.get(id,post(0))
+		var gap:float=elapsed-verified.get(id,3.)
+		if not at.is_finite() or at.distance_to(prev)>minf(2.4,.48+gap*6.): continue
+		if not map.clear(prev,at): continue
+		racers[id]=at
+		verified[id]=elapsed
+		if at.distance_to(post(progress29(id)))>.63: continue
+		if marked&bit(id):
+			winner=id
+			result=1
+			return
+		marked|=bit(id)
+
 const BOARD:=93
 const INPUT:=94
 var kind:=0
@@ -50,6 +89,12 @@ func count(mask:int)->int:
 
 func reset():
 	epoch+=1
+	course.clear()
+	plan={}
+	models.clear()
+	racers.clear()
+	verified.clear()
+	winner=0
 	beacon=0
 	helped=0
 	relics=0
@@ -90,6 +135,11 @@ func consent(g,allowed:bool):
 
 func start(g,allowed:bool)->bool:
 	if live or g.me!=1 or not vote or g.count<2 or votes!=g.full() or (kind==PORT and not allowed): return false
+	if kind==RACE and (course.is_empty() or plan.is_empty()): return false
+	if kind==EXHIBIT:
+		models[1]=mine
+		for i in range(1,g.count+1):
+			if not models.has(i): return false
 	seats=g.count
 	variant=randi_range(1,65535)
 	first=1+variant%g.count
@@ -111,6 +161,13 @@ func packet(g,t:int)->PackedByteArray:
 	next=t+(125 if live else 650)
 	serial+=1
 	b.resize(SIZE)
+	if kind==EXHIBIT and vote: b.encode_u16(57,mine)
+	if g.me==1 and live:
+		if kind==RACE: b.append_array(course)
+		if kind==EXHIBIT:
+			b.resize(EXHIBIT_SIZE)
+			for i in range(1,g.count+1): b.encode_u16(SIZE+2*(i-1),models[i])
+		b[59]=winner
 	b[0]=BOARD if g.me==1 else INPUT
 	b[1]=g.count
 	b.encode_u32(2,g.world)
@@ -144,15 +201,22 @@ func packet(g,t:int)->PackedByteArray:
 	return b
 
 func receive(g,id:int,b:PackedByteArray,allowed:bool)->bool:
-	if b.size()!=SIZE or id<1 or id>g.count or id==g.me or b[1]!=g.count or b.decode_u32(2)!=g.world: return false
+	if b.size() not in [SIZE,RACE_SIZE,EXHIBIT_SIZE] or id<1 or id>g.count or id==g.me or b[1]!=g.count or b.decode_u32(2)!=g.world: return false
 	var seq:=b.decode_u32(6)
 	var rev:=b.decode_u32(10)
-	if seq<=seen.get(id,0) or rev<epoch or b[14]>PORT or b[15]>2 or b[16]>2 or b[18]>1: return false
+	if seq<=seen.get(id,0) or rev<epoch or b[14]>EXHIBIT or b[15]>2 or b[16]>2 or b[18]>1: return false
 	if not g.world or not rev: return false
+	var ext:=id==1 and b[18]==1
+	var expected:=RACE_SIZE if ext and b[14]==RACE else EXHIBIT_SIZE if ext and b[14]==EXHIBIT else SIZE
+	if b.size()!=expected or b[59]>g.count: return false
 	var same:=rev==epoch and kind==b[14] and difficulty==b[15] and layout==b[16]
 	if g.me==1:
 		if b[0]!=INPUT or not same or b[17]>1 or b[19]>63: return false
 		if not live:
+			if kind==EXHIBIT and b[17]:
+				var model:=b.decode_u16(57)
+				if Lab29.unpack(model).is_empty(): return false
+				models[id]=model
 			votes=(votes|bit(id)) if b[17] else (votes&~bit(id))
 		elif b[18]:
 			if b[19]&8: reset()
@@ -165,6 +229,23 @@ func receive(g,id:int,b:PackedByteArray,allowed:bool)->bool:
 		if b[18] and (not same or not vote or b[17]!=g.full() or (b[14]==PORT and not allowed) or b[24]<1 or b[24]>g.count): return false
 		for i in 6:
 			if absi(b.decode_s16(33+2*i))>1900 or b[45+i]>3: return false
+		if ext and b[14]==RACE:
+			var track:=b.slice(SIZE)
+			if live and course!=track: return false
+			if not live:
+				var decoded:=Course.decode(track)
+				if decoded.is_empty(): return false
+				course=track
+				plan=decoded
+			winner=b[59]
+		if ext and b[14]==EXHIBIT:
+			var parsed:={}
+			for k in range(1,g.count+1):
+				var code:=b.decode_u16(SIZE+2*(k-1))
+				if Lab29.unpack(code).is_empty(): return false
+				parsed[k]=code
+			if live and parsed!=models: return false
+			models=parsed
 		if rev>epoch:
 			reset()
 			epoch=rev
@@ -206,7 +287,7 @@ func needs_rescue()->bool:
 	return marked!=0 and kind in [ESCAPE,RESCUE]
 
 func frozen(id:int)->bool:
-	return bool(result or (kind==SEEK and id==first and elapsed<15.) or (kind in [LAVA,RESCUE,ESCAPE] and marked&bit(id)))
+	return bool(result or (kind==RACE and elapsed<3.) or (kind==SEEK and id==first and elapsed<15.) or (kind in [LAVA,RESCUE,ESCAPE] and marked&bit(id)))
 
 # The host is the only writer. Task index changes rotate jobs even if several
 # messages land in the same frame. One turn is consumed per action.
@@ -314,6 +395,11 @@ func aid_team(dt:float):
 					break
 
 func guidance(me:int)->String:
+	if kind==RACE:
+		if result: return "★ #%d   %.2f s"%[winner,maxf(0.,elapsed-3.)] if winner else "×  177 s"
+		if elapsed<3.: return "S    %d"%ceili(3.-elapsed)
+		return "◆  →  F" if marked&bit(me) else "S  →  ◆"
+	if kind==EXHIBIT: return "◇   %d / %d"%[me,seats]
 	if needs_rescue(): return ""
 	var names:=["I","II","III","×2"]
 	var label:String=names[station()]
@@ -388,6 +474,10 @@ func step(g,dt:float,map):
 	edge=using&~previous_use
 	previous_use=using
 	elapsed+=dt
+	if kind==RACE:
+		race(dt,map)
+		return
+	if kind==EXHIBIT: return
 	var at_exit:=0
 	var old:=marked
 	for id in crew_at:

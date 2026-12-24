@@ -43,11 +43,14 @@ func platform(p:Vector3,d:Vector3):
 	block(p,d,"31405a")
 	block(p+Vector3.UP*(d.y*.5-.025),Vector3(d.x+.02,.05,d.z+.02),tone26)
 
-func build26(artist,f,party,models):
+func build26(artist,f,party,models,hidden:={}):
 	ink=artist
 	field=f
 	tone26=ACCENTS[f.layout]
 	cast_shadows=false
+	if f.kind in [f.RACE,f.EXHIBIT]:
+		hall29(f,party,hidden)
+		return
 	var rng:=RandomNumberGenerator.new()
 	rng.seed=f.variant+f.layout*100000
 	for x in 4:
@@ -147,7 +150,7 @@ func slide26(p:Vector3,d:Vector3,r:float)->Vector3:
 		var q:=at
 		q[j]+=d[j]
 		for w in walls:
-			if p.y>=w.end.y: continue
+			if p.y>=w.end.y and field.kind!=field.RACE: continue
 			var rect:=Rect2(w.position.x,w.position.z,w.size.x,w.size.z).grow(r)
 			var axis:=0 if j==0 else 1
 			var other:int=2-j
@@ -204,6 +207,7 @@ func quality(dt:float,target:int):
 
 func sync26(dt:float,gentle:bool,clock:=-1.):
 	var f=field
+	if f.kind in [f.RACE,f.EXHIBIT]: return
 	var t:float=f.elapsed if clock<0. else clock
 	if not open26 and (f.switches&8 or f.kind not in [f.RESCUE,f.ESCAPE]):
 		open26=true
@@ -288,7 +292,7 @@ func move26(app,dt:float,palms,tracked,axis,turn,act:bool,back:bool):
 	foot.x=safe.x-eye.x
 	foot.z=safe.z-eye.z
 	previous=Vector3(safe.x,foot.y,safe.z)
-	rider=absf(foot.y-moving.position.y-.11)<.03 and absf(foot.z+8.8)<1. and absf(foot.x)<1.5
+	rider=f.kind not in [f.RACE,f.EXHIBIT] and absf(foot.y-moving.position.y-.11)<.03 and absf(foot.z+8.8)<1. and absf(foot.x)<1.5
 	if wheel:
 		foot.y=0.
 		previous.y=0.
@@ -339,3 +343,53 @@ func landmarks26():
 		for i in 3:
 			block(Vector3(.54*s,3.65+i*.42,-11.7),Vector3(1.24,.15,.25),LIGHT,"box",Vector3(0,0,.38*s))
 	block(Vector3(0,3.25,-11.83),Vector3(3.75,.28,.36),BLACK)
+
+func hall29(f,g,hidden:Dictionary):
+	detail=Node3D.new()
+	add_child(detail)
+	# Out-of-play placeholders for shared floor and hand-motion queries.
+	moving=Node3D.new()
+	drop=Node3D.new()
+	for n in [moving,drop]:
+		add_child(n)
+		n.position.y=-20.
+	block(Vector3.DOWN*.16,Vector3(20,.32,20),"223451")
+	for i in range(-10,11):
+		block(Vector3(i,0,0),Vector3(.013,.012,20),"496681")
+		block(Vector3(0,0,i),Vector3(20,.012,.013),"496681")
+	for s in [-1,1]:
+		wall(Vector3(s*10.15,1.3,0),Vector3(.3,2.6,20),0)
+		wall(Vector3(0,1.3,s*10.15),Vector3(20,2.6,.3),0)
+	if f.kind==f.RACE:
+		foot=f.post(0)
+		for index in f.plan.tiles:
+			var height:float=f.plan.tiles[index]*.76
+			var loc:Vector3=f.Course.cell(index)+Vector3.BACK*8.
+			wall(loc+Vector3.UP*height*.5,Vector3(.96,height,.96),1)
+			# Even the lowest block is a barrier in this race.
+			walls[-1]=AABB(loc-Vector3(.48,0,.48),Vector3(.96,4.,.96))
+		for k in 3:
+			var p:Vector3=f.post(k)
+			var colour:String=["37eed1","ffbf57","ed59c6"][k]
+			block(p+Vector3.UP*.03,Vector3(.93,.05,.93),colour,"pole")
+			sign29(p,["S","◆","F"][k],colour)
+	else:
+		foot=Vector3(g.me-(g.count+1)*.5,0,4)
+		for id in range(1,g.count+1):
+			if hidden.has(id): continue
+			var p:Vector3=Vector3((id-(g.count+1)*.5)*2.8,0,-3.)
+			block(p,Vector3(1.95,.32,1.95),"4c587e","pole")
+			var model=f.Lab29.model(ink,self,f.models[id])
+			model.position=p+Vector3.UP*.17
+			sign29(p,"#%d"%id,f.Lab29.COLORS[f.models[id]/243])
+	bake()
+	previous=foot
+
+func sign29(p:Vector3,txt:String,tint:String):
+	var label:=Label3D.new()
+	add_child(label)
+	label.position=p+Vector3.UP*2.88
+	label.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+	label.text=txt
+	label.font_size=132
+	label.modulate=Color(tint)

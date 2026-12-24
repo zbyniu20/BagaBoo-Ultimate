@@ -133,6 +133,14 @@ func tick(w,dt:float,vel:float):
 	lookout(w,dt,vel)
 	var sound:bool=heard or w.gear.tapped or (w.cargo_hand>=0 and vel>1.92)
 	var seen:bool=w.pos.distance_to(home)<skin[5] and (detects(w,vel) or vel>2.62 or w.noise>.12 or sound)
+	if w.exploring():
+		var b=w.basin
+		if b.alert>0:
+			seen=true
+			cover=false
+		elif b.hiding and not sound:
+			cover=true
+			alarm=0.
 	if cover: seen=false
 	elif alarm>0 and not w.shared_clock: seen=true
 	signal_noise=1.0 if seen else 0.
@@ -162,7 +170,11 @@ func tick(w,dt:float,vel:float):
 		hunting=true
 		probe=0.
 		focus=w.pos
-		if ambush:
+		if w.exploring() and w.basin.alert>0 and not sound:
+			# Investigate the sound source, without following a silent escape.
+			focus=w.basin.source
+			last_seen=focus
+		elif ambush:
 			# Predict the exit from the last observed direction, with a fallback on the deck.
 			var ahead:Vector3=w.pos+heading*8.
 			focus=ahead if heading.length()>.025 and w.allowed(ahead) else w.pos.move_toward(w.target(),.62)

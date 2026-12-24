@@ -48,12 +48,17 @@ var trial_world
 var trial_goal:=-1
 var gentle:=false
 
+var basin
+func exploring()->bool:
+	return basin!=null and not returning and count==basin.first
+
 var crossed:=false
 var trials_done:=0
 
 # Only the travelled spans, the active span and unlocked side rooms are solid.
 # A gap, even if it is narrower than a blink, cannot be crossed in one turn.
 func can_step(at:Vector3)->bool:
+	if exploring() and basin.inside(at): return true
 	if not allowed(at): return false
 	if returning or at.z>=0 or (passage and passage.allows(at)): return true
 	if replay and replay.opened and absf(at.z+4.)<1. and at.x*replay.side>0 and at.x*replay.side<3.5: return true
@@ -156,6 +161,7 @@ func callout() -> int:
 	return sector
 
 func allowed(at: Vector3) -> bool:
+	if exploring() and basin.inside(at): return true
 	if passage and passage.allows(at): return true
 	if at.z>=0 and at.z<=6.65 and (absf(at.x)<.94 or (at.z>3.32 and absf(at.x)<2.12)): return true
 	if replay and replay.opened and absf(at.z+4.)<1. and at.x*replay.side>0 and at.x*replay.side<3.5: return true
@@ -183,9 +189,10 @@ func relic() -> Vector3:
 	return points[i]+(points[i]-points[i-1]).normalized().cross(Vector3.UP)*1.12
 
 func target() -> Vector3:
-	return points[goal]
+	return basin.target(pos) if exploring() else points[goal]
 
 func fail():
+	if basin: basin.reset()
 	falls += 1
 	trial_goal=-1
 	if trial:
@@ -241,7 +248,13 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 		noise += dt*(.48 if 13 in kit else 1.)
 	else:
 		noise = maxf(0,noise-2*dt)
-	hunter.tick(self,dt,delta.length()/maxf(dt,.001))
+	var actual_speed:=delta.length()/maxf(dt,.001)
+	var event:=""
+	if exploring() and (mode!=3 or cargo_hand>=0):
+		event=basin.tick(self,dt,palms,actual_speed)
+		if event=="caught": return event
+		if event=="tick27" and falls>=2: shield=maxf(shield,2.4)
+	hunter.tick(self,dt,actual_speed)
 	if not chamber and pos.z>3.45:
 		for hand in palms:
 			if hand is Vector3 and (pos+hand).distance_to(seal())<.59:
@@ -260,6 +273,14 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 	if not found and pos.distance_to(relic())<(.93 if 9 in kit else .58):
 		found = true
 		return "find"
+	if exploring() and (mode!=3 or cargo_hand>=0):
+		if not basin.done or pos.distance_to(basin.finish)>.78: return event
+		goal=basin.last
+		count=goal-1
+		crossed=true
+		basin.active=false
+		basin.visible(false)
+		shield=maxf(3.2 if falls>=2 else 1.65,shield)
 	if goal==3 and not scene_lock.done and pos.distance_to(target())<1.28:
 		release()
 		# Never freeze the player in mid-air or count a jump as a gesture.
@@ -335,7 +356,9 @@ func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -
 			completed = true
 			return "win"
 		returning = true
-	var save_here := goal!=points.size()/2 and (goal%2==0 or 8 in kit)
+	# Never send a runner back through a solved basin when its exit
+	# happens to land on an odd-numbered deck.
+	var save_here:bool=goal!=points.size()/2 and (goal%2==0 or 8 in kit or (basin and goal==basin.last and not returning))
 	if save_here: last_safe = points[goal]
 	goal += -1 if returning else 1
 	if save_here: checkpoint=[goal,returning,count]

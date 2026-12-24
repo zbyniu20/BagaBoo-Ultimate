@@ -37,6 +37,16 @@ func boot():
 func touch():
 	var w=app.walk
 	w.shield=10.
+	if w.exploring():
+		for j in 1600:
+			if not w.exploring(): return
+			var dir:Vector3=w.target()-w.pos
+			if dir.length()>.24 and not w.warning(): dir=dir.normalized()
+			else: dir=Vector3.ZERO
+			w.shield=5.
+			app.trail_tick(.04,Vector2(dir.x,-dir.z),[Vector3.UP*1.51,Vector3.UP*1.51],OPEN,OK_HANDS)
+		check(false,"basin timeout")
+		return
 	w.pos=w.points[w.goal+(1 if w.returning else -1)].lerp(w.target(),.5)
 	app.trail_tick(.01,Vector2.ZERO,[Vector3.UP*1.1,Vector3.UP*1.1],OPEN,OK_HANDS)
 	w.pos=w.target()
@@ -104,7 +114,9 @@ func run():
 		w.found=true
 		w.gear.installed=true
 		app.world.compass.lit=1
-		for i in n: touch()
+		for i in n:
+			if w.count>=n: break
+			touch()
 		var saved=Journal.new(fn)
 		check(Book.valid(saved.data.get("checkpoint"),id),"checkpoint "+str(id))
 		var goal:int=w.goal

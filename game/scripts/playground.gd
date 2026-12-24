@@ -1,5 +1,6 @@
 extends "res://scripts/blackout.gd"
 # Shared social games. Online worlds accept edits and results only from the room.
+var course=preload("res://scripts/course.gd").new()
 var mode:=39
 var team:=-1
 var points:=[0.,0.]
@@ -62,6 +63,7 @@ func setup(w,id:int,net:bool,journal):
 		if not online:
 			var saved=journal.data.get("blocks",{})
 			if saved is Dictionary: apply_blocks(w,saved,0)
+			course.setup(w,journal)
 
 static func cell(n:int)->Vector3:
 	return Vector3(n%20-9.5,0,n/20-17.5)
@@ -111,16 +113,17 @@ func action(app):
 		if online:
 			app.room.send(["arena",focus,revision])
 			return
-		var data:=tiles.duplicate()
-		var value:int=data.get(focus,0)
-		if value==0 and data.size()>=80: return
-		if cell(focus).distance_to(pos)<.86 or cell(focus).length()<1.6: return
-		if value==3: data.erase(focus)
-		else: data[focus]=value+1
+		var data=course.stamp(self)
+		if data.is_empty(): return
+		var value:int=tiles.get(focus,0)
+		var before=app.journal.snapshot()
+		app.journal.data.blocks=data.tiles.duplicate()
+		if not app.journal.commit(before):
+			app.notice(course.t(14),course.t(14))
+			return
 		remember_board()
-		apply_blocks(app.world,data,revision+1)
-		app.journal.data.blocks=tiles.duplicate()
-		app.journal.save()
+		apply_blocks(app.world,data.tiles,revision+1)
+		lap=0.
 		app.sound.ring(value+1,pos)
 	elif mode==43 and phase==2 and app.stamp>=last_hit and pos.distance_to(orb.position)<2.:
 		last_hit=app.stamp+.3
@@ -221,7 +224,7 @@ func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 		cursor.visible=focus>=0
 		if cursor.visible:
 			cursor.position=cell(focus)+Vector3.UP*(.04+float(tiles.get(focus,0))*.76)
-			var ok:=cell(focus).distance_to(pos)<=2.65 and cell(focus).length()>=1.6 and (tiles.size()<80 or tiles.has(focus))
+			var ok:bool=(online or not focus in course.marks) and cell(focus).distance_to(pos)<=2.65 and cell(focus).length()>=1.6 and (tiles.size()<80 or tiles.has(focus))
 			cursor.material_override=app.island.paint("37eed1" if ok else "ff6162")
 	if mode==44 and not online:
 		elapsed+=dt
@@ -253,12 +256,15 @@ func transform_board(app,kind:int)->bool:
 			var idx:int=(19-i/20)+(i%20)*20 if kind==1 else 19-i%20+(i/20)*20
 			next[idx]=tiles[i]
 	for idx in next:
-		if cell(idx).distance_to(pos)<.86 or cell(idx).length()<1.6: return false
+		if cell(idx).distance_to(pos)<.86 or cell(idx).length()<1.6 or idx in course.marks: return false
+	var old=app.journal.snapshot()
+	app.journal.data.blocks=next.duplicate()
+	if not app.journal.commit(old): return false
 	if kind==0: history.pop_back()
 	else: remember_board()
 	apply_blocks(app.world,next,revision+1)
-	app.journal.data.blocks=tiles.duplicate()
-	return app.journal.save()
+	lap=0.
+	return true
 
 # Only the local workshop can start a time trial. Server edits never move
 # the finish of a running test.
@@ -268,6 +274,7 @@ var split:=false
 var finish22:=Vector3.ZERO
 func test_track()->bool:
 	if online or mode!=42: return false
+	course.racing=false
 	if trial:
 		trial=false
 		return true
@@ -295,7 +302,7 @@ func test_tick(dt:float):
 		trial=false
 		return
 	split=true
-	finish22=cell(350)
+	finish22=cell(course.marks[2] if course.racing else 350)
 
 # Offline counterparts of the room games. Never issue team rewards for practice.
 func practice_bot(app,dt:float):

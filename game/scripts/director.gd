@@ -305,9 +305,11 @@ func ground_axis(dt:float,axis:Vector2,palms:Array,tracked:Array)->Vector2:
 
 func go(menu: String, at := 0):
 	if menu!="": wrist.suspend()
+	if menu in ["dummy29","exhibit29"]: lab29.start(self,menu=="exhibit29")
+	else: lab29.close()
 	if menu=="manual": lessons=coach.cards(self)
 	if menu in ["court","round","key"]: coach.reset()
-	if zone==-1 and world: world.visible=menu not in ["shop","try_on","checkout","sets","replace"]
+	if zone==-1 and world: world.visible=menu not in ["dummy29","exhibit29","shop","try_on","checkout","sets","replace"]
 	if menu not in ["shop","try_on","checkout","sets","replace"]: shop.close()
 	if menu not in ["caps","dye","mirror","gloves"]: shop.return_shop=false
 	flash_time = 0.0
@@ -488,6 +490,7 @@ func enter(id: int, custom := "", resume_run:=false):
 	walk = Walk.new(Atlas.PATHS[id][2] if custom.is_empty() else custom,Atlas.PATHS[id][3],id,not custom.is_empty())
 	walk.kit=kit.duplicate()
 	walk.scene_lock.boosted=6 in kit
+	if custom.is_empty(): walk.basin=preload("res://scripts/basin.gd").new(walk)
 	world.trail(walk,Atlas.world(id))
 	world.horizon=preload("res://scripts/horizon.gd").new()
 	world.horizon.build(world,walk,sound)
@@ -722,6 +725,7 @@ func network_choices()->Array:
 	return choices
 
 const Undertow=preload("res://scripts/undertow.gd")
+var lab29=preload("res://scripts/menagerie.gd").new()
 const Designs=preload("res://scripts/monster_lab.gd")
 var training22:=false
 var undertow_site:=0
@@ -766,7 +770,7 @@ func destination(id:int)->String:
 		30,31: return Txt.t(56+id-30)
 		35: return Txt.t(32)
 		36,37,38: return Txt.t(41+id-36)
-		39: return Txt.t(52)
+		39: return lab29.t(8)
 		43: return "Undertow   /   10"
 		44: return Run22.chapter(journal)
 		45: return Copy22.t("clue")
@@ -801,7 +805,10 @@ func menu_list() -> Array:
 		"district": return street.watch.options(self)
 		"languages": return Lang.NAMES
 		"top": return GROUP_TITLES.map(destination)
-		"creature": return Designs.rows(journal,false)
+		"course": return hunt.course.rows(journal)
+		"creature": return Designs.rows(journal,false)+[lab29.t(0)+"   %d/3"%(lab29.crest(journal)+1),lab29.t(1),lab29.t(2),lab29.t(3)]
+		"dummy29": return [lab29.t(4),lab29.t(5)]
+		"exhibit29": return [lab29.t(5)]
 		"section": return GROUPS[group].map(destination)
 		"motion": return Arena.NAMES.map(func(row): return Lang.word(row[int(english)]))
 		"mirror": return [line("Garderoba","Wardrobe")]
@@ -884,7 +891,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [Copy22.t("retry") if journal.failed else line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")] if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [Copy22.t("retry") if journal.failed else line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")]+([] if hunt.trial else [hunt.course.t(0)]) if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -943,6 +950,8 @@ func parent_menu():
 		"run22": go("section",10)
 		"board22": go("section",11)
 		"undertow": go("section",9)
+		"course": go("break",8)
+		"dummy29","exhibit29": go("creature",11)
 		"creature": go("section",8)
 		"top","break": go("")
 		"section": go("top",group)
@@ -1044,7 +1053,20 @@ func select():
 				gloves(cursor)
 				sync_outfit()
 				sound.ring(3,rig.position)
-		"creature": Designs.choose(self,cursor,false)
+		"course": hunt.course.select(self,cursor)
+		"dummy29": go("dummy29") if cursor==0 else parent_menu()
+		"exhibit29": parent_menu()
+		"creature":
+			if cursor==9:
+				var before=journal.snapshot()
+				journal.data["crest29_"+str(Designs.slot(journal))]=(lab29.crest(journal)+1)%3
+				journal.commit(before)
+			elif cursor==10:
+				var a:=[randi()%3,randi()%3,randi()%3,randi()%3,randi()%3]
+				if not Designs.legal(a): a[3]=0
+				Designs.store(journal,a)
+			elif cursor>=11: go("dummy29" if cursor==11 else "exhibit29")
+			else: Designs.choose(self,cursor,false)
 		"undertow":
 			if room.active or room.guest:
 				notice("Rozłącz","Disconnect")
@@ -1400,7 +1422,10 @@ func select():
 				enter(36)
 				return
 			if cursor>=4 and zone==42 and not room.guest:
-				if cursor==7:
+				if cursor==8 and not hunt.trial:
+					hunt.course.pending=""
+					go("course")
+				elif cursor==7:
 					if hunt.test_track(): go("")
 					else: notice(Copy22.t("blocked"),Copy22.t("blocked"))
 				elif not hunt.transform_board(self,cursor-4): notice(Txt.t(63),Txt.t(63))
@@ -1520,6 +1545,13 @@ func redraw():
 				sub=detail[2]
 				extra=detail[3]
 				hints="‹  ›     A   /   B" if xr else "←  →     ENTER   /   ESC"
+			"dummy29":
+				top=lab29.t(2)
+				sub="%s  %d/3    %.2f s"%[lab29.t(7),lab29.caught,lab29.seconds]
+				extra="★  "+str(journal.data.get("dummy29_"+str(lab29.sample_id),"—")).left(5)
+			"exhibit29":
+				top=lab29.t(3)
+				extra=lab29.t(6)
 			"creature": extra=Copy22.t(["stop","look","move"][Designs.design(journal,false)[4]])
 			"run22":
 				extra="59   •   "+"♫ ".repeat(1+int(journal.data.seed)%3) if not Run22.progress(journal) else ("A   /   Nightwire" if journal.has("lock6") else "◈   6   /   ?")
@@ -1827,11 +1859,15 @@ func redraw():
 			title="%d / 80    •    20 × 20"%hunt.tiles.size()
 			sub=line("A • buduj lub usuń czwartym kliknięciem","A • build or remove on fourth press") if xr else "SPACE    •    +1 / +2 / +3 / ×"
 			extra=line("Wyceluj wzrokiem w pole","Look towards a tile")
+			if not hunt.online:
+				var dims:Vector2i=hunt.course.DIMS[hunt.course.brush]
+				extra=hunt.course.t(16)+"   •   %d × %d"%[dims.x,dims.y]
 			if hunt.lap>0:
 				title=Copy22.t("track")+"   %.2f s"%hunt.lap
 				if hunt.trial:
 					sub="◈    %dm    /    %d / 2"%[ceili(hunt.pos.distance_to(hunt.finish22)),1+int(hunt.split)]
-					extra="↑" if not hunt.split else "↓"
+					var delta:Vector3=rig.basis.inverse()*(hunt.finish22-hunt.pos)
+					extra=("→" if delta.x>0 else "←") if absf(delta.x)>absf(delta.z) else ("↑" if delta.z<0 else "↓")
 		elif zone==43:
 			if not hunt.online:
 				title=line("Trening","Practice")
@@ -1988,6 +2024,11 @@ func redraw():
 				sub="◈  %.1f m"%d.length()
 				extra=line("Dotknij skrzyni przy punkcie zapisu","Touch the case at the checkpoint")
 			else: sub+=("    ◈ L" if walk.cargo_hand==0 else "    ◈ R")
+		if walk.exploring() and (walk.mode!=3 or walk.cargo_hand>=0):
+			var b=walk.basin
+			extra=b.hint(not english)
+			title=b.RULES[b.region][en]+("  !" if b.alert>0 else ("  ◇" if b.hiding else ""))
+			sub="%s  %.1f m"%[arrow,d.length()]
 		if walk.trial and not walk.trial.solved:
 			var task=walk.trial
 			extra=task.hint()
@@ -2029,7 +2070,7 @@ func redraw():
 	if journal.failed: extra = Copy22.t("again")
 	hud.categories(menu_list() if panel=="top" else [],cursor)
 	hud.gentle=setting("quiet_effects")
-	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"],panel in ["shop","try_on","checkout","sets","replace"])
+	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"],panel in ["shop","try_on","checkout","sets","replace","dummy29","exhibit29"])
 
 func _unhandled_key_input(e: InputEvent):
 	if room.access.category=="CHILD" or not sim or not e is InputEventKey or not e.pressed or e.echo: return
@@ -2112,6 +2153,8 @@ func decoy():
 		sound.ring(4,walk.target())
 
 func _process(dt:float):
+	if panel=="dummy29" and lab29.active and not blocked and (not xr or (xr_focused and not checkin.locked)):
+		lab29.tick(self,minf(.05,dt))
 	if not blocked and (not xr or not checkin.locked) and panel in ["","round","court"]:
 		checkin.sample(dt)
 

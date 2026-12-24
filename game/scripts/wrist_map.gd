@@ -151,7 +151,9 @@ func arena(app):
 		if id==app.party23.me or app.link_ab.session.hidden.has(id): continue
 		pin(f.crew_at[id],Color("ff897e") if f.marked&f.bit(id) else FRIEND,false)
 	if f.needs_rescue(): return
-	if f.kind==f.ESCAPE and f.task<f.seats:
+	if f.kind==f.RACE:
+		pin(f.post(f.progress29(app.party23.me)),GOLD,true)
+	elif f.kind==f.ESCAPE and f.task<f.seats:
 		if f.beacon or app.party23.me==f.scout(): pin(f.spot(f.station()),GOLD,true)
 		if f.layout==1 and not f.beacon and app.party23.me==f.scout(): pin(f.spot(3),WHITE,true)
 	elif f.kind in [f.RESCUE,f.ESCAPE]:
@@ -165,7 +167,7 @@ func sample(app,dt:float,raised:bool):
 	if app.setting("wrist_map") and not app.blocked and app.xr_focused:
 		if app.spatial_active():
 			var f=app.field26
-			if f.live and not f.result and f.kind in [f.RESCUE,f.ESCAPE,f.HUNT,f.PORT,f.LAVA]:
+			if f.live and not f.result and f.kind in [f.RESCUE,f.ESCAPE,f.HUNT,f.PORT,f.LAVA,f.RACE]:
 				next="team"
 				identity=app.yard26.get_instance_id()
 		elif app.panel=="" and app.hunt is Dive:
@@ -193,13 +195,13 @@ func sample(app,dt:float,raised:bool):
 	show()
 	refresh-=dt
 	# Keep movement at 8 Hz but invalidate visibility and role changes
-	# immediately. Six seats, three mode bits and bounded board fields.
+	# immediately. Six seats, four mode bits and bounded board fields.
 	if area=="team":
 		var f=app.field26
 		var pins:=0
 		for id in f.crew_at:
 			if id!=app.party23.me and not app.link_ab.session.hidden.has(id): pins|=f.bit(id)
-		var state:int=pins|(f.marked<<6)|(f.kind<<12)|(f.task<<15)|(f.beacon<<18)|(f.switches<<20)
+		var state:int=pins|(f.marked<<6)|(f.kind<<12)|(f.task<<16)|(f.beacon<<19)|(f.switches<<21)
 		if team_state!=state:
 			team_state=state
 			refresh=0.

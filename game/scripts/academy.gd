@@ -348,6 +348,9 @@ func tick(a,dt:float):
 			observe(dt,key+["boss",w.boss.index,w.boss.release],INF,0,gesture(pose),true)
 		elif w.scene_lock.active:
 			observe(dt,key+["gate",w.scene_lock.index],INF,0,gesture(w.scene_lock.pattern[w.scene_lock.index]),true)
+		elif w.exploring() and (w.mode!=3 or w.cargo_hand>=0):
+			var b=w.basin
+			observe(dt,key+["basin",b.step,b.load_index,b.done,int(b.laps)],w.pos.distance_to(w.target()),0,b.hint(en==0),true)
 		elif w.trial and w.trial.active and not w.trial.solved:
 			trial(dt,w.trial,key)
 		else:

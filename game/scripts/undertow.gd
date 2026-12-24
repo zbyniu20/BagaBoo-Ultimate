@@ -95,9 +95,23 @@ func generate(id:int,roll:int):
 		var b=choices[rng.randi_range(0,choices.size()-1)]
 		connect_cells(a,b)
 		stack.append(b)
+	# Concourse, stadium perimeter, ward spines, mall avenues,
+	# flooded channels and furnace catwalks get different connections.
 	for a in graph:
 		for d in [Vector2i.RIGHT,Vector2i.DOWN]:
-			if graph.has(a+d) and a+d not in graph[a] and rng.randf()<.46: connect_cells(a,a+d)
+			if not graph.has(a+d) or a+d in graph[a]: continue
+			var open:bool=rng.randf()<[.25,.25,.19,.3,.28,.05,.22,.21,.23,.11][site]
+			match site:
+				0: open=open or a.y==2
+				1: open=open or (a.y in [0,3] if d.x else a.x in [0,4])
+				2: open=open or a.x in [0,4] and d.y!=0
+				3: open=open or a.y%2==0 and d.x!=0
+				4: open=open or a.x in [1,3] and d.y!=0
+				6: open=open or a.y in [1,3]
+				7: open=open or a.x==2
+				8: open=open or a.x==1 and d.y!=0
+				9: open=open or a.y==3
+			if open: connect_cells(a,a+d)
 	# Ensure there is a second route, independent of the random tree.
 	var loops:=0
 	for a in graph: loops+=graph[a].size()
@@ -231,6 +245,7 @@ func begin(app,id:int,roll:int):
 		shell.block(p-Vector3.UP*.1,Vector3(5,.2,5),"263046" if (a.x+a.y)%2 else "29374b")
 		shell.block(p+Vector3.UP*3.65,Vector3(5,.25,5),"101324")
 		shell.block(p+Vector3.UP*3.5,Vector3(1.4,.07,.17),hue)
+		flooring29(p,a,hue)
 		fixture(p+Vector3(-1.52,0,-1.45),hue)
 		for d in DIR:
 			var edge:=p+Vector3(d.x,0,d.y)*2.5
@@ -260,9 +275,10 @@ func begin(app,id:int,roll:int):
 	for s in [-1,1]:
 		shell.ink.shape(monster,Vector3(s*.55,1.18,0),Vector3(.18,1.75,.18),tint,"pole").rotation.z=.22*s
 		shell.ink.shape(monster,Vector3(s*.17,1.91,.3),Vector3(.12,.17,.1),RED,"gem")
-		for i in skin+1:
-			shell.ink.shape(monster,Vector3(s*(.19+i*.17),2.27,0),Vector3(.11,.76-i*.1,.13),hue,"gem").rotation.z=-.49*s
-	shell.ink.combine(monster,"undertow-%d-%d"%[skin,site])
+		var crest:int=preload("res://scripts/menagerie.gd").crest(journal)
+		for i in crest+1:
+			shell.ink.shape(monster,Vector3(s*(.19+i*.17),2.27,0),Vector3(.11,.76-i*.1,.13),preload("res://scripts/menagerie.gd").COLORS[crest],"gem").rotation.z=-.49*s
+	shell.ink.combine(monster,"undertow-%d-%d-%d"%[skin,site,preload("res://scripts/menagerie.gd").crest(journal)])
 	monster.position=center(at_cell)
 	next_event=rng.randf_range(7.,13.)
 	grace=5.
@@ -331,6 +347,16 @@ func tick(app,dt,axis,hands,grips,valid):
 	if site==2 and quiet>1. and effect==2: detected=false
 	if site==8 and watched and effect!=0: detected=false
 	if site==6 and lock.heat>3.: detected=true
+	var cue_action:=hazard29(before.distance_to(pos)/maxf(dt,.001),watched)
+	cue29=cue_action
+	if cue_action==1: detected=true
+	if cue_action<0 and dist>2. and effect!=0: detected=false
+	if site==9 and cue_action==2:
+		remembered=order[(stage+1)%3]
+		alert=3.
+		detected=false
+		grace=maxf(grace,clock+.3)
+	if site==9 and clock<next_echo29-2. and quiet>.62 and dist>2.: detected=false
 	if detected:
 		remembered=cell(pos)
 		alert=4.
@@ -424,5 +450,71 @@ func info(app)->Array:
 	var direction:Vector3=app.rig.basis.inverse()*(monster.position-pos)
 	if clock-last_pulse<.95: event="♫  "+(("←" if direction.x<0 else "→") if absf(direction.x)>absf(direction.z) else ("↑" if direction.z<0 else "↓"))
 	if lock.echo>0 and site==1: event="♫   × 2"
+	if not lock.opened and pos.distance_to(center(goal))>1.55:
+		event=WARN29[site][int(app.english)]+(" !" if cue29==1 else " ✓" if cue29==-1 else " ↺" if cue29==2 else "")
+		if site in [0,6] and fmod(clock,4.)<1.6: event+=" ●"
 	var caption=lock.title(self) if lock.opened else TASKS[site] if stage<3 else Words.t("exit")
 	return [SITES[site],caption,"%d/3    %s    ⚠ %d%%"%[stage,event,roundi(fear*100)],hint,"B / ESC   •   Menu"]
+
+# A local hazard changes how safe a route is, without moving the camera.
+const WARN29:=[
+	["Skaner • przejdź po impulsie","Scanner • cross after pulse"],
+	["Trybuny • trzymaj się krawędzi","Stands • stay on the edge"],
+	["Oddział • zatrzymaj się na polu","Ward • stop on a tile"],
+	["Witryny • omiń jasny pas","Displays • avoid light"],
+	["Woda • przejdź powoli","Water • move slowly"],
+	["Sortownia • użyj ślepego zaułka","Sorting • hide in dead ends"],
+	["Piec • czekaj na chłód","Kiln • wait for cooling"],
+	["Chór • nie biegnij pod dzwonami","Choir • walk under bells"],
+	["Prom • obserwuj łowcę","Ferry • watch the hunter"],
+	["Nadajnik • stań, by zmylić","Radio • stop to lure"]]
+var cue29:=0
+var next_echo29:=0.
+func hazard29(speed:float,watched:bool)->int:
+	var v:=cell(pos)
+	var local:=pos-center(v)
+	var marked:=marked29(v)
+	var rush:=speed>1.55
+	var pulse:=fmod(clock,4.)<1.6
+	if training: return 0
+	match site:
+		0:
+			if marked and pulse and speed>.45: return 1
+		1:
+			if absf(local.x)>1.34 and quiet>.25: return -1
+		2:
+			if marked and quiet>.58: return -1
+		3:
+			if absf(local.x)<.54 and rush: return 1
+		4:
+			if marked: return 1 if rush else -1
+		5:
+			if graph[v].size()==1 and quiet>.32: return -1
+		6:
+			if marked and pulse: return 1
+		7:
+			if marked and rush: return 1
+		8:
+			if watched and speed<1.6: return -1
+		9:
+			if marked and quiet>.62 and clock>=next_echo29:
+				next_echo29=clock+5.
+				return 2
+	return 0
+
+func marked29(v:Vector2i)->bool:
+	return ((v.x+2*v.y+site)%3!=0 if site in [4,7] else (v.x+v.y)%2==0)
+
+func flooring29(p:Vector3,v:Vector2i,hue:String):
+	var marked:=marked29(v)
+	if site==1:
+		for s in [-1,1]: shell.block(p+Vector3(s*1.72,.007,0),Vector3(.78,.012,4.7),"327865")
+	elif site==3:
+		shell.block(p+Vector3.UP*.007,Vector3(1.08,.012,4.96),hue)
+	elif site==5:
+		if graph[v].size()==1: shell.block(p+Vector3.UP*.007,Vector3(3.9,.012,3.9),"327865")
+	elif marked and site!=8:
+		if site==7:
+			for s in [-1,1]: shell.block(p+Vector3(.66*s,2.77,0),Vector3(.46,.51,.46),hue,"roof")
+		else:
+			shell.block(p+Vector3.UP*.007,Vector3(4.82,.012,4.82),["415980","245142","276452","6e3447","156795","7b5c3a","8c4135","523962","7c6733","276762"][site])

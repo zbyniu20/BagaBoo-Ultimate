@@ -164,11 +164,12 @@ func trail(walk, world: int):
 	light(["87dcff","80fce0","ffb084","6dceff","ff7889","ffd186"][world])
 	var tone: String = PALETTE[world]
 	block(Vector3(0,-4,-12),Vector3(100,.22,100),"12243a")
+	if walk.basin: walk.basin.build(self)
 	for i in walk.points.size():
 		var p: Vector3 = walk.points[i]
 		block(p-Vector3.UP*.24,Vector3(2.9,.46,2.9),tone)
 		block(p-Vector3.UP*2.1,Vector3(.9,4,.9),BLACK,"pole")
-		if i==0: continue
+		if i==0 or (walk.basin and i>walk.basin.first and i<=walk.basin.last): continue
 		var mid: Vector3 = (p+walk.points[i-1])*.5
 		var d: Vector3 = (p-walk.points[i-1]).normalized()
 		var side := d.cross(Vector3.UP)

@@ -187,8 +187,10 @@ func group_options23(options:Array)->Array:
 		options.append(title+"   "+on_off(f.vote)+"   %d/%d"%[f.count(f.votes),g.count])
 		if leader:
 			options.append(line("Tryb","Mode")+" • "+title)
-			options.append(line("Trasa","Route")+" • "+["Radar","Foundry","Prism"][f.layout])
-			options.append(line("Poziom","Difficulty")+" • "+str(f.difficulty+1))
+			if f.kind==f.RACE: options.append(f.Course.t(5)+"  %d/3"%(1+f.layout))
+			elif f.kind!=f.EXHIBIT:
+				options.append(line("Trasa","Route")+" • "+["Radar","Foundry","Prism"][f.layout])
+				options.append(line("Poziom","Difficulty")+" • "+str(f.difficulty+1))
 			options.append("Start • "+title)
 	return options
 
@@ -204,10 +206,14 @@ func group_action23()->bool:
 		var allowed=journal.has("lock6")
 		if cursor==f.menu_id: f.consent(g,allowed)
 		elif g.me==1:
-			match cursor-f.menu_id:
+			var choice:=int(cursor-f.menu_id)
+			if (f.kind==f.EXHIBIT and choice==2) or (f.kind==f.RACE and choice==3): choice=4
+			match choice:
 				1:
 					f.reset()
-					f.kind=(f.kind+1)%(8 if allowed else 7)
+					f.kind=(f.kind+1)%10
+					if f.kind==f.PORT and not allowed: f.kind=f.RACE
+					if f.kind==f.RACE: f.layout=f.Course.host_slot(journal)
 				2:
 					f.reset()
 					f.layout=(f.layout+1)%3
@@ -215,6 +221,9 @@ func group_action23()->bool:
 					f.reset()
 					f.difficulty=(f.difficulty+1)%3
 				4:
+					if f.kind==f.RACE and not f.load_track(journal):
+						notice("Zapisz tor w wybranym miejscu","Save a course in this slot")
+						return true
 					if not f.start(g,allowed): notice("Czekaj na głosy","Wait for votes")
 		return true
 	if (f.vote or f.votes) and (cursor in [1,12,13,shift24.job_id,shift24.travel_id,shift24.recover_id] or (g.count==2 and cursor==15)):
@@ -924,7 +933,7 @@ func _physics_process(dt:float):
 					party23.last_seen[id]=t
 					link_ab.seen=t
 			elif b[1]==1:
-				if b.size()==Field26.SIZE+2 and zone==-1 and party23.mode!=Party23.Mode.LIVE:
+				if b.size()-2 in [Field26.SIZE,Field26.RACE_SIZE,Field26.EXHIBIT_SIZE] and zone==-1 and party23.mode!=Party23.Mode.LIVE:
 					if field26.receive(party23,id,b.slice(2),journal.has("lock6")) and id==1: last_board26=t
 				elif party23.count>=3 and b.size()==Tour24.SIZE+2 and not field26.live:
 					tour24.receive(party23,id,b.slice(2),journal.has("lock6"))
@@ -1033,6 +1042,8 @@ func redraw():
 		heading="ARENA • %d / %d"%[field26.count(field26.votes),party23.count]
 		guide=line("A • głos na tryb, gospodarz startuje","A • vote for mode, host starts") if cursor==field26.menu_id else line("Zmiana kasuje głosy","Changes reset votes")
 		hint=["Radar","Foundry","Prism"][field26.layout]+"  •  "+line("Poziom ","Difficulty ")+str(field26.difficulty+1)
+		if field26.kind==field26.RACE: hint=field26.Course.t(5)+"  %d/3"%(1+field26.layout)+"   S → ◆ → F"
+		if field26.kind==field26.EXHIBIT: hint=lab29.t(6)
 	if flash_time>0: hint=flash
 	if journal.failed: hint=Copy22.t("again")
 	hud.categories([],cursor)
@@ -1078,6 +1089,8 @@ func spatial_step(dt,palms,tracked,move,axis,action,back):
 		if f.kind in [f.SEEK,f.INFECTION]: tip=coach.team(25).split("\n")[int(bool(f.marked&f.bit(party23.me)))]
 		elif f.needs_rescue(): tip=line("Czekaj na ratunek","Wait for rescue") if f.frozen(party23.me) else line("A przy oznaczonym graczu","A near marked player")
 		elif f.kind==f.ROAM: tip=line("Zbadaj tunele i podesty","Explore tunnels and platforms")
+		if f.kind==f.EXHIBIT: tip=lab29.t(3)
+		if f.kind==f.RACE: tip=f.guidance(party23.me)
 		coach.observe(dt,goal,INF,0,tip)
 	elif coach.context: coach.reset()
 	yard26.move26(self,dt,palms,tracked,move,axis,action,back)
@@ -1103,6 +1116,7 @@ func tick26(t:int):
 	var g=party23
 	var f=field26
 	var s=link_ab.session
+	if f.kind==f.EXHIBIT and not f.live: f.mine=lab29.current(journal)
 	var dt:=clampf((t-time26)*.001,0.,.1)
 	time26=t
 	if f.inputs&8 and g.me==1: f.reset()
@@ -1124,7 +1138,7 @@ func tick26(t:int):
 			refresh26=72 if rate>0 and rate<80 else 90
 		yard26=Yard26.new()
 		add_child(yard26)
-		yard26.build26(island,f,g,actors_ab)
+		yard26.build26(island,f,g,actors_ab,s.hidden)
 		local_time26=f.elapsed
 		rig.transform=Transform3D(Basis.IDENTITY,yard26.foot+Vector3.UP*offset)
 		release_hands()
@@ -1201,6 +1215,12 @@ func hud26():
 	if f.result and f.kind in [f.SEEK,f.INFECTION]:
 		hint=line("Wszyscy złapani","All caught") if f.result==1 else line("Uciekinierzy wygrali","Runners win")
 	if not f.result and f.guidance(me)!="": hint=f.guidance(me)
+	if f.kind in [f.RACE,f.EXHIBIT]:
+		action=""
+		hint=f.guidance(me)
+		if f.kind==f.RACE and not f.result and f.elapsed>=3.:
+			var d:Vector3=cam.global_basis.inverse()*(f.post(f.progress29(me))-yard26.previous)
+			hint+="   "+(("→" if d.x>0 else "←") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓"))+"  %.1f m"%d.length()
 	if shift24.weak: hint=line("Czekam na sieć","Reconnecting")
 	var tx="MIC" if link_ab.session.transmitting else "PTT" if link_ab.session.armed else "MIC OFF"
 	hud.categories([],0)
