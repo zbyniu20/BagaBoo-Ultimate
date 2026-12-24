@@ -63,7 +63,15 @@ func run():
 				app.go("handset",i)
 				for line in os.screen.lines:
 					if line.visible:
-						check(os.screen.measure(line.text,line.font_size)*line.pixel_size<1.32 and "|" not in line.text,"bounds")
+						for row in line.text.split("\n"):
+							check(os.screen.measure(row,line.font_size)*line.pixel_size<=.777 and "|" not in row,"bounds")
+				var label=os.screen.lines[6]
+				var height=(ThemeDB.fallback_font.get_height(label.font_size)+label.line_spacing)*label.pixel_size*label.text.split("\n").size()
+				check(label.position.y-height*.5>-.749 and label.position.y+height*.5<-.48,"caption card")
+	app.go("handset")
+	app.notice("Zadanie zostało przerwane. Wróć do portu i odszukaj pojazd.","Activity interrupted. Return to the port and find your vehicle.")
+	app.redraw()
+	check("\n" in os.screen.lines[6].text,"long caption wraps")
 	app.apply_language(0)
 	app.enter(-1)
 	app.queue_free()

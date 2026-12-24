@@ -20,7 +20,7 @@ var rewards:=0
 
 func build(w,app,street):
 	for i in 8:
-		var car=app.crew.vehicle(w,i%2==0,[1,2,6,0,3,4,0,6][i])
+		var car=app.crew.vehicle(w,i%2==0,[1,2,6,8,3,4,9,0][i])
 		fleet.append(actor(car,i))
 	for i in 12:
 		street.citizen(w,i)
@@ -38,6 +38,34 @@ func actor(n:Node3D,i:int)->Dictionary:
 	return {"body":n,"i":i,"home":Vector3.ZERO,"step":0,"path":[],"wait":0.,"speed":0.}
 
 func route(a,p:Vector3,walking:bool):
+	# A long market hall can now close a leg. Shift the whole circuit instead
+	# of letting its actors phase through the middle of a building.
+	for offset in [0,1,-1,2,-2,3,-3,4,-4]:
+		var path:=loop(a,p+Vector3.RIGHT*offset*12.,walking)
+		if path.is_empty(): continue
+		var ok:=true
+		for i in path.size():
+			var start:Vector3=path[i]
+			var end:Vector3=path[(i+1)%path.size()]
+			if is_equal_approx(start.z,end.z): continue
+			for k in range(1,ceili(start.distance_to(end)),2):
+				if not Coast.passage(start.move_toward(end,k),walking,false):
+					ok=false
+					break
+			if not ok: break
+		if not ok: continue
+		a.body.position=path[0]
+		a.home=p
+		a.path=path
+		a.step=1
+		a.speed=0.
+		a.wait=0.
+		a.body.show()
+		return
+	a.body.hide()
+	a.path=[]
+
+func loop(a,p:Vector3,walking:bool)->Array:
 	var i:int=a.i
 	var base:=p.snapped(Vector3(12,1,12))
 	var radius:=(12 if i<4 else 24) if walking else (24 if i<4 else 36)
@@ -58,18 +86,9 @@ func route(a,p:Vector3,walking:bool):
 		first.z=clampf(first.z,-420+maxf(0,reach.z),36+minf(0,reach.z))
 		var b:=first-(u+v)*1.25
 		path=[b,b-u*span,b-(u+v)*span,b-v*span]
-		for pt in path:
-			if not Coast.road(pt,false):
-				a.body.hide()
-				a.path=[]
-				return
-	a.body.position=path[0]
-	a.home=first
-	a.path=path
-	a.step=1
-	a.speed=0.
-	a.wait=0.
-	a.body.show()
+	for pt in path:
+		if not Coast.passage(pt,walking,false): return []
+	return path
 
 func target(a)->Vector3:
 	return a.path[a.step]
@@ -138,6 +157,7 @@ func tick(app,dt:float,available:bool):
 	for a in crowd:
 		var n=a.body
 		if a.path.is_empty() or n.position.distance_squared_to(c.pos)>46*46: route(a,c.pos,true)
+		if a.path.is_empty(): continue
 		var dist:float=n.position.distance_to(c.pos)
 		var escort:bool=guest==a.i
 		n.visible=dist>1. and (not c.flooded or not Coast.basin(n.position))

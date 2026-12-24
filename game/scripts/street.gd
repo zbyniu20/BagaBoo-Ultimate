@@ -8,6 +8,8 @@ var door:Node3D
 var address:=Vector3.ZERO
 var near:=false
 var active:=false
+var rear:=false
+var board=preload("res://scripts/dispatch33.gd").new()
 
 static func kind(p:Vector3)->int:
 	return posmod(floori(p.x/12.)+5*floori(p.z/12.)+Coast.district(p),6)
@@ -26,6 +28,7 @@ func build(w,app):
 	traffic.build(w,app,self)
 	watch.build(w,app)
 	night.build(w,app)
+	board.build(w,app)
 
 func available(app)->bool:
 	var c=app.city
@@ -35,14 +38,27 @@ func update(app,dt:float):
 	clock+=dt
 	var c=app.city
 	var x:=floori(c.pos.x/12.)
-	var z:=floori((c.pos.z-2.6)/12.)
-	address=Vector3(x*12+6,0,z*12+6)
-	door.position=address+Vector3.BACK*2.15
+	var z:=floori(c.pos.z/12.)
+	var best:=INF
+	active=false
+	near=false
+	for row in [z,z-1,z+1]:
+		if not Coast.building(x,row): continue
+		var spot:=Vector3(x*12+6,0,row*12+6)
+		var behind:bool=c.pos.z<spot.z
+		var entry:=spot+Vector3.BACK*(-2.15 if behind else 2.15)
+		var distance:float=c.pos.distance_squared_to(entry)
+		if distance>=best: continue
+		address=spot
+		rear=behind
+		best=distance
+		door.position=entry
+		door.rotation.y=PI if rear else 0.
 	if dt>0:
 		watch.tick(app,dt)
-		traffic.simulate(app,dt,available(app) and watch.mode<0)
+		traffic.simulate(app,dt,available(app) and watch.mode<0 and board.job<0)
 	night.tick(app,dt)
-	active=not night.paired and watch.mode<0 and available(app) and traffic.guest<0 and Coast.building(x,z)
+	active=(board.job<0 or board.step==board.SEARCH) and not night.paired and watch.mode<0 and available(app) and traffic.guest<0 and best<144.
 	door.visible=active
 	near=active and c.pos.distance_to(door.position)<2.35
 
@@ -51,19 +67,24 @@ func use(app):
 		watch.confirm27(app)
 		return
 	update(app,0.)
-	if night.use(app): return
+	if board.use(app): return
+	if board.job<0 and night.use(app): return
 	if not near:
-		if available(app): traffic.hire()
+		if board.job<0 and available(app): traffic.hire()
 		return
 	app.city.speed=0
 	app.dash.hide()
 	app.world.hide()
 	var inside=Door.new()
 	app.hunt=inside
+	inside.from_rear=rear
 	inside.start(app,address,kind(address))
 	app.go("")
 
 func label(app)->String:
+	if board.job>=0:
+		if board.step==board.SEARCH and near and address==board.address: return "A  •  "+Txt.t(66)+"   ◆"
+		return board.hint(app)
 	if watch.mode>=0: return watch.hint(app)
 	var wire:String=night.hint(app)
 	if wire!="" and not near: return wire

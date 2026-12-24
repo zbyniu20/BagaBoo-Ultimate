@@ -180,7 +180,7 @@ func solo(dt:float):
 func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 	var previous:=step
 	sync(app.room)
-	var move:=Vector3(axis.x,0,-axis.y).limit_length()*dt*3.
+	var move:=Vector3(axis.x,0,-axis.y).limit_length()*clampf(dt,0.,.08)*3.
 	if not frozen and phase!=3 and (not online or not app.room.blackout.is_empty()):
 		move=app.rig.basis*move.limit_length(dt*(3.52 if pursuit else 3.))
 		for v in [Vector3.RIGHT,Vector3.BACK]:

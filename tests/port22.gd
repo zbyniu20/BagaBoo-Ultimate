@@ -132,7 +132,10 @@ func run():
 			var at=Wire.signal_at(i)
 			var dir=Vector3.RIGHT if at.x<=0 else Vector3.LEFT
 			check(os.visible_signal(i,at+dir*os.radius(i)) and not os.visible_signal(i,at+dir*(os.radius(i)+.1)),"edge")
-			check(not os.visible_signal(i,at+Vector3.UP*2.) and not os.visible_signal(i,at+Vector3(12,0,-12)),"floor/wall")
+			# Crossing the opposite corner is now possible on public plazas.
+			var diagonal:=Vector3(12,0,-12)
+			var across:bool=Wire.Coast.court(at+diagonal*.5) and diagonal.length()<=os.radius(i)
+			check(not os.visible_signal(i,at+Vector3.UP*2.) and os.visible_signal(i,at+diagonal)==across,"floor/wall")
 	c.foot=false
 	check(not c.clearance(Vector3(12,0,-42),0),"deck")
 	c.foot=true

@@ -45,15 +45,16 @@ static func night(w,hue:String,deck:float):
 			if i%2: w.block(pt+Vector3.DOWN*.19,Vector3(.19,.39,.19),GOLD if i%4==1 else BLUE,"gem")
 			prev=pt
 
-static func trim(w,hue:String):
+static func trim(w,hue:String,wing:=false):
 	for s in [-1,1]:
 		for i in 7:
+			if wing and s<0 and i==3: continue
 			var p:=Vector3(4.84*s,0,1.56*(i-3))
 			w.block(p+Vector3.UP*1.93,Vector3(.18,3.86,.18),DARK)
 			for y in [.21,2.38,3.47]: w.block(p+Vector3.UP*y,Vector3(.23,.12,.27),GOLD)
 			Beam.beam(w,p+Vector3.UP*2.46,p+Vector3(-1.3*s,3.69,0),.15,DARK)
 			w.block(p+Vector3(-.25*s,2.13,0),Vector3(.33,.51,.33),LIGHT,"gem")
-		w.block(Vector3(4.79*s,.46,0),Vector3(.1,.91,10.7),DARK)
+		if not wing or s==1: w.block(Vector3(4.79*s,.46,0),Vector3(.1,.91,10.7),DARK)
 		w.block(Vector3(1.43*s,.019,0),Vector3(.093,.025,10.68),GOLD)
 		for j in 14:
 			w.block(Vector3(1.26*s,.026,j*.74-4.9),Vector3(.19,.028,.19),hue,"box",Vector3(0,.78,0))

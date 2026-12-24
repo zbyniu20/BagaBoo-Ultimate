@@ -9,7 +9,7 @@ static func solve(q,press:Callable,wait_frames:Callable):
 		1:
 			q.pos=q.LIFT
 			press.call()
-			q.pos=q.DIAL
+			q.pos=q.DIAL+Vector3.RIGHT*.85
 			for i in 8: press.call()
 			q.pos=q.LIFT+Vector3.UP*4
 			press.call()

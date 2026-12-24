@@ -28,7 +28,7 @@ func run():
 	for code in 8:
 		app.apply_language(code)
 		n.page=7
-		check(n.rows(app).size()==3,"dispatch")
+		check(n.rows(app).size()==4 and not n.rows(app)[3].is_empty(),"dispatch")
 		if code==1: check(n.rows(app)[1]=="Skaner policji","PL")
 		n.page=3
 		if code==1: check(n.detail(app,2).begins_with("Przywróć puls"),"task PL")

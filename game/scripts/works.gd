@@ -322,12 +322,12 @@ func trail(walk, world: int):
 	gem = ink.shape(self,walk.relic()+Vector3.UP*.7,Vector3(.23,.37,.23),LIGHT,"gem")
 	bake()
 
-func city():
+func city(local_city:=true):
 	port_view=preload("res://scripts/harbour_view.gd").new()
 	port_view.build(self)
 	light("a2dafa")
 	coast=preload("res://scripts/coast.gd").new()
-	coast.build(self)
+	coast.build(self,local_city)
 	for i in 3:
 		var mark=ink.shape(self,Vector3.ZERO,Vector3(.86,1.5,.86),LIGHT,"roof")
 		for k in 3: ink.shape(mark,Vector3.UP*(.88+.23*k),Vector3(.95,.05,.95),GOLD,"pole")

@@ -21,7 +21,9 @@ func after_tour():
 		app.enter(id)
 		var w=app.walk
 		w.shield=180.
-		w.pos=Vector3(.6,0,-1.21)
+		var reach:=Vector3(.34,0,-.24)
+		w.pos=w.gear.ROPE-reach
+		check(w.can_step(w.pos),"rope approach "+str(id))
 		var hands:=[Vector3(.34,1.58,-.24),Vector3.ZERO]
 		for frame in 91:
 			hands[0].y=1.58-frame*DT
@@ -29,7 +31,8 @@ func after_tour():
 		hands[1]=Vector3(.34,1.52,-.24)
 		tick(hands,[1.,1.])
 		for frame in 90: tick(hands,[0.,1.])
-		w.pos=Vector3(-.51,0,0)
+		w.pos=w.gear.SOCKET-Vector3(-.33,1.12,-.32)
+		check(w.can_step(w.pos),"socket approach "+str(id))
 		hands[1]=Vector3(-.33,1.12,-.32)
 		tick(hands)
 		check(app.journal.has("lens"+str(id)),"lens "+str(id))

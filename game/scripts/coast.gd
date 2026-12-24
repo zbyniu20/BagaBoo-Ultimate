@@ -64,6 +64,10 @@ static func house(p:Vector3)->bool:
 	return (absf(v.x)<=1.79 and absf(v.z)<=1.79) or (absf(v.x)<=.65 and v.z>=1.6 and v.z<=3.1)
 
 static func road(p:Vector3,foot:bool)->bool:
+	if absf(wrapf(p.z,-6.,6.))>=3.6 and joined(p): return false
+	return standard(p,foot) or court(p)
+
+static func standard(p:Vector3,foot:bool)->bool:
 	if p.x<WEST or p.x>EAST or p.z<NORTH or p.z>SOUTH: return false
 	if absf(wrapf(p.x,-6.,6.))<3.6 or absf(wrapf(p.z,-6.,6.))<3.6: return true
 	return foot and house(p)
@@ -84,7 +88,14 @@ static func pool(parent,material:Material)->MultiMesh:
 	parent.add_child(node)
 	return mm
 
-func build(w):
+const Skyline=preload("res://scripts/skyline33.gd")
+var crowns:=[]
+var annexes:MultiMesh
+var civic:MultiMesh
+
+func build(w,local_city:=true):
+	expanded=local_city
+	prepare()
 	occupied.resize(SLOTS)
 	region_mat=ShaderMaterial.new()
 	region_mat.shader=preload("res://scripts/facade.gdshader")
@@ -97,6 +108,16 @@ func build(w):
 	roof=pool(w,region_mat)
 	detail=pool(w,region_mat)
 	things=pool(w,region_mat)
+	if expanded:
+		civic=pool(w,region_mat)
+		annexes=pool(w,region_mat)
+		for tile in landmarks:
+			var crown=w.get_script().new()
+			crown.ink=w.ink
+			w.add_child(crown)
+			crown.position=Vector3(tile.x*12+6,0,tile.y*12+6)
+			Skyline.build(crown,landmarks[tile])
+			crowns.append(crown)
 	for signum in [-1,1]:
 		w.block(Vector3(360.45*signum,.4,-192),Vector3(.62,.85,481),"233042")
 		w.block(Vector3(360.45*signum,.86,-192),Vector3(.63,.08,481),"ffbf57")
@@ -154,6 +175,7 @@ func update(at:Vector3):
 	if next==center: return
 	area=district(at)
 	road_mat.set_shader_parameter("tint",Color(TINT[area]))
+	for h in crowns: h.visible=at.distance_squared_to(h.position)<96.*96.
 	for h in houses: h.visible=at.distance_squared_to(h.position)<108.*108.
 	for x in range(next.x-RADIUS,next.x+RADIUS+1):
 		for z in range(next.y-RADIUS,next.y+RADIUS+1):
@@ -162,7 +184,68 @@ func update(at:Vector3):
 			changed+=1
 	center=next
 
+# The city has a fixed street plan. Edge keys are the centres of streets
+# between two neighbouring parcels, in parcel coordinates.
+static var squares:Dictionary={}
+static var links:Dictionary={}
+static var landmarks:Dictionary={}
+var expanded:=true
+
+static func prepare():
+	if not landmarks.is_empty(): return
+	for id in 9:
+		var hub:=Vector2i((id%3-1)*20,[-29,-16,-1][id/3])
+		var anchor:=hub+Vector2i(1,-2) if id!=7 else Vector2i(-1,-3)
+		while not parcel(anchor.x,anchor.y): anchor.x-=1
+		landmarks[anchor]=id
+	# Different public spaces around each landmark, plus smaller courtyards.
+	for x in range(-30,30):
+		for z in range(-36,4):
+			var cell:=Vector2i(x,z)
+			if not parcel(x,z) or cell in landmarks: continue
+			var p:=Vector3(12*x+6,0,12*z+6)
+			var id:=district(p)
+			var hub:=Vector2i((id%3-1)*20,[-29,-16,-1][id/3])
+			var d:=cell-hub
+			var open:bool=false
+			match id:
+				0: open=absi(d.x+d.y)<=1 and absi(d.y)<=5
+				1: open=d.x in [-2,-1] and d.y in range(-4,4)
+				2: open=d.length_squared()<=6
+				3: open=absi(d.x)<=4 and d.y==posmod(d.x,3)-1
+				4: open=absi(d.x)+absi(d.y)<=3
+				5: open=absi(d.x-d.y)<=1 and absi(d.x)<=4
+				6: open=d.y in [-2,-1] and absi(d.x)<=6
+				7: open=d.x in [-2,-1,0,1] and d.y in [-1,0,1]
+				8: open=absi(d.x)+absi(d.y) in [2,3]
+			if id==7 and (cell in [Vector2i(0,-1),Vector2i(0,0)] or basin(p)): continue
+			if open or posmod(x*31+z*13+x*z*7,23)<3: squares[cell]=id
+	# Join two shops across selected north-south roads. Keep racing lines,
+	# the floodplain, the railway and the perimeter clear.
+	for x in range(-25,26):
+		if absi(x) in [0,8,15]: continue
+		for z in range(-32,1):
+			if absi(x)<=4 and z>=-7: continue
+			var a:=Vector2i(x,z)
+			var b:=a-Vector2i.RIGHT
+			if a in landmarks or b in landmarks or a in squares or b in squares: continue
+			if not parcel(x,z) or not parcel(x-1,z): continue
+			var id:=district(Vector3(x*12,0,z*12+6))
+			if posmod(x*11+z*7+id*3,9)<[2,4,2,4,3,2,3,2,1][id]: links[a]=id
+
 static func building(x:int,z:int)->bool:
+	prepare()
+	return parcel(x,z) and not squares.has(Vector2i(x,z))
+
+static func court(p:Vector3)->bool:
+	prepare()
+	return squares.has(Vector2i(floori(p.x/12.),floori(p.z/12.)))
+
+static func joined(p:Vector3)->bool:
+	prepare()
+	return links.has(Vector2i(roundi(p.x/12.),floori(p.z/12.)))
+
+static func parcel(x:int,z:int)->bool:
 	var p:=Vector3(12*x+6,0,12*z+6)
 	return not (x< -30 or x>=30 or z< -36 or z>=4 or p==SPOTS[district(p)] or p==annex(district(p)) or p==Vector3(6,0,-66) or (x==-3 and z in range(-5,0)))
 
@@ -170,23 +253,55 @@ func update_slot(x:int,z:int):
 	var idx:=posmod(x,SIDE)*SIDE+posmod(z,SIDE)
 	var p:=Vector3(12*x+6,0,12*z+6)
 	occupied[idx]=p
-	if not building(x,z):
+	var cell:=Vector2i(x,z)
+	var id:=district(p)
+	var pick:=posmod(x*52189+z*7349+x*z*37,997)
+	var hue:=Color(TINT[id])
+	if expanded:
+		var hidden:=Transform3D(Basis.IDENTITY,Vector3(0,-100,0))
+		annexes.set_instance_transform(idx,hidden)
+		civic.set_instance_transform(idx,hidden)
+		var join:=cell+Vector2i.RIGHT
+		if links.has(join):
+			var height:float=[3.,6.,4.,5.,9.,6.,3.,5.,4.][id]+pick%3*2.42
+			set_box(annexes,idx,p+Vector3(6,height*.5,0),Vector3(8.06,height,4.14),hue,.118)
+			set_box(civic,idx,p+Vector3(6,height,0),Vector3(8.17,.23,4.48),hue,.25)
+		elif squares.has(cell):
+			set_box(civic,idx,p+Vector3.DOWN*.026,Vector3(12.,.046,12.),hue,.91+.01*id)
+		elif parcel(x,z):
+			# Cantilevers, deep eaves and projecting balconies above head height.
+			var size:Vector3=[Vector3(4.58,.23,5.6),Vector3(4.54,.46,4.65),Vector3(4.39,.14,6.1)][pick%3]
+			set_box(civic,idx,p+Vector3.UP*2.84,size,hue,.86 if id==2 else .25)
+	if not parcel(x,z) or (expanded and squares.has(cell)):
 		for mm in [walls,roof,detail,things]:
 			mm.set_instance_transform(idx,Transform3D(Basis.IDENTITY,Vector3(0,-100,0)))
 		return
-	var id:=district(p)
-	var pick:=posmod(x*52189+z*7349+x*z*37,997)
 	var h:float=[3.,6.,5.,4.,11.,8.,3.,5.,5.][id]+(pick%5)*[.9,1.6,1.4,1.2,3.7,2.6,.7,1.6,.92][id]
 	# Each parcel has a street floor and whole storeys above it.
 	var storeys:=maxi(0,roundi((h-3.)/2.42))
 	if id==7: storeys=[1,3,2,1,2,4,0][pick%7]
 	h=3.0+storeys*2.42
-	var hue:=Color(TINT[id])
-	var dx:=4.24 if pick%3 else 3.98
+	var landmark:bool=expanded and landmarks.has(cell)
+	if landmark: h=Skyline.HEIGHT[id]
+	var dx:=4.24 if pick%3 or expanded else 3.98
 	var shift:=1.26 if pick%2 else -1.26
 	var top:=p+Vector3.UP*h
-	set_box(walls,idx,p+Vector3.UP*h*.5,Vector3(dx,h,4.24),hue,0.)
-	var pitched:=id in [0,5,6,7] and pick%3!=0
+	set_box(walls,idx,p+Vector3.UP*h*.5,Vector3(dx,h,4.24),hue,(id+1)*.01 if expanded else 0.)
+	if landmark:
+		for mm in [roof,detail,things]:
+			mm.set_instance_transform(idx,Transform3D(Basis.IDENTITY,Vector3(0,-100,0)))
+		return
+	if expanded and id in [1,3] and pick%4!=0:
+		set_box(roof,idx,top,Vector3(4.42,.27,4.45),hue,.25)
+		set_box(detail,idx,top+Vector3(-1.28,1.31,0),Vector3(.51,3.2,3.86),hue,.5)
+		set_box(things,idx,top+Vector3(.57,.53,0),Vector3(2.91,1.08,3.87),hue,.25)
+		return
+	if expanded and id in [4,8] and pick%3!=0:
+		set_box(roof,idx,top,Vector3(4.44,.2,4.44),hue,.75)
+		set_box(detail,idx,top+Vector3.UP*1.35,Vector3(3.21,2.7,3.21),hue,.50)
+		set_box(things,idx,top+Vector3.UP*2.93,Vector3(2.5,.46,2.51),hue,.75)
+		return
+	var pitched:=(id in [0,5,6,7] or (expanded and id==2 and pick%2==0)) and pick%3!=0
 	if pitched:
 		# The vertex shader folds this box into a pitched roof.
 		set_box(roof,idx,top+Vector3.UP*.83,Vector3(dx+.29,1.78,4.58),hue,.38)

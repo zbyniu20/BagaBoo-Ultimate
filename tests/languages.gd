@@ -61,7 +61,7 @@ func run():
 			check(root.get_texture().get_image().save_png(args[0]+Lang.CODES[idx]+".png")==OK,"screenshot")
 		app.journal.mark("lock6")
 		app.enter(36)
-		for page in ["garage","tune","mission","contract","break"]: visit(page)
+		for page in ["garage","tune","mission","contract","break","cases33"]: visit(page)
 		app.enter(-1)
 		check(Lang.missing.is_empty(),"missing "+str(Lang.missing))
 		print(Lang.CODES[idx]," missing ",Lang.missing.keys())

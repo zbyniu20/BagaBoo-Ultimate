@@ -56,7 +56,8 @@ func _ready():
 		strips.append(bar)
 
 var split:=false
-func show_text(lines: Array, panel: bool,store:=false):
+func show_text(lines: Array, panel: bool,store:=false,typing:=false):
+	if grid: grid.visible=typing
 	if store!=split:
 		split=store
 		board.scale.x=.50 if split else 1.
@@ -86,7 +87,7 @@ func show_text(lines: Array, panel: bool,store:=false):
 				strips[i].scale.x=span*label.pixel_size+.105
 				strips[i].scale.y=(label.font_size*label.pixel_size*1.15*rows.size()+.026)/.115
 		if panel:
-			label.position.y = [.54,.31,.112,-.205,-.60][i]
+			label.position.y = [.54,.31,.112,-.205,-.60][i] if not typing else [.54,.31,.112,.324,-.60][i]
 		else:
 			label.position.y = [.951,.807,.669,-.71,-.848][i]
 			strips[i].position.y=label.position.y
@@ -161,3 +162,41 @@ func edge_shade(moving:bool):
 		shade.material_override=mat
 		add_child(shade)
 	if shade: shade.visible=moving
+
+# Pooled, gaze-relative grids. Input is by stick / keys, never arm reach.
+var grid:Node3D
+var keys:=[]
+var highlight:MeshInstance3D
+var grid_state:=[]
+
+func show_keys(items:Array,focus:int,columns:int,dial:=false):
+	if not grid:
+		grid=Node3D.new()
+		add_child(grid)
+		highlight=plate(0,0,.203,.127,"226858",.035)
+		highlight.reparent(grid,false)
+	grid.show()
+	if grid_state==[items,focus,columns]: return
+	grid_state=[items,focus,columns]
+	var rows:=items.size()/columns
+	var spacing:=Vector2(.255,.207) if dial else Vector2(.252,.145 if rows>3 else .202)
+	while keys.size()<items.size():
+		var key:=Label3D.new()
+		key.font_size=42
+		key.outline_size=0
+		key.no_depth_test=true
+		key.render_priority=9
+		grid.add_child(key)
+		keys.append(key)
+	for i in keys.size():
+		var key:Label3D=keys[i]
+		key.visible=i<items.size()
+		if not key.visible: continue
+		key.text=items[i]
+		key.modulate=Color("fff0b3" if i==focus else "cfe4f8")
+		key.pixel_size=minf(.00186,.184/maxf(1.,measure(key.text,42)))
+		key.position=Vector3((i%columns-(columns-1)*.5)*spacing.x,
+			(.086 if dial else -.103)+((rows-1)*.5-i/columns)*spacing.y,-1.79)
+		if i==focus:
+			highlight.position.x=key.position.x
+			highlight.position.y=key.position.y

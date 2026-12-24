@@ -17,11 +17,15 @@ with TemporaryDirectory() as tmp:
     assert not board.tiles
     s.handle(p,["arena",310,0])
     assert board.rev==1 and board.tiles=={310:1}
+    assert not board.clear([.5+.54, 0, -2.5+.54])
+    assert board.clear([.5+.70, 0, -2.5+.70])
     s.leave(p)
     assert not s.guests and s.arenas[42].tiles=={310:1} and s.arenas[42].rev==1
     s.store.db.close()
     s,p,board=start("pier")
     assert board.rev==1 and board.tiles=={310:1}
+    assert not board.clear([.5+.54, 0, -2.5+.54])
+    assert board.clear([.5+.70, 0, -2.5+.70])
     other,g,copy=start("pier")
     s.handle(p,["arena",310,1])
     assert other.handle(g,["arena",309,1])==["busy"]

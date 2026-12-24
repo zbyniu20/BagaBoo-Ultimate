@@ -32,6 +32,13 @@ void fragment(){
 		float x=wall.x>.01 ? pos.z-seed.z : pos.x-seed.x;
 		float y=pos.y;
 		float edge=abs(x);
+		float district=floor(style.a*100.+.5);
+		bool civic=district==4. || district==2.;
+		bool glass=district==5. || district==9.;
+		if(district==1.) brick=vec3(.69,.58,.46);
+		if(district==3.) brick=mix(vec3(.37,.08,.105),vec3(.21,.09,.19),lot);
+		if(district==6.) brick=vec3(.23,.18,.27);
+		if(district==7.) brick=mix(vec3(.07,.24,.31),vec3(.42,.55,.57),lot);
 		float aa=1.-smoothstep(.034,.12,fwidth(x)+fwidth(y));
 		float mortar=step(.93,fract(y*5.7))+step(.952,fract(x*2.7+.5*mod(floor(y*5.7),2.)));
 		paint=brick*(1.-.19*mortar*aa);
@@ -66,7 +73,57 @@ void fragment(){
 			if(y>2.51 && y<2.72 && edge<1.71) paint+=trim*(lot>.55 ? .8 : .22);
 			paint*=.44+.56*smoothstep(.04,1.52,y);
 		}
+		if(civic || district==12.){
+			float bars=step(.87,fract(x*2.4));
+			paint=mix(vec3(.084,.102,.136),style.rgb*.38,.41+bars*.4);
+			if(y>2.65 && fract((y-2.65)/2.42)<.39)
+				paint=mix(vec3(.98,.54,.24),slate,step(.86,fract(x*1.8)));
+			if(y<2.33 && edge<1.6) paint=slate*(.55+.39*step(.79,fract(y*5.)));
+			if(edge>1.82) paint=vec3(.49,.25,.12);
+		}
+		if(glass){
+			vec2 glassUV=fract(vec2(x*1.23,y*.416));
+			float reflection=.58+.33*sin(pos.y*.52+pos.z*.7+pos.x);
+			paint=mix(vec3(.021,.079,.123),style.rgb*.64,reflection);
+			if(glassUV.x>.93 || glassUV.y>.93) paint=slate*.52;
+			if(fract(y*.416)<.045) paint=trim;
+			if(y<2.4) paint*=.56;
+		}
+		if(district==6. && y>3.){
+			float bay=abs(fract(x*.57+.5)-.5);
+			float arch=fract((y-3.)/4.84);
+			paint=brick*(1.0-.17*mortar*aa);
+			if(bay<.26 && arch>.15 && arch<.92-1.24*bay)
+				paint=mix(vec3(.77,.22,.59),vec3(.38,.47,1.),fract(y*1.13))*step(.024,bay);
+		}
+		if(district>0. && district<11. && wall.z>.01 && edge<.77 && y<2.32){
+			paint=vec3(.033,.07,.111);
+			if(edge>.682 || y>2.22) paint=vec3(.16,.91,.73);
+			if(y>.89 && y<1.11 && abs(x-.45)<.046) paint=vec3(1.,.72,.23);
+			if(y>1.35 && y<2.05 && edge<.535) paint=mix(slate,trim,.38);
+		}
 		paint*=.55+.45*smoothstep(.0,.68,block.y-y);
+	}else if(style.a>.895){
+		vec2 uv=fract(pos.xz/12.);
+		float zone=round((style.a-.91)*100.);
+		vec2 tile=fract((pos.xz+vec2(floor(pos.z*1.2)*.34,0.))*1.2);
+		float grout=step(.05,min(tile.x,tile.y));
+		float ring=abs(length(uv-.5)-.335);
+		paint=mix(slate,style.rgb*.48,.18+.18*grout);
+		vec2 v=abs(uv-.5);
+		float edge=max(v.x,v.y);
+		float stripe=fract((pos.x+pos.z)*.62);
+		bool mark=false;
+		if(zone==0.) mark=v.y>.41 && stripe<.4;
+		else if(zone==1.) mark=abs(edge-.4)<.009 || abs(v.x-.26)<.005;
+		else if(zone==2.) mark=abs(v.x+v.y-.38)<.014;
+		else if(zone==3.) mark=edge>.38 && edge<.46 && stripe<.54;
+		else if(zone==4.) mark=abs(fract(pos.x*.42)-.5)<.027 && v.y<.34;
+		else if(zone==5.) mark=abs(uv.x-uv.y)<.008 || abs(uv.x+uv.y-1.)<.008;
+		else if(zone==6.) mark=ring<.009;
+		else if(zone==7.) mark=abs(v.y-.22)<.015 && fract(pos.x*.54)>.41;
+		else mark=abs(v.y-.21-.035*sin(pos.x*1.6))<.012;
+		if(mark) paint=mix(trim,slate,.36);
 	}else if(style.a>.81){
 		paint=mix(vec3(.47,.067,.093),trim,step(.49,fract((pos.x+pos.z)*2.65)));
 	}else if(style.a>.63) paint=style.rgb;

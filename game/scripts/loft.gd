@@ -15,6 +15,9 @@ var souvenir:Node3D
 var key:=""
 var roof:=false
 var hideout:=false
+var from_rear:=false
+var wing
+
 var imprint:=0
 var sampled:=0.
 var lens27:Node3D
@@ -57,8 +60,14 @@ func start(app,address:Vector3,type:int):
 	var hue:String=Coast.TINT[district]
 	w.block(Vector3.DOWN*.1,Vector3(10,.2,11),"55435c")
 	w.block(Vector3.UP*3.89,Vector3(10,.22,11),DARK)
+	if not hideout:
+		wing=preload("res://scripts/wing33.gd").new()
+		wing.setup(self,w,address,hue)
+		if contract_room(app):
+			wing.latch.show()
+			wing.cache.show()
 	for s in [-1,1]:
-		w.solid(Vector3(5*s,1.9,0),Vector3(.16,3.8,11),hue)
+		if s==1 or hideout: w.solid(Vector3(5*s,1.9,0),Vector3(.16,3.8,11),hue)
 		w.solid(Vector3(0,1.9,5.5*s),Vector3(10,3.8,.18),hue)
 		w.block(Vector3(5*s,4.45,0),Vector3(.16,.9,11),DARK)
 		w.block(Vector3(0,4.45,5.5*s),Vector3(10,.9,.18),DARK)
@@ -72,6 +81,7 @@ func start(app,address:Vector3,type:int):
 			w.block(p+Vector3.UP*1.1,Vector3(1.62,.08,1.68),GOLD)
 			display(w,p+Vector3.UP*1.2,hue)
 		for j in 9:
+			if s<0 and wing and absi(j-4)<=1: continue
 			w.block(Vector3(s*(8+j%3*3),1-j%4,5*(j-4)),Vector3(3,6+j%6,4),hue)
 			w.block(Vector3(s*(8+j%3*3),4-j%4+j%6*.5,5*(j-4)),Vector3(3.2,.15,4.2),GOLD)
 	for p in [GATE,LIFT,LIFT+Vector3.UP*4,DIAL,TRAM,STAMP]:
@@ -85,7 +95,7 @@ func start(app,address:Vector3,type:int):
 		w.block(LIFT+Vector3(.67,1.85,s*.56),Vector3(.14,3.7,.14),BLUE)
 	for i in 10: w.block(LIFT+Vector3(.65,.33*i+.24,0),Vector3(.1,.09,1.18),GOLD)
 	preload("res://scripts/skyline.gd").night(w,hue,4.)
-	preload("res://scripts/skyline.gd").trim(w,hue)
+	preload("res://scripts/skyline.gd").trim(w,hue,wing!=null)
 	w.block(DIAL+Vector3.UP*.52,Vector3(.44,1,.44),DARK,"pole")
 	dial=w.ink.shape(w,DIAL+Vector3.UP*1.12,Vector3(.68,.16,.68),GOLD,"pole")
 	w.ink.shape(dial,Vector3(0,.69,-.23),Vector3(.28,.65,.63),BLUE,"gem")
@@ -102,7 +112,7 @@ func start(app,address:Vector3,type:int):
 	if style in [0,3,5] and souvenir.visible:
 		lens27=w.ink.shape(w,socket27()+Vector3.UP*.055,Vector3(1.32,.08,1.32),BLUE,"pole")
 		lens27.visible=style!=5
-	pos=Vector3(0,0,3.2)
+	pos=Vector3(-16.1,0,1.88) if from_rear and wing else Vector3(0,0,3.2)
 	app.rig.rotation.y=0
 	app.rig.position=pos+Vector3.UP*app.offset
 
@@ -132,8 +142,18 @@ func display(w,p:Vector3,hue:String):
 			for i in 5: w.block(p+Vector3(.36*sin(i*4.),.2+i*.23,.45),Vector3(.38,.21,.17),GOLD if i%2 else BLUE,"gem")
 
 func can(p:Vector3)->bool:
+	if wing and p.y<3 and p.x< -4.65:
+		if p.x< -16.64 or absf(p.z)>5.08: return false
+		for box in walls:
+			if box.has_point(p+Vector3.UP): return false
+		return true
 	if absf(p.x)>4.65 or absf(p.z)>5.08: return false
-	if p.y>3: return p.z> -4.18 or absf(p.x)>1.52
+	if p.y>3:
+		if p.distance_squared_to(DIAL)<.59*.59: return false
+		return p.z> -3.92 or absf(p.x)>1.52
+	if p.x>4.35 and absf(p.z)<.87: return false
+	if p.z>4.98 and absf(p.x)<1.07: return false
+	if hideout and absf(p.x-4.22)<.28 and absf(p.z-1.73)<1.08: return false
 	return super.can(p)
 
 func locate():
@@ -142,6 +162,7 @@ func locate():
 func update_scene(dt:float):
 	message-=dt
 	clock+=dt
+	if wing: wing.tick(pos,dt)
 	if not journal.has(key) and not ready27():
 		if style==3:
 			sampled=sampled+dt if pos.distance_to(socket27())<.68 else 0.
@@ -176,14 +197,43 @@ func focus()->int:
 	elif pos.distance_to(STAMP)<1.45: return 75
 	return -1
 
+func contract_room(app)->bool:
+	var board=app.street.board
+	return wing and board.step==board.SEARCH and board.address==wing.address
+
 func action(app):
+	if wing and pos.x< -4.7:
+		if pos.distance_to(wing.OUT)<1.32:
+			app.city.pos=wing.address+Vector3.FORWARD*3.35
+			app.city.yaw=0.
+			leave(app)
+		elif pos.distance_to(wing.switch_at)<1.25:
+			wing.press()
+		elif pos.distance_to(wing.box_at)<1.25 and wing.unlocked and contract_room(app):
+			wing.cache.hide()
+			wing.looted=true
+			app.street.board.advance(app)
+			app.notice("Odzyskano dokumenty • wyjdź na ulicę","Files secured • return to the street")
+		elif pos.distance_to(wing.box_at)<1.25 and wing.unlocked and not wing.looted:
+			var before=journal.snapshot(app.city)
+			app.city.coins=mini(100000000,app.city.coins+12)
+			journal.data.marks[wing.key]=true
+			if journal.commit(before,app.city):
+				wing.looted=true
+				wing.cache.hide()
+				app.notice("Skrytka  +12","Cache  +12")
+		return
 	if not ready27() and not journal.has(key) and pos.distance_to(socket27())<.78:
 		if style==0 or (style==5 and imprint==1):
 			imprint+=1
 			app.sound.ring(1,pos)
 			return
 	match focus():
-		74: leave(app)
+		74:
+			if from_rear and wing:
+				app.city.pos=wing.address+Vector3.BACK*3.35
+				app.city.yaw=PI
+			leave(app)
 		75:
 			if journal.has(key): return
 			if not ready27():
@@ -210,6 +260,7 @@ func action(app):
 		78:
 			roof=not roof
 			pos.y=4. if roof else 0.
+			if not can(pos): pos=LIFT+Vector3.UP*pos.y
 			palms.fill(null)
 			app.rig.position=pos+Vector3.UP*app.offset
 
@@ -219,6 +270,19 @@ func info(app)->Array:
 	if f>=0: hint="A • "+Txt.t(f)
 	if f==75: hint+=" ✓" if journal.has(key) else " +15"
 	if not journal.has(key) and f not in [74,77,78] and not ready27(): hint=seal_hint()
+	if wing and not roof and pos.x< -4.7:
+		var complete:bool=wing.looted and not contract_room(app)
+		var goal:Vector3=wing.OUT if complete else wing.box_at if wing.unlocked else wing.switch_at
+		var d:Vector3=app.rig.basis.inverse()*(wing.waypoint(pos,goal)-pos)
+		var arrow=("→" if d.x>0 else "←") if absf(d.x)>absf(d.z) else ("↑" if d.z<0 else "↓")
+		hint=Txt.t(74) if complete else app.line("Otwórz skrytkę","Open cache") if wing.unlocked else wing.prompt(app)
+		if goal.distance_to(pos)<1.25 and (wing.method!=1 or wing.unlocked or complete):
+			hint+="  A / SPACE"
+		else: hint+="  %s  %.1f m"%[arrow,d.length()]
+		if pos.distance_to(wing.OUT)<1.32: hint="A / SPACE   "+Txt.t(74)
+	elif wing and not roof and f<0: hint+="   ←  "+app.line("Zaplecze","Back rooms")
+	if contract_room(app) and not roof and pos.x>=-4.7 and f!=74:
+		hint="←  "+app.line("Zaplecze • włącz zasilanie i odzyskaj dokumenty","Back rooms • restore power and recover the files")
 	var title:=Txt.t(73) if roof else Txt.t(67+style)
 	if hideout and not roof: title=app.street.night.T.t("base")+"   %d / 10"%journal.total("undertow")
 	var line:String=Coast.NAMES[stop if roof else district][int(app.english)]

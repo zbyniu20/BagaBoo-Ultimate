@@ -172,7 +172,7 @@ func build(w,app):
 		arch.hide()
 
 func idle(app)->bool:
-	return not app.city.job and not app.city.load_mask and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0 and app.street.watch.mode<0 and app.street.traffic.guest<0
+	return not app.city.reserved33 and not app.city.job and not app.city.load_mask and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0 and app.street.watch.mode<0 and app.street.traffic.guest<0
 
 func destination()->Vector3:
 	if guiding_letter and target==26+chapter and chapter<9:
@@ -390,9 +390,14 @@ func rows(app)->Array:
 				out.append(SHOPS[i]+("   +$%d"%value("due"+str(i),9999) if journal.has("lease"+str(i)) else "   $%d"%price(i)))
 		6:
 			for i in 3: out.append(("✓  " if skin==i else "")+SUITS[i])
-		7: out=[T.t("jobs23"),T.t("scanner23"),T.t("rep23")]
+		7:
+			out=[T.t("jobs23"),T.t("scanner23"),T.t("rep23")]
+			if not paired: out.append(app.line("Fabuła • zlecenia • broń","Story • contracts • weapons"))
 		8: out=["Mute","Docks 88","Salt FM","Neon 93"]+(["00   /   Tomorrow"] if chapter==9 else [])
-		9: out=PHONE_KEYS.duplicate()
+		9:
+			out=PHONE_KEYS.duplicate()
+			out[10]=trn("Call|Dzwoń|Anruf|Llamar|Appel|Bel|Chiama|Ligar")
+			out[11]="⌫"
 		_: return apps.rows(self)
 	return out
 
@@ -420,7 +425,9 @@ func detail(app,i:int)->String:
 		4: return T.t(["stop","look","move"][Designs.design(journal,true)[4]])
 		5: return "Collect after district jobs   +$%d/job"%profit(i)
 		6: return "One change per chase   /   Break sight"
-		7: return ["Work on foot","HEAT   %d/5    •    %s"%[watch.rank(),("Seen" if watch.seen and watch.pursuit else "Clear")],"Trust   %d    /    Risk   %d"%[watch.number(app,"duty"),watch.number(app,"rep3")]][i]
+		7:
+			if i==3: return app.line("Otwórz tablicę zleceń","Open the job board")
+			return ["Work on foot","HEAT   %d/5    •    %s"%[watch.rank(),("Seen" if watch.seen and watch.pursuit else "Clear")],"Trust   %d    /    Risk   %d"%[watch.number(app,"duty"),watch.number(app,"rep3")]][i]
 		8: return "A   /   Play in the streets" if i!=4 else "Your reply reached yesterday"
 		9:
 			if secret_call: return "Tomorrow calling   /   Look above the Port"
@@ -493,7 +500,8 @@ func choose(app,i:int):
 				watch.alarm=maxf(0.,watch.alarm-12.)
 			result=SUITS[i]
 		7:
-			if i==0: app.go("district")
+			if i==3 and not paired: app.go("cases33",1)
+			elif i==0 and not app.city.reserved33: app.go("district")
 			return
 		9:
 			secret_call=false

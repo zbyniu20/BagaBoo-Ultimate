@@ -5,7 +5,7 @@ const Coast=preload("res://scripts/coast.gd")
 const GARAGE := Vector3.ZERO
 const CARGO := [Vector3(-12,0,-12),Vector3(12,0,-24),Vector3(0,0,-36)]
 const AREAS := [["Górny Wał","High Wall"],["Targ","Market"],["Białe Bloki","Flats"],["Promy","Ferries"],["Reflektory","Searchlights"],["Dno","Below"]]
-const FLEET := [["Iskra","Spark",0,9.,4.8,1.5],["Widmo GT","Ghost GT",180,11.,6.5,1.34],["Tropiciel","Scout",310,8.6,5.6,1.95],["Furgon","Van",460,8.,4.1,1.7],["Holownik","Tow truck",580,7.6,6.,2.05],["Amfibia","Amphibian",820,7.,4.,1.62],["Motocykl","Motorbike",240,11.6,7.8,2.1],["Ślizgacz","Airboat",650,8.2,3.4,1.21]]
+const FLEET := [["Iskra","Spark",0,9.,4.8,1.5],["Widmo GT","Ghost GT",180,11.,6.5,1.34],["Tropiciel","Scout",310,8.6,5.6,1.95],["Furgon","Van",460,8.,4.1,1.7],["Holownik","Tow truck",580,7.6,6.,2.05],["Amfibia","Amphibian",820,7.,4.,1.62],["Motocykl","Motorbike",240,11.6,7.8,2.1],["Ślizgacz","Airboat",650,8.2,3.4,1.21],["Zorza XR","Aurora XR",475,12.4,7.3,1.28],["Borsuk 4x4","Badger 4x4",530,9.3,6.1,1.85]]
 const MODS := [["Sprężarka","Supercharger",125],["Hamulce","Brakes",180],["Pancerz","Armour",240]]
 const JOBS := [["Dostawy","Crates",0],["Nocny kurier","Night courier",190],["Widmowy kurier","Ghost run",450],["Napad na wczoraj","Yesterday's heist",1200],
 	["Czarny przypływ","Black tide",900],["Pusty fotel","Empty seat",520],["Dwa konwoje","Two convoys",700],["Skarbiec mgły","Fog vault",1800]]
@@ -98,6 +98,7 @@ var banked := 0
 var coins := 0
 var contracts := -1
 var online := false
+var reserved33:=false
 
 func district() -> int:
 	if pos.z < -29: return 5
@@ -105,7 +106,7 @@ func district() -> int:
 	return (3 if pos.z < -17 else 1)+int(pos.x>0)
 
 func road(p: Vector3) -> bool:
-	return Coast.road(p,foot) if online else Coast.passage(p,foot,false)
+	return Coast.standard(p,foot) if online else Coast.passage(p,foot,false)
 
 # The deck is a union of four-metre half-width roads. Sweep a capsule
 # enclosing the chassis so rounding a junction cannot put a bonnet in a wall.
@@ -121,6 +122,9 @@ func clearance(at:Vector3,angle:float)->bool:
 		# Distance to the nearest island including its corner light posts.
 		var dx:=maxf(0.,3.72-absf(wrapf(p.x,-6.,6.)))
 		var dz:=maxf(0.,3.72-absf(wrapf(p.z,-6.,6.)))
+		if not online and dz<radius:
+			if Coast.joined(p): return false
+			if dx<radius and Coast.court(p): continue
 		if dx*dx+dz*dz<radius*radius: return false
 		if foot: break
 	return true
@@ -199,7 +203,7 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		if tuning_time>=2: deciphered=true
 	if online: return "alarm" if flooded and not prev else ""
 	if job: return contract(dt)
-	if foot: return ""
+	if foot or reserved33: return ""
 	for i in 3:
 		if (load_mask & (1<<i))==0 and pos.distance_to(CARGO[i])<2:
 			load_mask |= 1<<i
@@ -301,8 +305,8 @@ func restore(data:Array):
 	if data.size()!=6: return
 	for number in data:
 		if typeof(number) not in [TYPE_INT,TYPE_FLOAT] or number<0 or number>100000000: return
-	owned=(int(data[0])&255)|1
-	vehicle=clampi(int(data[1]),0,7)
+	owned=(int(data[0])&1023)|1
+	vehicle=clampi(int(data[1]),0,FLEET.size()-1)
 	if not owned&(1<<vehicle): vehicle=0
 	tuning=int(data[2])&7
 	coins=int(data[3])
@@ -322,6 +326,7 @@ func action(op:String,idx:int)->String:
 			speed=0
 			return "ok"
 		if absf(speed)>.6: return "brake"
+		if flooded and Coast.basin(pos) and not Coast.deck(pos): return "submerged"
 		parking=pos
 		parked_yaw=yaw
 		foot=true
@@ -339,7 +344,7 @@ func action(op:String,idx:int)->String:
 		deadline=duration(idx)
 		return "ok"
 	if job: return "busy"
-	if op=="vehicle" and idx>=0 and idx<FLEET.size():
+	if op=="vehicle" and idx>=0 and idx<FLEET.size() and (idx<8 or not online):
 		var cost:int=0 if owned&(1<<idx) else FLEET[idx][2]
 		if cost>coins: return "funds"
 		coins-=cost

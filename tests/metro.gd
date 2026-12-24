@@ -54,7 +54,7 @@ func run():
 		q.pos=q.LIFT
 		q.action(app)
 		check(q.roof and q.can(q.pos),"terrace")
-		q.pos=q.DIAL
+		q.pos=q.DIAL+Vector3.RIGHT*.85
 		q.action(app)
 		check(q.stop==(8 if i==1 else 0),"next")
 		if i==5:
@@ -146,6 +146,7 @@ func run():
 	for f in 360: w.tick(app,.05)
 	check(w.mode<0 and c.coins<cash0 and c.coins>=0,"police capture")
 	check(not w.visible_from(Vector3(0,0,0),Vector3(10,0,10)),"building occlusion")
+	check(w.visible_from(Vector3(0,0,0),Vector3(-10,0,10)),"open square sight")
 	check(w.visible_from(Vector3(0,0,0),Vector3(0,0,12)),"straight sight")
 	app.queue_free()
 	await create_timer(.55).timeout

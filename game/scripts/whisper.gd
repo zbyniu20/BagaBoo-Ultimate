@@ -14,7 +14,18 @@ var signal_id:=-1
 var mimic_at:=Vector3.ZERO
 var sign_pos:=Vector3.ZERO
 
-func build(w,walk,seed_value:int,crew,found:bool):
+# Keep the entire tunnel (including the posts and back wall) off the
+# open plaza and both elevated lanes, even before the plaza is active.
+static func overlaps(walk,start:Vector3,normal:Vector3)->bool:
+	var b=walk.basin
+	if not b: return false
+	for k in range(13,52,2):
+		var p:=start+normal*(k*.1)
+		if p.x>=b.low.x-1.1 and p.x<=b.high.x+1.1 and p.z>=b.low.z-1.1 and p.z<=b.high.z+1.1: return true
+		if b.gallery.contains(p,1.1): return true
+	return false
+
+static func candidates(walk)->Array:
 	var choices:=[]
 	for i in range(3,walk.points.size()-2):
 		var origin_point:Vector3=walk.points[i]
@@ -23,7 +34,12 @@ func build(w,walk,seed_value:int,crew,found:bool):
 			var dest:Vector3=origin_point+normal*4.
 			if dest.z> -7. or walk.near_path(dest,3.8): continue
 			if walk.near_path(dest+normal,3.): continue
+			if overlaps(walk,origin_point,normal): continue
 			choices.append([origin_point,normal])
+	return choices
+
+func build(w,walk,seed_value:int,crew,found:bool):
+	var choices:=candidates(walk)
 	if choices.is_empty(): return
 	var choice:Array=choices[posmod(seed_value,choices.size())]
 	origin=choice[0]

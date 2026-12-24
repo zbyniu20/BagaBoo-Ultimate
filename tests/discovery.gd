@@ -32,6 +32,8 @@ func run():
 	app.game.phase=app.Rules.Phase.WON
 	app._physics_process(.02)
 	check(app.journal.has(Reels.key(0)),"first bell")
+	# The first win now opens the optional practice panel.
+	if app.panel=="practice": app.go("top")
 	choice(19)
 	check(app.panel=="tapes" and app.menu_list().size()==40,"catalogue")
 	for i in 40:

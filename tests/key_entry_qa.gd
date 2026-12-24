@@ -1,0 +1,48 @@
+extends "nightfall31.gd"
+
+func inject_text(text):
+	for c in text:
+		var event=InputEventKey.new()
+		event.pressed=true
+		event.unicode=c.unicode_at(0)
+		app._unhandled_key_input(event)
+	app.redraw()
+
+func run():
+	boot()
+	app.enter(-1)
+	app.typing("host")
+	press(KEY_DOWN)
+	check(app.cursor==8,"host row")
+	press(KEY_SPACE)
+	press(KEY_RIGHT)
+	press(KEY_SPACE)
+	check(app.input=="ij","multiple keys without early submit")
+	press(KEY_BACKSPACE)
+	check(app.input=="i","physical delete")
+	inject_text("A".repeat(75))
+	check(app.input=="i"+"a".repeat(63),"host length")
+	press(KEY_ENTER)
+	check(app.panel=="type" and app.prompt=="room" and app.input=="","host to room")
+	inject_text("1pA.23")
+	check(app.input=="123","digits only")
+	press(KEY_ENTER)
+	check(app.panel=="type" and app.flash_time>0,"invalid room")
+	inject_text("4567")
+	check(app.input=="123456","limit room")
+	check("123456" in app.hud.labels[3].text,"updated room visible")
+	press(KEY_ESCAPE)
+	app.typing("pair")
+	inject_text("012345678999")
+	check(app.input.length()==10 and app.hud.labels[3].text=="●".repeat(10)+"_","masked")
+	press(KEY_ESCAPE)
+	app.typing("card")
+	var card=Atlas.encode_edit("NNNNNNNNENNNNWNN")
+	check(card.length()==19,"long code")
+	inject_text(card)
+	press(KEY_ENTER)
+	check(app.zone==1 and app.post==card and app.panel=="","editor import")
+	app.queue_free()
+	await create_timer(.25).timeout
+	print("Keyboard QA ",passed,"/",passed+failed)
+	quit(int(failed>0))

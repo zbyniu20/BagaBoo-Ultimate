@@ -196,6 +196,8 @@ func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 	var car := Node3D.new()
 	parent.add_child(car)
 	var paint: String = "11687c" if team else "9e343e"
+	if model_id==8: paint="407ebb"
+	if model_id==9: paint="d08444"
 	if model_id in [6,7]:
 		var bike:=model_id==6
 		ink.shape(car,Vector3(0,.52,0),Vector3(.49 if bike else 1.65,.32,1.68 if bike else 2.64),paint)
@@ -234,6 +236,14 @@ func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 		for end in [-1,1]:
 			ink.shape(car,Vector3(side*.935,.32,end*.98),Vector3(.35,.035,.35),"545a71","pole").rotation.z=PI/2
 			ink.shape(car,Vector3(side*.957,.32,end*.98),Vector3(.18,.033,.18),paint,"pole").rotation.z=PI/2
+	if model_id<=5:
+		var cab:=Vector3(0,1.19,-.57 if model_id in [3,4] else .03)
+		var length:=.94 if model_id in [3,4] else 1.81
+		ink.shape(car,cab,Vector3(1.47,.5,length),"254457")
+		ink.shape(car,cab+Vector3.UP*.28,Vector3(1.55,.105,length+.05),paint)
+		for s in [-1,1]:
+			ink.shape(car,cab+Vector3.RIGHT*.74*s,Vector3(.057,.51,.092),paint)
+			ink.shape(car,cab+Vector3(.69*s,0,-length*.5),Vector3(.079,.51,.067),paint)
 	match model_id:
 		1:
 			ink.shape(car,Vector3(0,1.08,1.29),Vector3(1.95,.11,.44),paint)
@@ -247,6 +257,21 @@ func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
 			ink.shape(car,Vector3(0,1.41,.7),Vector3(.17,1.8,.17),"ffbf57").rotation.x=.74
 		5:
 			for s in [-1,1]: ink.shape(car,Vector3(s*.97,.44,0),Vector3(.48,.52,3.55),"ffbf57","gem")
+		8:
+			ink.shape(car,Vector3(0,1.02,.08),Vector3(1.46,.63,1.84),"1d3148","gem")
+			ink.shape(car,Vector3(0,1.34,.08),Vector3(1.17,.09,1.18),paint)
+			ink.shape(car,Vector3(0,1.09,1.27),Vector3(1.78,.09,.26),"15263a")
+			for s in [-1,1]:
+				ink.shape(car,Vector3(s*.54,.952,-1.08),Vector3(.17,.032,.69),"37eed1")
+				ink.shape(car,Vector3(s*.62,.98,1.22),Vector3(.05,.24,.05),paint)
+		9:
+			ink.shape(car,Vector3(0,1.26,.26),Vector3(1.56,.69,2.1),"183343")
+			ink.shape(car,Vector3(0,1.67,.26),Vector3(1.67,.16,2.27),paint)
+			for i in 4:
+				ink.shape(car,Vector3((i-1.5)*.34,1.85,-.71),Vector3(.24,.21,.23),"ffe1ae","gem")
+			for s in [-1,1]:
+				ink.shape(car,Vector3(.8*s,1.23,.47),Vector3(.09,.71,.12),paint)
+				ink.shape(car,Vector3(.68*s,1.8,.34),Vector3(.07,.1,1.69),"31394c")
 	ink.combine(car,"car"+paint+str(model_id))
 	return car
 

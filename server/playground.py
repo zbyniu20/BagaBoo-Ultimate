@@ -10,6 +10,13 @@ def cell(n):
     return [n%20-9.5,0,n//20-17.5]
 
 
+def clears_tile(p, n):
+    x, _, z = cell(n)
+    dx = max(0, abs(p[0]-x)-.48)
+    dz = max(0, abs(p[2]-z)-.48)
+    return dx*dx + dz*dz >= .0576
+
+
 class Arena:
     def __init__(self,zone):
         self.zone=zone
@@ -34,7 +41,7 @@ class Arena:
 
     def clear(self,p):
         if self.zone!=BUILD: return floor(p[0],p[2]) if self.zone<BALL else abs(p[0])<11 and -19<p[2]<3
-        return abs(p[0])<10 and -18<p[2]<2 and all(distance(cell(n),p)>.71 for n in self.tiles)
+        return abs(p[0])<9.95 and -17.95<p[2]<1.95 and all(clears_tile(p,n) for n in self.tiles)
 
     def locked(self,g,now):
         return self.zone==HIDE and self.phase==2 and (g.number in self.tagged or

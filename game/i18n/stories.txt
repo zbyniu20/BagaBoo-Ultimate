@@ -198,3 +198,52 @@ Carillon counts the tickets. Yours is missing.|Carillon zählt die Karten. Deine
 Fulmen reveals a letter. You write it tomorrow.|Fulmen zeigt einen Brief. Du schreibst ihn morgen.|Fulmen muestra una carta. La escribirás mañana.|Fulmen dévoile une lettre. Tu l’écriras demain.|Fulmen toont een brief. Morgen schrijf jij hem.|Fulmen svela una lettera. La scriverai domani.|Fulmen revela uma carta. Vais escrevê-la amanhã.
 Persona takes off a mask. Another lies beneath.|Persona nimmt die Maske ab. Darunter ist noch eine.|Persona se quita la máscara. Hay otra debajo.|Persona retire son masque. Un autre apparaît.|Persona zet een masker af. Daaronder zit er nog een.|Persona si toglie la maschera. Sotto ne ha un’altra.|Persona tira a máscara. Por baixo há outra.
 Chronos returns the second. A ferry horn answers.|Chronos gibt die Sekunde zurück. Eine Fähre tutet.|Chronos devuelve el segundo. Responde la sirena del ferry.|Chronos rend la seconde. La sirène du ferry répond.|Chronos geeft de seconde terug. De veerboot toetert.|Chronos restituisce il secondo. Risponde la sirena del traghetto.|Chronos devolve o segundo. A sirene do ferry responde.
+Aurora XR|Aurora XR|Aurora XR|Aurora XR|Aurora XR|Aurora XR|Aurora XR
+Badger 4x4|Dachs 4x4|Tejón 4x4|Blaireau 4x4|Das 4x4|Tasso 4x4|Texugo 4x4
+Story • contracts • weapons|Story • Aufträge • Waffen|Historia • encargos • armas|Histoire • contrats • armes|Verhaal • klussen • wapens|Storia • incarichi • armi|História • contratos • armas
+Night Shift|Nachtschicht|Turno de noche|Service de nuit|Nachtdienst|Turno di notte|Turno da noite
+Finish your contract first|Auftrag erst beenden|Termina el encargo|Termine le contrat|Rond eerst je klus af|Termina l’incarico|Termina o contrato
+A • interact   B • menu|A • Aktion   B • Menü|A • acción   B • menú|A • action   B • menu|A • actie   B • menu|A • azione   B • menu|A • ação   B • menu
+Cancel job • free roam|Abbruch • freie Fahrt|Cancelar • modo libre|Annuler • mode libre|Stoppen • vrij rijden|Annulla • guida libera|Cancelar • modo livre
+Story|Story|Historia|Histoire|Verhaal|Storia|História
+Explore buildings • find hidden caches|Häuser erkunden • Verstecke finden|Explora edificios • busca alijos|Explore les bâtiments et les caches|Verken panden en zoek buit|Esplora edifici e trova nascondigli|Explora edifícios e encontra tesouros
+Finish your current activity first|Aktivität erst beenden|Termina la actividad|Termine ton activité|Rond je activiteit af|Termina l’attività|Termina a atividade
+Job complete|Auftrag erledigt|Encargo cumplido|Contrat rempli|Klus geklaard|Incarico completato|Contrato cumprido
+Job failed • try again|Gescheitert • erneut versuchen|Fallo • reintenta|Échec • réessaie|Mislukt • probeer opnieuw|Fallito • riprova|Falhaste • tenta de novo
+Right trigger|Rechter Abzug|Gatillo derecho|Gâchette droite|Rechter trekker|Grilletto destro|Gatilho direito
+Return to vehicle • B → Get in|Zum Wagen • B → Einsteigen|Al coche • B → Subir|À la voiture • B → Monter|Naar auto • B → Instappen|All’auto • B → Sali|Ao carro • B → Entrar
+Stop • B → Get out|Stopp • B → Aussteigen|Para • B → Bajar|Arrête-toi • B → Sortir|Stop • B → Uitstappen|Fermati • B → Scendi|Para • B → Sair
+Stand by the crystal|Am Kristall bleiben|Quédate junto al cristal|Reste près du cristal|Blijf bij het kristal|Resta al cristallo|Fica junto ao cristal
+Link relays|Relais verbinden|Conecta relés|Relie les relais|Koppel relais|Collega i relè|Liga os relés
+Press on the large pulse|Bei großem Puls drücken|Pulsa en el pulso grande|Appuie au pic|Druk bij grote puls|Premi al picco|Prime no pulso grande
+Restore power|Strom an|Activa la corriente|Rétablis le courant|Zet stroom aan|Attiva la corrente|Liga a energia
+Files secured • return to the street|Akten gesichert • zur Straße|Documentos listos • vuelve a la calle|Dossier récupéré • sors|Dossier binnen • ga naar buiten|Dossier preso • torna in strada|Ficheiros obtidos • sai
+Cache  +12|Versteck  +12|Alijo  +12|Cache  +12|Buit  +12|Bottino  +12|Tesouro  +12
+Open cache|Versteck öffnen|Abre el alijo|Ouvre la cache|Open de kist|Apri la cassa|Abre o cofre
+Back rooms|Hinterräume|Trastienda|Arrière-salle|Achterkamers|Retro|Salas dos fundos
+Back rooms • restore power and recover the files|Hinten Strom an und Akten holen|Trastienda • activa la luz y toma el expediente|Au fond • courant puis dossier|Achterin • stroom aan en dossier pakken|Sul retro • attiva la corrente e prendi il dossier|Nos fundos • liga a energia e recolhe a pasta
+The missing ledger|Das verschwundene Buch|El registro perdido|Le registre disparu|Het vermiste register|Il registro scomparso|O registo perdido
+Harbour witness|Zeuge am Hafen|Testigo del puerto|Témoin du port|Havengetuige|Testimone del porto|Testemunha do porto
+After midnight|Nach Mitternacht|Tras medianoche|Après minuit|Na middernacht|Dopo mezzanotte|Após a meia-noite
+Recover the ledger and trace its sender.|Hol das Buch und orte den Absender.|Busca el registro y localiza al remitente.|Récupère le registre et trouve l’expéditeur.|Zoek het register en de afzender.|Recupera il registro e rintraccia il mittente.|Recupera o registo e localiza o remetente.
+Defend the witness and drive to the safe house.|Schütze den Zeugen und fahr zum Versteck.|Protege al testigo y llévalo al refugio.|Défends le témoin et roule vers l’abri.|Bescherm de getuige en rijd naar de schuilplaats.|Difendi il testimone e guida al rifugio.|Defende a testemunha e leva-a ao abrigo.
+Run the blockade and seal the breach.|Durchbrich die Sperre und schließe den Riss.|Cruza el bloqueo y cierra la brecha.|Force le barrage et ferme la brèche.|Doorbreek de blokkade en sluit de scheur.|Supera il blocco e chiudi la breccia.|Atravessa o bloqueio e fecha a fenda.
+Vault break-in|Tresoreinbruch|Asalto a la bóveda|Casse du coffre|Kluiskraak|Colpo al caveau|Assalto ao cofre
+Spectre hunt|Geisterjagd|Caza de espectros|Chasse aux spectres|Spokenjacht|Caccia agli spettri|Caça aos espetros
+Witness transfer|Zeugentransport|Traslado de testigo|Transport du témoin|Getuigenvervoer|Scorta testimone|Escolta de testemunha
+Fragile freight|Zerbrechliche Fracht|Carga frágil|Cargaison fragile|Breekbare vracht|Carico fragile|Carga frágil
+Ion pistol|Ionenpistole|Pistola iónica|Pistolet ionique|Ionenpistool|Pistola ionica|Pistola iónica
+Scatter gun|Streukanone|Dispersor|Disperseur|Spreider|Dispersore|Dispersor
+Stasis pulse|Stasisimpuls|Pulso de estasis|Onde de stase|Stasispuls|Impulso di stasi|Pulso de estase
+Precision shot • 22 m|Präzision • 22 m|Precisión • 22 m|Précision • 22 m|Precisie • 22 m|Precisione • 22 m|Precisão • 22 m
+Wide burst • 10 m|Streuung • 10 m|Dispersión • 10 m|Tir large • 10 m|Spreiding • 10 m|Rosa ampia • 10 m|Dispersão • 10 m
+Freeze nearby spectres for 2 s • 6 m|Geister 2 s einfrieren • 6 m|Congela espectros 2 s • 6 m|Fige les spectres 2 s • 6 m|Bevries spoken 2 s • 6 m|Congela spettri 2 s • 6 m|Congela espetros 2 s • 6 m
+Find the mint door and search the back rooms.|Grüne Tür • hinten suchen|Puerta verde • registra el fondo|Porte verte • fouille au fond|Groene deur • zoek achterin|Porta verde • cerca sul retro|Porta verde • procura nos fundos
+Stay on foot in the signal for 3 s|3 s zu Fuß im Signal bleiben|A pie en la señal 3 s|À pied dans le signal 3 s|Blijf te voet 3 s in het sein|A piedi nel segnale 3 s|A pé no sinal 3 s
+Approach the witness on foot and press A|Zu Fuß zum Zeugen • A|A pie al testigo • A|À pied vers le témoin • A|Te voet naar getuige • A|A piedi dal testimone • A|A pé até à testemunha • A
+Step out at the marker and repel the spectres.|Am Ziel aussteigen • Geister abwehren|Baja en la marca y repele espectros|Descends au repère et chasse les spectres|Stap uit bij het doel en verjaag spoken|Scendi al segno e scaccia gli spettri|Sai na marca e afasta os espetros
+Drive through 3 gates. Avoid collisions.|Durch 3 Tore ohne Unfall|Cruza 3 puertas sin chocar|Passe 3 portes sans choc|Rijd door 3 poorten zonder botsen|Supera 3 varchi senza urti|Cruza 3 portões sem colidir
+Stop your vehicle at the drop-off|Am Ziel anhalten|Para en el destino|Arrête-toi à destination|Stop bij de bestemming|Fermati alla meta|Para no destino
+Lose the patrol for 5 s and reach the drop|Patrouille 5 s abschütteln und zum Ziel|Pierde la patrulla 5 s y llega al destino|Sème la patrouille 5 s et livre|Schud de politie 5 s af en lever af|Semina la pattuglia 5 s e consegna|Despista a patrulha 5 s e entrega
+Shield found • take the ramp down|Schild gefunden • Rampe hinunter|Escudo encontrado • baja la rampa|Bouclier trouvé • descends la rampe|Schild gevonden • ga de helling af|Scudo trovato • scendi la rampa|Escudo encontrado • desce a rampa
+Reach dry ground before exiting|Vor dem Aussteigen an Land fahren|Llega a tierra antes de bajar|Rejoins la terre ferme avant de sortir|Ga aan land voor je uitstapt|Raggiungi terra prima di scendere|Chega a terra antes de sair

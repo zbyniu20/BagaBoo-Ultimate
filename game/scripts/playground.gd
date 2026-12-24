@@ -87,13 +87,16 @@ func apply_blocks(w,data:Dictionary,rev:int):
 		var h:=float(next[idx])*.76
 		meshes[idx]=w.ink.shape(w,cell(idx)+Vector3.UP*h*.5,Vector3(.96,h,.96),["20747b","c57947","9b62cc"][next[idx]-1])
 	tiles=next
+	if not clear(pos): pos=Vector3.ZERO
 
 func clear(p:Vector3)->bool:
 	if mode<42: return free_at(p)
 	if mode>=43: return absf(p.x)<10.97 and absf(p.z+8.)<10.97
 	if absf(p.x)>=9.95 or absf(p.z+8.)>=9.95: return false
 	for i in tiles:
-		if cell(i).distance_squared_to(p)<.52: return false
+		# 0.96 m square and a 24 cm player radius, with rounded corners.
+		var gap:Vector3=(cell(i)-p).abs()-Vector3(.48,0,.48)
+		if Vector2(maxf(0.,gap.x),maxf(0.,gap.z)).length_squared()<.0576: return false
 	return true
 
 func turn(rig,cam,angle:float):
@@ -173,7 +176,7 @@ func receive(app,dt:float):
 	for row in room.team:
 		if int(row[0])!=room.guest or int(row[1])!=mode: continue
 		var fixed:=Vector3(row[2][0],0,row[2][2])
-		if frozen or pos.distance_to(fixed)>1.35: pos=fixed
+		if (frozen or pos.distance_to(fixed)>1.35) and clear(fixed): pos=fixed
 	if phase==3 and saved_round!=round_id:
 		saved_round=round_id
 		if team>=0 and winner==team: app.journal.mark("arena"+str(mode))
@@ -209,7 +212,7 @@ func tick(app,dt:float,axis:Vector2,hands:Array,grips:Array,valid:Array):
 	if not online and mode<42:
 		practice_bot(app,minf(dt,.08))
 	swing=maxf(0.,swing-dt)
-	var move:=Vector3(axis.x,0,-axis.y).limit_length()*dt*3.
+	var move:=Vector3(axis.x,0,-axis.y).limit_length()*clampf(dt,0.,.08)*3.
 	if not frozen:
 		move=app.rig.basis*move.limit_length(dt*(3.46 if mode==40 and team==0 else 3.))
 		for v in [Vector3.RIGHT,Vector3.BACK]:

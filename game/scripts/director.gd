@@ -337,6 +337,7 @@ func go(menu: String, at := 0):
 	panel = menu
 	if street:
 		street.night.screen.hide()
+		if menu!="": street.board.gear.hide_gear()
 		if menu=="phone": street.night.page=-1
 	hud.show()
 	if is_instance_valid(preview): preview.free()
@@ -374,6 +375,8 @@ func toggle_handset():
 	if street and not hunt and panel in ["","handset","phone"]:
 		go("phone" if panel=="" else "")
 func enter(id: int, custom := "", resume_run:=false):
+	# A postcard uses channel 37 on the wire, but enters via level 1.
+	if id< -1 or id>56 or id in [37,46,47,48]: return
 	if room.access.category=="CHILD": return
 	if xr and hud: hud.edge_shade(false)
 	blink_ready=false
@@ -475,7 +478,7 @@ func enter(id: int, custom := "", resume_run:=false):
 		city.kit=kit.duplicate()
 		city.online = room.guest!=0
 		city.mode = 0 if city.online else 2
-		world.city()
+		world.city(not city.online)
 		world.horizon=preload("res://scripts/horizon.gd").new()
 		world.horizon.build(world,null,sound)
 		world.cruiser=crew.vehicle(world,false,1)
@@ -819,6 +822,7 @@ func menu_list() -> Array:
 			var sites:=[]
 			for i in 10: sites.append(("✓  " if journal.has("dive"+str(i)) else "")+Undertow.SITES[i])
 			return sites
+		"cases33": return street.board.options(self)
 		"district": return street.watch.options(self)
 		"languages": return Lang.NAMES
 		"top": return GROUP_TITLES.map(destination)
@@ -861,7 +865,7 @@ func menu_list() -> Array:
 			rows.append(line("Zakończ próbę","Stop activity"))
 			rows.append(Copy22.t("series")+"   "+journal.best("series22"))
 			return rows
-		"garage": return Tide.FLEET.map(func(row): return Lang.word(row[int(english)]))
+		"garage": return Tide.FLEET.slice(0,8 if (city and city.online) or (street and street.night.paired) else Tide.FLEET.size()).map(func(row): return Lang.word(row[int(english)]))
 		"tune": return Tide.MODS.map(func(row): return Lang.word(row[int(english)]))
 		"mission": return Tide.JOBS.map(func(row): return Lang.word(row[int(english)]))
 		"contract": return [line("Kooperacja","Co-op"),line("Swobodna gra","Free roam")]
@@ -908,7 +912,7 @@ func menu_list() -> Array:
 		"post": return [line("Nowa trasa","New trail"),line("Wpisz kod","Enter code"),line("Montażownia","Route editor")]
 		"edit": return ["↑","→","←","↓",line("Cofnij","Undo"),line("Przejdź trasę","Playtest"),line("Pokaż kod","Share code"),line("Zacznij od nowa","Start over")]
 		"win": return [line("Dalej","Next"),line("Powtórka","Retry"),line("Baza","Base")]
-		"break": return [Copy22.t("retry") if journal.failed else line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")]+([] if hunt.trial else [hunt.course.t(0)]) if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
+		"break": return [Copy22.t("retry") if journal.failed else line("Wznów","Resume"),line("Ekipa i głos","Crew & voice"),line("Kalibracja","Calibrate"),line("Baza","Base")]+([line("Pomoc w duecie","Duet assist")+"   "+on_off(guided_pad)] if zone==0 and xr else [])+([line("Zaproś / wsiądź","Invite / ride"),line("Opuść wspólne auto","End shared ride"),line("Zmień kontrakt","Change contract")] if city and room.guest else [])+([line("Garaż","Garage"),line("Warsztat","Upgrades"),line("Misje","Missions"),line("Wsiądź","Get in") if city.foot else line("Wysiądź","Get out"),line("Powrót bez ładunku","Recover at garage"),line("Rozbitkowie","Castaways")+"   %d/3   "%world.strand.step+on_off(world.strand.enabled),line("Radio i wyścigi","Radio and racing"),line("Telefon","Phone"),Txt.t(32)] if city and not hunt else [])+([Txt.t(82)] if street and not hunt else [])+([line("Fabuła • zlecenia • broń","Story • contracts • weapons")] if street and not hunt and not street.night.paired else [])+([Txt.t(74)] if city and hunt else [])+([Txt.t(60),Txt.t(61),Txt.t(62),Copy22.t("track")]+([] if hunt.trial else [hunt.course.t(0)]) if zone==42 and not room.guest else [])+([Txt.t(64)] if zone==49 else [])+([Txt.t(93)+"   "+on_off(ritual.enabled)+"   %d/35"%journal.total("rite")] if ritual and not ritual.done else [])+[line("Stan gry","Game status"),line("Jak grać","How to play"),line("Komfort","Comfort")]
 	return []
 
 func on_off(value: bool) -> String:
@@ -1008,7 +1012,7 @@ func parent_menu():
 		"key","wait": go("rumors",next_door)
 		"admin","mute","kick","follow","gag","report","invite","signals","hide","ban","reason": go("network")
 		"handset": go("phone",street.night.page+4)
-		"district","phone","tour","ride","garage","tune","mission": go("break")
+		"cases33","district","phone","tour","ride","garage","tune","mission": go("break")
 		"type": go("post" if prompt=="card" else "network")
 		"contract":
 			contract_pending=0
@@ -1190,6 +1194,7 @@ func select():
 				journal.save()
 				sound.ring(3,rig.position)
 				notice("Założono!","Equipped!")
+		"cases33": street.board.choose(self,cursor)
 		"district": street.watch.choose(self,cursor)
 		"handset","phone": device.select(self)
 		"tour":
@@ -1367,6 +1372,7 @@ func select():
 			if room.admin: room.send(["kick",int(choice)])
 			go("admin")
 		"type":
+			if choice!="OK": flash_time=0.
 			if choice=="OK": submit_text()
 			elif choice=="⌫": input = input.left(-1)
 			elif input.length()<entry_limit():
@@ -1461,6 +1467,12 @@ func select():
 				return
 			var first:=7 if room.guest else 4
 			if city and cursor>=first:
+				if street and cursor==first+10 and not street.night.paired:
+					go("cases33",1)
+					return
+				if street and city.reserved33 and cursor-first not in [3,7]:
+					notice("Najpierw zakończ zlecenie","Finish your contract first")
+					return
 				if street and cursor==first+9:
 					go("district")
 					return
@@ -1595,6 +1607,10 @@ func redraw():
 				for id in kit: wearing.append(Lang.word(Kit.GEAR[id][en]))
 				sub=(" + ".join(wearing) if wearing else "0 / 2")
 				extra=Lang.word(Kit.GEAR[cursor][2+en])+"   •   "+(line("Zdejmij","Remove") if cursor in kit else (line("Załóż","Equip") if journal.progress()>=cursor*2 else "%d / %d"%[journal.progress(),cursor*2]))
+			"cases33":
+				top=line("Nocna zmiana","Night Shift")+"   /   $%d"%city.coins
+				sub="◆  %d/3    •    %d"%[street.board.chapter(journal),street.board.completed_runs(journal)]
+				extra=street.board.describe(self,cursor)
 			"district":
 				var jobs=street.watch
 				sub="$%d    ◆ %d / %d"%[city.coins,jobs.number(self,"rep2"),jobs.number(self,"rep3")]
@@ -1950,6 +1966,9 @@ func redraw():
 		if street and street.night.active(self): destination_point=street.night.navigation.next(city,street.night.destination())
 		var returning:bool=tour.mode==0 and city.foot and city.pos.distance_to(destination_point)>30.
 		if returning: destination_point=city.parking
+		if street and street.board.job>=0:
+			destination_point=street.board.target
+			title=street.board.options(self)[1 if street.board.job<3 else street.board.job-1]
 		var drift: Vector3 = rig.basis.inverse()*(destination_point-city.pos)
 		var heading := ("→" if drift.x>0 else "←") if absf(drift.x)>absf(drift.z) else ("↑" if drift.z<0 else "↓")
 		title += "   •   "+heading+" %dm"%drift.length()
@@ -2020,6 +2039,7 @@ func redraw():
 			if not prompt_street.is_empty(): extra=prompt_street
 			if street.night.paired: top=street.night.team_status
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
+		if street and city.foot: hints=line("A • interakcja   B • menu","A • interact   B • menu") if xr else "WASD    •    SPACE    •    ESC"
 		if street: hints+=("    X" if xr else "    P")+"  "+line("Telefon","Phone")
 	elif walk:
 		title = Lang.word(Atlas.PATHS[zone][en]) if not current_id.begins_with("card") else post
@@ -2109,7 +2129,20 @@ func redraw():
 	if journal.failed: extra = Copy22.t("again")
 	hud.categories(menu_list() if panel=="top" else [],cursor)
 	hud.gentle=setting("quiet_effects")
-	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"],panel in ["shop","try_on","checkout","sets","replace","dummy29","exhibit29"])
+	if panel=="type":
+		if not room.can_answer():
+			top=sub
+			hints="← ↑ ↓ →    A  •  B" if xr else "← ↑ ↓ →    Space  •  Enter  •  Esc"
+		title=""
+		sub=""
+	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"],panel in ["shop","try_on","checkout","sets","replace","dummy29","exhibit29"],panel=="type")
+	if panel=="type": hud.show_keys(menu_list(),cursor,key_columns())
+
+func key_columns()->int:
+	if panel=="type": return 8 if prompt=="host" else 4
+	if panel=="phone": return 4
+	if panel=="handset" and street and street.night.page==9: return 3
+	return 1
 
 func _unhandled_key_input(e: InputEvent):
 	if room.access.category=="CHILD" or not sim or not e is InputEventKey or not e.pressed or e.echo: return
@@ -2128,17 +2161,22 @@ func _unhandled_key_input(e: InputEvent):
 	elif panel=="round":
 		if e.keycode in [KEY_Q,KEY_E]: strike(int(e.keycode==KEY_E))
 	elif panel!="":
-		if panel=="phone" and e.keycode in [KEY_UP,KEY_DOWN]:
-			cursor+=4 if e.keycode==KEY_DOWN else -4
+		if e.keycode in [KEY_UP,KEY_DOWN]:
+			cursor+=key_columns()*(1 if e.keycode==KEY_DOWN else -1)
+		elif panel=="type" and e.keycode==KEY_SPACE: select()
 		elif e.keycode in [KEY_LEFT,KEY_UP]: cursor -= 1
 		elif e.keycode in [KEY_RIGHT,KEY_DOWN]: cursor+=1
 		elif e.keycode==KEY_ENTER:
 			if panel=="type" and input!="": submit_text()
 			else: select()
-		elif panel=="type" and e.keycode==KEY_BACKSPACE: input=input.left(-1)
+		elif panel=="type" and e.keycode==KEY_BACKSPACE:
+			flash_time=0.
+			input=input.left(-1)
 		elif panel=="type" and e.unicode>0 and input.length()<entry_limit():
 			var c := String.chr(e.unicode).to_lower()
-			if c in (HOST_CHARS if prompt=="host" else DIGITS): input+=c
+			if c in (HOST_CHARS if prompt=="host" else DIGITS):
+				flash_time=0.
+				input+=c
 		elif panel=="key" and e.keycode>=KEY_1 and e.keycode<=KEY_8:
 			cursor=e.keycode-KEY_1
 			select()
@@ -2459,6 +2497,7 @@ func _physics_process(dt: float):
 			shortcut=shortcut or controllers[1].is_button_pressed("primary_click")
 		var current := accept or back or menu or shortcut
 		var closing := panel!=""
+		var reading:bool=panel in ["phone","handset"]
 		if not down and not spatial_active():
 			if menu or (back and (panel!="" or zone!=0)): parent_menu()
 			elif shortcut: toggle_handset()
@@ -2471,6 +2510,14 @@ func _physics_process(dt: float):
 			elif accept and zone==-1: visit()
 		down = current
 		if closing and panel=="": reset_down=current
+		if reading and panel=="":
+			# Consume the closing gesture. A held drive stick must return
+			# to neutral before it can move the car or the walking rig.
+			move_axis=Vector2.ZERO
+			left_safe=false
+			axis=Vector2.ZERO
+			accept=false
+			world.motion.reset()
 		if axis.length()<.32:
 			stick=false
 			last_steer=-1.
@@ -2481,7 +2528,7 @@ func _physics_process(dt: float):
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if spatial_active(): pass
 			elif panel in ["practice","drill"]: pass
-			elif panel=="phone" and absf(axis.y)>=absf(axis.x): cursor+=4*shift
+			elif panel!="" and absf(axis.y)>=absf(axis.x): cursor+=key_columns()*shift
 			elif panel!="": cursor+=shift
 			elif hunt and absf(axis.x)>.65:
 				release_hands()
@@ -2805,7 +2852,9 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 	rig.rotation.y = city.yaw
 	var unavailable: int = city.unavailable if city.online else city.load_mask
 	world.coast.update(city.pos)
-	if street: street.update(self,dt)
+	if street:
+		street.update(self,dt)
+		street.board.tick(self,dt,tracked[1])
 	var city_hands:=[rig.basis*palms[0],rig.basis*palms[1]]
 	var event:String=world.tour.tick(world,journal,city,room.seat!=0,dt,city_hands,tracked)
 	if event!="": sound.ring(4 if event=="cancel" else 3,city.pos)
@@ -2876,6 +2925,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 func city_message(message: String):
 	match message:
 		"lost": notice("Misja przerwana • spróbuj ponownie","Mission failed • try again")
+		"submerged": notice("Podjedź do suchego brzegu","Reach dry ground before exiting")
 		"brake": notice("Najpierw zahamuj","Brake before exiting")
 		"busy": notice("Wróć do garażu bez ładunku i misji","Return empty without a mission")
 		"funds": notice("Za mało monet","Not enough coins")

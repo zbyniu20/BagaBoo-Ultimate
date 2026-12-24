@@ -16,26 +16,34 @@ static func point(v:Vector2i)->Vector3:
 	return Vector3(v.x*12,0,v.y*12)
 
 func path(c,to:Vector3)->PackedVector3Array:
-	var mode:=[c.foot,c.flooded]
+	var mode:=[c.foot,c.flooded,c.online]
 	var origin:=tile(c.pos)
 	var end:=tile(to)
 	var request:=[mode,origin,end]
 	if request==previous: return route
 	if mode!=key:
-		grid.region=Rect2i(-29,-35,59,39)
+		grid.region=Rect2i(-58,-70,117,77)
 		grid.diagonal_mode=AStarGrid2D.DIAGONAL_MODE_NEVER
 		grid.default_estimate_heuristic=AStarGrid2D.HEURISTIC_MANHATTAN
 		grid.update()
+		# Mid-edge nodes let GPS close just one street without losing
+		# either intersection. Parcel centres cannot be used as shortcuts.
+		for x in range(-57,58,2):
+			for z in range(-69,6,2):
+				grid.set_point_solid(Vector2i(x,z))
+		if not c.online:
+			Coast.prepare()
+			for k in Coast.links: grid.set_point_solid(k*2+Vector2i.DOWN)
 		for x in range(-2,3):
 			for z in [-5,-4,-3]:
 				var id:=Vector2i(x,z)
 				var p:=point(id)
-				grid.set_point_solid(id,(x==1 and not c.foot) or not Coast.passage(p,c.foot,c.flooded))
+				grid.set_point_solid(id*2,(x==1 and not c.foot) or not Coast.passage(p,c.foot,c.flooded))
 		key=mode
 	previous=request
 	route.clear()
-	for id in grid.get_id_path(origin,end):
-		var v:=point(id)
+	for id in grid.get_id_path(origin*2,end*2):
+		var v:=point(id)*.5
 		var n:=route.size()
 		if n>=2 and (route[n-1]-route[n-2]).normalized()==(v-route[n-1]).normalized(): route.remove_at(n-1)
 		route.append(v)

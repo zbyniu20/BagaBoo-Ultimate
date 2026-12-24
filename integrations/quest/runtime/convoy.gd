@@ -50,7 +50,9 @@ func open(t:int):
 	expires=t+10000
 
 func state(c)->Array:
-	return [c.yaw,c.vehicle,int(c.foot)+2*int(offered)+4*int(accepted)+8*int(relay),step,fposmod(c.time,90.),absf(c.speed),run_id,case_state,case_call]
+	# Keep the deployed eight-model packet format for older peers.
+	var model:int=0 if c.vehicle==8 else 2 if c.vehicle==9 else c.vehicle
+	return [c.yaw,model,int(c.foot)+2*int(offered)+4*int(accepted)+8*int(relay),step,fposmod(c.time,90.),absf(c.speed),run_id,case_state,case_call]
 
 func follow(c,remote:Dictionary,dt:float,t:int,host:bool)->bool:
 	if remote.is_empty() or remote.until<=t or c.foot or c.job or c.load_mask:

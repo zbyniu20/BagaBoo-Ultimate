@@ -6,6 +6,12 @@ func click(button:String,frames:=2):
 	trackers[1].set_input(button,false)
 	pulse(2)
 
+func corridor(room,a:Vector3,b:Vector3)->bool:
+	var n=ceili(a.distance_to(b)/.075)
+	for k in n+1:
+		if not room.can(a.lerp(b,k/float(n))): return false
+	return true
+
 func run():
 	var filename:="user://harbor-%d-%d"%[OS.get_process_id(),randi()]
 	app=preload("res://scenes/station.tscn").instantiate()
@@ -49,6 +55,12 @@ func run():
 		check(app.hunt!=null and not app.dash.visible and not app.world.visible,"no dashboard")
 		if not app.hunt: break
 		var inside=app.hunt
+		check(corridor(inside,inside.pos,inside.GATE) and corridor(inside,inside.pos,inside.STAMP),"door to stamp")
+		check(corridor(inside,inside.pos,inside.socket27()),"clue reachable")
+		check(corridor(inside,Vector3.ZERO,inside.LIFT),"lift corridor")
+		check(not inside.can(inside.LIFT+Vector3.RIGHT*.63),"no ladder clipping")
+		check(not inside.can(inside.DIAL),"solid controls")
+		check(not inside.can(inside.TRAM+Vector3.FORWARD*.32),"solid tram")
 		inside.pos=inside.STAMP
 		click("ax_button")
 		check(inside.souvenir.visible and c.coins==initial+i*15,"no skip")
@@ -59,9 +71,12 @@ func run():
 		inside.pos=inside.LIFT
 		click("ax_button",12)
 		check(inside.roof and inside.pos.y==4,"no repeated lift")
+		check(corridor(inside,inside.pos,inside.DIAL+Vector3.RIGHT*.85),"dial reachable")
+		check(corridor(inside,Vector3.UP*4,inside.TRAM),"tram reachable")
 		inside.pos=inside.TRAM
 		click("ax_button",5)
 		check(app.hunt==null and app.world.visible and c.pos.distance_to(coast.SPOTS[i/6 if i%6==1 else (i/6+1)%9])<5.,"arrival")
+		check(c.clearance(c.pos,c.yaw),"arrival clearance")
 		check(app.get_child_count()==start_nodes and not app.dash.visible,"room disposed")
 		if i%6==0: await process_frame
 	check(app.journal.total("seal")==54 and app.journal.save(),"full stamp book")

@@ -76,7 +76,10 @@ func display(app,os,items:Array):
 	scale=Vector3(1.,1.,1.) if app.xr else Vector3(1.29,1.29,1.)
 	launcher.visible=home
 	unread.visible=home and os.apps.unread(app.journal)>0
-	focus_bar.visible=not geo and not home
+	var dial:bool=os.page==9
+	if dial: show_keys(items,i,3,true)
+	elif grid: grid.hide()
+	focus_bar.visible=not geo and not home and not dial
 	bezel.visible=not home
 	var marker=selection[0]
 	marker.visible=home
@@ -126,13 +129,52 @@ func display(app,os,items:Array):
 		fields[7]="← ↑ ↓ →    ENTER    ESC    P"
 	if quick_id>=0: fields[5]=os.Quick.title(os,quick_id)
 	if app.xr and home: fields[7]=os.T.t("hand")
-	if os.page==9: fields[5]="Tylko w grze" if os.Lang.index==1 else "Local   /   No real calls"
+	if dial:
+		fields[5]=os.digits+"·".repeat(9-os.digits.length())
+		fields[6]=os.trn("In-game calls only|Tylko w grze|Nur im Spiel|Solo en el juego|En jeu uniquement|Alleen in de game|Solo nel gioco|Somente no jogo")
+		fields[7]="← ↑ ↓ →    A  •  B  /  X" if app.xr else "← ↑ ↓ →    ENTER    ESC    P"
 	if app.flash_time>0: fields[6]=app.flash
 	if app.journal.failed: fields[6]=os.T.t("again")
 	fields[0]="%02d:%02d"%[int(app.phone.clock/60.)%24,int(app.phone.clock)%60]
 	for k in fields.size():
 		var label:Label3D=lines[k]
-		label.visible=not (geo or home) or k not in [2,3,4]
+		label.visible=not (geo or home or dial) or k not in [2,3,4]
 		label.text=fields[k]
+		if k==6:
+			fit_caption(label,fields[5]!="")
+			continue
 		var width:=.19 if k==0 else .776
 		label.pixel_size=minf(.00186,width/maxf(1.,measure(label.text,label.font_size)))
+
+# Use the full lower card when there is no subtitle. Wrap on word
+# boundaries before shrinking the type, leaving room for the controls.
+func fit_caption(label:Label3D,with_title:bool):
+	var rows:=label.text.split("\n")
+	var limit:=2 if with_title else 3
+	var size:=label.font_size
+	while rows.size()<limit:
+		var longest:=-1
+		var span:=.776/.00139
+		for i in rows.size():
+			var w:=measure(rows[i],size)
+			if w>span and " " in rows[i].strip_edges():
+				longest=i
+				span=w
+		if longest<0: break
+		var words:=rows[longest].split(" ",false)
+		var cut:=1
+		var dist:=INF
+		for j in range(1,words.size()):
+			var diff:=absf(measure(" ".join(words.slice(0,j)),size)-span*.5)
+			if diff<dist:
+				cut=j
+				dist=diff
+		rows[longest]=" ".join(words.slice(0,cut))
+		rows.insert(longest+1," ".join(words.slice(cut)))
+	label.text="\n".join(rows)
+	label.position.y=-.67 if with_title else -.609
+	var height:=.135 if with_title else .235
+	var step:=ThemeDB.fallback_font.get_height(size)+label.line_spacing
+	label.pixel_size=minf(.00186,height/(rows.size()*step))
+	for row in rows:
+		label.pixel_size=minf(label.pixel_size,.776/maxf(1.,measure(row,size)))

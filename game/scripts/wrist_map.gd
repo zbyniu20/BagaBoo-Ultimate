@@ -110,6 +110,8 @@ func port(app):
 			var p:=nav.point(tile+Vector2i(i,j))
 			if not c.road(p): continue
 			var hue:=Color("2a6ca3") if Coast.basin(p) and c.flooded else OPEN
+			if not c.online and Coast.court(p+Vector3(6,0,6)):
+				box(pt(p+Vector3(6,0,6)),Vector2.ONE*12./span,Color("3c777b"))
 			box(pt(p),Vector2.ONE*(6.8/span),hue)
 			for step in [Vector3.RIGHT,Vector3.BACK]:
 				if c.road(p+step*6.) and c.road(p+step*12.):
@@ -122,6 +124,7 @@ func port(app):
 		var s=app.street
 		if s.night.active(app): target=s.night.destination()
 		if s.watch.mode>=0: target=s.watch.goals[s.watch.phase]
+		if s.board.job>=0: target=s.board.target
 	target=app.map_destination(target)
 	var route:=nav.path(c,target)
 	for i in range(1,route.size()): path(route[i-1],route[i],.026,ICE)
