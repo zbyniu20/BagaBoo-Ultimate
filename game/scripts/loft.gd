@@ -105,6 +105,7 @@ func start(app,address:Vector3,type:int):
 			var loc:=Vector3((i%5-2)*.82,1.44+floori(i/5.)*.81,-5.12)
 			w.block(loc,Vector3(.51,.68,.18),GOLD if journal.has("undertow"+str(i)) else "263046","gem")
 		w.block(Vector3(4.22,1.67,1.73),Vector3(.06,3.34,1.67),BLUE)
+	if wing: app.street.life.blocks.decorate(w,journal,address)
 	w.bake()
 	w.light("ffdeae")
 	souvenir=w.ink.shape(w,STAMP+Vector3.UP*1.27,Vector3(.54,.87,.54),GOLD,"gem")

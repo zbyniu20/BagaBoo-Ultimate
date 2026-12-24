@@ -43,7 +43,7 @@ func wall(w,p:Vector3,d:Vector3,c:String):
 	w.solid(p,d,c)
 	walls.append(AABB(p-d*.5,d).grow(.19))
 
-func citizen(w,i:int):
+func citizen(w,i:int,local_role:=false):
 	var n:=Node3D.new()
 	w.add_child(n)
 	var color:String=[BLUE,GOLD,"ed89ac","73aafb"][i%4]
@@ -53,7 +53,22 @@ func citizen(w,i:int):
 	w.ink.shape(n,Vector3(0,1.65,0),Vector3(.47,.29,.45),color,"roof")
 	for s in [-1,1]:
 		w.ink.shape(n,Vector3(.1*s,1.32,.207),Vector3(.08,.105,.05),"fff2ce","gem")
-	w.ink.combine(n,"walker"+color)
+	if local_role:
+		match i%4:
+			0: # courier, reflective pack
+				w.ink.shape(n,Vector3(0,.88,-.25),Vector3(.58,.55,.31),GOLD)
+				w.ink.shape(n,Vector3(0,.89,-.42),Vector3(.61,.12,.04),BLUE)
+			1: # first aid team
+				for z in [-.2,.2]:
+					w.ink.shape(n,Vector3(0,.89,z),Vector3(.11,.38,.04),RED)
+					w.ink.shape(n,Vector3(0,.89,z),Vector3(.38,.11,.04),RED)
+			2: # dock mechanic
+				w.ink.shape(n,Vector3(0,1.56,0),Vector3(.73,.18,.63),GOLD,"pole")
+				w.ink.shape(n,Vector3(0,1.52,.33),Vector3(.23,.18,.11),"fff6ac")
+			3: # night photographer
+				w.ink.shape(n,Vector3(0,.95,.25),Vector3(.45,.32,.18),DARK)
+				w.ink.shape(n,Vector3(0,.95,.38),Vector3(.21,.16,.21),BLUE,"pole").rotation.x=PI*.5
+	w.ink.combine(n,("resident34" if local_role else "walker")+color)
 	for s in [-1,1]:
 		w.ink.shape(n,Vector3(.13*s,.34,0),Vector3(.17,.57,.21),DARK)
 		w.ink.shape(n,Vector3(.3*s,.85,0),Vector3(.12,.49,.18),color)

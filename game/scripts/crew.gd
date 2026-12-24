@@ -192,12 +192,13 @@ func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:boo
 	for i in 2:
 		if head.distance_to(pose.shoulders[i])<.255: a.arms[i].hide()
 
-func vehicle(parent: Node3D, team: bool, model_id:=0) -> Node3D:
+func vehicle(parent: Node3D, team: bool, model_id:=0,custom:="") -> Node3D:
 	var car := Node3D.new()
 	parent.add_child(car)
 	var paint: String = "11687c" if team else "9e343e"
 	if model_id==8: paint="407ebb"
 	if model_id==9: paint="d08444"
+	if custom!="": paint=custom
 	if model_id in [6,7]:
 		var bike:=model_id==6
 		ink.shape(car,Vector3(0,.52,0),Vector3(.49 if bike else 1.65,.32,1.68 if bike else 2.64),paint)

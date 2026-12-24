@@ -104,10 +104,12 @@ func options(app)->Array:
 	out.append(app.line("Fabuła","Story")+"  "+("✓  " if n==3 else "%d/3  "%(n+1))+Lang.word(STORY[n%3][en]))
 	for i in 4: out.append(Lang.word(SIDE[i][en])+"  +$%d"%PAY[i+3])
 	for i in 3: out.append(("✓  " if gear.equipped==i else "")+Lang.word(Gear.NAME[i][en]))
+	out.append(app.street.life.Words.t("city"))
 	return out
 
 func describe(app,i:int)->String:
 	var en=int(app.english)
+	if i==9: return app.street.life.Words.t("overview")
 	if i>=6: return Lang.word(WEAPON_INFO[i-6][en])
 	if i==0: return app.line("Zwiedzaj budynki • znajdź ukryte skrytki","Explore buildings • find hidden caches")
 	if i==1: return Lang.word(STORYLINE[chapter(app.journal)%3][en])
@@ -120,6 +122,9 @@ func completed_runs(j)->int:
 func choose(app,i:int):
 	var c=app.city
 	if app.street.night.paired: return
+	if i==9:
+		app.go("life34")
+		return
 	if i>=6 and i<=8:
 		var before=app.journal.snapshot(c)
 		app.journal.data.weapon33=i-6

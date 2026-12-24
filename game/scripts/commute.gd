@@ -23,7 +23,7 @@ func build(w,app,street):
 		var car=app.crew.vehicle(w,i%2==0,[1,2,6,8,3,4,9,0][i])
 		fleet.append(actor(car,i))
 	for i in 12:
-		street.citizen(w,i)
+		street.citizen(w,i,true)
 		crowd.append(actor(street.people.back(),i))
 	lamp=Node3D.new()
 	w.add_child(lamp)
@@ -35,7 +35,7 @@ func build(w,app,street):
 
 func actor(n:Node3D,i:int)->Dictionary:
 	n.hide()
-	return {"body":n,"i":i,"home":Vector3.ZERO,"step":0,"path":[],"wait":0.,"speed":0.}
+	return {"body":n,"i":i,"home":Vector3.ZERO,"step":0,"path":[],"wait":0.,"speed":0.,"mood":"walk","retry":0.}
 
 func route(a,p:Vector3,walking:bool):
 	# A long market hall can now close a leg. Shift the whole circuit instead
@@ -64,6 +64,7 @@ func route(a,p:Vector3,walking:bool):
 		return
 	a.body.hide()
 	a.path=[]
+	a.retry=.8
 
 func loop(a,p:Vector3,walking:bool)->Array:
 	var i:int=a.i
@@ -151,11 +152,16 @@ func tick(app,dt:float,available:bool):
 	var risk:int=app.street.watch.number(app,"rep3")
 	var cover:int=app.street.night.skin
 	var wary:bool=risk>trust+1 and cover==0
+	var life=app.street.life
+	var familiar:bool=life.blocks.trust(app.journal,Coast.district(c.pos))>=2
 	var closest:=1.52 if wary else (2.9 if trust>2 or cover==1 else 2.25)
 	candidate=-1
 	if guest>=0 and (not available or crowd[guest].body.position.distance_to(c.pos)>18): guest=-1
 	for a in crowd:
 		var n=a.body
+		if a.path.is_empty() and a.retry>0.:
+			a.retry-=dt
+			continue
 		if a.path.is_empty() or n.position.distance_squared_to(c.pos)>46*46: route(a,c.pos,true)
 		if a.path.is_empty(): continue
 		var dist:float=n.position.distance_to(c.pos)
@@ -168,23 +174,62 @@ func tick(app,dt:float,available:bool):
 			if dist>4.5: continue
 			if n.position.distance_to(a.path[3])<.22:
 				guest=-1
-				rewards+=1
+				var before=app.journal.snapshot(c)
+				life.progress(app,Coast.district(c.pos))
 				c.coins=mini(100000000,c.coins+25+mini(12,trust*2))
-				app.journal.data.garage=c.config()
-				app.journal.save()
-				app.sound.ring(3,n.position)
+				if app.journal.commit(before,c):
+					rewards+=1
+					life.blocks.refresh(app)
+					app.sound.ring(3,n.position)
 		var speed:=1.82 if escort else 1.08+fposmod(time/70.+a.i*.11,.43)
 		if wary and not escort and dist<5.: speed*=1.6
+		var role:int=a.i%4
+		a.mood="escort" if escort else "walk"
+		if not escort and not life.paired:
+			speed*=[1.26,.98,.85,.77][role]
+			if life.shift==(role%3): speed*=1.24
+			var crisis:bool=(life.law.level>0 or app.street.board.gear.active or (not c.foot and absf(c.speed)>7.))
+			if life.law.witness==a.i and life.law.flash>0:
+				a.mood="report"
+				speed=0.
+			elif crisis and dist<9.:
+				# Retreat along the current legal pavement, not across the street.
+				var toward:Vector3=target(a)-n.position
+				if toward.dot(c.pos-n.position)>0.:
+					a.step=[5,0,5,4,3,2][a.step]
+				a.mood="flee"
+				a.wait=0.
+				speed=2.76
+			elif life.event.kind==life.event.MEDIC and role==1 and n.position.distance_to(life.event.target)<7.:
+				a.mood="assist"
+				speed=0.
+			elif familiar and dist<4. and c.foot:
+				a.mood="wave"
+				speed*=.43
+			elif a.wait>0 and role==3: a.mood="photo"
 		advance(a,dt,speed if dist>.91 else 0.,true)
+		if a.mood in ["report","wave","assist","photo"]:
+			var look:Vector3=life.event.target if a.mood=="assist" else c.pos
+			n.rotation.y=atan2(look.x-n.position.x,look.z-n.position.z)
+			n.get_child(2).rotation.x=-2.2+.4*sin(time*7.) if a.mood=="wave" else -1.57
+			if a.mood in ["photo","assist"]: n.get_child(4).rotation.x=-1.52
 	signpost.visible=guest>=0 or candidate>=0
 	if guest>=0: signpost.position=crowd[guest].path[3]+Vector3.UP*1.65
 	elif candidate>=0: signpost.position=crowd[candidate].body.position+Vector3.UP*2.24
 	for a in fleet:
 		var n=a.body
+		if a.path.is_empty() and a.retry>0.:
+			a.retry-=dt
+			continue
 		if a.path.is_empty() or n.position.distance_squared_to(c.pos)>58*58: route(a,c.pos,false)
 		if a.path.is_empty(): continue
 		n.visible=n.position.distance_to(c.pos)>2.35 and (not c.flooded or not Coast.basin(n.position))
 		var stopped:=yield_at(a,c.pos)
+		if not stopped and life.event.kind in [life.event.POWER,life.event.MEDIC,life.event.STASH]:
+			var ahead:Vector3=n.position.direction_to(target(a))
+			var diff:Vector3=life.event.target-n.position
+			if diff.dot(ahead)>0. and diff.length_squared()<22. and absf(diff.cross(ahead).y)<2.2:
+				stopped=true
 		if stopped: stops+=1
 		advance(a,dt,0. if stopped else 3.65+a.i*.24,false)
 

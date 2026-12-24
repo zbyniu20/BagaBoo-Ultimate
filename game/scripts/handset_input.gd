@@ -7,7 +7,7 @@ func select(app):
 			if app.street and app.cursor>=4:
 				app.street.night.choose(app,app.cursor-4)
 				return
-			if app.street and (app.street.watch.mode>=0 or app.city.reserved33):
+			if app.street and (app.street.watch.mode>=0 or app.city.reserved33 or app.city.busy34):
 				app.notice(Txt.t(91),Txt.t(91))
 				return
 			if (app.cursor==3 or not app.room.seat) and app.phone.choose(app.cursor,app.city):

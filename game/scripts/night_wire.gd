@@ -172,7 +172,7 @@ func build(w,app):
 		arch.hide()
 
 func idle(app)->bool:
-	return not app.city.reserved33 and not app.city.job and not app.city.load_mask and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0 and app.street.watch.mode<0 and app.street.traffic.guest<0
+	return not app.city.busy34 and not app.city.reserved33 and not app.city.job and not app.city.load_mask and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0 and app.street.watch.mode<0 and app.street.traffic.guest<0
 
 func destination()->Vector3:
 	if guiding_letter and target==26+chapter and chapter<9:

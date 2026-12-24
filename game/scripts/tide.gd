@@ -99,6 +99,10 @@ var coins := 0
 var contracts := -1
 var online := false
 var reserved33:=false
+var busy34:=false
+var damage34:=0
+var setup34:=0
+var paint34:=0
 
 func district() -> int:
 	if pos.z < -29: return 5
@@ -167,8 +171,11 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 	flooded = remaining()<24
 	var spec:Array=FLEET[vehicle]
 	var limit:float=spec[3]+(.65 if tuning&1 else 0.)
+	limit*=1.-damage34*.055
+	if setup34==1: limit+=1.2
 	if vehicle==7 and flooded and Coast.basin(pos): limit+=.65
 	var stop:=19. if tuning&2 else 14.
+	if setup34==2: stop+=8.
 	if 21 in kit: stop+=5
 	impact=0.
 	var heading:=yaw
@@ -176,8 +183,8 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		speed=(0. if brake else gas*2.8)
 		heading=wrapf(yaw-steer*dt*2.,-PI,PI)
 	else:
-		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]+(1.7 if 20 in kit else 0.)))
-		heading=wrapf(yaw-steer*dt*(float(spec[5])+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
+		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]+(1.1 if setup34==1 else 0.)+(1.7 if 20 in kit else 0.)))
+		heading=wrapf(yaw-steer*dt*(float(spec[5])+(.21 if setup34==2 else 0.)+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
 	if foot and not brake and not stride.is_zero_approx():
 		var walk_delta:=stride.limit_length(dt*2.8)
 		var start:=pos
@@ -203,7 +210,7 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		if tuning_time>=2: deciphered=true
 	if online: return "alarm" if flooded and not prev else ""
 	if job: return contract(dt)
-	if foot or reserved33: return ""
+	if foot or reserved33 or busy34: return ""
 	for i in 3:
 		if (load_mask & (1<<i))==0 and pos.distance_to(CARGO[i])<2:
 			load_mask |= 1<<i

@@ -9,6 +9,7 @@ var address:=Vector3.ZERO
 var near:=false
 var active:=false
 var rear:=false
+var life=preload("res://scripts/life34.gd").new()
 var board=preload("res://scripts/dispatch33.gd").new()
 
 static func kind(p:Vector3)->int:
@@ -29,10 +30,11 @@ func build(w,app):
 	watch.build(w,app)
 	night.build(w,app)
 	board.build(w,app)
+	life.build(w,app)
 
 func available(app)->bool:
 	var c=app.city
-	return c.foot and not c.job and not c.load_mask and not app.room.active and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0
+	return not c.busy34 and c.foot and not c.job and not c.load_mask and not app.room.active and not app.world.strand.enabled and app.world.tour.mode<0 and app.phone.mode<0
 
 func update(app,dt:float):
 	clock+=dt
@@ -55,6 +57,7 @@ func update(app,dt:float):
 		door.position=entry
 		door.rotation.y=PI if rear else 0.
 	if dt>0:
+		life.tick(app,dt)
 		watch.tick(app,dt)
 		traffic.simulate(app,dt,available(app) and watch.mode<0 and board.job<0)
 	night.tick(app,dt)
@@ -67,6 +70,7 @@ func use(app):
 		watch.confirm27(app)
 		return
 	update(app,0.)
+	if life.use(app): return
 	if board.use(app): return
 	if board.job<0 and night.use(app): return
 	if not near:
@@ -82,6 +86,8 @@ func use(app):
 	app.go("")
 
 func label(app)->String:
+	var info:String=life.prompt(app)
+	if info!="": return info
 	if board.job>=0:
 		if board.step==board.SEARCH and near and address==board.address: return "A  •  "+Txt.t(66)+"   ◆"
 		return board.hint(app)
