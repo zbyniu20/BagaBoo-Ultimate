@@ -348,6 +348,18 @@ func show_actors(a,v,me,dt=.016):
 			continue
 		if not actors.has(i): actors[i]=mantle.build(a,v.land,r,form)
 		mantle.draw(a,v,r,actors[i],held.get(i),can_show,dt)
+# Spectating never changes the runner's authoritative position. Release A
+# to stop immediately, even if a different player takes the lead.
+func spectate(a,v,dt,follow:bool):
+	if not follow: return
+	for q in players.values():
+		if down(q) or q.beast: continue
+		var spot=q.pos+Basis(Vector3.UP,v.yaw)*Vector3(0,0,2.7)
+		var base=a.rig.position-Vector3.UP*a.offset
+		var next=base.move_toward(spot,2.8*minf(dt,.05))
+		if v.land.clear_at(next): a.rig.position=next+Vector3.UP*a.offset
+		return
+
 func tick(a,v,dt,axis,p,hit,h,net):
 	local_id=net.me
 	mode=v.kind
@@ -413,19 +425,19 @@ func tick(a,v,dt,axis,p,hit,h,net):
 		if me.beast and form==9 and seconds<25: speed+=1.02
 		v.move(a,axis,dt,speed*pace81(v,v.pos)*(.76 if me.mask else 1.))
 		if me.rush.length()>.1:
-			var q=v.pos+me.rush*dt
-			if v.land.clear_at(q): v.pos=q
+			var q=v.pos+me.rush*minf(dt,.05)
+			if v.land.clear_at(q):
+				if a.xr: a.shade_motion(true)
+				v.pos=q
+				a.rig.position=q+Vector3.UP*a.offset
 			me.rush=me.rush.move_toward(Vector3.ZERO,10*dt)
 	elif down(me) and not me.ttl:
-		for q in players.values():
-			if not down(q) and not q.beast:
-				var spot=q.pos+Basis(Vector3.UP,v.yaw)*Vector3(0,0,2.7)
-				if v.land.clear_at(spot): a.rig.position=spot+Vector3.UP*a.offset
-				break
+		spectate(a,v,dt,(p&4)!=0)
 	v.land.target.visible=mode==8
 	v.land.target.position=target
 	var label=TASK[v.id] if mode==8 else (C.MON[form] if me.beast else ("Rescue|Ratunek" if down(me) else "Escape|Uciekaj"))
 	v.desc="%ds   %d   "%[seconds,me.score]+label.split("|")[0 if a.english else 1]
+	if down(me) and not me.ttl: v.desc+="   A • Hold to follow" if a.english else "   A • Przytrzymaj, by śledzić"
 	var zone=zone81(v,v.pos)
 	if zone!=0: v.desc+="   »»" if zone==1 else "   ««"
 	if me.beast:

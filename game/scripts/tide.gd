@@ -140,6 +140,26 @@ func clearance(at:Vector3,angle:float)->bool:
 		if foot: break
 	return true
 
+# Follow a consenting driver along the deck. A packet may describe a valid
+# endpoint on the far side of a wall. Check the travelled segment as well.
+func follow_seat(driver:Vector3,angle:float,dt:float,spacing:float,keep_heading:bool)->bool:
+	speed=0.
+	stride=Vector3.ZERO
+	if not driver.is_finite() or not is_finite(angle) or not is_finite(dt) or dt<=0. or dt>.1: return false
+	if absf(driver.y-pos.y)>.25 or pos.distance_squared_to(driver)>36.: return false
+	driver.y=pos.y
+	if not clearance(driver,angle): return false
+	var seat:=driver+Vector3.RIGHT.rotated(Vector3.UP,angle)*spacing
+	if not clearance(seat,angle): seat=driver
+	var delta:=((seat-pos)*(1.-exp(-16.*dt))).limit_length(18.*dt)
+	var steps:=maxi(1,ceili(delta.length()/.09))
+	var next_yaw:=yaw if keep_heading else rotate_toward(yaw,angle,2.4*dt)
+	for i in range(1,steps+1):
+		if not clearance(pos+delta*(float(i)/steps),next_yaw): return false
+	pos+=delta
+	yaw=next_yaw
+	return true
+
 func drive_step(distance:float,heading:float):
 	var old:=yaw
 	var turn:=angle_difference(old,heading)
@@ -173,6 +193,13 @@ func remaining() -> float:
 var stride:=Vector3.ZERO
 
 func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
+	if not is_finite(dt) or dt<=0. or not is_finite(gas) or not is_finite(steer) or not stride.is_finite():
+		speed=0.
+		impact=0.
+		stride=Vector3.ZERO
+		return ""
+	gas=clampf(gas,-1.,1.)
+	steer=clampf(steer,-1.,1.)
 	time += dt
 	var prev := flooded
 	flooded = remaining()<24

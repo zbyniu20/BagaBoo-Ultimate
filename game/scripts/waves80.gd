@@ -5,7 +5,7 @@ const Coast=preload("res://scripts/coast.gd")
 const Nav=preload("res://scripts/harbor_map.gd")
 const APPS=["Map|Mapa","Fast travel|Szybka podróż","Missions|Misje","Crew|Ekipa","GPS","Monster Lab","Scanner|Skaner","Secrets|Tajemnice","Challenges|Wyzwania","Settings|Ustawienia","Camera|Aparat","Gallery|Galeria","Wallet|Portfel","Statistics|Statystyki","Flashlight|Latarka","Achievements|Osiągnięcia","Garage|Garaż","Properties|Nieruchomości","Contracts|Kontrakty","Market|Rynek","Radio","Messages|Wiadomości","Calls|Połączenia","Contacts|Kontakty","Events|Wydarzenia","Recovery|Ratunek"]
 const Echo=preload("res://scripts/echo96.gd")
-const ROOT=["Archipelago|Archipelag","New campaign|Nowa kampania","Expeditions|Wyprawy","Workshop|Warsztat","Secrets|Tajemnice","Party games|Gry grupowe","Become the Monster","Scary GTA","Nightwire OS","Return|Wróć","Midnight|Północ","Expert|Ekspert","Diagnostics|Diagnostyka"]
+const ROOT=["Archipelago|Archipelag","New campaign|Nowa kampania","Expeditions|Wyprawy","Workshop|Warsztat","Secrets|Tajemnice","Party games|Gry grupowe","Become the Monster","Scary GTA","Nightwire OS","Midnight|Północ","Expert|Ekspert","Diagnostics|Diagnostyka","Return|Wróć"]
 const WEAR=["Off|Wyłączona","Wrist|Nadgarstek","Always|Zawsze"]
 var v=preload("res://scripts/voyage80.gd").new()
 var net=preload("res://scripts/mesh80.gd").new()
@@ -105,6 +105,8 @@ func open(a,p="home"):
 	mount(a)
 	english=a.english
 	if a.city: a.city.speed=0
+	a.shade_motion(false)
+	a.release_hands()
 	stack=[]
 	page=""
 	gate=true
@@ -142,6 +144,9 @@ func close(a):
 	stack.clear()
 	gate=true
 	a.down=true
+	if a.xr:
+		a.left_safe=false
+		a.right_safe=false
 	ui.surface.hide()
 	if not v.land:
 		a.hud.show()
@@ -170,7 +175,7 @@ func fill(a):
 	match page:
 		"root":
 			rows=ROOT.duplicate()
-			if v.land: rows[9]="Exit to station|Wyjdź na stację"
+			if v.land: rows[-1]="Exit to station|Wyjdź na stację"
 		"home": rows=APPS.duplicate()
 		"routes": choices(a,C.ROUTES,1)
 		"expert":
@@ -440,10 +445,10 @@ func choose(a):
 						a.enter(36)
 					else: wait_msg("Use the existing port lobby|Użyj poczekalni portu")
 				8: go(a,"home")
-				10: go(a,"midnight")
-				11: go(a,"expert")
-				12: go(a,"diagnostics")
-				9:
+				9: go(a,"midnight")
+				10: go(a,"expert")
+				11: go(a,"diagnostics")
+				12:
 					close(a)
 					if v.land:
 						v.leave(a)
@@ -795,7 +800,7 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 		a.crew.hide_body()
 		if a.xr:
 			a.crew.local_pose(a.rig,a.cam,a.hands,valid,a.offset,dt,false,false,a.tracking66.body_enabled and a.tracking66.allowed,a.tracking66)
-			a.hud.edge_shade(a.setting("shade_edges") and motion.length()>.18)
+			a.shade_motion(a.setting("shade_edges") and motion.length()>.18)
 	if v.land or (a.city and not a.hunt and a.panel=="") or v.delay>0:
 		if v.in_city() and is_instance_valid(v.marker): v.marker.visible=not a.hunt
 		if v.in_city() and (a.hunt or a.panel!=""): pass

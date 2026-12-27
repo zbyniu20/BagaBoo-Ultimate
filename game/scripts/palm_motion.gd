@@ -112,7 +112,7 @@ func sample(hands:Array,valid:Array,dt:float,head:Vector3,basis:Basis,origin:Vec
 	launch=0.
 	wall_push=false
 	impact.fill(0.)
-	if not is_finite(dt) or dt<=0 or dt>.055 or not head.is_finite() or not basis.is_finite():
+	if not is_finite(dt) or dt<=0 or dt>.055 or not head.is_finite() or not basis.is_finite() or not origin.is_finite() or not is_finite(lift):
 		reset()
 		return Vector3.ZERO
 	rail_time=maxf(0.,rail_time-dt)
@@ -173,10 +173,13 @@ func sample(hands:Array,valid:Array,dt:float,head:Vector3,basis:Basis,origin:Vec
 			rail_cool=.42
 		sum+=tangent*grip+n*outward*(1.12 if wall else 1.)
 		count+=1
-	if lost and count==0:
-		drift=Vector3.ZERO
+	if lost:
+		# Never blend an interrupted stroke into the surviving hand's next push.
 		average=Vector3.ZERO
 		age=0.
+	if lost and count==0:
+		rail_time=0.
+		drift=Vector3.ZERO
 		pushing=false
 		return Vector3.ZERO
 	if count:

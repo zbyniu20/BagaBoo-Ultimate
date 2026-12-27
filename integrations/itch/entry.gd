@@ -445,19 +445,23 @@ func actors82(dt):
 			actor.nickname=nickname
 		var peer=waves.net.peers.get(id,{})
 		people.flex80(actor,peer.get("curls",0),actor.root.global_position.distance_squared_to(cam.global_position) if peer else INF)
+func riding_direct()->bool:
+	return direct.driver92!=0
+
 func passenger92(dt,brake):
 	if not direct.driver92: return false
 	var id=direct.driver92
 	var q=waves.net.peers.get(id)
-	if brake or not direct.ready or not q or not city.foot or q.get("foot",true) or city.pos.distance_to(q.pos)>6. or not city.clearance(q.pos,q.yaw):
+	var valid=not brake and direct.ready and city.foot and q and not q.get("foot",true)
+	if valid:
+		var now=Time.get_ticks_msec()
+		valid=now-int(q.get("t",now))<=400 and q.get("pos") is Vector3 and q.get("yaw") is float
+	if not valid or not city.follow_seat(q.pos,q.yaw,dt,.69,xr):
 		direct.send90(id,9)
 		direct.driver92=0
+		city.speed=0.
+		city.stride=Vector3.ZERO
 		return false
-	var seat=q.pos+Vector3.RIGHT.rotated(Vector3.UP,q.yaw)*.69
-	if not city.clearance(seat,q.yaw): seat=q.pos
-	city.pos=city.pos.lerp(seat,1.-exp(-16.*dt))
-	city.speed=0.
 	city.time+=dt
-	city.yaw=lerp_angle(city.yaw,q.yaw,1.-exp(-10.*dt))
 	city.flooded=city.remaining()<24
 	return true

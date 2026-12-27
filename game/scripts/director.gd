@@ -159,6 +159,9 @@ var guide65=preload("res://scripts/guide65.gd").new()
 var hud_delay := 0.0
 var checkin:=preload("res://scripts/flight_check.gd").new()
 var xr_focused:=true
+var app_active:=true
+var app_focused:=true
+var ride_moving:=false
 var gate_buttons:=false
 var left_safe:=true
 var right_safe:=true
@@ -301,6 +304,7 @@ func round_tick(dt: float, palms: Array, tracked: Array):
 func release_hands():
 	super.release_hands()
 	if rail_motion: rail_motion.reset()
+	if city: city.stride=Vector3.ZERO
 	if crew: crew.hide_body()
 	if is_instance_valid(world): world.motion.reset()
 	if hunt and city and is_instance_valid(hunt.shell): hunt.shell.motion.reset()
@@ -336,7 +340,9 @@ func go(menu: String, at := 0):
 	if panel=="voyage52" and menu!="voyage52": deep52.close(self)
 	if panel=="relay52": relay52.close_map()
 	if panel=="choice52": deep52.locker.close()
-	if menu!="": wrist.suspend()
+	if menu!="":
+		wrist.suspend()
+		shade_motion(false)
 	if menu in ["dummy29","exhibit29"]: lab29.start(self,menu=="exhibit29")
 	else: lab29.close()
 	if menu=="manual": lessons=coach.cards(self)
@@ -2146,7 +2152,7 @@ func redraw():
 			extra=line("Przejedź przez złote obręcze","Drive through the gold rings")
 			if tour.mode==2: extra+="  ≥ 8 km/h"
 			if tour.mode==3 and tour.next%2==0: extra="■  0 km/h   %.1f / 0.6 s"%tour.hold
-		if room.seat: extra = line("Pasażer","Passenger")+"    #%d"%room.seat
+		if room.seat or riding_direct(): extra = line("Pasażer • A wysiądź","Passenger • A exit")
 		if phone.mode>=0:
 			title=line("Telefon","Phone")+"   "+("☂" if phone.storm else "◷")+"   "+str(roundi(drift.length()))+" m"
 			sub=("→" if drift.x>0 else "←") if absf(drift.x)>absf(drift.z) else ("↑" if drift.z<0 else "↓")
@@ -2417,6 +2423,7 @@ func assisted_step(dt:float,palms:Array,grips:Array,tracked:Array,distance:float
 			pad_pressed[i]=true
 
 func halt_motion():
+	if hud: shade_motion(false)
 	tracking66.reset()
 	if panel=="voyage52": deep52.interrupt()
 	wrist.suspend()
@@ -2485,22 +2492,28 @@ var tracking66=preload("res://scripts/tracking66.gd").new()
 func input_hand(i:int):
 	return tracking66.current(self,i)
 
+func neutral_motion(c)->bool:
+	return c.get_vector2("primary").length()<.15 and c.get_float("grip")<.32 and c.get_float("trigger")<.32 and not c.is_button_pressed("primary_click")
+
 func neutral_hand(c)->bool:
-	return c.get_vector2("primary").length()<.15 and c.get_float("grip")<.32 and not c.is_button_pressed("ax_button") and not c.is_button_pressed("by_button")
+	return neutral_motion(c) and not c.is_button_pressed("ax_button") and not c.is_button_pressed("by_button")
 
 func sample_touch(controller)->bool:
 	if not controller.get_is_active() or not controller.get_has_tracking_data(): return false
 	if not controller.transform.is_finite() or not cam.transform.is_finite(): return false
 	# Physical reach is measured from the head, not the initial stage origin.
 	if controller.position.distance_to(cam.position)>2.35: return false
-	return controller.get_vector2("primary").is_finite() and is_finite(controller.get_float("grip"))
+	return controller.get_vector2("primary").is_finite() and is_finite(controller.get_float("grip")) and is_finite(controller.get_float("trigger"))
 
 func check_controllers(dt:float,tracked:Array)->bool:
 	var was_locked:=checkin.locked
 	var centered:=true
 	for side in 2:
 		var c=input_hand(side)
-		if c.get_vector2("primary").length()>=.15 or c.get_float("grip")>=.32: centered=false
+		# Optical confirmation maps thumb + index to both A and trigger.
+		if tracking66.ports[side].control:
+			if c.get_vector2("primary").length()>=.15 or c.get_float("grip")>=.32 or c.is_button_pressed("primary_click"): centered=false
+		elif not neutral_motion(c): centered=false
 	var a:bool=input_hand(1).is_button_pressed("ax_button")
 	var b:bool=input_hand(1).is_button_pressed("by_button")
 	var x:bool=input_hand(0).is_button_pressed("ax_button")
@@ -2515,7 +2528,9 @@ func check_controllers(dt:float,tracked:Array)->bool:
 		hud.show()
 		hud.categories([],0)
 	if checkin.poll(dt,tracked,centered and not (b or x or y),a):
-		if not was_locked: return true
+		if not was_locked:
+			# Pause gameplay during the short grace period before the resume gate.
+			return tracked[0] or tracked[1]
 		halt_motion()
 		left_safe=true
 		right_safe=true
@@ -2556,7 +2571,13 @@ Push in VR. Do not hit the real floor.")
 	return false
 
 func _notification(what: int):
-	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN] and room: room.access.suspended=false
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED: app_active=false
+		NOTIFICATION_APPLICATION_RESUMED: app_active=true
+		NOTIFICATION_APPLICATION_FOCUS_OUT: app_focused=false
+		NOTIFICATION_APPLICATION_FOCUS_IN: app_focused=true
+	if what in [NOTIFICATION_APPLICATION_RESUMED,NOTIFICATION_APPLICATION_FOCUS_IN] and room:
+		room.access.suspended=not (app_active and app_focused and xr_focused)
 	if what in [NOTIFICATION_APPLICATION_PAUSED,NOTIFICATION_APPLICATION_FOCUS_OUT]:
 		if room and is_node_ready(): end_session()
 		if xr:
@@ -2568,7 +2589,8 @@ func _notification(what: int):
 			if walk: walk.release()
 
 func _physics_process(dt: float):
-	if not (sim or xr): return
+	if not (sim or xr) or not app_active or not app_focused or (xr and not xr_focused): return
+	ride_moving=false
 	if xr and (checkin.locked or blocked or not xr_focused or (panel!="" and not spatial_active()) or room.access.category=="CHILD"):
 		crew.hide_body()
 	room.access.tick(dt)
@@ -2674,7 +2696,7 @@ func _physics_process(dt: float):
 			elif pocket52: relay52.open(self)
 			elif shortcut: toggle_handset()
 			elif accept and panel!="": select()
-			elif accept and street:
+			elif accept and street and not (room.seat or riding_direct()):
 				if hunt: hunt.action(self)
 				else: street.use(self)
 			elif accept and zone in [42,43,49,50,51,52,53,54,55,56]: hunt.action(self)
@@ -2707,6 +2729,8 @@ func _physics_process(dt: float):
 			elif hunt and absf(axis.x)>.65:
 				release_hands()
 				hunt.turn(rig,cam,-shift*snap_angle())
+			elif city and (room.seat or riding_direct()) and absf(axis.x)>.65:
+				city.yaw=wrapf(city.yaw-shift*snap_angle(),-PI,PI)
 			elif walk and absf(axis.x)>.65: turn(-shift)
 			elif zone==-1 and absf(axis.x)>.65: turn_station(-shift)
 		for i in 2:
@@ -2835,13 +2859,21 @@ func _physics_process(dt: float):
 		var moving:bool=move_axis.length()>.2 or (city and absf(city.speed)>1.)
 		if world and world.motion.drift.length()>.3: moving=true
 		if spatial_active(): moving=moving or spatial_moving()
-		hud.edge_shade(setting("shade_edges") and (panel in ["","voyage52"] or spatial_active()) and moving)
+		if walk: moving=moving or absf(walk.gear.last_velocity)>.12 and walk.gear.hanging or absf(walk.flight)>.2
+		shade_motion(ride_moving or (setting("shade_edges") and (panel in ["","voyage52"] or spatial_active()) and moving))
 	coach.tick(self,dt)
 	if waves.mode==1 or (waves.mode==2 and (hunt or spatial_active())): wrist.follow(self,dt,tracked[0],waves.mode==2)
 	else: wrist.suspend()
 	if hud_delay<=0:
 		hud_delay=.07
 		redraw()
+
+func shade_motion(enabled:bool):
+	hud.edge_shade(enabled)
+	# The arena and the city hide their HUD. Comfort must remain visible.
+	if hud.shade and hud.shade.get_parent()==hud: hud.shade.reparent(cam,false)
+
+func riding_direct()->bool: return false
 
 func map_crew()->Array: return []
 func map_destination(p:Vector3)->Vector3: return p
@@ -2997,18 +3029,24 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 	if room.guest and room.tide>=0:
 		city.time = room.tide
 	var result := ""
+	var was_riding:=riding_direct() or room.seat!=0
+	var before_ride:Vector3=city.pos
 	var riding92:bool=has_method("passenger92") and call("passenger92",dt,brake)
-	if riding92:
+	if was_riding:
 		axis=Vector2.ZERO
-	elif room.seat:
-		for row in room.team:
-			if int(row[0])==room.seat and row[3].size()==10:
-				var p = row[2]
-				var yaw := float(row[9])
-				city.pos = city.pos.lerp(Vector3(p[0],p[1],p[2])+Vector3.RIGHT.rotated(Vector3.UP,yaw)*.82,1-exp(-10*dt))
-				city.speed = 0
-				city.yaw = lerp_angle(city.yaw,yaw,1-exp(-10*dt))
-				city.flooded = city.remaining()<24
+		city.speed=0.
+		city.stride=Vector3.ZERO
+		world.motion.reset()
+		if room.seat:
+			if brake: room.send(["ride",0])
+			else:
+				for row in room.team:
+					if int(row[0])==room.seat and row[3].size()==10:
+						var p=row[2]
+						if not city.follow_seat(Vector3(p[0],p[1],p[2]),float(row[9]),dt,.82,xr): room.send(["ride",0])
+						city.flooded=city.remaining()<24
+						break
+		ride_moving=not city.pos.is_equal_approx(before_ride)
 	else:
 		if not city.foot and setting("gentle_drive"): axis*=.65
 		if city.foot and not brake and axis.length()<.2:
@@ -3030,12 +3068,13 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 					var control=input_hand(side)
 					if control.get_has_tracking_data(): control.trigger_haptic_pulse("haptic",0.,minf(.42,.055*city.impact),.07,0.)
 	var search=world.strand
-	if search.tick(city,world.port_view,room.seat!=0,palms,tracked,dt,stamp,setting("quiet_effects")):
+	var passenger:=riding92 or room.seat!=0
+	if search.tick(city,world.port_view,passenger,palms,tracked,dt,stamp,setting("quiet_effects")):
 		journal.mark("castaway"+str(search.step-1))
 		sound.ring(search.step+2,city.pos)
 		if search.step==3: notice("Załoga uratowana","Crew rescued")
 		else: notice("Rozbitkowie","Castaways")
-	if world.tour.mode<0 and not search.active(city,room.seat!=0) and world.port_view.radio(city,dt,room.seat!=0):
+	if world.tour.mode<0 and not search.active(city,passenger) and world.port_view.radio(city,dt,passenger):
 		sound.ring(world.port_view.radio_step,city.pos)
 		if world.port_view.radio_step==4:
 			journal.mark("lighthouse")
@@ -3049,7 +3088,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 		street.update(self,dt)
 		street.board.tick(self,dt,tracked[1])
 	var city_hands:=[rig.basis*palms[0],rig.basis*palms[1]]
-	var event:String=world.tour.tick(world,journal,city,room.seat!=0,dt,city_hands,tracked)
+	var event:String=world.tour.tick(world,journal,city,passenger,dt,city_hands,tracked)
 	if event!="": sound.ring(4 if event=="cancel" else 3,city.pos)
 	match event:
 		"cancel": notice("Misja przerwana • spróbuj ponownie","Mission failed • try again")

@@ -130,6 +130,9 @@ func _init(path: String, kind: int, id := 0, custom:=false):
 	hunter.position=hunter.patrol(self)
 
 func pull(hands:Array,grips:Array,valid:Array,dt:float,basis:=Basis.IDENTITY,head:=Vector3(0,1.58,0),stick_input:=false)->Vector3:
+	if not is_finite(dt) or dt<=0. or dt>.055 or not basis.is_finite() or not head.is_finite():
+		release()
+		return Vector3.ZERO
 	if scene_lock.active or (boss and boss.active):
 		motion.reset()
 		return Vector3.ZERO
@@ -236,7 +239,7 @@ func fail():
 	noise = 0
 
 func move(dt: float, delta: Vector3, palms: Array, speed := 1.0, blink:=false) -> String:
-	if completed: return ""
+	if completed or not is_finite(dt) or dt<=0. or not delta.is_finite(): return ""
 	time += dt
 	if not shared_clock: beat_clock=time
 	if boss and boss.active:

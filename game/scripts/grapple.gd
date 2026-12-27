@@ -29,24 +29,28 @@ func reset():
 
 func update(w, hands: Array, grips: Array, tracked: Array, basis: Basis, dt: float):
 	tapped=false
+	if not is_finite(dt) or dt<=0. or dt>.055 or not basis.is_finite():
+		reset()
+		return
 	var shift := 0.0
 	var anchors := 0
 	var was := hanging
 	var release := true
 	for i in 2:
-		var hand: Vector3 = basis*hands[i]
+		var hand: Vector3 = basis*hands[i] if hands[i] is Vector3 else Vector3.ZERO
 		var point: Vector3 = w.pos+Vector3.UP*w.lift+hand
-		var ok: bool = tracked[i] and hand.is_finite() and hand.length()<3
-		var pressed: bool = ok and grips[i]>.48
+		var ok: bool = tracked[i] and hands[i] is Vector3 and is_finite(grips[i]) and hand.is_finite() and hand.length()<3
+		# Separate grab and release thresholds to prevent launches on grip jitter.
+		var pressed: bool = ok and grips[i]>(.35 if latched[i] or carrying==i else .48)
 		var slip: Vector3 = previous[i]-hand
-		if not ok or (latched[i] and slip.length()>.23):
+		if latched[i] and (not ok or slip.length()>minf(.23,dt*13.+.035)):
 			release=false
 			pressed=false
 		if carrying==i:
 			if not pressed:
 				if ok and point.distance_to(SOCKET)<.46: installed=true
 				carrying=-1
-		elif pressed and not installed and carrying==-1 and point.distance_to(LENS)<(.61 if 2 in w.kit else .36):
+		elif pressed and not latched[i] and not installed and carrying==-1 and point.distance_to(LENS)<(.61 if 2 in w.kit else .36):
 			carrying=i
 			latched[i]=false
 			tapped=true
@@ -58,14 +62,18 @@ func update(w, hands: Array, grips: Array, tracked: Array, basis: Basis, dt: flo
 			else: tapped=true
 			latched[i]=true
 			anchors+=1
-		else: latched[i]=false
+		else:
+			# Losing contact with a closed hand is not an intentional throw.
+			if latched[i] and pressed: release=false
+			latched[i]=false
 		previous[i]=hand
 	hanging=anchors>0
 	if hanging:
+		var previous_lift:float=w.lift
 		w.lift=clampf(w.lift+shift/anchors,0,1.9)
 		w.flight=0
 		w.motor=.22
-		last_velocity=shift/anchors/maxf(.001,dt)
+		last_velocity=(w.lift-previous_lift)/maxf(.001,dt)
 	elif was:
 		w.flight=clampf(last_velocity,-1.5,2.4) if release else 0.0
 
