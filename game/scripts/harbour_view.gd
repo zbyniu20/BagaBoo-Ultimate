@@ -50,9 +50,24 @@ func build(w):
 			ink.shape(carriage,center+Vector3(0,-.55,s*1.25),Vector3(4.9,.13,.06),GOLD)
 			for k in 5:
 				ink.shape(carriage,center+Vector3((k-2)*.94,.37,s*1.24),Vector3(.72,.93,.05),"fff6ac" if k!=2 else NAVY)
-	ink.combine(carriage,"train")
+			var side=center+Vector3(0,0,s*1.286)
+			for k in 5:
+				var p=side+Vector3((k-2)*.94,.37,0)
+				if k==2:
+					ink.shape(carriage,p+Vector3.DOWN*.43,Vector3(.866,1.91,.044),NAVY)
+					for t in [-1,1]:
+						ink.shape(carriage,p+Vector3(t*.196,.02,s*.041),Vector3(.314,.746,.028),"43869a")
+						ink.shape(carriage,p+Vector3(t*.358,-.44,s*.04),Vector3(.036,1.758,.027),GOLD)
+				else:
+					ink.shape(carriage,p+Vector3.UP*.13,Vector3(.713,.036,.031),NAVY)
+					ink.shape(carriage,p+Vector3.DOWN*.24,Vector3(.296,.031,.321),"795061" if (k+j)%3 else "2c4553","pole").rotation.x=PI*.5
+					ink.shape(carriage,p+Vector3(0,-.418,s*.018),Vector3(.544,.123,.039),NAVY)
+			for y in [-.901,1.02]:
+				ink.shape(carriage,side+Vector3.UP*y,Vector3(4.846,.056,.042),GOLD)
+			ink.shape(carriage,center+Vector3(1.553*s,-1.177,0),Vector3(1.194,.421,1.967),NAVY)
 	for s in [-1,1]:
 		ink.shape(carriage,Vector3(s*7.7,.1,0),Vector3(.1,.38,1.4),RED)
+	ink.combine(carriage,"train65")
 	# A striped harbour light, tidal markers and flood barriers.
 	var tower:=Vector3(6,0,-66)
 	for i in 7:
@@ -65,6 +80,7 @@ func build(w):
 	lamp.position=tower+Vector3.UP*17.32
 	for i in 6:
 		ink.shape(lamp,Vector3(0,0,2.+i*.72),Vector3(.4+i*.29,.83,.44),"fff6ac")
+	ink.combine(lamp,"beacon65")
 	for x in range(-24,25,12):
 		for z in [-6,-30]:
 			for side in [-1,1]:
@@ -87,8 +103,8 @@ func build(w):
 		for j in 3:
 			var angle:=j*TAU/3
 			ink.shape(rotor,Vector3(-sin(angle),cos(angle),0)*2.65,Vector3(.49,5.4,.33),"e6d6c3","roof").rotation.z=angle
-		ink.combine(rotor,"wind")
 		ink.shape(rotor,Vector3.ZERO,Vector3.ONE*.88,RED,"gem")
+		ink.combine(rotor,"wind65")
 	for s in [-1,1]:
 		for i in 6:
 			var base:=Vector3(s*365.,0,-42-i*12.)
@@ -157,7 +173,7 @@ func update(city,stamp:float):
 		dot.visible=i<sites.size()
 		if not dot.visible: continue
 		var point:Vector3=sites[i]
-		var mask:int=city.seals if city.job else (city.unavailable if city.online else city.load_mask)
+		var mask:int=city.seals if city.job else (city.unavailable if city.online or city.shared81 else city.load_mask)
 		dot.visible=(not (mask&(1<<i))) and (not city.flooded or not City.Coast.basin(point) or city.vehicle in [5,7,11])
 		if city.job and not city.active_site(i): dot.hide()
 		dot.position=chart(point)

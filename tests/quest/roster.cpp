@@ -30,7 +30,7 @@ const int EOS_LOBBY_SENDINVITE_API_LATEST=1, EOS_LOBBY_COPYLOBBYDETAILSHANDLE_AP
     EOS_LOBBYDETAILS_GETMEMBERCOUNT_API_LATEST=1, EOS_LOBBYDETAILS_GETLOBBYOWNER_API_LATEST=1,
     EOS_LOBBYDETAILS_GETMEMBERBYINDEX_API_LATEST=1, EOS_LOBBY_KICKMEMBER_API_LATEST=1,
     EOS_PRODUCTUSERID_MAX_LENGTH=32;
-std::array<std::string,8> names;
+std::array<std::string,32> names;
 std::array<EOS_ProductUserId,31> peers{};
 std::vector<EOS_ProductUserId> members;
 std::vector<std::string> events;
@@ -54,7 +54,7 @@ bool current(void* c){return c==context();}
 void fail(){++errors;}
 void detachAudio(){}
 void emit(const std::string& e){events.push_back(e);}
-int slot(EOS_ProductUserId v){for(int i=1;i<=6;++i) if(peers[i]==v) return i;return 0;}
+int slot(EOS_ProductUserId v){for(int i=1;i<=stationSeats;++i) if(peers[i]==v) return i;return 0;}
 EOS_EResult EOS_Lobby_CopyLobbyDetailsHandle(int,Options*,void** d){*d=context();return EOS_EResult::EOS_Success;}
 void EOS_LobbyDetails_Release(void*){}
 EOS_ProductUserId EOS_LobbyDetails_GetLobbyOwner(void*,Options*){return owner;}
@@ -66,7 +66,7 @@ void EOS_Lobby_KickMember(int,Options*,void*,Callback){++kicks;}
 #include "../../integrations/quest/native/pair.inc"
 
 int main(){
-    for(unsigned i=0;i<names.size();++i) names[i]=std::string(32,char('0'+i));
+    for(unsigned i=0;i<names.size();++i) names[i]=std::string(30,'0')+std::to_string(i+10);
     me=owner=peers[1]=id(1);
     assert(!offer("bad") && !offer(id(1)));
     assert(offer(id(2)));
@@ -79,10 +79,28 @@ int main(){
     members={id(4),id(2),id(1),id(7),id(5)};
     assert(verifyRoster() && kicks==1 && !slot(id(7)) && !guests.size());
     assert(slot(id(4))==3 && slot(id(2))==2);
-    assert(offer(id(3)) && offer(id(6)) && !offer(id(7)));
+    assert(offer(id(3)) && offer(id(6)) && (stationSeats==30 || !offer(id(7))));
     members={id(6),id(4),id(1),id(2),id(5),id(3)};
     assert(verifyRoster() && !offer("not a user"));
     assert(seated()==6 && !slot(id(7)) && slot(id(4))==4);
+#ifdef BAGA_STATION30
+    for(int i=7;i<=30;++i) {
+        assert(offer(id(i)));
+        members.push_back(id(i));
+        assert(verifyRoster() && seated()==i);
+    }
+    assert(offer(id(31)) && events.back()=="full");
+    me=id(2); target=owner; joining=true;
+    owner=id(31);
+    assert(!verifyRoster());
+    owner=me;
+    assert(!verifyRoster()); // old host still present
+    members.erase(std::find(members.begin(),members.end(),id(1)));
+    assert(verifyRoster() && peers[1]==me && !joining && seated()==29);
+    assert(offer(id(31)));
+    std::cout<<"PASS 30 seats, admission, handover (doubles only)\n";
+    return 0;
+#endif
     assert(offer(id(7)) && events.back()=="full" && !guests.size());
     auto epoch=world;
     std::reverse(members.begin(),members.end());

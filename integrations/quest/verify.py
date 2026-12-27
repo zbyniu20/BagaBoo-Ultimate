@@ -20,6 +20,10 @@ def check_manifest(root,online,voice,diagnostic=False,cloud=False):
                 and not app.get(NS+"backupAgent"),"restricted cloud manifest")
     require(not root.findall(".//intent-filter/data"),"unexpected link")
     expected={"org.khronos.openxr.permission.OPENXR","org.khronos.openxr.permission.OPENXR_SYSTEM"}
+    expected.update({"com.oculus.permission.HAND_TRACKING","com.oculus.permission.BODY_TRACKING"})
+    for feature in ("com.oculus.software.body_tracking","oculus.software.handtracking"):
+        items=[x for x in root.findall("uses-feature") if x.get(NS+"name")==feature]
+        require(len(items)==1 and items[0].get(NS+"required")=="false","optional tracking")
     if online or diagnostic: expected.add("android.permission.INTERNET")
     if voice: expected.add("android.permission.RECORD_AUDIO")
     require({x.get(NS+"name") for x in root if x.tag.startswith("uses-permission")}==expected,"permissions")
@@ -69,6 +73,7 @@ def inspect(path,voice=False,review=None,meta=None,cloud=None):
         require(not any(n.lower().endswith((".keystore",".jks",".p12",".pem",".key",".env",".client.json",".deployment.json")) or "lab_access" in n for n in names),"private material")
         libs={x for x in names if x.endswith(".so")}
         require(libs and all(x.startswith("lib/arm64-v8a/") and arm64(z.read(x)) for x in libs),"ELF")
+        require("lib/arm64-v8a/libgodotopenxrvendors.so" in libs,"OpenXR Vendors arm64")
         require(any("openxr_loader" in x for x in libs),"OpenXR")
         require(("lib/arm64-v8a/libovrplatformloader.so" in libs)==(online or diagnostic),"platform")
         require(("lib/arm64-v8a/libbagaprobe.so" in libs)==diagnostic,"probe")

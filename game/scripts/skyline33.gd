@@ -77,6 +77,11 @@ static func build(w,id:int):
 			w.block(base+Vector3.UP*7,Vector3(4.56,.36,4.56),WARM)
 			w.block(base+Vector3.UP*9.5,Vector3(4.68,5.1,4.68),"297a7d","roof")
 			for s in [-1,1]:
+				for t in [-1,1]:
+					w.block(base+Vector3(1.711*t,3.54,1.81*s),Vector3(.174,7.072,.19),"a77249")
+					w.block(base+Vector3(1.396*t,4.71,1.853*s),Vector3(.044,3.65,.083),WARM)
+				for ring_y in [1.71,2.03,6.49,6.8]:
+					w.block(base+Vector3(0,ring_y,1.832*s),Vector3(3.683,.079,.102),WARM)
 				var p:=base+Vector3(0,4.93,1.86*s)
 				w.block(p,Vector3(3.28,.13,3.28),INK,"pole",Vector3(PI*.5,0,0))
 				for i in 12:

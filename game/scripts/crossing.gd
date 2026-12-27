@@ -536,7 +536,7 @@ func controls(app,valid:Array):
 	remote=-1
 	for i in 2:
 		if app.xr:
-			if valid[i] and app.controllers[i].get_float("trigger")>.65: remote=i
+			if valid[i] and app.input_hand(i).get_float("trigger")>.65: remote=i
 		elif Input.is_key_pressed(KEY_Q if i==0 else KEY_E): remote=i
 
 func hint()->String:

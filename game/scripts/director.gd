@@ -15,6 +15,9 @@ const STORIES := [
 	["Drugi głos","Second voice","Ocalone nagrania odpowiadają twoim głosem. Kto teraz prowadzi audycję?","Rescued tapes answer in your voice. Who is hosting now?"],
 	["Ostatni prom","The last ferry","Wszystkie drzwi są otwarte. W głośniku słychać kroki. Wrócili.","Every door opens. Footsteps on the radio. They made it back."]]
 var cap_type:=0
+var deep52=preload("res://scripts/deep52.gd").new()
+var waves=preload("res://scripts/waves80.gd").new()
+var relay52=preload("res://scripts/relay52.gd").new()
 var coach=preload("res://scripts/academy.gd").new()
 var lessons:=[]
 var worn:=0
@@ -50,6 +53,7 @@ var street
 var ritual
 var dash: Node3D
 var cabin35: Node3D
+var console65=preload("res://scripts/console65.gd").new()
 var cam: Camera3D
 const Txt=preload("res://scripts/phrases.gd")
 var subject:=0
@@ -151,6 +155,7 @@ var calibrated := false
 var goal_timer := 0.0
 var last_steer:=0.
 var contract_pending := 0
+var guide65=preload("res://scripts/guide65.gd").new()
 var hud_delay := 0.0
 var checkin:=preload("res://scripts/flight_check.gd").new()
 var xr_focused:=true
@@ -163,6 +168,7 @@ var pad_pressed:=[true,true]
 
 func _ready():
 	if not journal: journal=Journal.new()
+	deep52.restore_settings(self)
 	vault30.attach(journal)
 	journal.rotate()
 	kit=Kit.loadout(journal.data)
@@ -173,6 +179,7 @@ func _ready():
 	super._ready()
 	if not (sim or xr): return
 	cam = rig.get_child(0)
+	tracking66.settings(journal)
 	for side in [-1,1]:
 		for z in [0.,-8.1]:
 			rail_motion.add_box(Vector3(.49*side,1.04,z),Vector3(.063,.075,6))
@@ -217,6 +224,7 @@ func _ready():
 	redraw()
 
 func reload30():
+	deep52.restore_settings(self)
 	journal.rotate()
 	kit=Kit.loadout(journal.data)
 	draft=journal.data.draft if journal.data.get("draft") is String and Atlas.valid_edit(journal.data.draft) else "N"
@@ -237,10 +245,13 @@ func equip(id: int):
 	cuff.position=Vector3(0,.073,.065)
 	cuff.scale=Vector3.ONE*.066
 
+var cabinet64:Node3D
 func arcade(id: int,seed_value:=-1):
 	game_id = id
 	mini = Arcade.new(id,randi() if seed_value<0 else seed_value)
 	go("round")
+	var library=preload("res://scripts/props64.gd")
+	cabinet64=library.show_piece(rig,library.ARCADE[id],Vector3(0,1.24,-.911),.321)
 	if not circles:
 		for i in 2:
 			var pad := island.shape(rig,Vector3((i*2-1)*.31,1.08,-.42),Vector3(.32,.08,.32),Island.BRASS,"pole")
@@ -251,7 +262,7 @@ func strike(side: int):
 	if panel!="round" or mini.closed: return
 	var ok: bool = mini.tap(side)
 	sound.ring(1+side if ok else 4,rig.position)
-	if xr and not setting("quiet_effects"): controllers[side].trigger_haptic_pulse("haptic",0,.25,.06,0)
+	if xr and not setting("quiet_effects"): input_hand(side).trigger_haptic_pulse("haptic",0,.25,.06,0)
 
 func round_tick(dt: float, palms: Array, tracked: Array):
 	mini.tick(dt)
@@ -301,10 +312,10 @@ func show_contacts(m,tracked:Array):
 		if m.normals[i]!=Vector3.ZERO:
 			hands[i].global_position=m.display[i]
 		else:
-			var raw:Vector3=controllers[i].position+Vector3.UP*offset
+			var raw:Vector3=input_hand(i).position+Vector3.UP*offset
 			hands[i].position=m.reach(raw,head_point())-Vector3.UP*offset
 		if m.impact[i]>0. and not gentle_haptics:
-			controllers[i].trigger_haptic_pulse("haptic",0.,m.impact[i],.035,0.)
+			input_hand(i).trigger_haptic_pulse("haptic",0.,m.impact[i],.035,0.)
 
 func head_point()->Vector3:
 	return cam.position+Vector3.UP*offset if xr else Vector3(0,1.58,0)
@@ -318,6 +329,13 @@ func ground_axis(dt:float,axis:Vector2,palms:Array,tracked:Array)->Vector2:
 	return (Vector2(d.x,-d.z)/maxf(.001,dt*3.)).limit_length()
 
 func go(menu: String, at := 0):
+	guide65.reset()
+	if is_instance_valid(cabinet64):
+		cabinet64.free()
+		cabinet64=null
+	if panel=="voyage52" and menu!="voyage52": deep52.close(self)
+	if panel=="relay52": relay52.close_map()
+	if panel=="choice52": deep52.locker.close()
 	if menu!="": wrist.suspend()
 	if menu in ["dummy29","exhibit29"]: lab29.start(self,menu=="exhibit29")
 	else: lab29.close()
@@ -383,6 +401,9 @@ func enter(id: int, custom := "", resume_run:=false):
 	blink_ready=false
 	if id>=49 and (room.active or (id==49 and not journal.has("lock6"))): return
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
+	waves.reset(self)
+	deep52.close(self)
+	relay52.reset()
 	wrist.reset()
 	if street: street.night.screen.free()
 	if phone:
@@ -402,6 +423,7 @@ func enter(id: int, custom := "", resume_run:=false):
 	hunt=null
 	walk = null
 	coach.reset()
+	guide65.reset()
 	zone = id
 	cinema_hold=0
 	sound.ambience(-1 if id<=0 or id>=38 else (6 if id==36 else Atlas.world(id)))
@@ -415,13 +437,19 @@ func enter(id: int, custom := "", resume_run:=false):
 	env.fog_enabled = id!=0
 	var region:=Atlas.world(id) if id>0 and id<36 else -1
 	env.fog_light_color = Color(Lanterns.MIST[region] if region>=0 else "383451")
-	env.sky.sky_material.sky_top_color=Color(Lanterns.HIGH[region] if region>=0 else "101127")
 	var dusk:=Color(Lanterns.MIST[region]).lightened(.085) if region>=0 else Color("385070" if id==36 else "784555")
 	env.sky.sky_material.sky_horizon_color=dusk
 	env.sky.sky_material.ground_horizon_color=dusk
 	env.fog_density = .022
 	env.ambient_light_color=Color(["a5cfef","99c9dc","edb8d7","c7c1ff","ddafda","ffcfb0"][region] if region>=0 else "c3d6fd")
-	env.ambient_light_energy = .51 if id==0 else .34
+	env.ambient_light_energy = .51 if id==0 else (.39 if id==-1 else .36)
+	env.sky.sky_material.sky_curve=.29
+	env.sky.sky_material.ground_curve=.35
+	env.sky.sky_material.sun_angle_max=8.0
+	env.sky.sky_material.sky_top_color=Color(Lanterns.HIGH[region] if region>=0 else "070d22")
+	env.fog_sky_affect=.19 if id==36 else .36
+	env.sky.sky_material.sky_cover=load("res://assets/harbor65.png") if id==36 else load("res://assets/dusk65.png")
+	env.sky.sky_material.sky_cover_modulate=Color.WHITE
 	island.get_child(1).light_color=Color("fbd7ae" if id in [0,-1] else "b9dafe")
 	island.get_child(1).light_energy = .97 if id==0 else .65
 	if id==0:
@@ -433,9 +461,11 @@ func enter(id: int, custom := "", resume_run:=false):
 	world.cast_shadows=setting("dynamic_shadows")
 	add_child(world)
 	if id==-1:
-		world.hub(journal.data.home,int(english),journal)
+		# Furnish flushes the hall, cabinets and trophies in one static batch per finish.
+		world.hub(journal.data.home,int(english),journal,true)
 		gallery=preload("res://scripts/gallery.gd").new()
-		gallery.build(world,journal)
+		gallery.build(world,journal,true)
+		deep52.locker.refresh(self)
 		gloves(clampi(int(journal.data.get("gloves",0)),0,7))
 		world.furnish(int(journal.data.get("shelter",0)),journal.total("vault"))
 		if journal.has("bike"): add_bike()
@@ -480,6 +510,7 @@ func enter(id: int, custom := "", resume_run:=false):
 		city.online = room.guest!=0
 		city.mode = 0 if city.online else 2
 		world.city(not city.online)
+		world.water.material_override.set_shader_parameter("drift",0. if setting("quiet_effects") else 1.)
 		world.horizon=preload("res://scripts/horizon.gd").new()
 		world.horizon.build(world,null,sound)
 		world.cruiser=crew.vehicle(world,false,1)
@@ -487,6 +518,7 @@ func enter(id: int, custom := "", resume_run:=false):
 		world.cruiser.hide()
 		if not city.online:
 			city.restore(journal.data.get("garage",[]))
+			city.response92=clampi(int(journal.data.get("preset92",0)),0,2)
 			street=preload("res://scripts/street.gd").new()
 			street.build(world,self)
 		dash = Node3D.new()
@@ -501,10 +533,7 @@ func enter(id: int, custom := "", resume_run:=false):
 		if journal.has("lighthouse"): world.port_view.radio_step=4
 		cabin35=Node3D.new()
 		dash.add_child(cabin35)
-		island.shape(cabin35,Vector3(0,.94,-.77),Vector3(1.58,.22,.59),"1c2335")
-		island.shape(cabin35,Vector3(0,1.065,-.77),Vector3(.88,.02,.08),Island.MINT)
-		for s in [-1,1]:
-			island.shape(cabin35,Vector3(s*.75,1.41,-.92),Vector3(.055,.92,.07),"253042")
+		console65.build(cabin35,island)
 		go("contract" if city.online else "")
 		return
 	current_id = "level"+str(id) if custom.is_empty() else "card"+post
@@ -752,7 +781,7 @@ var training22:=false
 var undertow_site:=0
 const Run22=preload("res://scripts/last_run.gd")
 const Copy22=preload("res://scripts/wire_text.gd")
-const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42,46],[2],[4,11,21,22,10,15,47],[12,19,13],[16,6,7,17,18,48,49]]
+const GROUPS:=[[20,0,1,5,8,36,37,38,39,43,44,45,50,51],[9,14,3,23,24,25,26,27,28,29,30,31,40,41,42,46],[2],[4,11,21,22,10,15,47],[12,19,13],[16,6,7,17,18,48,49]]
 const GROUP_TITLES:=[0,9,2,4,12,16]
 var group:=0
 var gallery
@@ -765,7 +794,7 @@ func court_tick(dt:float,palms:Array,grips:Array,tracked:Array):
 	if change!=0:
 		sound.ring(3 if change>0 else 4,rig.position)
 		for i in 2:
-			if xr and tracked[i] and not setting("quiet_effects"): controllers[i].trigger_haptic_pulse("haptic",0,.17,.05,0)
+			if xr and tracked[i] and not setting("quiet_effects"): input_hand(i).trigger_haptic_pulse("haptic",0,.17,.05,0)
 	if court.finished:
 		var won:bool=court.hits==5
 		if won: last_result=journal.complete(1,"motion"+str(sport),court.age,court.misses==0,false)
@@ -778,6 +807,8 @@ func destination(id:int)->String:
 	if cached_labels.is_empty(): cached_labels=[line("Wyprawy","Expeditions"),line("Tropy • 7","Rumours • 7"),line("Ekipa i głos","Crew & voice"),line("Orkiestra chmur","Cloud orchestra"),line("Mój schron","My shelter"),line("Pocztówki z jutra","Tomorrow's postcards"),line("Kalibracja","Calibrate"),line("Język","Language")+" • "+Lang.NAMES[Lang.index],line("Rozejrzyj się","Look around"),line("Salon • 16 prób","Arcade • 16 trials"),line("Pamiątki na dłoń","Wrist collection"),line("Garderoba","Wardrobe"),line("Dziennik","Journal"),line("Finał","Finale"),line("Puchar stacji","Station cup"),line("Ekwipunek","Equipment"),line("Komfort","Comfort"),line("Jak grać","How to play"),line("Stan gry","Game status"),line("Fonoteka • 40","Tape library • 40")]
 	if id<20: return cached_labels[id]
 	match id:
+		51: return "Nightwire   •   80"
+		50: return "Deep Signal   •   52"
 		49: return line("Zapisy gry","Game saves")
 		48: return coach.t(1)
 		47: return shop.t(8)
@@ -814,6 +845,9 @@ func gloves(i:int):
 
 func menu_list() -> Array:
 	match panel:
+		"deep52","choice52": return deep52.rows(self)
+		"relay52": return relay52.rows(self)
+		"voyage52": return []
 		"saves30": return vault30.options(self).values()
 		"practice","drill": return [coach.t(0)]
 		"academy": return coach.rows(self)
@@ -851,7 +885,7 @@ func menu_list() -> Array:
 				names.append(("★ " if journal.has(Reels.key(i)) else "")+title)
 			return names
 		"guide": return checkin.GUIDE.map(func(row): return Lang.word(row[int(english)]))+[coach.t(1)]+([coach.t(28)] if coach.current_trial(self) else [])
-		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back"),"P95 / P99","72 Hz / 90 Hz","JSON  ↓"]
+		"stats": return [line("Wydajność","Performance"),line("Śledzenie","Tracking"),line("Połączenie","Connection"),line("Wyzeruj pomiar","Reset counters"),line("Wróć","Back"),"P95 / P99","72 Hz / 90 Hz","JSON  ↓",tracking66.text(tracking66.CAPTION)+"  "+on_off(tracking66.body_enabled and tracking66.allowed),tracking66.text(tracking66.HANDS)+"  "+on_off(tracking66.hands_enabled)]
 		"comfort": return [line("Obrót","Turn")+(" 45°" if setting("wide_turn") else " 30°"),line("Spokojna jazda","Gentle driving")+" "+on_off(setting("gentle_drive")),line("Łagodne efekty","Gentle effects")+" "+on_off(setting("quiet_effects")),line("Cienie lampy","Lamp shadows")+" "+on_off(setting("dynamic_shadows"))]+[20,21,22,24,25].map(func(i): return Txt.t(i)+" "+on_off(setting(COMFORT_KEYS[[20,21,22,24,25].find(i)+4])))+[wrist.NAME.split("|")[Lang.index]+" "+on_off(setting("wrist_map")),line("Wróć","Back")]
 		"caps": return [line("Zdejmij","Remove")]+Wardrobe.MODELS.map(func(row): return Lang.word(row[int(english)]))
 		"dye":
@@ -870,7 +904,7 @@ func menu_list() -> Array:
 			rows.append(line("Zakończ próbę","Stop activity"))
 			rows.append(Copy22.t("series")+"   "+journal.best("series22"))
 			return rows
-		"garage": return Tide.FLEET.slice(0,8 if (city and city.online) or (street and street.night.paired) else Tide.FLEET.size()).map(func(row): return Lang.word(row[int(english)]))
+		"garage": return Tide.FLEET.slice(0,8 if city and city.online else Tide.FLEET.size()).map(func(row): return Lang.word(row[int(english)]))
 		"tune": return Tide.MODS.map(func(row): return Lang.word(row[int(english)]))
 		"mission": return Tide.JOBS.map(func(row): return Lang.word(row[int(english)]))
 		"contract": return [line("Kooperacja","Co-op"),line("Swobodna gra","Free roam")]
@@ -966,6 +1000,12 @@ func wire_count()->int:
 	return count
 
 func parent_menu():
+	if panel in ["deep52","choice52","voyage52"]:
+		deep52.back(self)
+		return
+	if panel=="relay52":
+		go("")
+		return
 	if tournament:
 		room.send(["cup",-1])
 		tournament=0
@@ -1036,6 +1076,8 @@ func select():
 	cursor = posmod(cursor,items.size())
 	var choice: String = items[cursor]
 	match panel:
+		"deep52","choice52": deep52.choose(self)
+		"relay52": relay52.choose(self)
 		"saves30": vault30.select(self)
 		"run22":
 			if Run22.progress(journal)==0: Run22.intro(self)
@@ -1108,6 +1150,10 @@ func select():
 			enter(53)
 		"section":
 			match GROUPS[group][cursor]:
+				51: waves.open(self,"root")
+				50:
+					if room.active or room.guest: notice("Rozłącz","Disconnect")
+					else: go("deep52")
 				49:
 					if room.active or room.guest or zone!=-1:
 						notice("Rozłącz","Disconnect")
@@ -1127,6 +1173,7 @@ func select():
 					else: enter(last,"",true)
 				21:
 					gallery.open(world,crew,rig,room.guest,room.admin)
+					deep52.locker.mirror(self)
 					go("mirror")
 				22: go("gloves",glove_id)
 				23: go("motion")
@@ -1433,7 +1480,9 @@ func select():
 			elif cursor==9: parent_menu()
 			else: cursor+=1
 		"stats":
-			if cursor==3:
+			if cursor in [8,9]:
+				tracking66.toggle(self,cursor==8)
+			elif cursor==3:
 				checkin.reset_stats()
 				cursor=0
 			elif cursor==4: parent_menu()
@@ -1560,6 +1609,15 @@ func add_bike():
 	island.shape(bike,Vector3(.12,.17,0),Vector3(.08,.18,.1),Island.TEAL).rotation.z = .5
 
 func redraw():
+	var optional65:=false
+	var tip_id65:=""
+	hud.gentle=setting("quiet_effects")
+	if panel=="voyage52":
+		hud.categories([],0)
+		var deep_lines=deep52.hud(self)
+		guide65.show(self,deep_lines,false)
+		hud.show_text(deep_lines,false)
+		return
 	var hints := line("Gałka  ‹ ›     A  wybierz     B  wstecz","Stick  ‹ ›     A  select     B  back") if xr else line("← →   wybór      Enter   OK      Esc   wstecz","← →   select      Enter   OK      Esc   back")
 	var top := line("Stacja 59","Station 59").to_upper()+"    /    23  59  59"
 	if room.guest:
@@ -1579,6 +1637,15 @@ func redraw():
 			title = "‹   "+str(items[cursor])+"   ›"
 			sub = "%02d    /    %02d"%[cursor+1,items.size()]
 		match panel:
+			"deep52","choice52":
+				top="DEEP SIGNAL   /   "+("STATION 59" if panel=="deep52" else "52")
+				extra=deep52.detail(self)
+			"relay52":
+				top="NIGHTWIRE   /   LINK"
+				extra=relay52.describe(self)
+				if relay52.page!=cursor:
+					relay52.page=cursor
+					relay52.draw(self)
 			"saves30":
 				top=destination(49)+"   /   UTC"
 				extra=vault30.hint(self)
@@ -1593,7 +1660,8 @@ func redraw():
 				top=coach.t(1)
 				if cursor==0: extra=coach.t(0)+"    %d / 7"%coach.progress(self)
 				elif cursor==1: extra=coach.t(18)+"   •   8 / 18 s"
-				elif cursor!=12: extra=coach.t(1)+"    →    "+title
+				elif cursor==12: extra=guide65.HELP.split("|")[Lang.index]
+				elif cursor!=13: extra=coach.t(1)+"    →    "+title
 			"manual":
 				top=coach.rows(self)[coach.chapter]
 				extra=lessons[cursor][1]
@@ -1704,6 +1772,13 @@ func redraw():
 			"garage","tune","mission":
 				sub="◈ %d    •    %d/%d"%[city.coins,cursor+1,items.size()]
 				if panel=="garage":
+					if not is_instance_valid(preview) or preview.get_meta("slot",-1)!=cursor:
+						if is_instance_valid(preview): preview.free()
+						preview=crew.vehicle(cam,false,cursor)
+						preview.set_meta("slot",cursor)
+						preview.position=Vector3(.43,-.094,-1.19)
+						preview.scale=Vector3.ONE*.218
+						preview.rotation=Vector3(.21,-1.,0)
 					extra=(line("Wybierz","Select") if city.owned&(1<<cursor) else line("Kup","Buy")+" %d"%Tide.FLEET[cursor][2])+"   •   %d km/h"%roundi(Tide.FLEET[cursor][3]*3.6)
 				elif panel=="tune":
 					extra=line("Zamontowano","Installed") if city.tuning&(1<<cursor) else line("Kup","Buy")+" %d"%Tide.MODS[cursor][2]
@@ -1756,6 +1831,8 @@ func redraw():
 					0:
 						sub="%.1f FPS    •    %.1f s"%[checkin.frames/maxf(.001,checkin.elapsed),checkin.elapsed]
 						extra=line("Najdłuższa klatka %.1f ms • ponad 20 ms × %d","Longest frame %.1f ms • over 20 ms × %d")%[checkin.peak*1000,checkin.slow]
+					8: extra=tracking66.status(self) if tracking66.allowed and tracking66.body_enabled else tracking66.text(tracking66.PERMIT)
+					9: extra=tracking66.text(tracking66.HELP)
 					1: extra="OpenXR %s   •   L %s   R %s   •   %d"%[on_off(xr),on_off(checkin.left),on_off(checkin.right),checkin.losses]
 					5: extra="%d ms   /   %d ms    •    n = %d"%[checkin.percentile(95),checkin.percentile(99),checkin.frames]
 					6: extra=">13.89 ms × %d   /   >11.11 ms × %d"%[checkin.over72,checkin.over90]
@@ -1779,10 +1856,13 @@ func redraw():
 				extra = line("Ślady","Traces")+"   %d    •    "%journal.stars()+line("Mikrofon domyślnie wyłączony","Microphone off by default")
 				extra=Copy22.t(["story","quick","team"][cursor]) if cursor<3 else (shop.t(8)+"    •    "+shop.t(20) if cursor==3 else "")
 				sub="%02d / 06     •     LV %d    •    %d XP"%[cursor+1,journal.rank(),journal.xp()]
+				if not extra.is_empty(): sub+="    •    "+extra
+				extra=""
 			"section":
 				var chosen:int=GROUPS[group][cursor]
 				sub=destination(GROUP_TITLES[group])+"   •   "+sub
-				if chosen==49: extra=vault30.hint(self)
+				if chosen==50: extra=line("Archipelag • 56 prób • Sny","Archipelago • 56 trials • Dreams")
+				elif chosen==49: extra=vault30.hint(self)
 				elif chosen==48: extra=coach.t(0)+"   •   "+coach.t(2)
 				elif chosen==47: extra=shop.t(14)+"    •    %d ◆"%shop.balance(journal)
 				elif chosen==43: extra="Solo   /   "+Txt.t(52)
@@ -1902,7 +1982,9 @@ func redraw():
 		if stop>=0:
 			title=shop.t(8) if stop==2 else Lang.word(world.station.STOPS[stop][en])
 			extra=line("A • otwórz","A • open") if xr else "ENTER"
-		else: extra=line("Podejdź do stanowiska","Walk to a booth")
+		else:
+			extra=line("Podejdź do stanowiska","Walk to a booth")
+			optional65=true
 		hints = "B" if xr else "ESC"
 	elif hunt and (city or zone>=49):
 		var info:Array=hunt.info(self)
@@ -2039,6 +2121,7 @@ func redraw():
 			extra=line("Konwoje • wynik  ","Convoys • result  ")+"%d : %d"%[city.last_score[1+side],city.last_score[2-side]]
 		if not city.job and not city.load_mask and world.port_view.radio_step<4 and not room.seat:
 			var port=world.port_view
+			if not city.foot: tip_id65="radio"+str(port.radio_step)
 			var distance:float=city.pos.distance_to(port.STATIONS[port.radio_step])
 			extra="◈  %d/4   •   %dm    "%[port.radio_step,roundi(distance)]+line("Fioletowy punkt • postój 1,2 s","Violet dot • stop for 1.2 s")
 		if city.foot:
@@ -2075,10 +2158,25 @@ func redraw():
 				sub+="   SOS %d   %ds"%[phone.clears,ceili(phone.next_event-phone.clock)]
 				extra=line("Zatrzymaj się przy sygnale","Stop at the signal")
 			if phone.hold>0: extra="▰".repeat(1+mini(12,int(phone.hold*12)))
+		optional65=not city.job and not city.load_mask and not searching and tour.mode<0 and phone.mode<0 and not room.seat and not (22 in city.kit and city.remaining()<35 and not city.flooded) and city.last_score.size()!=3 and (not city.foot or city.parking.distance_to(city.pos)>2.6)
 		if street:
 			var prompt_street:String=street.label(self)
-			if not prompt_street.is_empty(): extra=prompt_street
+			if not prompt_street.is_empty():
+				extra=prompt_street
+				optional65=false
 			if street.night.paired: top=street.night.team_status
+			if waves.v.in_city() and waves.v.active:
+				var op81=waves.v.operation
+				if op81:
+					title=waves.localize(op81.NAMES[op81.id])
+					sub=waves.v.desc
+					extra="%02d km/h    •    %ds    •    "%[roundi(absf(city.speed)*3.6),ceili(city.remaining())]+(line("Przypływ","High tide") if city.flooded else line("Odpływ","Low tide"))
+					if city.foot: extra+="    •    "+line("Pieszo","On foot")
+					optional65=false
+				else:
+					title=line("Zadanie ekipy","Crew job")
+					if not city.load_mask and not searching and city.parking.distance_to(city.pos)>2.6:
+						extra=""
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 		if street and city.foot: hints=line("A • interakcja   B • menu","A • interact   B • menu") if xr else "WASD    •    SPACE    •    ESC"
 		if street: hints+=("    X" if xr else "    P")+"  "+line("Telefon","Phone")
@@ -2148,6 +2246,7 @@ func redraw():
 			sub="▰".repeat(walk.scene_lock.index)+"▱".repeat(3-walk.scene_lock.index)
 			extra=line("Zatrzymaj gest • obie dłonie widoczne","Hold the pose • both hands tracked")
 			hints=line("Podnoś dłonie na wysokość klatki","Raise hands to chest height") if xr else line("Q/E • trzymaj, aby opuścić lewą/prawą","Hold Q/E to lower left/right")
+		optional65=extra==Lang.word(Atlas.GOAL[walk.mode][en]) and walk.mode not in [4,5,6]
 	if ritual and ritual.enabled and panel=="" and ritual.eye.visible:
 		hints=ritual.hint(self)
 	if room.invites and city and panel=="": extra = line("B • wsiądź do auta #","B • ride with #")+str(room.invites[0])
@@ -2176,7 +2275,11 @@ func redraw():
 			hints="← ↑ ↓ →    A  •  B" if xr else "← ↑ ↓ →    Space  •  Enter  •  Esc"
 		title=""
 		sub=""
-	hud.show_text([top,title,sub,extra,hints],panel not in ["","round","mirror","court"],panel in ["shop","try_on","checkout","sets","replace","dummy29","exhibit29"],panel=="type")
+	if xr and tracking66.ports[1].control and not room.can_answer() and panel in ["top","break","world","level","guide","stats","academy","comfort"]:
+		hints=tracking66.text(tracking66.HELP)
+	var lines65:=[top,title,sub,extra,hints]
+	guide65.show(self,lines65,optional65,tip_id65)
+	hud.show_text(lines65,panel not in ["","round","mirror","court"],panel in ["garage","shop","try_on","checkout","sets","replace","dummy29","exhibit29"],panel=="type")
 	if panel=="type": hud.show_keys(menu_list(),cursor,key_columns())
 
 func key_columns()->int:
@@ -2187,7 +2290,15 @@ func key_columns()->int:
 
 func _unhandled_key_input(e: InputEvent):
 	if room.access.category=="CHILD" or not sim or not e is InputEventKey or not e.pressed or e.echo: return
+	if waves.keypress(self,e.keycode): return
 	if panel in ["practice","drill"] and e.keycode not in [KEY_TAB,KEY_ESCAPE,KEY_ENTER]: return
+	if panel=="voyage52":
+		if e.keycode in [KEY_ESCAPE,KEY_TAB]: parent_menu()
+		elif e.keycode in [KEY_LEFT,KEY_RIGHT]: rig.rotate_y(snap_angle()*(1 if e.keycode==KEY_LEFT else -1))
+		return
+	if e.keycode==KEY_F and panel in ["","relay52"]:
+		relay52.open(self)
+		return
 	if e.keycode==KEY_P and street and not hunt and panel!="type":
 		toggle_handset()
 		return
@@ -2278,6 +2389,7 @@ func _process(dt:float):
 		lab29.tick(self,minf(.05,dt))
 	if not blocked and (not xr or not checkin.locked) and panel in ["","round","court"]:
 		checkin.sample(dt)
+		if xr and xr_focused and city and world and world.coast and panel=="": world.coast.terraces.frame(dt,world.coast)
 
 func assisted_step(dt:float,palms:Array,grips:Array,tracked:Array,distance:float):
 	var phase:int=game.phase
@@ -2300,11 +2412,13 @@ func assisted_step(dt:float,palms:Array,grips:Array,tracked:Array,distance:float
 				if game.strike(side):
 					sound.ring(0 if side==0 else 3,Rules.LEFT if side==0 else Rules.RIGHT)
 					if side==1: reply=.74
-					if not setting("quiet_effects"): controllers[i].trigger_haptic_pulse("haptic",0,.32,.065,0)
+					if not setting("quiet_effects"): input_hand(i).trigger_haptic_pulse("haptic",0,.32,.065,0)
 				else: sound.ring(4,Rules.RIGHT)
 			pad_pressed[i]=true
 
 func halt_motion():
+	tracking66.reset()
+	if panel=="voyage52": deep52.interrupt()
 	wrist.suspend()
 	crew.hide_body()
 	pad_pressed=[true,true]
@@ -2367,6 +2481,10 @@ func xr_resume():
 	room.access.suspended=false
 	xr_focused=true
 
+var tracking66=preload("res://scripts/tracking66.gd").new()
+func input_hand(i:int):
+	return tracking66.current(self,i)
+
 func neutral_hand(c)->bool:
 	return c.get_vector2("primary").length()<.15 and c.get_float("grip")<.32 and not c.is_button_pressed("ax_button") and not c.is_button_pressed("by_button")
 
@@ -2380,12 +2498,13 @@ func sample_touch(controller)->bool:
 func check_controllers(dt:float,tracked:Array)->bool:
 	var was_locked:=checkin.locked
 	var centered:=true
-	for c in controllers:
+	for side in 2:
+		var c=input_hand(side)
 		if c.get_vector2("primary").length()>=.15 or c.get_float("grip")>=.32: centered=false
-	var a:=controllers[1].is_button_pressed("ax_button")
-	var b:=controllers[1].is_button_pressed("by_button")
-	var x:=controllers[0].is_button_pressed("ax_button")
-	var y:=controllers[0].is_button_pressed("by_button")
+	var a:bool=input_hand(1).is_button_pressed("ax_button")
+	var b:bool=input_hand(1).is_button_pressed("by_button")
+	var x:bool=input_hand(0).is_button_pressed("ax_button")
+	var y:bool=input_hand(0).is_button_pressed("by_button")
 	if not xr_focused: return false
 	if not cam.transform.is_finite():
 		if not checkin.locked: halt_motion()
@@ -2432,6 +2551,7 @@ Push in VR. Do not hit the real floor.")
 		info=line("Sprawdź otoczenie. Mikrofon jest wyłączony.","Check your surroundings. Microphone is off.")
 		controls=line("Brak dostępu do ekipy • graj solo","Crew unavailable • play solo")
 	hud.gentle=setting("quiet_effects")
+	if tracking66.ports[1].control: controls=tracking66.text(tracking66.START)
 	hud.show_text([tagline,line("13+ • A potwierdza wiek • strach","13+ • A confirms age • scares"),Lang.word(checkin.reason(int(english))),info,controls],true)
 	return false
 
@@ -2454,6 +2574,9 @@ func _physics_process(dt: float):
 	room.access.tick(dt)
 	gentle_haptics=setting("quiet_effects")
 	if room.access.category=="CHILD":
+		waves.reset(self)
+		deep52.close(self)
+		relay52.reset()
 		wrist.suspend()
 		if street: street.night.screen.hide()
 		hud.show()
@@ -2492,7 +2615,9 @@ func _physics_process(dt: float):
 		journal.rotate()
 		last_rotation=stamp
 	flash_time-=dt
-	if is_instance_valid(preview): preview.rotation.y=.55*sin(stamp*1.6)
+	if is_instance_valid(preview):
+		if panel=="garage": preview.rotation.y=-.72 if setting("quiet_effects") else -.79+.41*sin(stamp*.82)
+		else: preview.rotation.y=.55*sin(stamp*1.6)
 	hud_delay-=dt
 	var axis := Vector2.ZERO
 	var move_axis := Vector2.ZERO
@@ -2511,36 +2636,42 @@ func _physics_process(dt: float):
 				offset = clampf(1.58-cam.position.y,-.5,.75)
 				rig.position.y=offset
 				release_hands()
-		for i in 2:
-			var controller:=controllers[i]
-			tracked[i] = sample_touch(controller)
+		tracking66.sample(self,dt,tracked)
 		if not check_controllers(dt,tracked): return
 		if not tracked[0]: left_safe=false
 		if not tracked[1]: right_safe=false
-		if tracked[0] and not left_safe: left_safe=neutral_hand(controllers[0])
-		if tracked[1] and not right_safe: right_safe=neutral_hand(controllers[1])
+		if tracked[0] and not left_safe: left_safe=neutral_hand(input_hand(0))
+		if tracked[1] and not right_safe: right_safe=neutral_hand(input_hand(1))
 		tracked[0]=tracked[0] and left_safe
 		tracked[1]=tracked[1] and right_safe
-		axis = controllers[1].get_vector2("primary") if tracked[1] else Vector2.ZERO
-		move_axis = controllers[0].get_vector2("primary") if tracked[0] else Vector2.ZERO
+		axis = input_hand(1).get_vector2("primary") if tracked[1] else Vector2.ZERO
+		move_axis = input_hand(0).get_vector2("primary") if tracked[0] else Vector2.ZERO
 		if move_axis.length()<.15: move_axis=Vector2.ZERO
 		if city and not tracked[0]: city.speed=0
-		accept = tracked[1] and controllers[1].is_button_pressed("ax_button")
-		back = tracked[1] and controllers[1].is_button_pressed("by_button")
-		menu = tracked[0] and controllers[0].is_button_pressed("by_button")
-		answering=invite_keys(tracked[0] and controllers[0].is_button_pressed("ax_button"),accept,back)
+		accept = tracked[1] and input_hand(1).is_button_pressed("ax_button")
+		back = tracked[1] and input_hand(1).is_button_pressed("by_button")
+		menu = tracked[0] and input_hand(0).is_button_pressed("by_button")
+		answering=invite_keys(tracked[0] and input_hand(0).is_button_pressed("ax_button"),accept,back)
 		if answering:
 			accept=false
 			back=false
 			menu=false
-		var shortcut:bool=street!=null and not hunt and not answering and not room.can_answer() and tracked[0] and controllers[0].is_button_pressed("ax_button")
+		for wi in 2:
+			if tracked[wi]: grips[wi]=input_hand(wi).get_float("grip")
+		if waves.control(self,dt,axis,move_axis,accept,back or menu,grips,tracked): return
+		var shortcut:bool=street!=null and not hunt and not answering and not room.can_answer() and tracked[0] and input_hand(0).is_button_pressed("ax_button")
 		if street and not hunt and not answering and not room.can_answer() and panel in ["","phone","handset"] and tracked[1]:
-			shortcut=shortcut or controllers[1].is_button_pressed("primary_click")
-		var current := accept or back or menu or shortcut
+			shortcut=shortcut or input_hand(1).is_button_pressed("primary_click")
+		var pocket52:bool=tracked[1] and input_hand(1).is_button_pressed("primary_click") and panel in ["","relay52"] and not answering and not room.can_answer() and zone!=0
+		if pocket52 and street and not hunt:
+			# Keep X for Nightwire, hold left grip + stick click for the field map.
+			pocket52=tracked[0] and input_hand(0).get_float("grip")>.55 or panel=="relay52"
+		var current := accept or back or menu or shortcut or pocket52
 		var closing := panel!=""
 		var reading:bool=panel in ["phone","handset"]
 		if not down and not spatial_active():
 			if menu or (back and (panel!="" or zone!=0)): parent_menu()
+			elif pocket52: relay52.open(self)
 			elif shortcut: toggle_handset()
 			elif accept and panel!="": select()
 			elif accept and street:
@@ -2568,6 +2699,8 @@ func _physics_process(dt: float):
 			stick=true
 			var shift := 1 if (axis.x if absf(axis.x)>absf(axis.y) else -axis.y)>0 else -1
 			if spatial_active(): pass
+			elif panel=="voyage52":
+				if absf(axis.x)>.65 and (deep52.valley or deep52.trial.id==52): rig.rotate_y(-shift*snap_angle())
 			elif panel in ["practice","drill"]: pass
 			elif panel!="" and absf(axis.y)>=absf(axis.x): cursor+=key_columns()*shift
 			elif panel!="": cursor+=shift
@@ -2577,16 +2710,20 @@ func _physics_process(dt: float):
 			elif walk and absf(axis.x)>.65: turn(-shift)
 			elif zone==-1 and absf(axis.x)>.65: turn_station(-shift)
 		for i in 2:
-			if tracked[i]: palms[i] = controllers[i].position+Vector3.UP*offset
-			grips[i] = controllers[i].get_float("grip") if tracked[i] else 0.
-			if tracked[i]: hands[i].basis = controllers[i].basis
+			if tracked[i]: palms[i] = input_hand(i).position+Vector3.UP*offset
+			grips[i] = input_hand(i).get_float("grip") if tracked[i] else 0.
+			if tracked[i]: hands[i].basis = input_hand(i).basis
 	else:
 		move_axis = Vector2(int(Input.is_key_pressed(KEY_D))-int(Input.is_key_pressed(KEY_A)),int(Input.is_key_pressed(KEY_W))-int(Input.is_key_pressed(KEY_S))).limit_length()
 		accept = Input.is_key_pressed(KEY_SPACE)
+		if waves.control(self,dt,axis,move_axis,accept,false,grips,tracked): return
+		if panel=="voyage52":
+			grips=[float(Input.is_key_pressed(KEY_Q)),float(Input.is_key_pressed(KEY_E))]
 		for i in 2:
 			if not Input.is_key_pressed(KEY_Q if i==0 else KEY_E): palms[i].y = 1.94
 	for i in 2:
-		island.flex(hands[i],grips[i],controllers[i].get_float("trigger") if xr and tracked[i] else -1.)
+		if xr: tracking66.ports[i].draw(hands[i],tracked[i])
+		island.flex(hands[i],grips[i],input_hand(i).get_float("trigger") if xr and tracked[i] else -1.)
 		if street and not hunt and panel=="" and city.foot and tracked[i]:
 			var available22:bool=street.night.focus>=0 or street.night.venue>=0 or street.near
 			hands[i].get_child(6).material_override=island.paint(Island.MINT if available22 else (preload("res://scripts/gallery.gd").DYES[glove_id] if glove_id else Island.TEAL))
@@ -2603,14 +2740,14 @@ func _physics_process(dt: float):
 				else: rail_motion.reset()
 				assisted_step(dt,palms,grips,tracked,distance)
 				for k in 2:
-					if tracked[k]: hands[k].position = controllers[k].position
+					if tracked[k]: hands[k].position = input_hand(k).position
 				show_contacts(rail_motion,tracked)
 			if not reset_down:
 				if back:
 					restart()
 				elif accept: game.cancel()
-				elif not answering and tracked[0] and controllers[0].is_button_pressed("ax_button"): toggle_pause()
-			reset_down = down or controllers[0].is_button_pressed("ax_button")
+				elif not answering and tracked[0] and input_hand(0).is_button_pressed("ax_button"): toggle_pause()
+			reset_down = down or input_hand(0).is_button_pressed("ax_button")
 		else: super._physics_process(dt)
 		if game.phase==Rules.Phase.WON:
 			if not game.misses and game.loops<=1: journal.mark(Reels.key(0))
@@ -2624,17 +2761,17 @@ func _physics_process(dt: float):
 			else: notice("Odznaka Dzwonnicy!","Bell Tower badge!")
 	else:
 		for i in 2:
-			hands[i].visible = tracked[i] and (spatial_active() or panel in ["","round","court","practice"])
+			hands[i].visible = tracked[i] and (spatial_active() or panel in ["","round","court","practice","voyage52"])
 			hands[i].position = palms[i]-Vector3.UP*offset
 		if panel=="drill":
 			var hit:=-1
 			for i in 2:
 				if xr:
-					if tracked[i] and controllers[i].get_float("trigger")>.65: hit=i
+					if tracked[i] and input_hand(i).get_float("trigger")>.65: hit=i
 				elif Input.is_key_pressed(KEY_Q if i==0 else KEY_E): hit=i
 			coach.sample_drill(dt,move_axis,hit,tracked[0] and tracked[1])
 		if panel=="practice":
-			var trigger:float=controllers[1].get_float("trigger") if xr and tracked[1] else 0.
+			var trigger:float=input_hand(1).get_float("trigger") if xr and tracked[1] else 0.
 			if not xr:
 				axis.x=float(Input.is_key_pressed(KEY_RIGHT))
 				grips=[float(Input.is_key_pressed(KEY_Q)),float(Input.is_key_pressed(KEY_E))]
@@ -2645,9 +2782,11 @@ func _physics_process(dt: float):
 			status.hide()
 		elif spatial_active():
 			spatial_step(dt,palms,tracked,move_axis,axis,accept,back or menu)
+		elif panel=="voyage52":
+			deep52.step(self,dt,palms,grips,tracked,move_axis,accept)
 		elif zone==-1:
 			gallery.animate(stamp,setting("quiet_effects"))
-			if panel=="mirror": gallery.reflect(crew,cam,[palms[0]-Vector3.UP*offset,palms[1]-Vector3.UP*offset],tracked,shop.saved,offset,dt)
+			if panel=="mirror": gallery.reflect(crew,cam,[palms[0]-Vector3.UP*offset,palms[1]-Vector3.UP*offset],tracked,shop.saved,offset,dt,tracking66)
 			if panel=="round": round_tick(dt,palms,tracked)
 			if panel=="court": court_tick(dt,palms,grips,tracked)
 			if panel=="":
@@ -2676,6 +2815,7 @@ func _physics_process(dt: float):
 	if zone==0 and panel=="":
 		hint.visible=not (xr and guided_pad)
 		status.visible=hint.visible
+	relay52.tick(self,dt)
 	if hunt and city:
 		hunt.safe=setting("quiet_effects")
 		hunt.shell.animate(stamp,rig.position,hunt.safe)
@@ -2685,7 +2825,8 @@ func _physics_process(dt: float):
 		world.horizon.tick(stamp,rig.position,env,danger,setting("quiet_effects"))
 	if xr and (panel=="" or spatial_active()) and not paused and cam.transform.is_finite():
 		var air:bool=spatial_air() or (walk!=null and walk.lift>.08) or (zone==-1 and world.motion.height>.08)
-		crew.local_pose(rig,cam,hands,tracked,offset,dt,city!=null and not hunt and not city.foot,air)
+		crew.local_pose(rig,cam,hands,tracked,offset,dt,city!=null and not hunt and not city.foot,air,tracking66.body_enabled and tracking66.allowed,tracking66)
+		tracking66.body_status=crew.local_body.pose_solver.quality
 	elif xr: crew.hide_body()
 	var channel:=37 if walk and current_id.begins_with("card") else zone
 	room.pose(dt,channel,rig.position,rig.basis*cam.position,rig.basis*hands[0].position,rig.basis*hands[1].position,cam.global_rotation.y,rig.rotation.y,post)
@@ -2694,9 +2835,10 @@ func _physics_process(dt: float):
 		var moving:bool=move_axis.length()>.2 or (city and absf(city.speed)>1.)
 		if world and world.motion.drift.length()>.3: moving=true
 		if spatial_active(): moving=moving or spatial_moving()
-		hud.edge_shade(setting("shade_edges") and (panel=="" or spatial_active()) and moving)
+		hud.edge_shade(setting("shade_edges") and (panel in ["","voyage52"] or spatial_active()) and moving)
 	coach.tick(self,dt)
-	wrist.follow(self,dt,tracked[0])
+	if waves.mode==1 or (waves.mode==2 and (hunt or spatial_active())): wrist.follow(self,dt,tracked[0],waves.mode==2)
+	else: wrist.suspend()
 	if hud_delay<=0:
 		hud_delay=.07
 		redraw()
@@ -2779,7 +2921,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 	var gear = walk.gear
 	if gear.tapped and xr and not setting("quiet_effects"):
 		for i in 2:
-			if tracked[i]: controllers[i].trigger_haptic_pulse("haptic",0,.14,.035,0)
+			if tracked[i]: input_hand(i).trigger_haptic_pulse("haptic",0,.14,.035,0)
 	if gear.installed:
 		if walk.shared_clock and not world.lens.has_meta("fired"):
 			world.lens.set_meta("fired",true)
@@ -2831,7 +2973,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 				var story=walk.scene_lock.LINES[walk.sector][0 if walk.count==1 else 2]
 				notice(story[0],story[1])
 			sound.ring(walk.count%4,rig.position)
-			if xr and not setting("quiet_effects"): controllers[walk.last_hand].trigger_haptic_pulse("haptic",0,.28,.05,0)
+			if xr and not setting("quiet_effects"): input_hand(walk.last_hand).trigger_haptic_pulse("haptic",0,.28,.05,0)
 		"egg":
 			if current_id.begins_with("card"):
 				journal.mark("postcard/"+post)
@@ -2855,7 +2997,10 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 	if room.guest and room.tide>=0:
 		city.time = room.tide
 	var result := ""
-	if room.seat:
+	var riding92:bool=has_method("passenger92") and call("passenger92",dt,brake)
+	if riding92:
+		axis=Vector2.ZERO
+	elif room.seat:
 		for row in room.team:
 			if int(row[0])==room.seat and row[3].size()==10:
 				var p = row[2]
@@ -2881,7 +3026,8 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 		if city.impact>1.8:
 			sound.ring(0,city.pos+Vector3.UP)
 			if xr and not setting("quiet_effects"):
-				for control in controllers:
+				for side in 2:
+					var control=input_hand(side)
 					if control.get_has_tracking_data(): control.trigger_haptic_pulse("haptic",0.,minf(.42,.055*city.impact),.07,0.)
 	var search=world.strand
 	if search.tick(city,world.port_view,room.seat!=0,palms,tracked,dt,stamp,setting("quiet_effects")):
@@ -2897,7 +3043,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 		else: notice("Nadajnik","Transmitter")
 	rig.position = city.pos+Vector3.UP*(offset+(street.drive.height if street else 0.))
 	rig.rotation.y = city.yaw
-	var unavailable: int = city.unavailable if city.online else city.load_mask
+	var unavailable: int = city.unavailable if city.online or city.shared81 else city.load_mask
 	world.coast.update(city.pos)
 	if street:
 		street.update(self,dt)
@@ -2927,13 +3073,16 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 		gps.show()
 		gps.position=world.port_view.chart(street.drive.goal if city.road35 else street.life.destination(city))
 	world.port_view.vault_update(world,city,stamp,setting("quiet_effects"))
-	dash.visible=not city.foot
+	dash.visible=not city.foot or riding92
+	dash.position.x=-.58 if riding92 else 0.
 	cabin35.visible=true
 	if street:
 		var drive=street.drive
 		if not drive.running: drive.free_view(city)
 		cabin35.visible=not drive.cockpit.visible
 		if not cabin35.visible: world.port_view.mirror.hide()
+	if dash.visible and cabin35.visible:
+		console65.sample(city.speed,0. if room.seat else axis.x,dt)
 	if city.foot: sound.motor.stop()
 	else: sound.engine(city.pos,city.speed)
 	if city.foot and not world.parked:
@@ -2964,7 +3113,7 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 			for k in 3: marker.get_child(k).visible=city.job not in [5,6] or k<=i
 			marker.position=Tide.SITES[city.job][i]+Vector3.UP*(1+.1*sin(stamp*3))
 			marker.rotation.y=stamp
-	for i in 3: world.cargo[i].visible = not city.job and not (unavailable & (1<<i)) and (i!=2 or not city.flooded or city.vehicle in [5,7])
+	for i in 3: world.cargo[i].visible = not city.job and not (unavailable & (1<<i)) and (i!=2 or not city.flooded or city.vehicle in [5,7,11])
 	world.water.position.y = .18 if city.flooded else -1
 	match result:
 		"lost": city_message("lost")

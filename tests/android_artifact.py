@@ -9,8 +9,14 @@ apk=Path(sys.argv[1])
 a="{http://schemas.android.com/apk/res/android}"
 root=ET.parse(apk.parent/"manifest.xml").getroot()
 app=root.find("application")
-assert root.get(a+"versionCode")=="111" and root.get(a+"versionName")=="20.0.0-alpha.1"
-assert root.get("package")=="com.zbyniu20.bagabooultimate"
+itch=sys.argv[2:]==["--itch83"]
+expected=("200","100.0.0-test.1") if itch else ("152","52.0.0-preview.1") if sys.argv[2:]==["--preview52"] else ("111","20.0.0-alpha.1")
+assert (root.get(a+"versionCode"),root.get(a+"versionName"))==expected
+package="com.zbyniu20.bagabooultimate"+(".itch" if itch else ".preview52" if expected[0]=="152" else "")
+assert root.get("package")==package
+if expected[0]=="152":
+    assert app.get(a+"label")=="BagaBoo Ultimate 52 Offline"
+    assert all(p.get(a+"authorities","").startswith(package+".") for p in app.findall("provider"))
 assert app.get(a+"debuggable","false")=="false" and app.get(a+"allowBackup")=="false"
 assert root.find("uses-sdk").get(a+"minSdkVersion")=="29"
 assert root.find("uses-sdk").get(a+"targetSdkVersion")=="36"
@@ -21,13 +27,27 @@ assert any(f.find(f"action[@{a}name='android.intent.action.MAIN']") is not None
            and {"android.intent.category.LAUNCHER","com.oculus.intent.category.VR"}
            <= {cat.get(a+"name") for cat in f.findall("category")} for f in activity.findall("intent-filter"))
 perms={p.get(a+"name") for p in root.findall("uses-permission")}
-assert perms.isdisjoint({"android.permission.INTERNET","android.permission.RECORD_AUDIO"})
+if itch:
+    assert {"android.permission.INTERNET","android.permission.RECORD_AUDIO"} <= perms
+    assert app.get(a+"usesCleartextTraffic")=="false"
+    assert all(p.get(a+"authorities","").startswith(package+".") for p in app.findall("provider"))
+else: assert perms.isdisjoint({"android.permission.INTERNET","android.permission.RECORD_AUDIO"})
 assert "org.khronos.openxr.permission.OPENXR" in perms
 with ZipFile(apk) as archive:
     assert len(archive.namelist())==len(set(archive.namelist()))
     assert b"--xr_mode_openxr" in archive.read("assets/_cl_")
     libs=[f for f in archive.namelist() if f.endswith(".so")]
-    assert len(libs)==3
+    if itch:
+        assert archive.testzip() is None
+        assert not any(name.endswith((".jks",".keystore",".pass",".pem",".session","fixture.gd","fixture.gdc")) for name in archive.namelist())
+        assert "lib/arm64-v8a/libwebrtc_native.android.template_release.arm64.so" in libs
+        assert b"Lgame/bagaboo/itch/SessionVault;" in archive.read("classes2.dex")
+        assert "assets/i18n/webrtc-notices.txt" in archive.namelist()
+        for module in ("entry","room","account","proof","vault83","signal82","speech83"):
+            content=archive.read("assets/itch/"+module+".gdc")
+            assert b"ws://127.0.0.1" not in content
+        assert b"webrtc.gdextension" in archive.read("assets/.godot/extension_list.cfg")
+    assert len(libs)==(5 if itch else 4) and "lib/arm64-v8a/libgodotopenxrvendors.so" in libs
     for lib in libs:
         assert lib.startswith("lib/arm64-v8a/")
         raw=archive.read(lib)

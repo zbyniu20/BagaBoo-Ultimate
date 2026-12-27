@@ -163,7 +163,8 @@ void EOS_CALL onInvite(const EOS_Lobby_LobbyInviteReceivedCallbackInfo* r) {
 void EOS_CALL changed(const EOS_Lobby_LobbyMemberStatusReceivedCallbackInfo* r) {
     if (!current(r->ClientData) || !r->LobbyId || lobbyId!=r->LobbyId) return;
     // Collapse a burst of simultaneous joins into one consistent view after Tick.
-    if (r->TargetUserId==me && r->CurrentStatus!=EOS_ELobbyMemberStatus::EOS_LMS_JOINED) fail();
+    if (r->TargetUserId==me && r->CurrentStatus!=EOS_ELobbyMemberStatus::EOS_LMS_JOINED &&
+        !(stationSeats==30 && r->CurrentStatus==EOS_ELobbyMemberStatus::EOS_LMS_PROMOTED)) fail();
     else dirtyRoster=true;
 }
 void EOS_CALL made(const EOS_Lobby_CreateLobbyCallbackInfo* r) {
@@ -200,11 +201,11 @@ bool createLobby() {
     joining=true;
     EOS_Lobby_CreateLobbyOptions o{};
     o.ApiVersion=EOS_LOBBY_CREATELOBBY_API_LATEST;
-    o.LocalUserId=me; o.MaxLobbyMembers=6;
+    o.LocalUserId=me; o.MaxLobbyMembers=stationSeats;
     o.PermissionLevel=EOS_ELobbyPermissionLevel::EOS_LPL_INVITEONLY;
-    o.bDisableHostMigration=EOS_TRUE; o.bEnableJoinById=EOS_FALSE;
+    o.bDisableHostMigration=stationSeats==30 ? EOS_FALSE : EOS_TRUE; o.bEnableJoinById=EOS_FALSE;
     o.bAllowInvites=EOS_TRUE; o.bPresenceEnabled=EOS_FALSE;
-    o.BucketId="BagaQuest26Yard";
+    o.BucketId=stationBucket;
 #ifdef BAGA_RTC
     o.bEnableRTCRoom=EOS_TRUE; o.LocalRTCOptions=&localRTC;
     o.RTCRoomJoinActionType=EOS_ELobbyRTCRoomJoinActionType::EOS_LRRJAT_ManualJoin;
@@ -234,8 +235,8 @@ bool answerInvite(bool accept) {
     read.ApiVersion=EOS_LOBBYDETAILS_COPYINFO_API_LATEST;
     EOS_LobbyDetails_Info* info=nullptr;
     bool ok=EOS_LobbyDetails_CopyInfo(details,&read,&info)==EOS_EResult::EOS_Success && info &&
-        !info->bAllowJoinById && info->PermissionLevel==EOS_ELobbyPermissionLevel::EOS_LPL_INVITEONLY && info->MaxMembers==6 && info->LobbyOwnerUserId==target &&
-        info->BucketId && !strcmp(info->BucketId,"BagaQuest26Yard");
+        !info->bAllowJoinById && info->PermissionLevel==EOS_ELobbyPermissionLevel::EOS_LPL_INVITEONLY && info->MaxMembers==stationSeats && info->LobbyOwnerUserId==target &&
+        info->BucketId && !strcmp(info->BucketId,stationBucket);
 #ifdef BAGA_RTC
     ok=ok && info->bRTCRoomEnabled;
 #else

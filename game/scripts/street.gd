@@ -1,6 +1,7 @@
 extends "res://scripts/quay.gd"
 const Coast=preload("res://scripts/coast.gd")
 const Door=preload("res://scripts/loft.gd")
+var shared=preload("res://scripts/city81.gd").new()
 var night=preload("res://scripts/night_wire.gd").new()
 var watch=preload("res://scripts/watch.gd").new()
 var traffic=preload("res://scripts/commute.gd").new()
@@ -26,7 +27,15 @@ func build(w,app):
 		w.ink.shape(door,Vector3(side*.71,1.1,.07),Vector3(.08,2.24,.15),BLUE)
 	w.ink.shape(door,Vector3(.44,.94,.13),Vector3(.15,.15,.15),GOLD,"gem")
 	w.ink.shape(door,Vector3(0,2.25,.13),Vector3(1.9,.13,.68),GOLD)
-	w.ink.combine(door,"loft-door")
+	for s in [-1,1]:
+		w.ink.shape(door,Vector3(s*.326,1.48,.077),Vector3(.555,.969,.033),"23516a")
+		for y in [1.01,1.69,1.94]:
+			w.ink.shape(door,Vector3(s*.326,y,.101),Vector3(.572,.045,.045),GOLD)
+		for y in [.31,.59]:
+			w.ink.shape(door,Vector3(s*.326,y,.081),Vector3(.531,.232,.057),"364260")
+		w.ink.shape(door,Vector3(.111*s,1.18,.165),Vector3(.037,.34,.037),GOLD)
+		w.ink.shape(door,Vector3(.654*s,1.14,.169),Vector3(.031,2.16,.037),GOLD)
+	w.ink.combine(door,"loft-door65")
 	door.hide()
 	traffic.build(w,app,self)
 	watch.build(w,app)
@@ -61,9 +70,12 @@ func update(app,dt:float):
 		door.position=entry
 		door.rotation.y=PI if rear else 0.
 	if dt>0:
-		life.tick(app,dt)
+		if shared.live:
+			life.blocks.tick(app,dt,false)
+		else:
+			life.tick(app,dt)
+			traffic.simulate(app,dt,available(app) and watch.mode<0 and board.job<0)
 		watch.tick(app,dt)
-		traffic.simulate(app,dt,available(app) and watch.mode<0 and board.job<0)
 	night.tick(app,dt)
 	active=(board.job<0 or board.step==board.SEARCH) and not night.paired and watch.mode<0 and available(app) and traffic.guest<0 and best<144.
 	door.visible=active
@@ -81,7 +93,7 @@ func use(app):
 	if board.use(app): return
 	if board.job<0 and night.use(app): return
 	if not near:
-		if board.job<0 and available(app): traffic.hire()
+		if board.job<0 and available(app) and not shared.live: traffic.hire()
 		return
 	app.city.speed=0
 	app.dash.hide()
@@ -95,6 +107,9 @@ func use(app):
 func label(app)->String:
 	if heist.id>=0: return heist.hud(app.city)
 	if drive.id>=0: return drive.hint(app.city)
+	if shared.live:
+		var common=shared.hint(app)
+		if common!="": return common
 	var info:String=life.prompt(app)
 	if info!="": return info
 	if board.job>=0:

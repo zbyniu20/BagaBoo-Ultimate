@@ -1,0 +1,80 @@
+Godot 4.8, desktop, bez gogli • 28.12.2026
+ITCH100 com.zbyniu20.bagabooultimate.itch 200 100.0.0-test.1 LAN
+Ran 5 tests in 0.014s
+OK
+836 unique messages x 6 additional locales, literal prompts and format arguments OK
+Audio bank verified true
+GUARDS84 13/13
+DIRECT82 60/60
+ITCH82 86/86
+SPEECH83 17/17
+VARIETY81 821/821
+CITY81 964/964
+ARENA 203/203
+LOOPS 652/652
+PLAY 22/22
+PASS100 231/231
+IDENTITY82 8/8
+ITCH82 source checks passed
+channel99 true
+
+APK po podpisaniu kopii testowej
+APK83 temporary copy verified
+DIRECT82 60/60
+GUARDS84 13/13
+ITCH82 86/86
+PASS100 231/231
+Release checks OK 100.0.0-test.1 5 ARM64 libraries, 16 KiB, 132 scripts and VR manifest
+SPEECH83 17/17
+Vault83 JVM 5/5
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+
+web100c
+seats 30 successful returns 29
+missing 0 of 124433
+ms 4880 4928 5017
+heard 4929 4967 5059
+gap 153 204.0 430
+audio_gap 77 107.5 247
+peak 8 8.0 8
+delta -105002 -31086.0 289854
+skipped 0 0.0 0
+sent 26493
+played 736702
+dropped 1914
+concealed 55
+RTC84 PASS
+
+mic100
+seats 4 successful returns 3
+missing 0 of 4852
+ms 4732 4744 4820
+heard 4785 4832 4840
+gap 138 171.5 199
+audio_gap 48 79.0 102
+peak 6 8.0 8
+delta 1928128 3037149.0 3149732
+skipped 0 0.0 0
+sent 12111
+played 31132
+dropped 9
+concealed 0
+RTC84 PASS
+
+web100final
+seats 30 successful returns 29
+missing 0 of 124055
+ms 4911 4965 5069
+heard 4950 5025 5134
+gap 152 194.5 348
+audio_gap 63 116.0 145
+peak 8 8.0 8
+delta -124306 -14075.0 328224
+skipped 0 0.0 0
+sent 26452
+played 736405
+dropped 1584
+concealed 32
+RTC84 PASS

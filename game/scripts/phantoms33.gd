@@ -152,12 +152,12 @@ func tick(app,dt:float,tracked:bool):
 	if not app.city.foot or not tracked:
 		hide_gear()
 		return
-	var anchor:Transform3D=app.controllers[1].global_transform if app.xr else app.cam.global_transform.translated_local(Vector3(.19,-.17,-.35))
+	var anchor:Transform3D=app.input_hand(1).global_transform if app.xr else app.cam.global_transform.translated_local(Vector3(.19,-.17,-.35))
 	for i in 3: guns[i].visible=i==equipped
 	guns[equipped].global_transform=anchor
 	var aim:Vector3=-anchor.basis.z.normalized()
 	var start:Vector3=anchor.origin
-	var trigger:bool=app.controllers[1].get_float("trigger")>.6 if app.xr else Input.is_key_pressed(KEY_F)
+	var trigger:bool=app.input_hand(1).get_float("trigger")>.6 if app.xr else Input.is_key_pressed(KEY_F)
 	if trigger and not held: shot(start,aim)
 	held=trigger
 	var span:float=RANGE[equipped]

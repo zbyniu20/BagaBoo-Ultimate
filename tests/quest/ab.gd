@@ -76,8 +76,13 @@ func run():
 	check(b.session.phase==Session.Phase.SOLO and b.poses.rows(b.session,6001).is_empty(),"disconnect")
 	interface_ab(app)
 	app.enter(-1)
-	app.queue_free()
+	app.set_process(false)
+	app.set_physics_process(false)
+	for node in app.find_children("*","",true,false):
+		if node is AudioStreamPlayer or node is AudioStreamPlayer3D: node.stop()
 	await create_timer(.2).timeout
+	app.queue_free()
+	await create_timer(.3).timeout
 	for ext in ["",".cfg",".bak",".new"]:
 		if FileAccess.file_exists(fn+ext): DirAccess.remove_absolute(fn+ext)
 	print("PASS A/B " if not failed else "FAIL A/B ",passed,"/",passed+failed)

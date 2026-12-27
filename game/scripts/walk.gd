@@ -139,7 +139,7 @@ func pull(hands:Array,grips:Array,valid:Array,dt:float,basis:=Basis.IDENTITY,hea
 		pace=Vector3.ZERO
 		return pace
 	var free:=[valid[0] and gear.carrying!=0,valid[1] and gear.carrying!=1]
-	var delta:=motion.sample(hands,free,dt,head,basis,pos,lift,allowed)
+	var delta:=motion.sample(hands,free,dt,head,basis,pos,lift,palm_floor)
 	pace=motion.drift
 	if motion.launch>0 and motor<=0 and (lift<=0 or (motion.wall_push and flight<=0)):
 		flight=motion.launch+(.55 if 1 in kit else 0.)
@@ -165,6 +165,16 @@ func callout() -> int:
 	# Cue for the six zone hazards, only at the actual crossing.
 	if pos.distance_to(guardian_point())>4.0: return -1
 	return sector
+
+# A palm centred just outside the path can still overlap the deck.
+# Only the hand probe gets this allowance. The body and blink use can_step.
+func palm_floor(at:Vector3)->bool:
+	if allowed(at): return true
+	if exploring() or at.z>=0.: return false
+	var radius:=sqrt(1.50)+preload("res://scripts/palm_motion.gd").RADIUS
+	var start:int=goal+(1 if returning else -1)
+	if start<0 or start>=points.size() or goal<0 or goal>=points.size(): return false
+	return Geometry3D.get_closest_point_to_segment(at,points[start],points[goal]).distance_squared_to(at)<radius*radius
 
 func allowed(at: Vector3) -> bool:
 	if basin and basin.gallery.entrance(at): return true

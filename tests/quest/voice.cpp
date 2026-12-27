@@ -1,5 +1,6 @@
 // Unit test doubles for the state transitions in voice.inc. No vendor ABI or network.
 #include <array>
+#include "../../integrations/quest/native/guest_list.hpp"
 #include <cassert>
 #include <chrono>
 #include <cstdint>

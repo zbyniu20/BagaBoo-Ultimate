@@ -1,0 +1,103 @@
+BagaBoo Ultimate 83 • lokalne próby. Bez połączenia ADB z goglami.
+
+Profil źródłowy
+ITCH83 com.zbyniu20.bagabooultimate.itch 183 83.0.0-test.1 LAN
+Ran 5 tests in 0.018s
+OK
+836 unique messages x 6 additional locales, literal prompts and format arguments OK
+DIRECT82 46/46
+ITCH82 81/81
+SPEECH83 14/14
+VARIETY81 821/821
+CITY81 964/964
+ARENA 203/203
+LOOPS 652/652
+PLAY 22/22
+IDENTITY82 8/8
+ITCH82 source checks passed
+exit=0
+
+Konto • serwer testowy
+Cloud83 18/18
+Cloud83 HTTP • login, restore, guest ticket, invalidated token. No second password.
+
+APK • kopia podpisana kluczem QA
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): false
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Release checks OK 83.0.0-test.1 5 ARM64 libraries, 16 KiB, 129 scripts and VR manifest
+DIRECT82 46/46
+ITCH82 81/81
+SPEECH83 14/14
+Vault83 JVM 5/5
+APK83 temporary copy verified
+exit=0
+
+PeerJS publiczny • wirtualny mikrofon • 2 procesy
+ITCH83 com.zbyniu20.bagabooultimate.itch 183 83.0.0-test.1 LAN + WebRTC + voice
+TEST microphone capture • synthetic monitor
+speech { "sent": 1180, "played": 1176, "concealed": 0, "dropped": 0, "peak": 4 }
+RTC83 true sec 24 missing 0/1799 gap_ms 39 memory_delta 2272426 peak_delta 2273478 zone 36
+TEST microphone capture • synthetic monitor
+speech { "sent": 1176, "played": 1175, "concealed": 0, "dropped": 0, "peak": 6 }
+RTC83 false sec 24 missing 0/1799 gap_ms 39 memory_delta 2271406 peak_delta 2275982 zone 36
+      1 rx ANSWER
+      2 rx CANDIDATE
+      1 rx OFFER
+      2 rx OPEN
+      1 tx ANSWER
+      2 tx CANDIDATE
+      1 tx OFFER
+exit=0
+
+PeerJS lokalny • 6 procesów • 240 s
+speech { "sent": 11783, "played": 59285, "concealed": 0, "dropped": 27, "peak": 8 }
+RTC83 true sec 240 missing 0/20458 gap_ms 210 memory_delta 3287268 peak_delta 3337310 zone 36
+post_warmup_delta 35220
+speech { "sent": 11872, "played": 59210, "concealed": 0, "dropped": 15, "peak": 8 }
+RTC83 false sec 240 missing 0/20796 gap_ms 182 memory_delta 3269102 peak_delta 3320906 zone 36
+post_warmup_delta 38386
+speech { "sent": 11852, "played": 59238, "concealed": 0, "dropped": 15, "peak": 8 }
+RTC83 false sec 240 missing 0/20736 gap_ms 202 memory_delta 3282442 peak_delta 3337936 zone 36
+post_warmup_delta 34412
+speech { "sent": 11878, "played": 59223, "concealed": 0, "dropped": 9, "peak": 8 }
+RTC83 false sec 240 missing 0/20801 gap_ms 172 memory_delta 3280850 peak_delta 3335616 zone 36
+post_warmup_delta 48596
+speech { "sent": 11887, "played": 59174, "concealed": 0, "dropped": 39, "peak": 8 }
+RTC83 false sec 240 missing 0/20822 gap_ms 164 memory_delta 3277152 peak_delta 3335106 zone 36
+post_warmup_delta 34586
+speech { "sent": 11849, "played": 59224, "concealed": 0, "dropped": 33, "peak": 8 }
+RTC83 false sec 240 missing 0/20748 gap_ms 193 memory_delta 3296522 peak_delta 3349536 zone 36
+post_warmup_delta 36712
+exit=0
+
+PeerJS lokalny • 6 procesów • 90 s
+ITCH83 com.zbyniu20.bagabooultimate.itch 183 83.0.0-test.1 LAN + WebRTC + voice
+speech { "sent": 4435, "played": 22240, "concealed": 0, "dropped": 18, "peak": 8 }
+RTC83 true sec 90 missing 0/7520 gap_ms 107 memory_delta 3320584 peak_delta 3353608 zone 36
+post_warmup_delta 82882
+speech { "sent": 4472, "played": 22198, "concealed": 0, "dropped": 36, "peak": 8 }
+RTC83 false sec 90 missing 0/7656 gap_ms 81 memory_delta 3321516 peak_delta 3354508 zone 36
+post_warmup_delta 59778
+speech { "sent": 4447, "played": 22194, "concealed": 0, "dropped": 60, "peak": 8 }
+RTC83 false sec 90 missing 0/7576 gap_ms 137 memory_delta 3323454 peak_delta 3355374 zone 36
+post_warmup_delta 59830
+speech { "sent": 4464, "played": 22214, "concealed": 0, "dropped": 36, "peak": 8 }
+RTC83 false sec 90 missing 0/7641 gap_ms 91 memory_delta 3325080 peak_delta 3373530 zone 36
+post_warmup_delta 42194
+speech { "sent": 4470, "played": 22237, "concealed": 0, "dropped": 3, "peak": 8 }
+RTC83 false sec 90 missing 0/7642 gap_ms 107 memory_delta 3313536 peak_delta 3354746 zone 36
+post_warmup_delta 52050
+speech { "sent": 4445, "played": 22213, "concealed": 0, "dropped": 45, "peak": 8 }
+RTC83 false sec 90 missing 0/7579 gap_ms 226 memory_delta 3329306 peak_delta 3359904 zone 36
+post_warmup_delta 60410
+exit=0
+
+Znane ograniczenia logów libjuice w środowisku testowym
+getifaddrs failed, errno=1
+Failed to gather local host candidates
+Ograniczenia wystąpiły przy automatycznym wykrywaniu adresów lokalnych. Użyto własnego serwera testowego STUN na pętli lokalnej. Skrypt zachowuje kontrolę pozostałych błędów.
+Pierwsza kontrola podpisu pokazała tylko v3 dla minimalnej wersji Androida w manifeście. Dodatkowe sprawdzenie z --min-sdk-version 24 potwierdziło oba schematy.

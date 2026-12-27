@@ -61,6 +61,8 @@ python3 integrations/quest/prepare.py "${args[@]}" --out "$QUEST_OUT"
 export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
 out="$QUEST_OUT/Quest-$mode.apk"
 if [[ $mode = diagnostic ]]; then verify+=(--diagnostic "$out" --meta "$QUEST_CLIENT_FILE"); else verify+=(--online "$out" --review "$QUEST_REVIEW_FILE"); fi
+python3 tools/xr66.py "$QUEST_OUT/game"
+godot --headless --path "$QUEST_OUT/game" --xr-mode off --import
 godot --headless --path "$QUEST_OUT/game" --xr-mode off --script "$PWD/tools/mix.gd"
 godot --headless --path "$QUEST_OUT/game" --xr-mode off --import
 godot --headless --path "$QUEST_OUT/game" --xr-mode off --export-release "$name" "$QUEST_OUT/base.apk"

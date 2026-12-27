@@ -112,7 +112,7 @@ func practice(app,dt:float,move:Vector2,turn:Vector2,grips:Array,valid:Array,pal
 
 func rows(app)->Array:
 	var n=progress(app)
-	return [t(26 if n==7 else 27 if n else 0),t(2)+"   "+app.on_off(not app.journal.data.get("no_tips28",false)),t(17),t(14),t(15)+"   1–35","Undertow   1–10",app.destination(9),app.destination(23),app.destination(15),app.checkin.GUIDE[7][int(app.english)] if Lang.index<2 else Lang.word("Driving"),t(16),Shop.t(8),Shop.t(19)]
+	return [t(26 if n==7 else 27 if n else 0),t(2)+"   "+app.on_off(not app.journal.data.get("no_tips28",false)),t(17),t(14),t(15)+"   1–35","Undertow   1–10",app.destination(9),app.destination(23),app.destination(15),app.checkin.GUIDE[7][int(app.english)] if Lang.index<2 else Lang.word("Driving"),t(16),Shop.t(8),app.guide65.MODES[int(app.journal.data.get("controls_always65",false)==true)].split("|")[Lang.index],Shop.t(19)]
 
 func choose(app):
 	if chapter==0: open(app)
@@ -122,7 +122,13 @@ func choose(app):
 		j.data.no_tips28=not j.data.get("no_tips28",false)
 		j.commit(before)
 		reset()
-	elif chapter==12: app.parent_menu()
+	elif chapter==12:
+		var j=app.journal
+		var before=j.snapshot()
+		j.data.controls_always65=not j.data.get("controls_always65",false)
+		if not j.commit(before): app.notice("Błąd zapisu","Save failed")
+		app.guide65.reset()
+	elif chapter==13: app.parent_menu()
 	else: app.go("manual")
 
 func cards(app)->Array:
@@ -432,6 +438,8 @@ func tick(a,dt:float):
 		elif c.foot: tip=t(21) if a.xr and a.setting("wrist_map") else "X  /  P  •  GPS"
 		elif c.job==5 and not c.deciphered and not c.seals: tip=c.hint(en)
 		elif dest==Vector3.ZERO: tip=a.line("Wróć do garażu","Return to garage")
+		if level>0 and dest.distance_to(c.pos)>2. and not (c.job==5 and not c.deciphered):
+			tip=bearing(a,c.pos,dest)+"   "+tip
 		observe(dt,key+[c.job,c.load_mask,c.seals,c.foot,c.deciphered],c.pos.distance_to(dest),0,tip)
 	elif a.zone==-1 and a.world:
 		observe(dt,key+[a.world.station.near],INF,0,("A  /  ENTER" if a.world.station.near>=0 else "B  /  ESC   •   "+a.destination(0)))

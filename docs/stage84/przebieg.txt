@@ -1,0 +1,623 @@
+joined ms 14152 seat 1 leader 2
+window 10053 voice 970 actors 29 city 0 missing 0 bytes 158403545
+window 20349 voice 2376 actors 29 city 0 missing 0 bytes 158606219
+window 30370 voice 3756 actors 29 city 0 missing 0 bytes 161688127
+window 40421 voice 5093 actors 29 city 0 missing 0 bytes 161609798
+window 50435 voice 6403 actors 29 city 0 missing 0 bytes 161624717
+window 60455 voice 7870 actors 29 city 0 missing 0 bytes 161684979
+window 70472 voice 9354 actors 29 city 0 missing 0 bytes 161638181
+window 80490 voice 10817 actors 29 city 0 missing 0 bytes 161633602
+window 90529 voice 12032 actors 29 city 0 missing 0 bytes 161695169
+window 100568 voice 13515 actors 29 city 0 missing 0 bytes 161640069
+STATS84 slot=1 server=true members=30 zone=36 frames=2289 missing=0 ms=0 heard=0 gap=1108 audio_gap=203 silent=0 expected=299427 delta=-57814 skipped=0 { "sent": 501, "played": 14625, "concealed": 0, "dropped": 534, "peak": 8, "shortened": 2732, "samples_removed": 131136 }
+CRASH84
+joined ms 1637 seat 10 leader 2
+window 10038 voice 1027 actors 29 city 32 missing 0 bytes 158017611
+window 20059 voice 2239 actors 29 city 68 missing 0 bytes 158128603
+window 30095 voice 3642 actors 29 city 104 missing 0 bytes 161326499
+window 40131 voice 5009 actors 29 city 139 missing 0 bytes 161349531
+window 50154 voice 6490 actors 29 city 177 missing 0 bytes 161211379
+window 60154 voice 7758 actors 29 city 214 missing 0 bytes 161392589
+window 70168 voice 9250 actors 29 city 251 missing 0 bytes 161211231
+window 80168 voice 10719 actors 29 city 288 missing 0 bytes 161383687
+window 90199 voice 12119 actors 29 city 325 missing 0 bytes 161270533
+window 100233 voice 13409 actors 29 city 362 missing 0 bytes 161342393
+recovered 4896 slot 10 coordinator 2
+window 113932 voice 14733 actors 28 city 4 missing 0 bytes 161011573
+window 123973 voice 16228 actors 28 city 41 missing 0 bytes 161120067
+window 134031 voice 17502 actors 28 city 78 missing 0 bytes 161108137
+window 144058 voice 18646 actors 28 city 114 missing 0 bytes 161274389
+window 154098 voice 20019 actors 28 city 152 missing 0 bytes 161182465
+window 164126 voice 21468 actors 28 city 189 missing 0 bytes 161264939
+window 174146 voice 22770 actors 28 city 226 missing 0 bytes 161245947
+STATS84 slot=10 server=false members=29 zone=36 frames=4118 missing=0 ms=4896 heard=4926 gap=252 audio_gap=338 silent=0 expected=486019 delta=-69302 skipped=0 { "sent": 989, "played": 23644, "concealed": 2, "dropped": 879, "peak": 8, "shortened": 4258, "samples_removed": 204384 }
+RESULT84 true
+joined ms 3043 seat 4 leader 2
+window 10000 voice 833 actors 29 city 32 missing 0 bytes 158053839
+window 20043 voice 2238 actors 29 city 68 missing 0 bytes 158111067
+window 30079 voice 3638 actors 29 city 104 missing 0 bytes 161324227
+window 40143 voice 4992 actors 29 city 139 missing 0 bytes 161415057
+window 50166 voice 6290 actors 29 city 177 missing 0 bytes 161258847
+window 60166 voice 7750 actors 29 city 213 missing 0 bytes 161434199
+window 70217 voice 9250 actors 29 city 251 missing 0 bytes 161257521
+window 80218 voice 10726 actors 29 city 288 missing 0 bytes 161422713
+window 90245 voice 11941 actors 29 city 325 missing 0 bytes 161341555
+window 100286 voice 13433 actors 29 city 362 missing 0 bytes 161381553
+recovered 4888 slot 4 coordinator 2
+window 113967 voice 14736 actors 28 city 4 missing 0 bytes 161047627
+window 124009 voice 16039 actors 28 city 41 missing 0 bytes 161182067
+window 134044 voice 17513 actors 28 city 78 missing 0 bytes 161216487
+window 144100 voice 18675 actors 28 city 114 missing 0 bytes 161321259
+window 154127 voice 20045 actors 28 city 152 missing 0 bytes 161217511
+window 164138 voice 21301 actors 28 city 189 missing 0 bytes 161340675
+window 174163 voice 22799 actors 28 city 226 missing 0 bytes 161338939
+STATS84 slot=4 server=false members=29 zone=36 frames=4078 missing=0 ms=4888 heard=4911 gap=407 audio_gap=154 silent=0 expected=487484 delta=-55918 skipped=0 { "sent": 985, "played": 23672, "concealed": 5, "dropped": 867, "peak": 8, "shortened": 4225, "samples_removed": 202800 }
+RESULT84 true
+joined ms 812 seat 21 leader 2
+window 10008 voice 1009 actors 29 city 32 missing 0 bytes 158058353
+window 20052 voice 2402 actors 29 city 68 missing 0 bytes 158129195
+window 30053 voice 3599 actors 29 city 103 missing 0 bytes 161329397
+window 40132 voice 4971 actors 29 city 139 missing 0 bytes 161412281
+window 50145 voice 6461 actors 29 city 176 missing 0 bytes 161301709
+window 60153 voice 7924 actors 29 city 214 missing 0 bytes 161470331
+window 70218 voice 9230 actors 29 city 251 missing 0 bytes 161298719
+window 80222 voice 10707 actors 29 city 288 missing 0 bytes 161392777
+window 90241 voice 12085 actors 29 city 325 missing 0 bytes 161364401
+window 100280 voice 13578 actors 29 city 362 missing 0 bytes 161424293
+recovered 4915 slot 21 coordinator 2
+window 113975 voice 14707 actors 28 city 4 missing 0 bytes 161166893
+window 124010 voice 16195 actors 28 city 41 missing 0 bytes 161169987
+window 134032 voice 17672 actors 28 city 78 missing 0 bytes 161182147
+window 144036 voice 18721 actors 28 city 114 missing 0 bytes 161248645
+window 154074 voice 20100 actors 28 city 152 missing 0 bytes 161209087
+window 164082 voice 21554 actors 28 city 188 missing 0 bytes 161312089
+window 174118 voice 23044 actors 28 city 226 missing 0 bytes 161291823
+STATS84 slot=21 server=false members=29 zone=36 frames=4132 missing=0 ms=4915 heard=4956 gap=219 audio_gap=185 silent=0 expected=489962 delta=-106544 skipped=0 { "sent": 793, "played": 23931, "concealed": 2, "dropped": 786, "peak": 8, "shortened": 4323, "samples_removed": 207504 }
+RESULT84 true
+joined ms 5662 seat 3 leader 2
+window 10015 voice 994 actors 29 city 32 missing 0 bytes 157994479
+window 20031 voice 2383 actors 29 city 68 missing 0 bytes 158083617
+window 30060 voice 3772 actors 29 city 103 missing 0 bytes 161263431
+window 40079 voice 5135 actors 29 city 139 missing 0 bytes 161343559
+window 50089 voice 6425 actors 29 city 176 missing 0 bytes 161202113
+window 60115 voice 7903 actors 29 city 213 missing 0 bytes 161401163
+window 70122 voice 9393 actors 29 city 251 missing 0 bytes 161202947
+window 80147 voice 10876 actors 29 city 288 missing 0 bytes 161290113
+window 90171 voice 12075 actors 29 city 325 missing 0 bytes 161313049
+window 100197 voice 13567 actors 29 city 362 missing 0 bytes 161389957
+recovered 4891 slot 3 coordinator 2
+window 113920 voice 14890 actors 28 city 4 missing 0 bytes 161001751
+window 123951 voice 16184 actors 28 city 41 missing 0 bytes 161177905
+window 133962 voice 17659 actors 28 city 78 missing 0 bytes 161126045
+window 143982 voice 18818 actors 28 city 114 missing 0 bytes 161203649
+window 153993 voice 20177 actors 28 city 151 missing 0 bytes 161178367
+window 164012 voice 21436 actors 28 city 188 missing 0 bytes 161236467
+window 174038 voice 22926 actors 28 city 226 missing 0 bytes 161307383
+STATS84 slot=3 server=false members=29 zone=36 frames=4121 missing=0 ms=4891 heard=4931 gap=208 audio_gap=235 silent=0 expected=490125 delta=-38828 skipped=0 { "sent": 919, "played": 23818, "concealed": 0, "dropped": 822, "peak": 8, "shortened": 4270, "samples_removed": 204960 }
+RESULT84 true
+joined ms 868 seat 19 leader 2
+window 10041 voice 1090 actors 29 city 32 missing 0 bytes 157997983
+window 20042 voice 2481 actors 29 city 68 missing 0 bytes 158120553
+window 30059 voice 3694 actors 29 city 103 missing 0 bytes 161336513
+window 40118 voice 5056 actors 29 city 139 missing 0 bytes 161393493
+window 50148 voice 6550 actors 29 city 176 missing 0 bytes 161276659
+window 60174 voice 8012 actors 29 city 214 missing 0 bytes 161434031
+window 70182 voice 9311 actors 29 city 251 missing 0 bytes 161249271
+window 80192 voice 10787 actors 29 city 288 missing 0 bytes 161398285
+window 90213 voice 12172 actors 29 city 325 missing 0 bytes 161343485
+window 100215 voice 13661 actors 29 city 362 missing 0 bytes 161433299
+recovered 4888 slot 19 coordinator 2
+window 113889 voice 14788 actors 28 city 4 missing 0 bytes 161028585
+window 123922 voice 16275 actors 28 city 41 missing 0 bytes 161197737
+window 133948 voice 17746 actors 28 city 78 missing 0 bytes 161180169
+window 144032 voice 18703 actors 28 city 114 missing 0 bytes 161252071
+window 154050 voice 20091 actors 28 city 152 missing 0 bytes 161228729
+window 164063 voice 21541 actors 28 city 188 missing 0 bytes 161311591
+window 174068 voice 23026 actors 28 city 226 missing 0 bytes 161315269
+STATS84 slot=19 server=false members=29 zone=36 frames=4115 missing=0 ms=4888 heard=4935 gap=256 audio_gap=253 silent=0 expected=486088 delta=-57062 skipped=0 { "sent": 988, "played": 23720, "concealed": 5, "dropped": 852, "peak": 8, "shortened": 4212, "samples_removed": 202176 }
+RESULT84 true
+joined ms 1111 seat 15 leader 2
+window 10020 voice 1087 actors 29 city 32 missing 0 bytes 158002637
+window 20042 voice 2310 actors 29 city 68 missing 0 bytes 160184895
+window 30046 voice 3694 actors 29 city 103 missing 0 bytes 161304265
+window 40124 voice 5056 actors 29 city 139 missing 0 bytes 161376125
+window 50164 voice 6558 actors 29 city 176 missing 0 bytes 161314635
+window 60194 voice 7837 actors 29 city 214 missing 0 bytes 161406485
+window 70214 voice 9323 actors 29 city 251 missing 0 bytes 161284553
+window 80234 voice 10804 actors 29 city 288 missing 0 bytes 161481075
+window 90244 voice 12185 actors 29 city 325 missing 0 bytes 161306807
+window 100260 voice 13472 actors 29 city 362 missing 0 bytes 161365357
+recovered 4899 slot 15 coordinator 2
+window 113917 voice 14791 actors 28 city 4 missing 0 bytes 161149941
+window 123930 voice 16278 actors 28 city 41 missing 0 bytes 161135847
+window 133933 voice 17658 actors 28 city 78 missing 0 bytes 161094539
+window 143954 voice 18708 actors 28 city 114 missing 0 bytes 161248251
+window 153961 voice 20077 actors 28 city 151 missing 0 bytes 161213913
+window 163962 voice 21526 actors 28 city 188 missing 0 bytes 161225253
+window 173967 voice 22918 actors 28 city 225 missing 0 bytes 161265843
+STATS84 slot=15 server=false members=29 zone=36 frames=4080 missing=0 ms=4899 heard=4928 gap=253 audio_gap=361 silent=0 expected=486112 delta=17776 skipped=0 { "sent": 975, "played": 23712, "concealed": 0, "dropped": 876, "peak": 8, "shortened": 4273, "samples_removed": 205104 }
+RESULT84 true
+joined ms 480 seat 29 leader 2
+window 10032 voice 1067 actors 29 city 32 missing 0 bytes 158016227
+window 20038 voice 2457 actors 29 city 68 missing 0 bytes 158124713
+window 30056 voice 3861 actors 29 city 103 missing 0 bytes 161329425
+window 40102 voice 5074 actors 29 city 139 missing 0 bytes 161371597
+window 50118 voice 6576 actors 29 city 176 missing 0 bytes 161244485
+window 60150 voice 8034 actors 29 city 213 missing 0 bytes 161421353
+window 70160 voice 9533 actors 29 city 251 missing 0 bytes 161249135
+window 80172 voice 10815 actors 29 city 288 missing 0 bytes 161337357
+window 90217 voice 12188 actors 29 city 325 missing 0 bytes 161349605
+window 100230 voice 13679 actors 29 city 362 missing 0 bytes 161375881
+recovered 4918 slot 29 coordinator 2
+window 113922 voice 14949 actors 28 city 4 missing 0 bytes 161001741
+window 123924 voice 16329 actors 28 city 41 missing 0 bytes 161125733
+window 133941 voice 17802 actors 28 city 78 missing 0 bytes 161141793
+window 143978 voice 18951 actors 28 city 114 missing 0 bytes 161298191
+window 153978 voice 20226 actors 28 city 151 missing 0 bytes 161158419
+window 163997 voice 21584 actors 28 city 188 missing 0 bytes 161218411
+window 174004 voice 23062 actors 28 city 225 missing 0 bytes 161331321
+STATS84 slot=29 server=false members=29 zone=36 frames=4086 missing=0 ms=4918 heard=4964 gap=318 audio_gap=234 silent=0 expected=491884 delta=-75726 skipped=0 { "sent": 757, "played": 23969, "concealed": 4, "dropped": 843, "peak": 8, "shortened": 4383, "samples_removed": 210384 }
+RESULT84 true
+joined ms 683 seat 24 leader 2
+window 10040 voice 1041 actors 29 city 32 missing 0 bytes 158013713
+window 20046 voice 2440 actors 29 city 68 missing 0 bytes 158157143
+window 30102 voice 3741 actors 29 city 104 missing 0 bytes 161313107
+window 40200 voice 5003 actors 29 city 139 missing 0 bytes 161450637
+window 50216 voice 6510 actors 29 city 177 missing 0 bytes 161265907
+window 60228 voice 7975 actors 29 city 214 missing 0 bytes 161516087
+window 70228 voice 9355 actors 29 city 251 missing 0 bytes 161227353
+window 80243 voice 10747 actors 29 city 288 missing 0 bytes 161442673
+window 90256 voice 12114 actors 29 city 325 missing 0 bytes 161358557
+window 100295 voice 13607 actors 29 city 362 missing 0 bytes 161403065
+recovered 4903 slot 24 coordinator 2
+window 113930 voice 14919 actors 28 city 4 missing 0 bytes 161123457
+window 123948 voice 16407 actors 28 city 41 missing 0 bytes 161135615
+window 133951 voice 17880 actors 28 city 78 missing 0 bytes 161167197
+window 143989 voice 19026 actors 28 city 114 missing 0 bytes 161247479
+window 154006 voice 20239 actors 28 city 152 missing 0 bytes 161244121
+window 164044 voice 21697 actors 28 city 188 missing 0 bytes 161322291
+window 174045 voice 23178 actors 28 city 226 missing 0 bytes 161331339
+STATS84 slot=24 server=false members=29 zone=36 frames=4088 missing=0 ms=4903 heard=4956 gap=259 audio_gap=207 silent=0 expected=493845 delta=-98956 skipped=0 { "sent": 581, "played": 24075, "concealed": 5, "dropped": 867, "peak": 8, "shortened": 4374, "samples_removed": 209952 }
+RESULT84 true
+joined ms 1438 seat 11 leader 2
+window 10039 voice 1100 actors 29 city 32 missing 0 bytes 158019031
+window 20094 voice 2318 actors 29 city 68 missing 0 bytes 159324415
+window 30128 voice 3701 actors 29 city 104 missing 0 bytes 161343189
+window 40174 voice 5064 actors 29 city 139 missing 0 bytes 161445349
+window 50188 voice 6554 actors 29 city 177 missing 0 bytes 161312789
+window 60223 voice 7827 actors 29 city 214 missing 0 bytes 161520443
+window 70256 voice 9319 actors 29 city 251 missing 0 bytes 161321629
+window 80263 voice 10797 actors 29 city 288 missing 0 bytes 161489947
+window 90297 voice 12173 actors 29 city 325 missing 0 bytes 161330101
+window 100332 voice 13462 actors 29 city 363 missing 0 bytes 161371823
+recovered 4922 slot 11 coordinator 2
+window 113951 voice 14771 actors 28 city 4 missing 0 bytes 161165575
+window 123981 voice 16267 actors 28 city 41 missing 0 bytes 161141695
+window 134033 voice 17546 actors 28 city 78 missing 0 bytes 161141469
+window 144043 voice 18702 actors 28 city 114 missing 0 bytes 161312595
+window 154052 voice 20062 actors 28 city 152 missing 0 bytes 161224175
+window 164067 voice 21507 actors 28 city 188 missing 0 bytes 161273121
+window 174087 voice 22801 actors 28 city 226 missing 0 bytes 161288371
+STATS84 slot=11 server=false members=29 zone=36 frames=4095 missing=0 ms=4922 heard=4960 gap=300 audio_gap=331 silent=0 expected=486104 delta=-73460 skipped=0 { "sent": 987, "played": 23687, "concealed": 0, "dropped": 885, "peak": 8, "shortened": 4386, "samples_removed": 210528 }
+RESULT84 true
+joined ms 589 seat 26 leader 2
+window 10022 voice 1100 actors 29 city 32 missing 0 bytes 158034959
+window 20025 voice 2492 actors 29 city 68 missing 0 bytes 158114047
+window 30044 voice 3903 actors 29 city 103 missing 0 bytes 161321837
+window 40107 voice 5068 actors 29 city 139 missing 0 bytes 161436889
+window 50111 voice 6561 actors 29 city 176 missing 0 bytes 161244799
+window 60127 voice 8029 actors 29 city 214 missing 0 bytes 161459879
+window 70151 voice 9523 actors 29 city 251 missing 0 bytes 161275407
+window 80188 voice 10806 actors 29 city 288 missing 0 bytes 161432993
+window 90203 voice 12188 actors 29 city 325 missing 0 bytes 161344615
+window 100244 voice 13683 actors 29 city 362 missing 0 bytes 161407813
+recovered 4924 slot 26 coordinator 2
+window 113956 voice 15002 actors 28 city 4 missing 0 bytes 161070191
+window 123988 voice 16494 actors 28 city 41 missing 0 bytes 161202823
+window 134002 voice 17972 actors 28 city 78 missing 0 bytes 161165907
+window 144004 voice 19112 actors 28 city 114 missing 0 bytes 161256831
+window 154024 voice 20279 actors 28 city 152 missing 0 bytes 161240955
+window 164073 voice 21739 actors 28 city 188 missing 0 bytes 161305967
+window 174094 voice 23229 actors 28 city 226 missing 0 bytes 161336585
+STATS84 slot=26 server=false members=29 zone=36 frames=4133 missing=0 ms=4924 heard=4944 gap=219 audio_gap=346 silent=0 expected=493737 delta=-71316 skipped=0 { "sent": 795, "played": 24113, "concealed": 0, "dropped": 855, "peak": 8, "shortened": 4591, "samples_removed": 220368 }
+RESULT84 true
+joined ms 1760 seat 9 leader 2
+window 10029 voice 1035 actors 29 city 32 missing 0 bytes 157942607
+window 20053 voice 2332 actors 29 city 68 missing 0 bytes 160219603
+window 30068 voice 3718 actors 29 city 103 missing 0 bytes 161270461
+window 40069 voice 5073 actors 29 city 139 missing 0 bytes 161342337
+window 50079 voice 6464 actors 29 city 176 missing 0 bytes 161217711
+window 60099 voice 7836 actors 29 city 213 missing 0 bytes 161390619
+window 70104 voice 9329 actors 29 city 251 missing 0 bytes 161250099
+window 80113 voice 10807 actors 29 city 288 missing 0 bytes 161406667
+window 90138 voice 12082 actors 29 city 325 missing 0 bytes 161275061
+window 100151 voice 13471 actors 29 city 362 missing 0 bytes 161394865
+recovered 4945 slot 9 coordinator 2
+window 113980 voice 14818 actors 28 city 4 missing 0 bytes 161091345
+window 123994 voice 16305 actors 28 city 41 missing 0 bytes 161159645
+window 134002 voice 17570 actors 28 city 78 missing 0 bytes 161128695
+window 144037 voice 18727 actors 28 city 114 missing 0 bytes 161212383
+window 154064 voice 20100 actors 28 city 152 missing 0 bytes 161175657
+window 164105 voice 21549 actors 28 city 189 missing 0 bytes 161217807
+window 174152 voice 22850 actors 28 city 226 missing 0 bytes 161289831
+STATS84 slot=9 server=false members=29 zone=36 frames=4128 missing=0 ms=4945 heard=4976 gap=195 audio_gap=388 silent=0 expected=485665 delta=-67624 skipped=0 { "sent": 985, "played": 23725, "concealed": 0, "dropped": 849, "peak": 8, "shortened": 4587, "samples_removed": 220176 }
+RESULT84 true
+joined ms 633 seat 25 leader 2
+window 10002 voice 1108 actors 29 city 32 missing 0 bytes 158036179
+window 20012 voice 2499 actors 29 city 68 missing 0 bytes 158082781
+window 30027 voice 3884 actors 29 city 103 missing 0 bytes 161331527
+window 40099 voice 5055 actors 29 city 139 missing 0 bytes 161381001
+window 50112 voice 6550 actors 29 city 176 missing 0 bytes 161233393
+window 60156 voice 8019 actors 29 city 213 missing 0 bytes 161447639
+window 70163 voice 9518 actors 29 city 251 missing 0 bytes 161249587
+window 80167 voice 10783 actors 29 city 288 missing 0 bytes 161410307
+window 90181 voice 12177 actors 29 city 325 missing 0 bytes 161320693
+window 100212 voice 13669 actors 29 city 362 missing 0 bytes 161438675
+recovered 4937 slot 25 coordinator 2
+window 113942 voice 15000 actors 28 city 4 missing 0 bytes 161030577
+window 123969 voice 16489 actors 28 city 41 missing 0 bytes 161206283
+window 133969 voice 17962 actors 28 city 78 missing 0 bytes 161169905
+window 143980 voice 19117 actors 28 city 114 missing 0 bytes 161250017
+window 154007 voice 20321 actors 28 city 152 missing 0 bytes 161241267
+window 164064 voice 21776 actors 28 city 188 missing 0 bytes 161289121
+window 174064 voice 23264 actors 28 city 226 missing 0 bytes 161356685
+STATS84 slot=25 server=false members=29 zone=36 frames=4124 missing=0 ms=4937 heard=4946 gap=200 audio_gap=329 silent=0 expected=493748 delta=-55308 skipped=0 { "sent": 792, "played": 24153, "concealed": 0, "dropped": 813, "peak": 8, "shortened": 4425, "samples_removed": 212400 }
+RESULT84 true
+joined ms 710 seat 23 leader 2
+window 10017 voice 1099 actors 29 city 32 missing 0 bytes 158037109
+window 20074 voice 2498 actors 29 city 68 missing 0 bytes 159198049
+window 30102 voice 3802 actors 29 city 104 missing 0 bytes 161336443
+window 40124 voice 5071 actors 29 city 139 missing 0 bytes 161403659
+window 50137 voice 6554 actors 29 city 176 missing 0 bytes 161357877
+window 60151 voice 8021 actors 29 city 214 missing 0 bytes 161443489
+window 70189 voice 9415 actors 29 city 251 missing 0 bytes 161227849
+window 80217 voice 10799 actors 29 city 288 missing 0 bytes 161409289
+window 90244 voice 12188 actors 29 city 325 missing 0 bytes 161348839
+window 100250 voice 13675 actors 29 city 362 missing 0 bytes 161393309
+recovered 4892 slot 23 coordinator 2
+window 113916 voice 14992 actors 28 city 4 missing 0 bytes 161043829
+window 123941 voice 16477 actors 28 city 41 missing 0 bytes 161118207
+window 133945 voice 17953 actors 28 city 78 missing 0 bytes 161141835
+window 144048 voice 19107 actors 28 city 114 missing 0 bytes 161285641
+window 154074 voice 20310 actors 28 city 152 missing 0 bytes 161177647
+window 164075 voice 21757 actors 28 city 188 missing 0 bytes 161283121
+window 174076 voice 23248 actors 28 city 226 missing 0 bytes 161286653
+STATS84 slot=23 server=false members=29 zone=36 frames=4123 missing=0 ms=4892 heard=4948 gap=207 audio_gap=184 silent=0 expected=493812 delta=10188 skipped=0 { "sent": 591, "played": 24134, "concealed": 0, "dropped": 837, "peak": 8, "shortened": 4292, "samples_removed": 206016 }
+RESULT84 true
+joined ms 1429 seat 12 leader 2
+window 10012 voice 1107 actors 29 city 32 missing 0 bytes 158030653
+window 20018 voice 2313 actors 29 city 68 missing 0 bytes 160292351
+window 30028 voice 3694 actors 29 city 103 missing 0 bytes 161330089
+window 40055 voice 5076 actors 29 city 139 missing 0 bytes 161384593
+window 50064 voice 6556 actors 29 city 176 missing 0 bytes 161357387
+window 60147 voice 7828 actors 29 city 213 missing 0 bytes 161485387
+window 70156 voice 9326 actors 29 city 251 missing 0 bytes 161265317
+window 80199 voice 10803 actors 29 city 288 missing 0 bytes 161505451
+window 90209 voice 12164 actors 29 city 325 missing 0 bytes 161378757
+window 100209 voice 13454 actors 29 city 362 missing 0 bytes 161452513
+recovered 4910 slot 12 coordinator 2
+window 113915 voice 14775 actors 28 city 4 missing 0 bytes 161129563
+window 123947 voice 16269 actors 28 city 41 missing 0 bytes 161147851
+window 133962 voice 17543 actors 28 city 78 missing 0 bytes 161213213
+window 143962 voice 18706 actors 28 city 114 missing 0 bytes 161325423
+window 153994 voice 20075 actors 28 city 151 missing 0 bytes 161236481
+window 164001 voice 21534 actors 28 city 188 missing 0 bytes 161274711
+window 174032 voice 22825 actors 28 city 226 missing 0 bytes 161339981
+STATS84 slot=12 server=false members=29 zone=36 frames=4090 missing=0 ms=4910 heard=4940 gap=303 audio_gap=211 silent=0 expected=486124 delta=-49798 skipped=0 { "sent": 989, "played": 23719, "concealed": 0, "dropped": 852, "peak": 8, "shortened": 4582, "samples_removed": 219936 }
+RESULT84 true
+joined ms 1332 seat 13 leader 2
+window 10014 voice 1103 actors 29 city 32 missing 0 bytes 158017165
+window 20048 voice 2329 actors 29 city 68 missing 0 bytes 158064433
+window 30066 voice 3728 actors 29 city 104 missing 0 bytes 161343265
+window 40091 voice 5097 actors 29 city 139 missing 0 bytes 161377925
+window 50112 voice 6586 actors 29 city 176 missing 0 bytes 161228765
+window 60135 voice 7865 actors 29 city 214 missing 0 bytes 161408759
+window 70172 voice 9362 actors 29 city 251 missing 0 bytes 161239891
+window 80198 voice 10846 actors 29 city 288 missing 0 bytes 161420555
+window 90223 voice 12221 actors 29 city 325 missing 0 bytes 161314245
+window 100254 voice 13513 actors 29 city 362 missing 0 bytes 161359683
+recovered 4979 slot 13 coordinator 2
+window 114001 voice 14843 actors 28 city 4 missing 0 bytes 161123369
+window 124039 voice 16334 actors 28 city 42 missing 0 bytes 161131191
+window 134045 voice 17610 actors 28 city 78 missing 0 bytes 161149301
+window 144095 voice 18776 actors 28 city 115 missing 0 bytes 161307995
+window 154131 voice 20151 actors 28 city 152 missing 0 bytes 161175877
+window 164175 voice 21591 actors 28 city 189 missing 0 bytes 161408225
+window 174181 voice 22893 actors 28 city 226 missing 0 bytes 161306033
+STATS84 slot=13 server=false members=29 zone=36 frames=4103 missing=0 ms=4979 heard=4995 gap=236 audio_gap=165 silent=0 expected=485624 delta=-86692 skipped=0 { "sent": 984, "played": 23765, "concealed": 0, "dropped": 810, "peak": 8, "shortened": 4506, "samples_removed": 216288 }
+RESULT84 true
+joined ms 860 seat 18 leader 2
+window 10020 voice 1100 actors 29 city 32 missing 0 bytes 158028913
+window 20045 voice 2488 actors 29 city 68 missing 0 bytes 159204791
+window 30059 voice 3709 actors 29 city 103 missing 0 bytes 161371505
+window 40091 voice 5076 actors 29 city 139 missing 0 bytes 161397123
+window 50105 voice 6555 actors 29 city 176 missing 0 bytes 161344611
+window 60156 voice 8030 actors 29 city 213 missing 0 bytes 161467049
+window 70164 voice 9332 actors 29 city 251 missing 0 bytes 161286783
+window 80191 voice 10814 actors 29 city 288 missing 0 bytes 161446713
+window 90211 voice 12208 actors 29 city 325 missing 0 bytes 161380811
+window 100221 voice 13686 actors 29 city 362 missing 0 bytes 161410125
+recovered 4958 slot 18 coordinator 2
+window 113980 voice 14822 actors 28 city 4 missing 0 bytes 161175195
+window 124009 voice 16319 actors 28 city 41 missing 0 bytes 161173743
+window 134030 voice 17786 actors 28 city 78 missing 0 bytes 161163787
+window 144031 voice 18766 actors 28 city 114 missing 0 bytes 161322435
+window 154038 voice 20138 actors 28 city 152 missing 0 bytes 161242611
+window 164053 voice 21585 actors 28 city 188 missing 0 bytes 161295297
+window 174054 voice 23076 actors 28 city 226 missing 0 bytes 161324381
+STATS84 slot=18 server=false members=29 zone=36 frames=4091 missing=0 ms=4958 heard=5011 gap=382 audio_gap=185 silent=0 expected=485882 delta=-144456 skipped=0 { "sent": 987, "played": 23768, "concealed": 0, "dropped": 810, "peak": 8, "shortened": 4129, "samples_removed": 198192 }
+RESULT84 true
+joined ms 2900 seat 8 leader 2
+window 10029 voice 1045 actors 29 city 32 missing 0 bytes 157976261
+window 20057 voice 2333 actors 29 city 68 missing 0 bytes 160293495
+window 30083 voice 3708 actors 29 city 104 missing 0 bytes 161362799
+window 40110 voice 5070 actors 29 city 139 missing 0 bytes 161388093
+window 50122 voice 6464 actors 29 city 176 missing 0 bytes 161301715
+window 60123 voice 7834 actors 29 city 213 missing 0 bytes 161423293
+window 70141 voice 9330 actors 29 city 251 missing 0 bytes 161294327
+window 80145 voice 10797 actors 29 city 288 missing 0 bytes 161449677
+window 90159 voice 12102 actors 29 city 325 missing 0 bytes 161252749
+window 100182 voice 13493 actors 29 city 362 missing 0 bytes 161413809
+recovered 4883 slot 8 coordinator 2
+window 113919 voice 14825 actors 28 city 4 missing 0 bytes 161156397
+window 123929 voice 16311 actors 28 city 41 missing 0 bytes 161202375
+window 133966 voice 17589 actors 28 city 78 missing 0 bytes 161150249
+window 143998 voice 18737 actors 28 city 114 missing 0 bytes 161302857
+window 154034 voice 20113 actors 28 city 152 missing 0 bytes 161182857
+window 164085 voice 21377 actors 28 city 188 missing 0 bytes 161201083
+window 174100 voice 22867 actors 28 city 226 missing 0 bytes 161281503
+STATS84 slot=8 server=false members=29 zone=36 frames=4104 missing=0 ms=4883 heard=4936 gap=231 audio_gap=226 silent=0 expected=485945 delta=-27876 skipped=0 { "sent": 974, "played": 23752, "concealed": 0, "dropped": 840, "peak": 8, "shortened": 4437, "samples_removed": 212976 }
+RESULT84 true
+joined ms 2966 seat 5 leader 2
+window 10014 voice 831 actors 29 city 32 missing 0 bytes 158038641
+window 20042 voice 2225 actors 29 city 68 missing 0 bytes 158102507
+window 30070 voice 3629 actors 29 city 104 missing 0 bytes 161348699
+window 40100 voice 4996 actors 29 city 139 missing 0 bytes 161395603
+window 50151 voice 6294 actors 29 city 176 missing 0 bytes 161331419
+window 60151 voice 7752 actors 29 city 213 missing 0 bytes 161444149
+window 70169 voice 9252 actors 29 city 251 missing 0 bytes 161311601
+window 80181 voice 10730 actors 29 city 288 missing 0 bytes 161416357
+window 90209 voice 11944 actors 29 city 325 missing 0 bytes 161338799
+window 100221 voice 13429 actors 29 city 362 missing 0 bytes 161448251
+recovered 4940 slot 5 coordinator 2
+window 113969 voice 14757 actors 28 city 4 missing 0 bytes 161152785
+window 123992 voice 16051 actors 28 city 41 missing 0 bytes 161082937
+window 134017 voice 17519 actors 28 city 78 missing 0 bytes 161190539
+window 144043 voice 18678 actors 28 city 114 missing 0 bytes 161263935
+window 154046 voice 20044 actors 28 city 152 missing 0 bytes 161237165
+window 164070 voice 21292 actors 28 city 188 missing 0 bytes 161252613
+window 174090 voice 22783 actors 28 city 226 missing 0 bytes 161299229
+STATS84 slot=5 server=false members=29 zone=36 frames=4079 missing=0 ms=4940 heard=4967 gap=304 audio_gap=325 silent=0 expected=487282 delta=-22842 skipped=0 { "sent": 989, "played": 23668, "concealed": 2, "dropped": 861, "peak": 8, "shortened": 4413, "samples_removed": 211824 }
+RESULT84 true
+joined ms 543 seat 27 leader 2
+window 10013 voice 1090 actors 29 city 32 missing 0 bytes 158012065
+window 20028 voice 2475 actors 29 city 68 missing 0 bytes 158099423
+window 30051 voice 3884 actors 29 city 103 missing 0 bytes 161315433
+window 40054 voice 5046 actors 29 city 139 missing 0 bytes 161369107
+window 50071 voice 6533 actors 29 city 176 missing 0 bytes 161265761
+window 60192 voice 8013 actors 29 city 214 missing 0 bytes 161424203
+window 70228 voice 9514 actors 29 city 251 missing 0 bytes 161292807
+window 80240 voice 10802 actors 29 city 288 missing 0 bytes 161436243
+window 90285 voice 12181 actors 29 city 325 missing 0 bytes 161313793
+window 100328 voice 13674 actors 29 city 363 missing 0 bytes 161430345
+recovered 4895 slot 27 coordinator 2
+window 113920 voice 14979 actors 28 city 4 missing 0 bytes 161128187
+window 123959 voice 16475 actors 28 city 41 missing 0 bytes 161197115
+window 133970 voice 17944 actors 28 city 78 missing 0 bytes 161169741
+window 144059 voice 19093 actors 28 city 114 missing 0 bytes 161316253
+window 154089 voice 20270 actors 28 city 152 missing 0 bytes 161189383
+window 164117 voice 21720 actors 28 city 189 missing 0 bytes 161356107
+window 174150 voice 23220 actors 28 city 226 missing 0 bytes 161330535
+STATS84 slot=27 server=false members=29 zone=36 frames=4116 missing=0 ms=4895 heard=4947 gap=236 audio_gap=255 silent=0 expected=494124 delta=-81694 skipped=0 { "sent": 792, "played": 24094, "concealed": 0, "dropped": 876, "peak": 8, "shortened": 4502, "samples_removed": 216096 }
+RESULT84 true
+joined ms 2846 seat 6 leader 2
+window 10020 voice 882 actors 29 city 32 missing 0 bytes 158044359
+window 20020 voice 2274 actors 29 city 68 missing 0 bytes 158123781
+window 30037 voice 3661 actors 29 city 103 missing 0 bytes 161334395
+window 40064 voice 5037 actors 29 city 139 missing 0 bytes 161402729
+window 50084 voice 6324 actors 29 city 176 missing 0 bytes 161247793
+window 60110 voice 7802 actors 29 city 213 missing 0 bytes 161464459
+window 70144 voice 9300 actors 29 city 251 missing 0 bytes 161287649
+window 80145 voice 10779 actors 29 city 288 missing 0 bytes 161404421
+window 90165 voice 11983 actors 29 city 325 missing 0 bytes 161379001
+window 100180 voice 13466 actors 29 city 362 missing 0 bytes 161403741
+recovered 4914 slot 6 coordinator 2
+window 113918 voice 14800 actors 28 city 4 missing 0 bytes 161050611
+window 123954 voice 16096 actors 28 city 41 missing 0 bytes 161141711
+window 133971 voice 17559 actors 28 city 78 missing 0 bytes 161185957
+window 144045 voice 18711 actors 28 city 114 missing 0 bytes 161247269
+window 154046 voice 20079 actors 28 city 152 missing 0 bytes 161245205
+window 164065 voice 21341 actors 28 city 188 missing 0 bytes 161213895
+window 174124 voice 22833 actors 28 city 226 missing 0 bytes 161301781
+STATS84 slot=6 server=false members=29 zone=36 frames=4101 missing=0 ms=4914 heard=4956 gap=226 audio_gap=332 silent=0 expected=487504 delta=-67112 skipped=0 { "sent": 988, "played": 23718, "concealed": 6, "dropped": 837, "peak": 8, "shortened": 4454, "samples_removed": 213792 }
+RESULT84 true
+joined ms 437 seat 30 leader 2
+window 10037 voice 1077 actors 29 city 32 missing 0 bytes 158021807
+window 20050 voice 2458 actors 29 city 68 missing 0 bytes 159220627
+window 30066 voice 3850 actors 29 city 103 missing 0 bytes 161363967
+window 40095 voice 5058 actors 29 city 139 missing 0 bytes 161348955
+window 50102 voice 6538 actors 29 city 176 missing 0 bytes 161287747
+window 60118 voice 8015 actors 29 city 213 missing 0 bytes 161499121
+window 70143 voice 9514 actors 29 city 251 missing 0 bytes 161296427
+window 80171 voice 10799 actors 29 city 288 missing 0 bytes 161372905
+window 90178 voice 12171 actors 29 city 325 missing 0 bytes 161335555
+window 100213 voice 13659 actors 29 city 362 missing 0 bytes 161438951
+recovered 4926 slot 30 coordinator 2
+window 113976 voice 14941 actors 28 city 4 missing 0 bytes 161119669
+window 124001 voice 16322 actors 28 city 41 missing 0 bytes 161152661
+window 134032 voice 17795 actors 28 city 78 missing 0 bytes 161190927
+window 144081 voice 18959 actors 28 city 114 missing 0 bytes 161290353
+window 154119 voice 20221 actors 28 city 152 missing 0 bytes 161160897
+window 164140 voice 21567 actors 28 city 189 missing 0 bytes 161350699
+window 174142 voice 23065 actors 28 city 226 missing 0 bytes 161330041
+STATS84 slot=30 server=false members=29 zone=36 frames=4101 missing=0 ms=4926 heard=4951 gap=252 audio_gap=135 silent=0 expected=491838 delta=-71304 skipped=0 { "sent": 768, "played": 23937, "concealed": 9, "dropped": 870, "peak": 8, "shortened": 4346, "samples_removed": 208608 }
+RESULT84 true
+joined ms 871 seat 20 leader 2
+window 10014 voice 1101 actors 29 city 32 missing 0 bytes 158003701
+window 20035 voice 2500 actors 29 city 68 missing 0 bytes 161294445
+window 30074 voice 3717 actors 29 city 104 missing 0 bytes 161329619
+window 40097 voice 5078 actors 29 city 139 missing 0 bytes 161384977
+window 50116 voice 6575 actors 29 city 176 missing 0 bytes 161296803
+window 60123 voice 8042 actors 29 city 213 missing 0 bytes 161479463
+window 70131 voice 9337 actors 29 city 251 missing 0 bytes 161252823
+window 80131 voice 10810 actors 29 city 288 missing 0 bytes 161438337
+window 90132 voice 12203 actors 29 city 325 missing 0 bytes 161285769
+window 100139 voice 13683 actors 29 city 362 missing 0 bytes 161367083
+recovered 4911 slot 20 coordinator 2
+window 113918 voice 14828 actors 28 city 4 missing 0 bytes 161127973
+window 123960 voice 16321 actors 28 city 41 missing 0 bytes 161191733
+window 134002 voice 17804 actors 28 city 78 missing 0 bytes 161192031
+window 144029 voice 18833 actors 28 city 114 missing 0 bytes 161212045
+window 154047 voice 20215 actors 28 city 152 missing 0 bytes 161220273
+window 164112 voice 21666 actors 28 city 188 missing 0 bytes 161305321
+window 174116 voice 23157 actors 28 city 226 missing 0 bytes 161313271
+STATS84 slot=20 server=false members=29 zone=36 frames=4096 missing=0 ms=4911 heard=4933 gap=295 audio_gap=159 silent=0 expected=485917 delta=-142316 skipped=0 { "sent": 952, "played": 23845, "concealed": 0, "dropped": 768, "peak": 8, "shortened": 4295, "samples_removed": 206160 }
+RESULT84 true
+joined ms 460 seat 28 leader 2
+window 10012 voice 1076 actors 29 city 32 missing 0 bytes 157985519
+window 20017 voice 2471 actors 29 city 68 missing 0 bytes 158045435
+window 30028 voice 3851 actors 29 city 103 missing 0 bytes 161296035
+window 40067 voice 5064 actors 29 city 139 missing 0 bytes 161300403
+window 50093 voice 6546 actors 29 city 176 missing 0 bytes 161218137
+window 60116 voice 8026 actors 29 city 213 missing 0 bytes 161458615
+window 70138 voice 9516 actors 29 city 251 missing 0 bytes 161208145
+window 80153 voice 10805 actors 29 city 288 missing 0 bytes 161284413
+window 90154 voice 12195 actors 29 city 325 missing 0 bytes 161316615
+window 100170 voice 13674 actors 29 city 362 missing 0 bytes 161339753
+recovered 4930 slot 28 coordinator 2
+window 113958 voice 14960 actors 28 city 4 missing 0 bytes 160998441
+window 123992 voice 16347 actors 28 city 41 missing 0 bytes 161134635
+window 134027 voice 17824 actors 28 city 78 missing 0 bytes 161125103
+window 144063 voice 18971 actors 28 city 114 missing 0 bytes 161263277
+window 154099 voice 20140 actors 28 city 152 missing 0 bytes 161169799
+window 164125 voice 21585 actors 28 city 189 missing 0 bytes 161324043
+window 174156 voice 23082 actors 28 city 226 missing 0 bytes 161252287
+STATS84 slot=28 server=false members=29 zone=36 frames=4098 missing=0 ms=4930 heard=4949 gap=546 audio_gap=201 silent=0 expected=491772 delta=-33788 skipped=0 { "sent": 746, "played": 23954, "concealed": 10, "dropped": 867, "peak": 8, "shortened": 4450, "samples_removed": 213600 }
+RESULT84 true
+joined ms 997 seat 16 leader 2
+window 10004 voice 1099 actors 29 city 32 missing 0 bytes 158022117
+window 20029 voice 2493 actors 29 city 68 missing 0 bytes 158066979
+window 30053 voice 3726 actors 29 city 103 missing 0 bytes 161315815
+window 40053 voice 5090 actors 29 city 139 missing 0 bytes 161320913
+window 50064 voice 6570 actors 29 city 176 missing 0 bytes 161242445
+window 60137 voice 8052 actors 29 city 214 missing 0 bytes 161440331
+window 70156 voice 9350 actors 29 city 251 missing 0 bytes 161247727
+window 80170 voice 10838 actors 29 city 288 missing 0 bytes 161362193
+window 90203 voice 12212 actors 29 city 325 missing 0 bytes 161319521
+window 100204 voice 13692 actors 29 city 362 missing 0 bytes 161357553
+recovered 4900 slot 16 coordinator 2
+window 113934 voice 14826 actors 28 city 4 missing 0 bytes 161030553
+window 123944 voice 16312 actors 28 city 41 missing 0 bytes 161183791
+window 133946 voice 17697 actors 28 city 78 missing 0 bytes 161099951
+window 143946 voice 18734 actors 28 city 114 missing 0 bytes 161228599
+window 153972 voice 20110 actors 28 city 151 missing 0 bytes 161186617
+window 163992 voice 21565 actors 28 city 188 missing 0 bytes 161215865
+window 174003 voice 22956 actors 28 city 225 missing 0 bytes 161281311
+STATS84 slot=16 server=false members=29 zone=36 frames=4146 missing=0 ms=4900 heard=4939 gap=262 audio_gap=329 silent=0 expected=485803 delta=-25924 skipped=0 { "sent": 989, "played": 23753, "concealed": 0, "dropped": 813, "peak": 8, "shortened": 4388, "samples_removed": 210624 }
+RESULT84 true
+joined ms 848 seat 22 leader 2
+window 10034 voice 1097 actors 29 city 32 missing 0 bytes 158010871
+window 20048 voice 2492 actors 29 city 68 missing 0 bytes 160214815
+window 30054 voice 3785 actors 29 city 103 missing 0 bytes 161248659
+window 40069 voice 5051 actors 29 city 139 missing 0 bytes 161396983
+window 50081 voice 6529 actors 29 city 176 missing 0 bytes 161325689
+window 60115 voice 8011 actors 29 city 213 missing 0 bytes 161479953
+window 70119 voice 9397 actors 29 city 251 missing 0 bytes 161202899
+window 80176 voice 10795 actors 29 city 288 missing 0 bytes 161416463
+window 90204 voice 12178 actors 29 city 325 missing 0 bytes 161336293
+window 100210 voice 13664 actors 29 city 362 missing 0 bytes 161404553
+recovered 4892 slot 22 coordinator 2
+window 113922 voice 14988 actors 28 city 4 missing 0 bytes 161048779
+window 123938 voice 16479 actors 28 city 41 missing 0 bytes 161135721
+window 134006 voice 17950 actors 28 city 78 missing 0 bytes 161185971
+window 144024 voice 18999 actors 28 city 114 missing 0 bytes 161286891
+window 154052 voice 20363 actors 28 city 152 missing 0 bytes 161240491
+window 164058 voice 21804 actors 28 city 188 missing 0 bytes 161306047
+window 174067 voice 23295 actors 28 city 226 missing 0 bytes 161297209
+STATS84 slot=22 server=false members=29 zone=36 frames=4099 missing=0 ms=4892 heard=4937 gap=302 audio_gap=228 silent=0 expected=494098 delta=73556 skipped=0 { "sent": 576, "played": 24182, "concealed": 0, "dropped": 804, "peak": 8, "shortened": 4378, "samples_removed": 210144 }
+RESULT84 true
+joined ms 1209 seat 14 leader 2
+window 10021 voice 1109 actors 29 city 32 missing 0 bytes 158042857
+window 20027 voice 2336 actors 29 city 68 missing 0 bytes 160200371
+window 30041 voice 3713 actors 29 city 103 missing 0 bytes 161338929
+window 40041 voice 5082 actors 29 city 139 missing 0 bytes 161337057
+window 50057 voice 6569 actors 29 city 176 missing 0 bytes 161304471
+window 60098 voice 7846 actors 29 city 213 missing 0 bytes 161381319
+window 70134 voice 9339 actors 29 city 251 missing 0 bytes 161244499
+window 80143 voice 10827 actors 29 city 288 missing 0 bytes 161447031
+window 90171 voice 12201 actors 29 city 325 missing 0 bytes 161333839
+window 100178 voice 13487 actors 29 city 362 missing 0 bytes 161363649
+recovered 4918 slot 14 coordinator 2
+window 113922 voice 14820 actors 28 city 4 missing 0 bytes 161163583
+window 123971 voice 16313 actors 28 city 41 missing 0 bytes 161193913
+window 133989 voice 17696 actors 28 city 78 missing 0 bytes 161115249
+window 144049 voice 18741 actors 28 city 114 missing 0 bytes 161241743
+window 154055 voice 20098 actors 28 city 152 missing 0 bytes 161235409
+window 164092 voice 21554 actors 28 city 188 missing 0 bytes 161250205
+window 174123 voice 22847 actors 28 city 226 missing 0 bytes 161292555
+STATS84 slot=14 server=false members=29 zone=36 frames=4089 missing=0 ms=4918 heard=4992 gap=252 audio_gap=157 silent=0 expected=485757 delta=-74730 skipped=0 { "sent": 987, "played": 23727, "concealed": 0, "dropped": 843, "peak": 8, "shortened": 4132, "samples_removed": 198336 }
+RESULT84 true
+joined ms 5659 seat 2 leader 2
+window 10031 voice 1002 actors 29 city 32 missing 0 bytes 158011181
+window 20032 voice 2387 actors 29 city 68 missing 0 bytes 158124343
+window 30043 voice 3800 actors 29 city 103 missing 0 bytes 161335125
+window 40100 voice 5163 actors 29 city 139 missing 0 bytes 161357847
+window 50139 voice 6466 actors 29 city 176 missing 0 bytes 161303495
+window 60155 voice 7928 actors 29 city 214 missing 0 bytes 161446231
+window 70200 voice 9428 actors 29 city 251 missing 0 bytes 161254421
+window 80218 voice 10903 actors 29 city 288 missing 0 bytes 161415397
+window 90236 voice 12085 actors 29 city 325 missing 0 bytes 161314729
+window 100273 voice 13575 actors 29 city 362 missing 0 bytes 161446523
+recovered 4986 slot 2 coordinator 2
+window 114033 voice 14913 actors 28 city 0 missing 0 bytes 161402111
+window 124082 voice 16205 actors 28 city 0 missing 0 bytes 161613711
+window 134083 voice 17675 actors 28 city 0 missing 0 bytes 161505055
+window 144100 voice 18810 actors 28 city 0 missing 0 bytes 161700139
+window 154112 voice 20058 actors 28 city 0 missing 0 bytes 161535767
+window 164130 voice 21404 actors 28 city 0 missing 0 bytes 161738113
+window 174146 voice 22901 actors 28 city 0 missing 0 bytes 161629903
+STATS84 slot=2 server=true members=29 zone=36 frames=3998 missing=0 ms=4986 heard=5022 gap=707 audio_gap=349 silent=0 expected=489551 delta=297586 skipped=0 { "sent": 922, "played": 23777, "concealed": 0, "dropped": 864, "peak": 8, "shortened": 4173, "samples_removed": 200304 }
+RESULT84 true
+joined ms 943 seat 17 leader 2
+window 10007 voice 1033 actors 29 city 32 missing 0 bytes 158017273
+window 20025 voice 2423 actors 29 city 68 missing 0 bytes 158152249
+window 30060 voice 3652 actors 29 city 103 missing 0 bytes 161318013
+window 40067 voice 5016 actors 29 city 139 missing 0 bytes 161396385
+window 50087 voice 6501 actors 29 city 176 missing 0 bytes 161257941
+window 60139 voice 7978 actors 29 city 213 missing 0 bytes 161449595
+window 70145 voice 9276 actors 29 city 251 missing 0 bytes 161256007
+window 80154 voice 10743 actors 29 city 288 missing 0 bytes 161414815
+window 90202 voice 12157 actors 29 city 325 missing 0 bytes 161346153
+window 100226 voice 13639 actors 29 city 362 missing 0 bytes 161378029
+recovered 4909 slot 17 coordinator 2
+window 113974 voice 14781 actors 28 city 4 missing 0 bytes 161098545
+window 124005 voice 16271 actors 28 city 41 missing 0 bytes 161121685
+window 134065 voice 17755 actors 28 city 78 missing 0 bytes 161187855
+window 144174 voice 18728 actors 28 city 114 missing 0 bytes 161338073
+window 154205 voice 20118 actors 28 city 152 missing 0 bytes 161236015
+window 164217 voice 21558 actors 28 city 189 missing 0 bytes 161332197
+window 174226 voice 22943 actors 28 city 226 missing 0 bytes 161277429
+STATS84 slot=17 server=false members=29 zone=36 frames=4096 missing=0 ms=4909 heard=4946 gap=245 audio_gap=214 silent=0 expected=485892 delta=-69668 skipped=0 { "sent": 980, "played": 23717, "concealed": 4, "dropped": 825, "peak": 8, "shortened": 4269, "samples_removed": 204912 }
+RESULT84 true
+joined ms 2921 seat 7 leader 2
+window 10029 voice 1041 actors 29 city 32 missing 0 bytes 157963541
+window 20059 voice 2332 actors 29 city 68 missing 0 bytes 160300061
+window 30094 voice 3728 actors 29 city 104 missing 0 bytes 161349909
+window 40163 voice 5106 actors 29 city 139 missing 0 bytes 161384701
+window 50183 voice 6493 actors 29 city 177 missing 0 bytes 161322673
+window 60189 voice 7856 actors 29 city 213 missing 0 bytes 161428371
+window 70214 voice 9363 actors 29 city 251 missing 0 bytes 161271811
+window 80223 voice 10836 actors 29 city 288 missing 0 bytes 161430717
+window 90242 voice 12116 actors 29 city 325 missing 0 bytes 161299011
+window 100266 voice 13517 actors 29 city 362 missing 0 bytes 161379603
+recovered 4987 slot 7 coordinator 2
+window 114046 voice 14855 actors 28 city 5 missing 0 bytes 161136929
+window 124106 voice 16142 actors 28 city 42 missing 0 bytes 161259485
+window 134138 voice 17618 actors 28 city 79 missing 0 bytes 161177543
+window 144251 voice 18761 actors 28 city 115 missing 0 bytes 161383691
+window 154258 voice 20131 actors 28 city 152 missing 0 bytes 161232101
+window 164273 voice 21396 actors 28 city 189 missing 0 bytes 161316951
+window 174297 voice 22893 actors 28 city 226 missing 0 bytes 161300929
+STATS84 slot=7 server=false members=29 zone=36 frames=4072 missing=0 ms=4987 heard=5006 gap=266 audio_gap=210 silent=0 expected=485615 delta=-51102 skipped=0 { "sent": 986, "played": 23744, "concealed": 0, "dropped": 831, "peak": 8, "shortened": 4386, "samples_removed": 210528 }
+RESULT84 true
+exit=0

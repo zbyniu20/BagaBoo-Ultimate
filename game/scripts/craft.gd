@@ -14,7 +14,7 @@ static func material(style:int):
 		if style<0: mat.shader=preload("res://scripts/enamel31.gdshader")
 		else:
 			mat.shader=preload("res://scripts/patina.gdshader")
-			mat.set_shader_parameter("patina",preload("res://assets/patina.png"))
+			mat.set_shader_parameter("patina",preload("res://assets/fibres64.png"))
 			mat.set_shader_parameter("surface",style)
 		painted[key]=mat
 	return painted[key]
@@ -25,29 +25,6 @@ static func layer(color:String,region:int)->int:
 	if color in ["582337","3c3444","46556b","51262f","472d42"]: return 3
 	if color in ["603f34","492d2d","905038","873845","60263c","524239","3e162d","253346"] or region in [1,4]: return 1
 	return 0
-
-static func station(w):
-	# A radial iron roof, copper rings, lamps and an inlaid platform edge.
-	for j in 28:
-		var a:=TAU*j/28
-		var b:=TAU*(j+1)/28
-		var d:=Vector3(sin(a),0,cos(a))
-		var e:=Vector3(sin(b),0,cos(b))
-		for ring in [1.73,3.85,5.63]:
-			var h:float=6.7-ring*.48
-			Beam.beam(w,d*ring+Vector3.UP*h,e*ring+Vector3.UP*h,.106,BRASS if ring<2. else DARK)
-		Beam.beam(w,d*1.74+Vector3.UP*5.87,d*5.65+Vector3.UP*4.,.082,IRON)
-		if j%2==0:
-			Beam.beam(w,d*4.85+Vector3.UP*4.34,d*4.85+Vector3.UP*3.25,.04,BRASS)
-			w.block(d*4.85+Vector3.UP*3.16,Vector3(.34,.21,.34),BRASS,"roof")
-			w.block(d*4.85+Vector3.UP*3.03,Vector3.ONE*.2,"fff6ac","gem")
-			w.block(d*5.63+Vector3.UP*1.97,Vector3(.19,4.,.19),IRON,"pole")
-		else:
-			var p:=d*3.38+Vector3.UP*.024
-			Beam.beam(w,p,e*3.38+Vector3.UP*.024,.035,"c57947")
-	for i in 12:
-		var a:=i*TAU/12
-		w.block(Vector3(1.28*sin(a),.024,1.28*cos(a)),Vector3(.065,.012,.22),"ffbf57","box",Vector3(0,a,0))
 
 static func trail(w,walk):
 	var id:int=walk.stage_id

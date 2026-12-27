@@ -38,6 +38,7 @@ func open(app):
 		w.block(Vector3((k-6)*2.1,h,-12),Vector3(2.1,.11,3.1),TONES[k%4])
 	w.block(Vector3(1.5,3.7,-5.),Vector3(7,.94,.13),"5a456c")
 	w.block(EXIT+Vector3.UP*.03,Vector3(1.68,.06,1.68),BLUE,"pole")
+	preload("res://scripts/districts53.gd").new(w).halls(true)
 	w.bake()
 	w.light("ffdeae")
 	souvenir=w.ink.shape(w,TOKEN+Vector3.UP,Vector3(.72,1.13,.72),GOLD,"gem")

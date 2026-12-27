@@ -23,14 +23,10 @@ func plate(x: float, y: float, w: float, h: float, color: String, depth: float):
 
 func _ready():
 	add_child(board)
-	plate(0,0,2.38,1.42,"0c1624",0)
-	plate(0,.554,2.38,.21,"16344a",.01)
-	plate(0,-.55,2.38,.006,"31485c",.01)
-	plate(0,.708,2.38,.012,"69dcc9",.01)
-	for x in [-1,1]:
-		for y in [-1,1]:
-			plate(x*1.155,y*.643,.013,.089,"ce9057",.012)
-			plate(x*1.107,y*.687,.108,.009,"ce9057",.012)
+	var ticket=plate(0,0,2.38,1.42,"ffffff",0)
+	ticket.material_override.albedo_texture=preload("res://assets/ticket64.svg")
+	focus_tile=plate(0,0,1.01,.14,"135354",.026)
+	focus_tile.hide()
 	for x in [-1,1]:
 		for i in 5:
 			var bar = plate(x*(1.09-i*.041),.554,.014,.026,"39d5bc",.02)
@@ -57,6 +53,9 @@ func _ready():
 
 var split:=false
 func show_text(lines: Array, panel: bool,store:=false,typing:=false):
+	if panel:
+		fade_line(3,1.)
+		fade_line(4,1.)
 	if grid: grid.visible=typing
 	if store!=split:
 		split=store
@@ -121,10 +120,12 @@ func fit(label:Label3D,text:String,paragraph:bool):
 
 # A compact destination board, updated only when focus or language changes.
 var entries:=[]
+var focus_tile:MeshInstance3D
 var selected:=-1
 var previous:=[]
 func categories(items:Array,focus:int):
 	if items.is_empty():
+		focus_tile.hide()
 		if selected>=0:
 			for tag in entries: tag.hide()
 			selected=-1
@@ -142,6 +143,10 @@ func categories(items:Array,focus:int):
 			entries.append(tag)
 	previous=items
 	selected=focus
+	focus_tile.visible=focus>=0 and focus<6
+	if focus_tile.visible:
+		var chosen=entries[focus].position
+		focus_tile.position=Vector3(chosen.x*1.022,chosen.y*1.022,-1.824)
 	for i in 6:
 		var tag=entries[i]
 		tag.show()
@@ -200,3 +205,12 @@ func show_keys(items:Array,focus:int,columns:int,dial:=false):
 		if i==focus:
 			highlight.position.x=key.position.x
 			highlight.position.y=key.position.y
+
+# Both parts of a hint leave together. An empty line is removed in show_text
+# so the renderer does not keep drawing invisible text.
+func fade_line(index:int,opacity:float):
+	var tag:Label3D=labels[index]
+	if is_equal_approx(tag.modulate.a,opacity): return
+	tag.modulate.a=opacity
+	tag.outline_modulate.a=opacity
+	strips[index].material_override.albedo_color=Color("071223db")*Color(1.,1.,1.,opacity)

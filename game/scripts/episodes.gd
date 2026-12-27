@@ -99,6 +99,8 @@ func setup(w,app):
 			w.block(Vector3(0,2.+i*1.59,-20.88),Vector3(.53,.87,.09),GOLD)
 	elif chapter==1:
 		for i in 22: w.block(Vector3(0,.026,-2-i),Vector3(10,.04,.16),"8b6656")
+	preload("res://scripts/districts53.gd").new(w).episode(chapter)
+	preload("res://scripts/rooms64.gd").crest(w,["Diver","Reel","Valve"][chapter],6.82,-19.,4.51,tint)
 	w.bake()
 	marker=w.ink.shape(w,Vector3.ZERO,Vector3(.48,.54,.48),BLUE,"roof")
 	marker.rotation.z=PI

@@ -64,17 +64,18 @@ func eyewitness(app)->int:
 			return a.i
 	return -1
 
-func report(app,amount:int):
+func report(app,amount:int,subject=null):
 	var c=app.city
 	var old:=level
 	level=mini(3,level+amount)
-	last=c.pos
+	last=c.pos if subject==null else subject
 	seen=true
 	search=0.
 	cooldown=5.
 	flash=2.2
-	c.busy34=true
-	app.street.night.pin(-1)
+	if subject==null:
+		c.busy34=true
+		app.street.night.pin(-1)
 	var cross:=Route.point(Route.tile(last))
 	for i in range(mini(2,old),mini(2,level)):
 		var n=cars[i].body
@@ -115,6 +116,11 @@ func tick(app,dt:float):
 			witness=eyewitness(app)
 			if witness>=0 or (level>0 and seen): report(app,1)
 	if level==0: return
+	var outcome=pursue81(app,c,dt)
+	if outcome: finish(app,outcome==1)
+
+func pursue81(app,c,dt:float)->int:
+	var p:Vector3=c.pos
 	elapsed+=dt
 	seen=false
 	var near:=false
@@ -140,15 +146,15 @@ func tick(app,dt:float):
 			var pulse:=0. if app.setting("quiet_effects") else .05*sin(elapsed*5.+k*PI)
 			unit.bar[k].scale.y=.21+pulse
 		unit.rig.pos=n.position
-		unit.rig.flooded=c.flooded
+		unit.rig.flooded=app.city.flooded
 		var goal:=last
 		if i==1 and seen and not c.foot and absf(c.speed)>1.:
 			var predicted:=Route.point(Route.tile(p+Vector3.FORWARD.rotated(Vector3.UP,c.yaw)*c.speed*1.65))
-			if Coast.passage(predicted,false,c.flooded): goal=predicted
+			if Coast.passage(predicted,false,app.city.flooded): goal=predicted
 		if not Coast.sight(n.position,goal): goal=unit.nav.next(unit.rig,goal)
 		var next:Vector3=n.position.move_toward(goal,(3.8+level*.69+i*.5)*dt)
 		if p.distance_to(next)<2. and n.position.distance_to(p)<2.2: continue
-		if unit.rig.clearance(next,n.rotation.y) and Coast.passage(next,false,c.flooded):
+		if unit.rig.clearance(next,n.rotation.y) and Coast.passage(next,false,app.city.flooded):
 			n.rotation.y=atan2(n.position.x-next.x,n.position.z-next.z)
 			n.position=next
 		else:
@@ -156,8 +162,9 @@ func tick(app,dt:float):
 			var retreat:Vector3=n.position.move_toward(center,dt*3.)
 			if unit.rig.clearance(retreat,n.rotation.y): n.position=retreat
 	contact=contact+dt if near else 0.
-	if contact>=2.6: finish(app,true)
-	elif search>=4.+level*2.: finish(app,false)
+	if contact>=2.6: return 1
+	if search>=4.+level*2.: return 2
+	return 0
 
 func hint()->String:
 	var stars:="★".repeat(level)+"  "

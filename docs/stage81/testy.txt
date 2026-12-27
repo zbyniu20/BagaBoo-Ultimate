@@ -1,0 +1,170 @@
+OK academy28
+OK action_map
+OK approach35
+OK arcade
+OK arena80
+OK art53
+OK art64
+OK cellars35
+OK charts80
+OK check
+OK city33
+OK city65
+OK city81
+OK coast
+OK collection
+OK continuity
+OK contracts33
+OK controls_qa
+OK crossing
+OK decisions22
+OK deep52
+OK discovery
+OK districts33
+OK driving
+OK edge64
+OK editor
+OK expansion
+OK first_install
+OK games22
+OK gorilla
+OK grapple
+OK guide65
+OK harbor_xr
+OK haunt
+OK input80
+OK journey
+OK key_entry_qa
+OK languages
+OK life34
+OK lights
+OK loops80
+OK map27
+OK motion_body
+OK night_wire
+OK nightfall31
+OK order27
+OK pier
+OK play80
+OK playground
+OK port22
+OK progression
+OK quay
+OK retry29
+OK ride33
+OK rites
+OK routes
+OK routes35
+OK safety
+OK save29
+OK scenes27
+OK session
+OK signal
+OK skyline32
+OK spatial_qa
+OK streets34
+OK style28
+OK tide
+OK tracking66
+OK ultimate
+OK undertow22
+OK variety81
+OK vault
+OK voyage80
+OK whisper
+OK world29
+OK xr33
+OK xr34
+
+Ponowny test po poprawkach
+OK city81
+OK life34
+OK port22
+OK variety81
+OK xr34
+
+Godot 4.8 · tools/check81.sh, kopia bez importów
+Audio bank verified true
+Charts 1871/1871
+VOYAGE 1137/1137
+ARENA 203/203
+LOOPS 652/652
+INPUT 8/8
+PLAY 22/22
+CITY81 964/964
+VARIETY81 821/821
+WAVES QUEST 1083/1083
+exit=0
+
+tools/quest_lab.sh · wybór wyników lokalnych przed ostatecznym testem zapisu lakieru i resetu ładunku
+PASS English online pl 10/10
+PASS English online de 10/10
+Relay matrix 40/40
+Relay events 8/8, failures 0
+PASS A/B 520/520
+SHIFT24 checks 157176/157176 virtual_ms 11298000 finished 375 bytes 1582644 wall_ms 450 delta_bytes 14248
+FIELD26 774645/774645 scenarios 24 virtual_seconds 7200
+PASS 20 cycles offer/expiry/retry/cancel/overflow
+PASS roster ordering, offer callbacks, eviction, capacity, host loss (doubles only)
+PASS probe state and precision
+PASS voice lifecycle (local doubles only)
+PASS English solo pl 8/8
+PASS English solo de 8/8
+PASS probe 20/20
+PASS English diagnostic pl 9/9
+PASS English diagnostic de 9/9
+exit=0
+
+QUEST_SHIFT24=1 · końcowe próby lokalne UDP z zapisem koloru i rozszerzeniem pakietów
+RADIO23 SHIFT24 [1, 3, 4, 4, 24, 0, 4, 13856, true, true, 30, 18189, -1, "network", 18089] result 0
+RADIO23 SHIFT24 [2, 3, 4, 4, 24, 0, 4, 13870, true, true, 30, 18191, -1, "network", 18114] result 0
+RADIO23 SHIFT24 [3, 3, 4, 4, 24, 0, 4, 13860, true, true, 30, 18202, -1, "network", 17977] result 0
+N 3 wall_s 20.58 cpu_s 19.13
+RADIO23 SHIFT24 [1, 6, 4, 4, 24, 0, 4, 17676, true, true, 30, 22060, -1, "network", 22108] result 0
+RADIO23 SHIFT24 [2, 6, 4, 4, 24, 0, 4, 17682, true, true, 30, 22076, -1, "network", 22002] result 0
+RADIO23 SHIFT24 [3, 6, 4, 4, 24, 0, 4, 17681, true, true, 30, 22073, -1, "network", 21812] result 0
+RADIO23 SHIFT24 [4, 6, 4, 4, 24, 0, 4, 17683, true, true, 30, 22080, -1, "network", 21953] result 0
+RADIO23 SHIFT24 [5, 6, 4, 4, 24, 0, 4, 17684, true, true, 30, 22077, -1, "network", 21644] result 0
+RADIO23 SHIFT24 [6, 6, 4, 4, 24, 0, 4, 17669, true, true, 30, 22062, -1, "network", 22178] result 0
+OVERFLOW23 simulated full result 0
+N 6 wall_s 24.48 cpu_s 48.62
+exit=0
+
+Godot 4.8 · Mesa llvmpipe · 1280 × 720 · zrzuty, bez sprzętowego V-Sync
+Arena01 draws 26 primitives 32340
+Arena02 draws 26 primitives 27664
+Arena03 draws 22 primitives 15720
+Arena04 draws 26 primitives 21720
+Arena05 draws 24 primitives 18024
+Arena06 draws 26 primitives 29608
+Arena07 draws 22 primitives 15624
+Arena08 draws 24 primitives 16536
+Arena09 draws 24 primitives 16752
+Arena10 draws 26 primitives 26524
+Arena11 draws 24 primitives 16856
+Arena12 draws 26 primitives 19200
+Auto12 draws 31 primitives 32148
+Auto13 draws 31 primitives 32348
+Auto14 draws 31 primitives 32184
+Auto15 draws 31 primitives 32172
+Auto16 draws 31 primitives 32376
+Auto17 draws 31 primitives 32160
+Auto18 draws 30 primitives 36950
+Auto19 draws 30 primitives 37150
+Auto20 draws 30 primitives 36986
+Auto21 draws 30 primitives 36986
+Auto22 draws 31 primitives 37690
+Auto23 draws 31 primitives 37474
+Auto24 draws 39 primitives 38014
+Auto25 draws 39 primitives 38238
+Auto26 draws 39 primitives 38074
+Auto27 draws 39 primitives 38086
+Auto28 draws 39 primitives 38030
+Auto29 draws 39 primitives 38050
+Garage draws 103 primitives 50442
+Operations draws 87 primitives 48218
+Lock draws 97 primitives 46874
+City draws 79 primitives 41262
+Medic draws 31 primitives 32760
+FRAMES81 50/50
+PLAY 36/36

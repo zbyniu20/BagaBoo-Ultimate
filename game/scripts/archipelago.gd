@@ -70,6 +70,24 @@ func hand(parent: Node3D, side: float, color: String) -> Node3D:
 	shape(palm,Vector3(0,0,.055),Vector3(.14,.04,.113),BRASS,"pole").rotation.x = PI/2
 	shape(palm,Vector3(0,.041,.013),Vector3(.106,.022,.09),TEAL,"gem")
 	for k in 3: shape(palm,Vector3(.035*(k-1),.052,.014),Vector3(.009,.009,.05),MINT)
+	for s in [-1,1]:
+		shape(palm,Vector3(.063*s,.022,.059),Vector3(.021,.022,.027),"ce9955","gem")
+	shape(palm,Vector3(0,.02,.093),Vector3(.128,.067,.039),"302437","pole").rotation.x=PI/2
+	# The cuff is one cached mesh. Keep all original fingertip indices for flex().
+	var cuff=Node3D.new()
+	palm.add_child(cuff)
+	for z in [.038,.074]:
+		shape(cuff,Vector3(0,0,z),Vector3(.149,.006,.118),"815333","pole").rotation.x=PI/2
+	for s in [-1,1]:
+		shape(cuff,Vector3(.058*s,.031,.05),Vector3(.016,.017,.05),"cf8a4b")
+		for i in 3: shape(cuff,Vector3(.056*s,.042,.034+.016*i),Vector3(.006,.006,.007),CREAM,"gem")
+		shape(cuff,Vector3(.044*s,-.038,-.012),Vector3(.036,.024,.062),"613f40","gem")
+	# Raised leather seams and a brass compass bezel share one surface.
+	for s in [-1,1]:
+		shape(cuff,Vector3(.048*s,.044,.008),Vector3(.006,.009,.067),"ffcc7c").rotation.y=-s*.12
+		for j in 4:
+			shape(cuff,Vector3(.025*s,.048,.045+j*.01),Vector3(.033,.007,.004),"be8256").rotation.y=-s*.42
+	combine(cuff,"operator-cuff64")
 	return palm
 
 func flex(palm: Node3D,strength: float,index_curl:=-1.):
@@ -157,7 +175,25 @@ func _ready() -> void:
 	pulse = hand(self,-1,MINT)
 	pulse.position = Rules.LEFT + Vector3.UP*.15
 	pulse.hide()
+	# Bell pavilion and nautical pennants outside the two tutorial platforms.
+	for s in [-1,1]:
+		shape(self,Vector3(s*1.17,4.17,-6.8),Vector3(.153,1.42,.156),WOOD).rotation.z=-.76*s
+		for i in 9:
+			var x=s*(2.09+.49*i)
+			var y=4.26-.54*sin(.422*i)
+			shape(self,Vector3(x,y,-7.42),Vector3(.54,.048,.048),WOOD).rotation.z=-.46*s*cos(.422*i)
+			shape(self,Vector3(x,y-.23,-7.42),Vector3(.411,.461,.076),[TEAL,CREAM,CORAL][i%3],"roof").rotation.z=PI
+		for z in [0,-8.1]:
+			for j in 4:
+				shape(self,Vector3(s*1.84,.01,z+1.66-j*1.14),Vector3(.096,.019,.36),CREAM).rotation.y=.63*s
 	batch_tower()
+	var library=preload("res://scripts/props64.gd")
+	var lights=[]
+	for s in [-1,1]:
+		for z in [-6.31,-8.66]:
+			lights.append(library.place(Vector3(2.53*s,3.55,z),.89))
+	library.repeat(self,"Lantern",lights)
+	library.show_piece(self,"Compass",Vector3(0,4.98,-6.59),.85)
 
 # Group repeated static pieces while keeping pads, beat indicators and moving
 # scenery as independent objects. Use their original materials, including glow.

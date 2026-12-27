@@ -6,6 +6,7 @@ const LIFT:=Vector3(4,0,0)
 const STAMP:=Vector3(0,0,-4)
 const DIAL:=Vector3(-3,4,0)
 const TRAM:=Vector3(0,4,-3.8)
+const BROKER=Vector3(2.6,4.,2.8)
 var dial:Node3D
 var shell
 var district:=0
@@ -111,6 +112,27 @@ func start(app,address:Vector3,type:int):
 		if address in app.street.life.blocks.homes:
 			cellar=preload("res://scripts/cellar35.gd").new()
 			cellar.build(w,district,hue,journal)
+	preload("res://scripts/districts53.gd").new(w).halls(false)
+	var art=preload("res://scripts/props64.gd")
+	var marks=[]
+	for x in [-3.88,3.88]:
+		w.block(Vector3(x,1.46,-5.36),Vector3(1.44,1.28,.074),DARK)
+		for y in [.85,2.07]:
+			w.block(Vector3(x,y,-5.303),Vector3(1.46,.043,.074),GOLD)
+		marks.append(art.place(Vector3(x,1.45,-5.18),.76))
+	art.repeat(w,["Reel","Valve","Pear","Spool","Chronos","Masque","Compass","Codex","Diver"][district],marks)
+	# Rooftop courier and counter, baked with the district meshes.
+	var base80=BROKER+Vector3.BACK*1.5
+	w.block(base80+Vector3(0,.82,-.68),Vector3(1.94,.97,.45),DARK)
+	w.block(base80+Vector3(0,1.32,-.68),Vector3(2.04,.08,.56),GOLD)
+	w.block(base80+Vector3.UP*1.23,Vector3(.68,.81,.52),hue,"gem")
+	w.block(base80+Vector3.UP*1.84,Vector3(.77,.68,.59),DARK,"gem")
+	w.block(base80+Vector3.UP*2.15,Vector3(.86,.12,.8),hue,"pole")
+	for side in [-1,1]:
+		w.block(base80+Vector3(side*.164,1.9,-.278),Vector3(.118,.09,.06),GOLD)
+		w.block(base80+Vector3(side*.43,1.42,-.57),Vector3(.23,.18,.21),hue,"gem")
+		w.block(base80+Vector3(side*1.,1.43,.34),Vector3(.088,2.9,.088),DARK)
+	w.block(base80+Vector3(0,2.85,-.13),Vector3(2.36,.16,1.47),hue)
 	w.bake()
 	w.light("ffdeae")
 	souvenir=w.ink.shape(w,STAMP+Vector3.UP*1.27,Vector3(.54,.87,.54),GOLD,"gem")
@@ -211,7 +233,31 @@ func contract_room(app)->bool:
 	var board=app.street.board
 	return wing and board.step==board.SEARCH and board.address==wing.address
 
+func courier80(app,use:bool):
+	var day=int(Time.get_unix_time_from_system()/86400)
+	var target=int(journal.data.get("post80",-1))
+	if journal.data.get("done80",-1)==day: return app.line("Dostawa dnia ✓","Daily delivery ✓")
+	var accept=target<0
+	if accept: target=(district+1+posmod(day+district*3,8))%9
+	var name80=Coast.NAMES[target][int(app.english)]
+	var worth=90+15*app.street.life.blocks.tier(journal,district)
+	var text80=("A  •  " if accept or district==target else "")+("→ "+name80 if accept or target!=district else app.line("Oddaj paczkę","Deliver parcel"))+"  +$"+str(worth)
+	if use and (accept or target==district):
+		var snap=journal.snapshot(app.city)
+		if accept: journal.data.post80=target
+		else:
+			journal.data.done80=day
+			journal.data.post80=-1
+			journal.data.marks["post80_"+str(district)]=true
+			app.city.coins+=worth
+		if journal.commit(snap,app.city):
+			app.sound.ring(3,pos)
+			app.notice("Dostawa  "+name80,"Delivery  "+name80)
+	return text80
 func action(app):
+	if roof and pos.distance_to(BROKER)<1.17:
+		courier80(app,true)
+		return
 	if cellar and cellar.inside:
 		cellar.use(self,app)
 		return
@@ -300,6 +346,7 @@ func info(app)->Array:
 	elif wing and not roof and f<0: hint+="   ←  "+app.line("Zaplecze","Back rooms")
 	if contract_room(app) and not roof and pos.x>=-4.7 and f!=74:
 		hint="←  "+app.line("Zaplecze • włącz zasilanie i odzyskaj dokumenty","Back rooms • restore power and recover the files")
+	if roof and pos.distance_to(BROKER)<1.17: hint=courier80(app,false)
 	var title:=Txt.t(73) if roof else Txt.t(67+style)
 	if hideout and not roof: title=app.street.night.T.t("base")+"   %d / 10"%journal.total("undertow")
 	if cellar and not roof and pos.distance_to(cellar.LIFT)<.95: hint="A / SPACE   ↓   "+cellar.TRAVEL.t(cellar.NAMES[district])

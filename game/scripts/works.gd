@@ -47,6 +47,7 @@ func light(tint: String):
 	glow=Color(tint)
 	lantern.light_color=glow
 	lantern.light_energy=1.34
+	lantern.omni_attenuation=1.26
 	lantern.omni_range=6.2
 	lantern.position=Vector3(0,2.7,-1.7)
 	lantern.shadow_enabled=cast_shadows
@@ -57,8 +58,9 @@ func animate(stamp: float, at: Vector3, gentle:=false):
 	lantern.light_energy=1.34 if gentle else 1.34+.14*sin(stamp*3)+.04*sin(stamp*13)
 	if station:
 		if gentle: return
-		station.pulse.rotation.z=-stamp
-		station.pulse.position=Vector3(.65*sin(stamp),3.7+.65*cos(stamp),-5.24)
+		var sweep:=fmod(stamp,60.)*TAU/60.
+		station.pulse.rotation.z=-sweep
+		station.pulse.position=Vector3(.57*sin(sweep),3.7+.57*cos(sweep),-5.24)
 	else: lantern.position=at+Vector3(0,2.4,.3)
 
 func solid(at:Vector3,dims:Vector3,col:String,kind:="box",angles:=Vector3.ZERO):
@@ -124,13 +126,16 @@ func bake():
 
 func moon(world: int, walk=null):
 	var col: String = PALETTE[world]
-	block(Vector3(9,9,-35),Vector3.ONE*7.7,"fff6ac","gem")
+	preload("res://scripts/observatory65.gd").moon(self,world)
 	for i in 40:
 		var a := i*TAU/40
 		var p := Vector3(sin(a)*29,-3,cos(a)*29-11)
 		if walk and walk.near_path(Vector3(p.x,0,p.z),3.7): continue
 		if walk and walk.basin and (walk.basin.gallery.contains(p,2.7) or walk.basin.inside(p)): continue
 		var h := 4+fposmod(44.3*i,15)
+		if walk:
+			preload("res://scripts/districts53.gd").new(self,p,a+PI).skyline(world,i,h)
+			continue
 		block(p,Vector3(3,h,3),BLACK)
 		if i%3==0:
 			for floor_id in 3:
@@ -140,36 +145,26 @@ func moon(world: int, walk=null):
 			block(p+Vector3.UP*(h*.5+2),Vector3(.09,4,.09),BLACK)
 			block(p+Vector3.UP*(h*.5+4),Vector3.ONE*.2,RED,"gem")
 
-func hub(style: int,en:=0,journal=null):
+func hub(style: int,en:=0,journal=null,defer_bake:=false):
 	if journal: preload("res://scripts/lanterns.gd").trophies(self,journal)
 	light("ffe099")
 	station=preload("res://scripts/terminal.gd").new()
 	station.build(self,en)
-	Craft.station(self)
+	preload("res://scripts/scenography53.gd").new(self).concourse()
+	preload("res://scripts/atelier52.gd").station(self)
+	preload("res://scripts/rooms64.gd").lobby(self)
 	moon(style)
 	var tone: String = PALETTE[style]
 	for i in 35:
 		block(Vector3(0,-.12,3-i*.32),Vector3(14,.24,.31),tone if i%4==0 else "253346")
-	for x in [-1,1]:
-		for i in range(-2,4):
-			var p := Vector3(x*4.8,0,-2*i)
-			block(p+Vector3.UP*2.7,Vector3(.3,5.4,.28),BLACK)
-			block(p+Vector3.UP*3.1,Vector3(.35,.15,.35),RED)
-			block(p+Vector3.UP*4.8,Vector3(.14,1.3,.14),GOLD)
-			block(p+Vector3.UP*.95,Vector3(.09,.1,2.1),GOLD)
-			block(p+Vector3.UP*.4,Vector3(.07,.06,2.1),tone)
-		block(Vector3(x*3.7,1.1,-4),Vector3(1.7,2.2,.65),BLACK)
-		for y in 7:
-			block(Vector3(x*3.7,.32+y*.26,-3.65),Vector3(1.35,.055,.05),GOLD if y%3 else RED)
-	for i in 13:
-		var x := (i-6)*.42
-		block(Vector3(x,1.4,-5.7),Vector3(.28,2.8+cos(i*1.13),.28),tone,"pole")
-		block(Vector3(x,2.78+.5*cos(i*1.13),-5.7),Vector3(.31,.1,.31),GOLD,"pole")
-	for i in range(32):
-		var angle := TAU*i/32
-		block(Vector3(2.4*sin(angle),3.7+2.4*cos(angle),-5.1),Vector3(.07,.26 if i%4 else .48,.08),RED if i%4 else GOLD,"box",Vector3(0,0,-angle))
+	for i in 6:
+		var angle:float=(i-2.5)*.81
+		var point:=Vector3(4.93*sin(angle),3.37,4.93*cos(angle))
+		preload("res://scripts/atelier52.gd").lamp(self,point,"ffe1ae")
+		block(point+Vector3.UP*.58,Vector3(.043,1.14,.043),"b57348","pole")
 	for i in 6:
 		dials.append(ink.shape(self,Vector3(.65*(i-2.5),.8,-1.7),Vector3(.55,.28,.8),tone))
+		dials[-1].hide()
 	shadow = stalker()
 	shadow.position = Vector3(3,0,-4)
 	shadow.hide()
@@ -179,7 +174,7 @@ func hub(style: int,en:=0,journal=null):
 	for x in [-1,1]:
 		ink.shape(friend,Vector3(.21*x,.10,.39),Vector3.ONE*.16,BLACK,"gem")
 		ink.shape(friend,Vector3(.47*x,0,0),Vector3(.23,.45,.44),tone,"gem")
-	bake()
+	if not defer_bake: bake()
 
 func stalker() -> Node3D:
 	var body := Node3D.new()
@@ -200,6 +195,9 @@ func trail(walk, world: int):
 		walk.basin.gallery.build_entrance(self)
 		preload("res://scripts/landmarks32.gd").new().build(self,walk)
 	Craft.trail(self,walk)
+	if walk.basin:
+		preload("res://scripts/atelier52.gd").portal(self,world,walk.stage_id,-2.36)
+		preload("res://scripts/route64.gd").new(self).post(walk.stage_id)
 	preload("res://scripts/scenery.gd").build(self,walk)
 	preload("res://scripts/horizon.gd").landmark(self,walk)
 	moon(world,walk)
@@ -215,6 +213,7 @@ func trail(walk, world: int):
 		var mid: Vector3 = (p+walk.points[i-1])*.5
 		var d: Vector3 = (p-walk.points[i-1]).normalized()
 		var side := d.cross(Vector3.UP)
+		preload("res://scripts/observatory65.gd").bridge(self,world,mid,d,side,i)
 		var style:int=walk.stage_id%7 if walk.basin else 0
 		var boards:int=[9,4,6,8,2,5,7][style]
 		for j in boards:
@@ -230,6 +229,13 @@ func trail(walk, world: int):
 			var q: Vector3 = mid+side*1.35*sg
 			block(q+Vector3.UP*.07,d.abs()*2.1+Vector3(.08,.14,.08),"b57348")
 			solid(q+Vector3.UP*.5,Vector3(.11,1,.11),BLACK)
+			# Ribs hug the original guard posts, below the luminous marker.
+			for h in [.24,.76]:
+				block(q+Vector3.UP*h,Vector3(.159,.06,.159),"b57348","box",Vector3(0,.35,0))
+			if world in [0,5]:
+				for k in 3: block(q+Vector3.UP*(.79+.071*k),Vector3(.184,.038,.184),"e0c49c","box",Vector3(0,.23*k,0))
+			elif world==1: block(q+Vector3.UP*.45,Vector3(.164,.47,.165),"48684b","box",Vector3(0,.785,0))
+			else: block(q+Vector3.UP*.5,Vector3(.171,.28,.171),["69213c","305562","8f3050"][world-2],"box",Vector3(0,.785,0))
 			solid(q+Vector3.UP*1.04,Vector3(.13,.12,.13),preload("res://scripts/lanterns.gd").COLOURS[world])
 			var out: Vector3 = q+side*sg*1.05
 			# Keep chunky props away from adjacent bridges and inside turns.
@@ -325,6 +331,7 @@ func trail(walk, world: int):
 func city(local_city:=true):
 	port_view=preload("res://scripts/harbour_view.gd").new()
 	port_view.build(self)
+	preload("res://scripts/atelier52.gd").port(self)
 	light("a2dafa")
 	coast=preload("res://scripts/coast.gd").new()
 	coast.build(self,local_city)
@@ -334,11 +341,27 @@ func city(local_city:=true):
 		jobs.append(mark)
 	water = ink.shape(self,Vector3(0,-1,-47),Vector3(60,.2,36),"147680")
 	for p in preload("res://scripts/tide.gd").CARGO:
-		var box = ink.shape(self,p+Vector3.UP*.66,Vector3.ONE*1.2,GOLD)
-		ink.shape(box,Vector3.ZERO,Vector3(1.02,.16,1.02),RED)
+		var box=Node3D.new()
+		add_child(box)
+		box.position=p+Vector3.UP*.66
+		ink.shape(box,Vector3.ZERO,Vector3.ONE*1.183,"945038")
+		for side in [-1,1]:
+			ink.shape(box,Vector3(0,side*.54,0),Vector3(1.23,.09,1.23),"ffb340")
+			ink.shape(box,Vector3(side*.417,0,0),Vector3(.087,1.23,1.222),BLACK)
+			ink.shape(box,Vector3(0,0,side*.417),Vector3(1.222,1.23,.087),BLACK)
+		ink.shape(box,Vector3.ZERO,Vector3(1.24,.146,1.24),RED)
+		for i in 4:
+			var spin=Basis(Vector3.UP,i*PI*.5)
+			for k in 3:
+				var patch=ink.shape(box,spin*Vector3(0,0,.631+.018*k),Vector3(.481-.144*k,.481-.144*k,.032),[GOLD,BLACK,LIGHT][k])
+				patch.basis=spin*patch.basis.rotated(Vector3.BACK,.7854)
+		ink.combine(box,"cargo65")
 		cargo.append(box)
-	block(Vector3(0,2.95,2.55),Vector3(9.35,.5,6),LIGHT)
-	for x in [-4.4,4.4]: block(Vector3(x,1.5,5.4),Vector3(.28,3,.28),LIGHT)
+	var tide_material=ShaderMaterial.new()
+	tide_material.shader=preload("res://scripts/harbour53.gdshader")
+	tide_material.set_shader_parameter("ripples",preload("res://assets/patina.png"))
+	water.material_override=tide_material
+	preload("res://scripts/districts53.gd").new(self).garage()
 	bake()
 
 func furnish(tier:int,vaults:int):

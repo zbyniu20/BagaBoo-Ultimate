@@ -108,6 +108,24 @@ func save() -> bool:
 	if not failed: revision+=1
 	return not failed
 
+func flags52()->Dictionary:
+	if not data.get("signals52") is Dictionary: data.signals52={}
+	return data.signals52
+
+func has52(id:String)->bool: return flags52().get(id,false)==true
+
+func mark52(id:String)->bool:
+	if has52(id): return false
+	var before=snapshot()
+	flags52()[id]=true
+	return commit(before)
+
+func total52(prefix:String)->int:
+	var count=0
+	for key in flags52():
+		if key is String and key.begins_with(prefix) and has52(key): count+=1
+	return count
+
 func has(id: String) -> bool:
 	return data.marks.get(id,false) == true
 

@@ -18,10 +18,12 @@ const SPOTS:=[Vector3(-330,0,-402),Vector3(-6,0,-390),Vector3(318,0,-402),
 const TINT:=["6ba4c7","669bba","db7598","dc824b","859df5","ac7ee6","78d2df","ea996c","60cba5"]
 const HAZE:=["364c6a","214255","532e52","582d33","30305b","3b2550","244e61","383451","13413d"]
 var center:=Vector2i(-200,-200)
-var walls:MultiMesh
-var roof:MultiMesh
-var detail:MultiMesh
-var things:MultiMesh
+const Batch=preload("res://scripts/city_batch65.gd")
+var batch:Batch
+var walls:Batch.Layer
+var roof:Batch.Layer
+var detail:Batch.Layer
+var things:Batch.Layer
 var changed:=0
 var area:=-1
 var occupied:=PackedVector3Array()
@@ -72,45 +74,36 @@ static func standard(p:Vector3,foot:bool)->bool:
 	if absf(wrapf(p.x,-6.,6.))<3.6 or absf(wrapf(p.z,-6.,6.))<3.6: return true
 	return foot and house(p)
 
-static func pool(parent,material:Material)->MultiMesh:
-	var node:=MultiMeshInstance3D.new()
-	var mm:=MultiMesh.new()
-	mm.transform_format=MultiMesh.TRANSFORM_3D
-	mm.use_custom_data=true
-	mm.mesh=BoxMesh.new()
-	mm.instance_count=SLOTS
-	# Avoid a stale automatic bound on the first frame after a garage reset.
-	# All four pools follow the viewer and contain only the 15 x 15 local grid.
-	mm.custom_aabb=AABB(Vector3(WEST,-1.,NORTH),Vector3(EAST-WEST,36.,SOUTH-NORTH))
-	node.multimesh=mm
-	node.material_override=material
-	node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(node)
-	return mm
-
 const Skyline=preload("res://scripts/skyline33.gd")
 var crowns:=[]
-var annexes:MultiMesh
-var civic:MultiMesh
+var annexes:Batch.Layer
+var civic:Batch.Layer
 
+var terraces=preload("res://scripts/terraces65.gd").new()
+var frontage64=preload("res://scripts/frontage64.gd").new()
 func build(w,local_city:=true):
+	frontage64.build(w)
+	terraces.build(w)
 	expanded=local_city
 	prepare()
 	occupied.resize(SLOTS)
 	region_mat=ShaderMaterial.new()
 	region_mat.shader=preload("res://scripts/facade.gdshader")
+	region_mat.set_shader_parameter("frontage",load("res://assets/arcades65.svg"))
 	road_mat=ShaderMaterial.new()
 	road_mat.shader=preload("res://scripts/asphalt.gdshader")
+	road_mat.set_shader_parameter("tarmac",preload("res://assets/fibres64.png"))
 	var floor_node=w.ink.shape(w,Vector3(0,-.135,-192),Vector3(721,.25,481),"253547")
 	floor_node.material_override=road_mat
 	floor_node.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	walls=pool(w,region_mat)
-	roof=pool(w,region_mat)
-	detail=pool(w,region_mat)
-	things=pool(w,region_mat)
+	batch=Batch.new(w,region_mat,SLOTS*(6 if expanded else 4),AABB(Vector3(WEST,-1.,NORTH),Vector3(EAST-WEST,36.,SOUTH-NORTH)))
+	walls=Batch.Layer.new(batch,0)
+	roof=Batch.Layer.new(batch,SLOTS)
+	detail=Batch.Layer.new(batch,SLOTS*2)
+	things=Batch.Layer.new(batch,SLOTS*3)
 	if expanded:
-		civic=pool(w,region_mat)
-		annexes=pool(w,region_mat)
+		civic=Batch.Layer.new(batch,SLOTS*4)
+		annexes=Batch.Layer.new(batch,SLOTS*5)
 		for id in 9:
 			var lane=w.get_script().new()
 			lane.ink=w.ink
@@ -154,6 +147,18 @@ func signal_house(w,id:int,extra:=false):
 	ink.shape(h,Vector3(0,2.68,2.14),Vector3(2,.84,.14),"293849")
 	for k in 9:
 		ink.shape(h,Vector3((k-4)*.31,2.69,2.24),Vector3(.18,.28,.05),hue if k<=id else "11162b")
+	# Vents, cladding, a deep sill and lights on the previously blank side walls.
+	for side in [-1,1]:
+		for z in [-1.91,1.91]:
+			ink.shape(h,Vector3(side*2.235,1.452,z),Vector3(.12,2.91,.158),"ad734c")
+		ink.shape(h,Vector3(side*2.232,1.546,0),Vector3(.091,1.471,3.16),"10162a")
+		for n in 5:
+			ink.shape(h,Vector3(side*2.288,1.54,(n-2)*.598),Vector3(.024,1.244,.511),hue if n in [0,4] else "254b64")
+		for y in [.846,1.89,2.235,2.94]:
+			ink.shape(h,Vector3(side*2.316,y,0),Vector3(.11,.061,3.35),"d89a57")
+		ink.shape(h,Vector3(side*2.31,2.62,0),Vector3(.427,.066,4.14),"513039").rotation.z=side*-.24
+		for n in 3:
+			ink.shape(h,Vector3(side*2.31,.27+n*.139,0),Vector3(.095,.05,2.864),"416177")
 	if extra:
 		# Distinct skyline and wall displays for the nine spectral exhibits.
 		for i in 7:
@@ -191,6 +196,9 @@ func update(at:Vector3):
 			if absi(x-center.x)<=RADIUS and absi(z-center.y)<=RADIUS: continue
 			update_slot(x,z)
 			changed+=1
+	batch.mesh.visible_instance_count=batch.count
+	frontage64.update(self,next)
+	terraces.update(self,next)
 	center=next
 
 # The city has a fixed street plan. Edge keys are the centres of streets
@@ -260,6 +268,13 @@ static func parcel(x:int,z:int)->bool:
 	var p:=Vector3(12*x+6,0,12*z+6)
 	return not (x< -30 or x>=30 or z< -36 or z>=4 or p==SPOTS[district(p)] or p==annex(district(p)) or p==Vector3(6,0,-66) or (x==-3 and z in range(-5,0)))
 
+static func storeys(id:int,pick:int)->int:
+	var h:float=[3.,6.,5.,4.,11.,8.,3.,5.,5.][id]+(pick%5)*[.9,1.6,1.4,1.2,3.7,2.6,.7,1.6,.92][id]
+	# Each parcel has a street floor and whole storeys above it.
+	var floors:=maxi(0,roundi((h-3.)/2.42))
+	if id==7: floors=[1,3,2,1,2,4,0][pick%7]
+	return floors
+
 func update_slot(x:int,z:int):
 	var idx:=posmod(x,SIDE)*SIDE+posmod(z,SIDE)
 	var p:=Vector3(12*x+6,0,12*z+6)
@@ -269,10 +284,8 @@ func update_slot(x:int,z:int):
 	var pick:=posmod(x*52189+z*7349+x*z*37,997)
 	var hue:=Color(TINT[id])
 	if expanded:
-		var hidden:=Transform3D(Basis.IDENTITY,Vector3(0,-100,0))
-		annexes.set_instance_transform(idx,hidden)
-		civic.set_instance_transform(idx,hidden)
 		var join:=cell+Vector2i.RIGHT
+		if not links.has(join): annexes.clear(idx)
 		if links.has(join):
 			var height:float=[3.,6.,4.,5.,9.,6.,3.,5.,4.][id]+pick%3*2.42
 			set_box(annexes,idx,p+Vector3(6,height*.5,0),Vector3(8.06,height,4.14),hue,.118)
@@ -283,15 +296,12 @@ func update_slot(x:int,z:int):
 			# Cantilevers, deep eaves and projecting balconies above head height.
 			var size:Vector3=[Vector3(4.58,.23,5.6),Vector3(4.54,.46,4.65),Vector3(4.39,.14,6.1)][pick%3]
 			set_box(civic,idx,p+Vector3.UP*2.84,size,hue,.86 if id==2 else .25)
+		else: civic.clear(idx)
 	if not parcel(x,z) or (expanded and squares.has(cell)):
 		for mm in [walls,roof,detail,things]:
-			mm.set_instance_transform(idx,Transform3D(Basis.IDENTITY,Vector3(0,-100,0)))
+			mm.clear(idx)
 		return
-	var h:float=[3.,6.,5.,4.,11.,8.,3.,5.,5.][id]+(pick%5)*[.9,1.6,1.4,1.2,3.7,2.6,.7,1.6,.92][id]
-	# Each parcel has a street floor and whole storeys above it.
-	var storeys:=maxi(0,roundi((h-3.)/2.42))
-	if id==7: storeys=[1,3,2,1,2,4,0][pick%7]
-	h=3.0+storeys*2.42
+	var h:float=3.0+storeys(id,pick)*2.42
 	var landmark:bool=expanded and landmarks.has(cell)
 	if landmark: h=Skyline.HEIGHT[id]
 	var dx:=4.24 if pick%3 or expanded else 3.98
@@ -300,7 +310,7 @@ func update_slot(x:int,z:int):
 	set_box(walls,idx,p+Vector3.UP*h*.5,Vector3(dx,h,4.24),hue,(id+1)*.01 if expanded else 0.)
 	if landmark:
 		for mm in [roof,detail,things]:
-			mm.set_instance_transform(idx,Transform3D(Basis.IDENTITY,Vector3(0,-100,0)))
+			mm.clear(idx)
 		return
 	if expanded and id in [1,3] and pick%4!=0:
 		set_box(roof,idx,top,Vector3(4.42,.27,4.45),hue,.25)
@@ -330,6 +340,5 @@ func update_slot(x:int,z:int):
 		set_box(detail,idx,top+Vector3.UP*.82,Vector3(2.9,1.74,2.9),hue,.5,PI*.25)
 		set_box(things,idx,p+Vector3.UP*2.44,Vector3(4.54,.18,4.57),hue,.75)
 
-func set_box(mm:MultiMesh,i:int,p:Vector3,s:Vector3,c:Color,kind:float,yaw:=0.):
-	mm.set_instance_transform(i,Transform3D(Basis(Vector3.UP,yaw).scaled_local(s),p))
-	mm.set_instance_custom_data(i,Color(c.r,c.g,c.b,kind))
+func set_box(mm:Batch.Layer,i:int,p:Vector3,s:Vector3,c:Color,kind:float,yaw:=0.):
+	mm.place(i,Transform3D(Basis(Vector3.UP,yaw).scaled_local(s),p),Color(c.r,c.g,c.b,kind))

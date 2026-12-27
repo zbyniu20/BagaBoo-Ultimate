@@ -5,6 +5,7 @@ enum Mode { WAIT, LIVE, WON, LOST }
 const COMMAND:=71
 const STATE:=72
 const SIZE:=28
+const STATION_SEATS:=6
 const BEATS:=24
 const WINDOW:=30000
 var count:=0
@@ -84,7 +85,7 @@ func hint(pl:bool)->String:
 	return "Podaj znak sąsiadowi • nadaj swój" if pl else "Tell your neighbour their sign • send yours"
 
 func configure(local:int,n:int,gen:int,t:int,keep:=false)->bool:
-	if n<2 or n>6 or local<1 or local>n or gen<=0 or gen>2147483647: return false
+	if n<2 or n>STATION_SEATS or local<1 or local>n or gen<=0 or gen>2147483647: return false
 	count=n
 	me=local
 	world=gen
@@ -160,7 +161,7 @@ func miss(t:int):
 
 func frame(kind:int)->PackedByteArray:
 	var b:=PackedByteArray()
-	b.resize(SIZE)
+	b.resize(SIZE+4 if count>6 else SIZE)
 	b[0]=kind
 	b[1]=5
 	b.encode_u32(2,world)
@@ -176,7 +177,8 @@ func frame(kind:int)->PackedByteArray:
 func state(t:int)->PackedByteArray:
 	var b:=frame(STATE)
 	b.encode_u32(13,revision)
-	b[17]=marks
+	if count>6: b.encode_u32(SIZE,marks)
+	else: b[17]=marks
 	b[18]=strikes
 	b.encode_u32(19,seed_value)
 	b.encode_u16(23,clampi(until-t,0,WINDOW))
@@ -196,11 +198,12 @@ func submit(value:int,t:int)->bool:
 	return true
 
 func receive(sender:int,b:PackedByteArray,t:int)->bool:
-	if sender<1 or sender>count or b.size()!=SIZE or b[1]!=5 or b.decode_u32(2)!=world or b[12]!=count: return false
+	if sender<1 or sender>count or b.size()!=(SIZE+4 if count>6 else SIZE) or b[1]!=5 or b.decode_u32(2)!=world or b[12]!=count: return false
 	var serial:=b.decode_u32(13)
 	var rid:=b.decode_u32(6)
 	if not serial: return false
 	if b[0]==COMMAND:
+		if count>6 and b.decode_u32(SIZE)!=0: return false
 		if me!=1 or not can_act(sender) or b[25]!=job or b[26]!=checkpoint or b[27]!=scanned or rid!=round_id or b[10]!=beat or b[11]!=mode or b[18]!=strikes or serial<=received.get(sender,0) or done(sender): return false
 		if mode==Mode.LIVE:
 			if t>=until or b[17]>3: return false
@@ -220,7 +223,9 @@ func receive(sender:int,b:PackedByteArray,t:int)->bool:
 	if b[25]>=JOBS.size() or b[26] not in [0,6,12,18] or b[27]>4: return false
 	if b[25]!=Job.HIDE and b[27]!=0: return false
 	if b[26] and (b[11]!=Mode.WAIT or b[10]!=b[26]): return false
-	if b[10]>BEATS or b[11]>Mode.LOST or b[17]>full() or b[18]>3 or b.decode_u16(23)>WINDOW: return false
+	var mask:int=b.decode_u32(SIZE) if count>6 else b[17]
+	if count>6 and b[17]!=0: return false
+	if b[10]>BEATS or b[11]>Mode.LOST or mask>full() or b[18]>3 or b.decode_u16(23)>WINDOW: return false
 	if (b[11]==Mode.WON)!=(b[10]==BEATS) or (b[11]==Mode.LOST)!=(b[18]==3): return false
 	if rid==round_id and b[10]<beat: return false
 	last_seen[sender]=t
@@ -234,7 +239,7 @@ func receive(sender:int,b:PackedByteArray,t:int)->bool:
 	beat=b[10]
 	mode=b[11]
 	revision=serial
-	marks=b[17]
+	marks=mask
 	strikes=b[18]
 	seed_value=b.decode_u32(19)
 	until=t+b.decode_u16(23)

@@ -31,13 +31,15 @@ func run():
 	check(crew.actors[5].head.material_override!=crew.actors[6].head.material_override,"distinct colors")
 	for a in crew.actors.values():
 		var remote:bool=a.id>=5
-		check(a.head.mesh==crew.actors[5 if remote else 1].head.mesh,"shared mesh at same distance")
+		var distant53:bool=a.id>=10
+		check(a.get("detail",0)==(2 if distant53 else 1 if remote else 0),"distance band")
+		check(a.head.mesh==crew.actors[10 if distant53 else 5 if remote else 1].head.mesh,"shared mesh at same distance")
 		check(a.get("far",false)==remote and a.parts.size()==8 and a.root.get_child_count()==8,"only upper body")
 		var triangles:=0
 		for part in a.parts:
 			check(part.mesh.get_surface_count()==1 and part.material_override==a.head.material_override,"one shared coat")
 			triangles+=part.mesh.surface_get_arrays(0)[Mesh.ARRAY_INDEX].size()/3
-		check(triangles>0 and triangles<=(4100 if remote else 11277),"triangle limit")
+		check(triangles>0 and triangles<=(600 if distant53 else 4100 if remote else 11277),"triangle limit")
 		for i in 2:
 			var hand:Node3D=a.palms[i]
 			var shoulder:Vector3=a.chest.position+a.chest.basis*Vector3(.303*(2*i-1),.179,.005)

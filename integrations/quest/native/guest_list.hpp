@@ -1,5 +1,13 @@
 #pragma once
 #include <array>
+// Standard beta and expanded station are different EOS buckets.
+#ifdef BAGA_STATION30
+constexpr int stationSeats=30;
+constexpr const char* stationBucket="BagaQuest52Radio";
+#else
+constexpr int stationSeats=6;
+constexpr const char* stationBucket="BagaQuest26Yard";
+#endif
 #include <cstdint>
 #include <chrono>
 
@@ -32,7 +40,7 @@ template<class Id> struct GuestList {
     }
     bool add(Id id,int seated,Time now,uintptr_t attempt) {
         expire(now);
-        if(!id || contains(id) || seated+size()>=6) return false;
+        if(!id || contains(id) || seated+size()>=stationSeats) return false;
         admit(id);
         for(auto& o:offers) if(!o.id) {
             o={id,now+std::chrono::seconds(10),attempt};

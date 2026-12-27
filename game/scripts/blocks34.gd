@@ -124,7 +124,8 @@ func refresh(app):
 	if app.street.night.paired:
 		c.setup34=0
 		c.damage34=0
-		c.paint34=0
+		# Only the shared Quest city carries cosmetic paint. Tuning stays neutral.
+		c.paint34=number(j,"paint34_"+str(c.vehicle),4) if app.street.shared.live else 0
 	else:
 		c.setup34=number(j,"setup34_"+str(c.vehicle),3)
 		c.damage34=number(j,"damage34_"+str(c.vehicle),3)

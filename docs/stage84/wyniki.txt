@@ -1,0 +1,85 @@
+Godot 4.8 • Linux • 2026-12-27 • lokalne testy bez gogli
+
+Godot i testy profilu eksportu
+ITCH84 com.zbyniu20.bagabooultimate.itch 184 84.0.0-test.1 LAN
+Ran 5 tests in 0.010s
+OK
+836 unique messages x 6 additional locales, literal prompts and format arguments OK
+Audio bank verified true
+GUARDS84 13/13
+DIRECT82 60/60
+ITCH82 86/86
+SPEECH83 17/17
+VARIETY81 821/821
+CITY81 964/964
+ARENA 203/203
+LOOPS 652/652
+PLAY 22/22
+IDENTITY82 8/8
+ITCH82 source checks passed
+exit=0
+
+Lokalne API kont
+Cloud83 18/18
+Cloud83 HTTP • login, restore, guest ticket, invalidated token. No second password.
+exit=0
+
+Kolejne przejęcia LAN
+round 20 seats 30 pose messages 580
+round 40 seats 30 pose messages 1160
+round 60 seats 30 pose messages 1740
+round 80 seats 30 pose messages 2320
+round 100 seats 30 pose messages 2900
+ROTATION84 100/100 2900/2900
+exit=0
+
+Przyspieszony test przekazywania głosu
+relay seconds 600 bytes 1613637556 memory slope 8496
+relay seconds 1200 bytes 3227182144 memory slope 8496
+relay seconds 1800 bytes 4840652348 memory slope 8496
+relay seconds 2400 bytes 6454215536 memory slope 8496
+relay seconds 3000 bytes 8067657840 memory slope 8496
+relay seconds 3600 bytes 9681248912 memory slope 8496
+SOAK84 true seconds=3600 seats=30 input=1040320 skipped_input=28895 repeats=14650 packets=10434192 bytes=9681248912 peak=997 errors=0 ms=114188
+exit=0
+
+Kopia APK, weryfikacja z min-sdk 24 i Godot Linux
+Release checks OK 84.0.0-test.1 5 ARM64 libraries, 16 KiB, 129 scripts and VR manifest
+GUARDS84 13/13
+DIRECT82 60/60
+ITCH82 86/86
+SPEECH83 17/17
+Vault83 JVM 5/5
+APK83 temporary copy verified
+exit=0
+
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+
+360 s • dane klientów kompletne, błąd składni skryptu po pomiarze
+summaries 30
+RESULT84 true 29
+CRASH84
+tests/web84.sh: line 46: syntax error near unexpected token `fi'
+exit=2
+
+180 s • błąd SCTP przy zakończeniu
+summaries 30
+RESULT84 true 29
+CRASH84
+ERROR: rtc::impl::SctpTransport::trySendMessage@687: SCTP sending failed, errno=32
+ERROR: Sending failed, errno=25
+ERROR: Method/function failed. Returning: FAILED
+exit=1
+
+75 s • cztery mikrofony wirtualne
+summaries 4
+RESULT84 true 3
+CRASH84
+exit=0
+
+180 s • końcowy przebieg
+summaries 30
+RESULT84 true 29
+CRASH84
+exit=0

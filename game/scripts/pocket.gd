@@ -78,6 +78,7 @@ func tick(app,dt:float):
 		var light:=day*(.52 if storm else 1.)
 		app.env.sky.sky_material.sky_top_color=Color("101127").lerp(Color("408dbb"),light)
 		app.env.sky.sky_material.sky_horizon_color=Color("774b6c").lerp(Color("ffd8b1"),light)
+		app.env.sky.sky_material.sky_cover_modulate=Color(1.,1.,1.,1.-.7*light)
 		app.env.ambient_light_energy=.44+.45*light
 		app.world.horizon.rest=Color(Coast.HAZE[app.world.coast.area]).lerp(Color("91a5b3" if storm else "95d7ef"),.34 if storm else .44*day)
 	if mode<0: return

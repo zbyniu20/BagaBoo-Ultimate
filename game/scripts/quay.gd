@@ -53,6 +53,11 @@ func citizen(w,i:int,local_role:=false):
 	w.ink.shape(n,Vector3(0,1.65,0),Vector3(.47,.29,.45),color,"roof")
 	for s in [-1,1]:
 		w.ink.shape(n,Vector3(.1*s,1.32,.207),Vector3(.08,.105,.05),"fff2ce","gem")
+	w.ink.shape(n,Vector3(0,1.132,0),Vector3(.56,.115,.468),DARK,"pole")
+	w.ink.shape(n,Vector3(0,1.478,.094),Vector3(.47,.043,.454),GOLD)
+	for side in [-1,1]:
+		w.ink.shape(n,Vector3(.101*side,1.328,.234),Vector3(.045,.065,.037),DARK)
+		w.ink.shape(n,Vector3(.196*side,.99,.14),Vector3(.042,.307,.037),GOLD).rotation.z=side*-.24
 	if local_role:
 		match i%4:
 			0: # courier, reflective pack
@@ -101,6 +106,13 @@ func setup(w,app):
 		for j in 5: w.block(p+Vector3(1.63*s,1.09,(j-2)*.57),Vector3(.28,.39,.27),color,"gem")
 		w.block(p+Vector3.UP*2.83,Vector3(1.2,.12,1.2),"ffe4b2","pole")
 		w.block(p+Vector3(0,.02,0),Vector3(1.89,.03,1.89),color,"pole")
+		var frame=preload("res://scripts/scenography53.gd").new(w,p+Vector3(-3.42*s,0,0),-PI*.5*s)
+		frame.put(0,3.66,0,4.11,.76,.12,"182537")
+		for u in [-1,1]:
+			frame.put(0,3.66+u*.36,.068,4.17,.052,.082,"b57348")
+			frame.disk(u*1.98,3.66,.08,.105,.05,"e0c49c")
+			frame.put(u*.99,1.36,-.28,.071,2.51,.085,"b57348")
+		for j in 5: frame.disk((j-2)*.48,2.46,.659,.18,.081,color if j%2 else "e0c49c")
 		var sign:=Label3D.new()
 		w.add_child(sign)
 		sign.text=Txt.t(26+i)

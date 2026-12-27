@@ -23,6 +23,9 @@ var order:=[]
 var rng:=RandomNumberGenerator.new()
 var monster:Node3D
 var relic:Node3D
+var trace52:Node3D
+var trace_cell52:=Vector2i(-1,-1)
+var trace_stage52:=-1
 var next_cell:=Vector2i.ZERO
 var at_cell:=Vector2i.ZERO
 var remembered:=Vector2i.ZERO
@@ -180,6 +183,7 @@ func step_to(a:Vector2i,b:Vector2i)->Vector2i:
 	return a
 
 func fixture(p:Vector3,h:String):
+	preload("res://scripts/rooms64.gd").new(shell,p).ward(site,h)
 	var w=shell
 	match site:
 		0: # Departures board and split wings
@@ -246,6 +250,7 @@ func begin(app,id:int,roll:int):
 		shell.block(p+Vector3.UP*3.65,Vector3(5,.25,5),"101324")
 		shell.block(p+Vector3.UP*3.5,Vector3(1.4,.07,.17),hue)
 		flooring29(p,a,hue)
+		preload("res://scripts/atelier52.gd").interior(shell,p,site)
 		fixture(p+Vector3(-1.52,0,-1.45),hue)
 		for d in DIR:
 			var edge:=p+Vector3(d.x,0,d.y)*2.5
@@ -256,12 +261,21 @@ func begin(app,id:int,roll:int):
 				shell.solid(edge+Vector3.UP*1.78,across*5.+thick+Vector3.UP*3.56,"34304a")
 				shell.block(edge+Vector3.UP*.25,across*4.9+thick*1.3+Vector3.UP*.08,hue)
 			elif d.x+d.y>0:
+				preload("res://scripts/districts53.gd").new(shell,edge,PI/2 if d.x else 0.).portal_trim(site)
 				for s in [-1,1]:
 					shell.solid(edge+across*1.87*s+Vector3.UP*1.75,across*1.26+thick+Vector3.UP*3.5,DARK)
 				shell.block(edge+Vector3.UP*3.,across*2.6+thick+Vector3.UP,hue)
+	preload("res://scripts/rooms64.gd").clinic(self)
 	shell.bake()
 	shell.light(hue)
 	relic=shell.ink.shape(shell,center(order[0])+Vector3.UP*1.3,Vector3(.55,.85,.55),GOLD,"gem")
+	# A repaired island gives a local bearing, never the position of a hideout.
+	if not app.room.guest and not app.room.active and not training and preload("res://scripts/valley52.gd").new().restored(app,site%8):
+		trace52=Node3D.new()
+		shell.add_child(trace52)
+		for s in [-1,1]:
+			shell.ink.shape(trace52,Vector3(.15*s,0,0),Vector3(.066,.026,.44),"41ebc4").rotation.y=.8*s
+		trace52.hide()
 	lock.instrument(self)
 	if not training:
 		trial27=preload("res://scripts/crossing.gd").new(36+site,2,roll,center(order[2]),Vector3.FORWARD)
@@ -278,6 +292,14 @@ func begin(app,id:int,roll:int):
 		var crest:int=preload("res://scripts/menagerie.gd").crest(journal)
 		for i in crest+1:
 			shell.ink.shape(monster,Vector3(s*(.19+i*.17),2.27,0),Vector3(.11,.76-i*.1,.13),preload("res://scripts/menagerie.gd").COLORS[crest],"gem").rotation.z=-.49*s
+	for s in [-1,1]:
+		shell.ink.shape(monster,Vector3(s*.148,1.93,.273),Vector3(.297,.22,.151),"101120","gem").rotation.z=.34*s
+		shell.ink.shape(monster,Vector3(s*.164,1.904,.373),Vector3(.137,.063,.078),RED,"gem")
+		shell.ink.shape(monster,Vector3(s*.488,1.571,.08),Vector3(.406,.286,.462),"382131","gem")
+		for n in 3:
+			shell.ink.shape(monster,Vector3(s*.692,.297,.12*(n-1)),Vector3(.113,.462-.066*n,.098),"c89a71","roof").rotation.z=PI+s*.17
+		for n in 4:
+			shell.ink.shape(monster,Vector3(s*.19,.963+n*.132,.269),Vector3(.352,.049,.107),"a67450","box").rotation.z=s*.31
 	shell.ink.combine(monster,"undertow-%d-%d-%d"%[skin,site,preload("res://scripts/menagerie.gd").crest(journal)])
 	monster.position=center(at_cell)
 	next_event=rng.randf_range(7.,13.)
@@ -305,6 +327,17 @@ func tick(app,dt,axis,hands,grips,valid):
 	var before:=pos
 	dt=minf(dt,.08)
 	super.tick(app,dt,axis,hands,grips,valid)
+	if is_instance_valid(trace52):
+		var here=cell(pos)
+		if here!=trace_cell52 or stage!=trace_stage52:
+			trace_cell52=here
+			trace_stage52=stage
+			trace52.visible=graph.has(here) and stage<3 and here!=order[stage]
+			if trace52.visible:
+				var next=step_to(here,order[stage])
+				var d=center(next)-center(here)
+				trace52.position=center(here)+d*.24+Vector3.UP*.055
+				trace52.rotation.y=atan2(-d.x,-d.z)
 	quiet=quiet+dt if before.distance_to(pos)<.002 else 0.
 	if pos.distance_to(center(order[stage]))>1.55: lock.opened=false
 	lock.tick(self,app,dt)
@@ -337,6 +370,16 @@ func tick(app,dt,axis,hands,grips,valid):
 		if not app.setting("quiet_effects"): app.sound.ring(1,monster.position)
 	if clock>=expires: effect=-1
 	shell.lantern.light_color=Color("f49183" if effect==0 and not app.setting("quiet_effects") else COLORS[site])
+	# Visual state only. The AI reads the unchanged root transform.
+	var body=monster.get_child(0)
+	var tension=clampf(fear+alert*.12,0.,1.)
+	if app.setting("quiet_effects"):
+		body.rotation=Vector3.ZERO
+		body.scale=Vector3.ONE
+	else:
+		body.rotation.z=.049*sin(clock*(1.66+tension*3.))
+		body.rotation.x=.114*tension
+		body.scale.y=.99+.024*cos(clock*2.71)-.072*tension
 	var dist:=pos.distance_to(monster.position)
 	var front:Vector3=-app.cam.global_basis.z
 	var watched=front.dot(pos.direction_to(monster.position))>.73 and (at_cell==cell(pos) or cell(pos) in graph[at_cell])

@@ -1,0 +1,57 @@
+Godot 4.8 • Linux • 2026-12-27 • lokalnie, bez eksportu
+bash tools/check82.sh
+ITCH82 com.zbyniu20.bagabooultimate.itch 182 82.0.0-test.1 LAN voice off
+....
+----------------------------------------------------------------------
+Ran 4 tests in 0.007s
+
+OK
+836 unique messages x 6 additional locales, literal prompts and format arguments OK
+Audio bank verified true
+DIRECT82 46/46
+ITCH82 81/81
+VARIETY81 821/821
+CITY81 964/964
+ARENA 203/203
+LOOPS 652/652
+PLAY 22/22
+IDENTITY82 8/8
+ITCH82 source checks passed
+exit=0
+
+Profil Quest z lokalnymi zastępnikami SDK • SHIFT24
+id,n,join_ms,actors,synthetic_sources,wins,beat,miss,tx_B,peak_engine_B,tick_avg_us,tick_max_us,synthetic_queue,wall_ms
+RADIO23 SHIFT24 [1, 3, 4, 4, 24, 0, 4, 13393, true, true, 29, 17726, -1, "network", 17528] result 0
+RADIO23 SHIFT24 [2, 3, 4, 4, 24, 0, 4, 13401, true, true, 29, 17735, -1, "network", 17550] result 0
+RADIO23 SHIFT24 [3, 3, 4, 4, 24, 0, 4, 13402, true, true, 29, 17729, -1, "network", 17493] result 0
+N 3 wall_s 20.16 cpu_s 17.72
+RADIO23 SHIFT24 [1, 6, 4, 4, 24, 0, 4, 16954, true, true, 30, 21331, -1, "network", 21218] result 0
+RADIO23 SHIFT24 [2, 6, 4, 4, 24, 0, 4, 16970, true, true, 30, 21333, -1, "network", 20823] result 0
+RADIO23 SHIFT24 [3, 6, 4, 4, 24, 0, 4, 16975, true, true, 30, 21344, -1, "network", 21255] result 0
+RADIO23 SHIFT24 [4, 6, 4, 4, 24, 0, 4, 16956, true, true, 30, 21348, -1, "network", 21069] result 0
+RADIO23 SHIFT24 [5, 6, 4, 4, 24, 0, 4, 16941, true, true, 30, 21328, -1, "network", 20861] result 0
+RADIO23 SHIFT24 [6, 6, 4, 4, 24, 0, 4, 16960, true, true, 30, 21343, -1, "network", 21059] result 0
+OVERFLOW23 simulated full result 0
+N 6 wall_s 23.74 cpu_s 39.69
+exit=0
+
+Osobny serwer WebSocket z wcześniejszych wydań
+Sole admin, powers, kick, PIN replay rejected
+2 Godot processes • unique locks, poses, denied admin, common concert OK
+4 Godot processes • unique locks, poses, denied admin, common concert OK
+31st client rejected
+30 Godot processes • unique locks, poses, denied admin, common concert OK
+
+Pozostałe próby na komputerze
+Station52 11623/11623
+rc=0
+endurance 1740 loops / 120.034 s / growth bytes 610428
+rc=0
+
+Galeria • Mesa llvmpipe, XR wyłączone
+FRAMES81 50/50
+Rooms (1280, 720)
+Nick (1280, 720)
+Login (1280, 720)
+Wifi (1280, 720)
+FRAMES82 OK

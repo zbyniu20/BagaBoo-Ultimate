@@ -167,6 +167,24 @@ func build(w,region:int,style:int,stage:=0):
 		ink.combine(cuff,tag+"forearm")
 		ink.combine(arm,tag+"arm")
 		for i in 1+kind%3: part(torso,Vector3(s*.2,-.41+i*.13,.275),Vector3(.21,.045,.042),accent,"box",s*.42)
+	# Sector silhouette at the shoulder, fused into the original torso mesh.
+	for s in [-1,1]:
+		for n in 3:
+			var q=Vector3(s*(.381+.097*n),.615-.046*n,-.09)
+			match sector:
+				0: part(torso,q,Vector3(.136,.35+.105*n,.14),BONE,"pole",-.29*s)
+				1: part(torso,q-Vector3.UP*.24,Vector3(.101,.59+.14*n,.136),coat,"roof",PI+.22*s)
+				2: part(torso,q,Vector3(.25,.33,.32),BRASS if n==1 else coat,"gem")
+				3: part(torso,q,Vector3(.175,.46,.062),BONE if n==1 else coat,"box",-.47*s)
+				4: part(torso,q,Vector3(.14,.55-.11*n,.21),BRASS if n==1 else coat,"roof",-.51*s)
+				5: part(torso,q,Vector3(.134,.28,.198),BRASS,"box",-.46*s*n)
+	# A broken enamel ribcage frames the heart, with an open silhouette below.
+	for s in [-1,1]:
+		for n in 4:
+			part(torso,Vector3(s*.173,.173-n*.091,.317),Vector3(.29-.024*n,.036,.053),BRASS,"box",s*(.343+.065*n))
+		for j in 2:
+			part(torso,Vector3(s*(.29+.113*j),-.46,.08),Vector3(.144,.585,.19),coat,"roof",PI+s*(.16+.1*j))
+	part(torso,Vector3(0,.07,.35),Vector3(.137,.246,.089),accent,"gem")
 	ink.combine(torso,tag+"coat")
 	ink.combine(face,tag+"head")
 	for s in [-1,1]:
@@ -187,13 +205,18 @@ func animate(stamp:float,chase:bool,calm:bool):
 	torso.scale.z=1.+amount*.055*sin(phase*1.76)
 	torso.position.x=amount*.068*beat
 	face.rotation.x=amount*(.054*sin(phase*1.8)-(.15 if chase else 0.))
-	face.rotation.z=sin(phase*.47)*(.13 if calm else .31)
+	face.rotation.z=sin(phase*.47)*(.062 if calm else .29)
+	if chase:
+		torso.scale.x+=.125
+		face.position.z=.087*amount
+	else:
+		face.position.z=0.
 	face.rotation.y=amount*.27*sin(phase*.73)
 	jaw.position.y=-.19-(.065 if chase else .016)*(.5+.5*sin(phase*1.82))
 	for i in 2:
 		cuffs[i].rotation.x=-.26-.26*cos(phase+i*PI)-(.38 if chase else 0.)
 		hands[i].rotation.x=-.3+sin(phase+PI*i)*.36-(.93 if chase else 0.)
-		hands[i].rotation.z=(i*2-1)*(.26+absf(sin(phase))*.20)
+		hands[i].rotation.z=(i*2-1)*(.26+amount*absf(sin(phase))*.20+(.32 if chase else 0.))
 		eyes[i].scale.y=.022 if fmod(stamp+kind*.1,5.3)>.15 and fmod(stamp+kind*.1,5.3)<.32 else (.09 if chase else .06)
 	# Body language distinguishes a crawling weaver, ticking dial and hovering listener.
 	var stride:=phase*(.8+variant32*.067)

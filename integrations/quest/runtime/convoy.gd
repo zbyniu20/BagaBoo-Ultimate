@@ -52,6 +52,7 @@ func open(t:int):
 func state(c)->Array:
 	# Keep the deployed eight-model packet format for older peers.
 	var model:int=[0,2,6,7][c.vehicle-8] if c.vehicle in range(8,12) else c.vehicle
+	if c.vehicle in range(12,30): model=[1,3,4,0,2,0][(c.vehicle-12)%6]
 	return [c.yaw,model,int(c.foot)+2*int(offered)+4*int(accepted)+8*int(relay),step,fposmod(c.time,90.),absf(c.speed),run_id,case_state,case_call]
 
 func follow(c,remote:Dictionary,dt:float,t:int,host:bool)->bool:

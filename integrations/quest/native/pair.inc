@@ -32,7 +32,7 @@ bool offer(const std::string& id) {
         id.find_first_not_of("0123456789abcdefABCDEF")!=std::string::npos) return false;
     auto player=EOS_ProductUserId_FromString(id.c_str());
     if (!player || slot(player) || !EOS_ProductUserId_IsValid(player)) return false;
-    if (seated()>=6) { emit("full"); return true; }
+    if (seated()>=stationSeats) { emit("full"); return true; }
     if (!guests.add(player,seated(),Clock::now(),++inviteAttempt)) return false;
     EOS_Lobby_SendInviteOptions o{};
     o.ApiVersion=EOS_LOBBY_SENDINVITE_API_LATEST; o.LocalUserId=me;
@@ -57,7 +57,11 @@ bool verifyRoster() {
     owner.ApiVersion=EOS_LOBBYDETAILS_GETLOBBYOWNER_API_LATEST;
     auto host=EOS_LobbyDetails_GetLobbyOwner(details,&owner);
     auto n=EOS_LobbyDetails_GetMemberCount(details,&count);
-    bool ok=n>=1 && n<=6 && host && host==(joining?target:me);
+    // Accept migration only to an existing, authenticated seat. Never admit
+    // a new identity during the handover, even if a stale offer exists.
+    const auto oldHost=peers[1];
+    const bool migrated=stationSeats==30 && oldHost && oldHost!=host && slot(host)>1;
+    bool ok=n>=1 && n<=stationSeats && host && (host==(joining?target:me) || migrated);
     std::vector<std::pair<std::string,EOS_ProductUserId>> sorted;
     int before=guests.size();
     guests.expire(Clock::now());
@@ -70,6 +74,7 @@ bool verifyRoster() {
         ok=id && EOS_ProductUserId_IsValid(id) &&
            EOS_ProductUserId_ToString(id,name,&len)==EOS_EResult::EOS_Success;
         if (!ok) break;
+        if (migrated && (!slot(id) || id==oldHost)) { ok=false; break; }
         // A cancelled, stale or guest-issued offer must never open a game channel.
         if (host==me && id!=host && !slot(id) && !guests.arriving(id)) {
             EOS_Lobby_KickMemberOptions kick{};
@@ -102,6 +107,11 @@ bool verifyRoster() {
 #ifdef BAGA_RTC
     leaveVoice();
 #endif
+    if (migrated) {
+        guests={};
+        joining=host!=me;
+        target=joining?host:nullptr;
+    }
     peers=fresh;
     world=index>1?((tag&0x7fffffffu)|1u):0;
     std::string event="roster:"+std::to_string(local)+":"+std::to_string(world)+":"+std::to_string(index);

@@ -250,6 +250,16 @@ def stage(dest,sdk,data,voice,diagnostic=False,cloud=None):
         else:
             shutil.copy(HERE/"android/BagaQuest.kt",build/"private")
             shutil.copytree(HERE/"native",build/"native")
+            if os.environ.get("BBU_STATION30")=="1":
+                # Keep the existing identity, preflight and adult tester restrictions.
+                # All peers must opt into this separate bucket and wire format.
+                for path,old,new in [
+                    (game/"quest/signal_party.gd","const STATION_SEATS:=6","const STATION_SEATS:=30"),
+                    (build/"private/BagaQuest.kt","peer !in 0..6","peer !in 0..30"),
+                    (build/"native/CMakeLists.txt","target_compile_features(bagaquest","target_compile_definitions(bagaquest PRIVATE BAGA_STATION30=1)\ntarget_compile_features(bagaquest")]:
+                    text=path.read_text()
+                    require(text.count(old)==1,"station30 staging inputs changed")
+                    path.write_text(text.replace(old,new))
         shutil.copytree(sdk/"include",build/"native/include")
         libs=build/"vendor/arm64-v8a"
         libs.mkdir(parents=True)

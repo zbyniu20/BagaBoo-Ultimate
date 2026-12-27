@@ -41,23 +41,23 @@ func _ready():
 	add_child(board)
 	bezel=art(preload("res://assets/slate32.svg"),Vector2(1.02,2.06))
 	launcher=art(preload("res://assets/launcher31.svg"),Vector2(1.02,2.06))
-	focus_bar=plate(0,.14,.822,.18,"184972",.02)
+	focus_bar=plate(0,.14,.822,.18,"145464",.02)
 	unread=plate(.179,-.008,.033,.033,"ff4253",.04)
 	selection.append(art(preload("res://assets/focus32.svg"),Vector2(.199,.199),.03))
 	var district=art(preload("res://assets/districts31.svg"),MAP_SIZE,.02)
 	district.position.y=MAP_Y
 	map.append(district)
-	for k in 10: map.append(plate(0,0,.015,.015,"faa688",.05))
-	for k in 12: track.append(plate(0,0,.012,.012,"b8f365",.06))
-	here=plate(0,0,.036,.036,"60ffce",.07)
-	pin=plate(0,0,.038,.038,"ffae54",.07)
+	for k in 10: map.append(plate(0,0,.017,.017,"ffcc83",.05))
+	for k in 12: track.append(plate(0,0,.012,.012,"d6ff80",.06))
+	here=art(preload("res://assets/bearing53.svg"),Vector2(.064,.064),.075)
+	pin=art(preload("res://assets/waypoint53.svg"),Vector2(.06,.06),.07)
 	line_at(.911,31,"ffffff")
 	lines[0].position.x=-.282
 	line_at(.73,45,"fff4e2")
-	for y in [.34,.14,-.06]: line_at(y,46 if y==.14 else 32,"ffdb99" if y==.14 else "91acc7")
+	for y in [.34,.14,-.06]: line_at(y,46 if y==.14 else 32,"ffdb99" if y==.14 else "bdd1e4")
 	line_at(-.552,43,"f1efdf")
 	line_at(-.67,35,"85dfd6")
-	line_at(-.817,30,"a4b8db")
+	line_at(-.817,30,"c4d6ef")
 
 func dot(node,p:Vector3):
 	node.position.x=p.x/720.*MAP_SIZE.x
@@ -101,17 +101,18 @@ func display(app,os,items:Array):
 	if geo:
 		var point:Vector3=os.Quick.point(os,quick_id) if quick_id>=0 else os.hub(i) if os.page==0 else os.gate(i)
 		dot(here,app.city.pos)
+		here.rotation.z=heading
 		dot(pin,point)
 		for k in 10: dot(map[map.size()-10+k],os.gate(k))
 		var road=os.navigation.path(app.city,point)
 		while track.size()<road.size()-1:
-			track.append(plate(0,0,.012,.012,"b8f365",.06))
+			track.append(plate(0,0,.012,.012,"d6ff80",.06))
 		for k in range(road.size()-1):
 			var a:Vector3=road[k]
 			var b:Vector3=road[k+1]
 			var segment=track[k]
 			dot(segment,(a+b)*.5)
-			segment.mesh.size=Vector2(maxf(.008,absf(a.x-b.x)*MAP_SIZE.x/720.),maxf(.008,absf(a.z-b.z)*MAP_SIZE.y/480.))
+			segment.mesh.size=Vector2(maxf(.013,absf(a.x-b.x)*MAP_SIZE.x/720.),maxf(.013,absf(a.z-b.z)*MAP_SIZE.y/480.))
 			segment.show()
 		if road.is_empty(): caption=os.trn(os.Quick.WORDS[9])
 		else:

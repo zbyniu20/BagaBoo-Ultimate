@@ -91,10 +91,14 @@ func pin(p:Vector3,c:Color,diamond:bool):
 	var m:=maxf(absf(v.x),absf(v.y))
 	if m>.83: v*=.83/m
 	if diamond:
+		for sign53 in [-1,1]:
+			triangle(v+Vector2(0,.096*sign53),v+Vector2(-.084,0),v+Vector2(.084,0),BASE)
 		triangle(v+Vector2(0,.082),v+Vector2(-.066,0),v+Vector2(.066,0),c)
 		triangle(v-Vector2(0,.082),v+Vector2(-.066,0),v+Vector2(.066,0),c)
+		box(v,Vector2.ONE*.041,BASE)
 		goal_visible=true
 	else:
+		box(v,Vector2.ONE*.137,BASE)
 		box(v,Vector2.ONE*.105,c)
 		friends+=1
 
@@ -214,6 +218,12 @@ func sample(app,dt:float,raised:bool):
 	shape.surface_begin(Mesh.PRIMITIVE_TRIANGLES,paint)
 	box(Vector2.ZERO,Vector2.ONE*2.,WALL,false)
 	box(Vector2.ZERO,Vector2.ONE*1.955,BASE,false)
+	# Bezel markings sit outside the fog-of-war clip. No extra pass.
+	for s in [-1,1]:
+		for j in range(-4,5):
+			var d=.048 if j%2==0 else .024
+			box(Vector2(.2*j,.951*s),Vector2(.016,d),GOLD if j==0 else WALL,false)
+			box(Vector2(.951*s,.2*j),Vector2(d,.016),GOLD if j==0 else WALL,false)
 	# North tick, always map-up. Heading follows the headset.
 	triangle(Vector2(-.075,.93),Vector2(.075,.93),Vector2(0,1.0),ICE)
 	lines=0
@@ -227,18 +237,25 @@ func sample(app,dt:float,raised:bool):
 	var facing:Vector3=-app.cam.global_basis.z
 	var up:=Vector2(facing.x,-facing.z).normalized()
 	var side:=up.orthogonal()
+	triangle(loc+up*.147,loc-up*.087+side*.103,loc-up*.087-side*.103,BASE)
 	triangle(loc+up*.118,loc-up*.065+side*.075,loc-up*.065-side*.075,WHITE)
 	shape.surface_end()
 
-func follow(app,dt:float,valid:bool):
+func follow(app,dt:float,valid:bool,fixed:=false):
 	var cam=app.cam
 	var raised:=Input.is_key_pressed(KEY_M) if not app.xr else false
 	var at:Vector3=cam.global_transform*Vector3(-.32,-.04,-.78)
+	var looking:bool=not app.xr
 	if app.xr and valid:
-		var hand:Vector3=app.controllers[0].global_position
+		var hand:Vector3=app.input_hand(0).global_position
 		var eye:Vector3=cam.to_local(hand)
 		raised=hand.y>cam.global_position.y-(.4 if visible else .31) and eye.z<-.19 and absf(eye.x)<.58
+		looking=eye.z<-.19 and eye.x*eye.x+eye.y*eye.y<.14*eye.z*eye.z
 		at=hand+cam.global_basis*Vector3(-.02,.105,-.035)
+	if app.walk: app.guide65.glance(dt,raised and looking and app.panel=="" and not app.blocked and app.xr_focused)
+	if fixed:
+		raised=true
+		at=cam.global_transform*Vector3(.32,-.12,-.78)
 	sample(app,dt,raised)
 	if visible:
 		var size:=clampf(cam.global_position.distance_to(at)*.21,.055,.14)

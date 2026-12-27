@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1190" height="710" viewBox="0 0 1190 710">
+<defs>
+ <linearGradient id="depth" x2="0%" y2="100%"><stop stop-color="#153549"/><stop offset=".48" stop-color="#0d1e31"/><stop offset="1" stop-color="#060f20"/></linearGradient>
+ <linearGradient id="rail"><stop stop-color="#91532c"/><stop offset=".34" stop-color="#f8ce81"/><stop offset=".66" stop-color="#ffdea9"/><stop offset="1" stop-color="#a35930"/></linearGradient>
+ <radialGradient id="pool"><stop stop-color="#165255"/><stop offset="1" stop-color="#112839"/></radialGradient>
+ <g id="post" fill="none" stroke="url(#rail)" stroke-width="3">
+  <path d="M75 15H27L15 27V79M80 24H36L24 36V76M44 24L24 44M16 130V302L27 322V392L16 412V574"/>
+  <path d="M12 357L24 338L36 357L24 376Z" fill="#ecb46d"/>
+ </g>
+</defs>
+<rect width="1190" height="710" fill="#040a16"/>
+<rect x="4" y="4" width="1182" height="702" rx="26" fill="url(#depth)" stroke="url(#rail)" stroke-width="6"/>
+<rect x="11" y="11" width="1168" height="688" rx="19" fill="none" stroke="#688691" stroke-width="2"/>
+<path d="M14 30L34 14H1156L1176 30V123H14Z" fill="url(#pool)"/>
+<path d="M15 125H1175M15 615H1175" stroke="url(#rail)" stroke-width="3"/>
+<path d="M30 133H1160M30 607H1160" stroke="#346174" stroke-width="2"/>
+<g fill="none" stroke="#264257" stroke-width="2" opacity=".34">
+<circle cx="595" cy="370" r="211"/><circle cx="595" cy="370" r="204"/>
+<path d="M595 152L626 337L812 370L626 403L595 588L564 403L378 370L564 337Z"/>
+<path d="M459 234L595 319L731 234L646 370L731 506L595 421L459 506L544 370Z"/>
+</g>
+<use href="#post"/><use href="#post" transform="translate(1190 0) scale(-1 1)"/>
+<path d="M46 692H1144" stroke="url(#rail)" stroke-width="3"/>
+<path d="M564 125L595 117L626 125L595 133Z" fill="#70f9da"/>
+</svg>

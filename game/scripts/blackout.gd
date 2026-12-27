@@ -40,7 +40,7 @@ static func free_at(p:Vector3)->bool:
 		if absf(p.x-q.x)<1.57 and absf(p.z-q.z)<1.57: return false
 	return true
 
-func build(w,net:bool):
+func build(w,net:bool,emblem:=38):
 	online=net
 	if online: phase=0
 	w.light("9bcce4")
@@ -82,6 +82,11 @@ func build(w,net:bool):
 		pads.append(w.ink.shape(w,p+Vector3.UP*.009,Vector3(2.16,.031,2.16),"ffbf57","pole"))
 		arrows.append(w.ink.shape(w,p+Vector3.UP*2.46,Vector3(.41,.64,.41),"ffbf57","roof"))
 		arrows[-1].rotation.x=PI
+	for i in 4:
+		var yaw=i*PI/2
+		var point=Vector3(0,0,-8)+Vector3(0,0,-11.54-.35).rotated(Vector3.UP,yaw)
+		preload("res://scripts/districts53.gd").new(w,point,yaw).gallery(11.54,5.65,i)
+	preload("res://scripts/rooms64.gd").crest(w,["Valve","Masque","Rosette","Spool"][emblem-38],6.12,-19.44,6.1,"ec8657")
 	w.bake()
 	ai=preload("res://scripts/apparition.gd").new()
 	shade=ai.build(w,1,5)

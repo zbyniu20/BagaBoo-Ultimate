@@ -1,4 +1,4 @@
-"""Build the two original Radio Operator meshes. Python 3 + NumPy.
+"""Build the three original Radio Operator meshes. Python 3 + NumPy.
 Lengths in metres, front = -Z. Colours and ambient shading are baked into
 opaque vertices. UV.x is a fur mask for the optional in-game team tint.
 Each rigid part is a single surface including its wearables.
@@ -26,7 +26,7 @@ def linear(c):
     return np.where(c<.04045,c/12.92,((c+.055)/1.055)**2.4)
 
 INK='1d131c'
-HIDE='563b38'
+HIDE='764d46'
 BRONZE='d69654'
 GOLD='ffbf50'
 STEEL='315569'
@@ -175,13 +175,21 @@ def face():
         x=unit(X+Z*.46*s)
         normal=unit(np.cross(Y,x))
         eye=V(.093*s,.026,-.222)
+        if not lite: h.trim=5 # Eye, iris and lip IDs are reserved by coat.gdshader.
         h.disk(eye,-x,Y,.057,.036,INK)
         h.disk(eye+normal*.002,-x,Y,.044,.027,'f5cb92')
+        if not lite: h.trim=6
         h.disk(eye+normal*.004,-x,Y,.027,.027,'ee8917')
         h.disk(eye+normal*.006,-x,Y,.017,.021,'261320',9)
         h.disk(eye+normal*.008+Y*.012+X*.008,-x,Y,.005,.006,'fff4bc',6)
+        h.trim=0
         brow=[(.009,.053,-.246),(.049,.061,-.244),(.113,.082,-.215),(.171,.098,-.172),(.199,.095,-.128)]
         h.pipe([V(s*a,b,c) for a,b,c in brow],[.012,.03,.033,.027,.008],'452529',6 if lite else 9)
+        if not lite:
+            # Copper lower eyelids, a tapered bridge and short cheek wisps.
+            h.pipe([V(.046*s,.009,-.238),V(.096*s,-.008,-.226),V(.147*s,.018,-.197)],[.004,.008,.003],'aa6b4c',5)
+            for i in range(3):
+                h.lock((s*(.12+i*.018),-.026-i*.032,-.172),(s*(.201+i*.015),-.108-i*.035,-.145),V(s*.38,.01,-1),.033,.026,FUR,.008)
         nostril=V(.046*s,-.031,-.295)
         h.disk(nostril,-x,unit(Y+.54*s*X),.023,.012,'170f1b',8)
         if not lite:
@@ -194,7 +202,11 @@ def face():
         h.lock((s*.062,.083,-.18),(s*.226,.189,-.085),F,.057,.039,FUR,.012*s,True)
         h.lock((s*.104,-.125,-.127),(s*.065,-.241,-.167),F,.061,.041,FUR,.008,True)
     h.lock((0,-.165,-.188),(.005,-.265,-.164),F,.07,.043,RUST,.006,True)
+    if not lite: h.trim=7
     h.pipe([V(-.119,-.109,-.231),V(-.089,-.127,-.254),V(-.05,-.135,-.267),V(0,-.137,-.272),V(.062,-.131,-.263),V(.101,-.12,-.246),V(.122,-.101,-.23)],[.002,.005,.005,.005,.005,.006,.003],INK,5)
+    if not lite:
+        h.pipe([V(-.082,-.143,-.252),V(-.026,-.156,-.27),V(.038,-.152,-.269),V(.081,-.139,-.255)],[.003,.008,.007,.002],'a0695a',5)
+    h.trim=0
     # Swept auburn crest, locks over the brow, swept nape.
     for i,(p,q,w,curve) in enumerate([
         ((-.025,.115,-.109),(.245,.224,-.048),.069,-.063),
@@ -349,18 +361,53 @@ def arms(s,side):
         l=[.174,.191,.18,.15][i]
         hand.pipe([V(x,-.012,-.06),V(x*1.08,-.003,-.12),V(x*.99,-.036,-l),V(x*.87,-.068,-l+.008)],[.028,.026,.022,.015],'49303a',4 if lite else 6)
     hand.pipe([V(-s*.065,.014,-.005),V(-s*.118,-.015,-.044),V(-s*.132,-.055,-.095),V(-s*.118,-.077,-.113)],[.044,.034,.026,.017],'573943',5)
+    if not lite:
+        for i in range(4):
+            x=(i-1.5)*.045*s
+            hand.pipe([V(x*.88,.053,-.017),V(x,.049,-.051),V(x*1.06,.021,-.11)],[.01,.015,.008],'805656',4)
     hand.p=[p*1.12 for p in hand.p]
     hand.finish('Hand'+side,c,rotation=[-.42,0,0,math.sqrt(1-.42**2)])
 
-def build(low):
+def silhouette():
+    # Keep the negative-Z muzzle, crest, shoulder line and true IK endpoints.
+    h=Part()
+    h.loft([(-.18,.15,.15,0,.68),(.01,.227,.2,.01,.9),(.16,.19,.17,0,1.1),(.26,.08,.08,-.02,1)],ROOT,8,True)
+    h.loft([(-.19,.084,.063,-.16,.63),(-.084,.146,.1,-.18,1.11),(.019,.076,.065,-.19,.89)],HIDE,7)
+    for s in (-1,1):
+        h.disk(V(s*.092,.033,-.207),-X,Y,.056,.031,INK,6)
+        h.disk(V(s*.092,.031,-.211),-X,Y,.024,.016,GOLD,5)
+        h.lock((s*.138,.051,-.079),(s*.261,-.126,-.118),F,.064,.057,RUST)
+        h.trim=1
+        h.pipe([V(.204*s,.03,0),V(.26*s,.03,0)],.102,STEEL,6)
+        h.trim=0
+    h.lock((0,.176,0),(.143,.339,.062),F,.115,.091,FUR)
+    h.finish("Head",[0,1.58,0])
+    m=Part()
+    m.loft([(-.318,.086,.081,0,.54),(-.11,.25,.21,0,.83),(.157,.363,.24,.03,1),(.34,.14,.12,.02,.65)],ROOT,8,True)
+    m.loft([(-.22,.07,.031,-.146,.71),(.045,.215,.056,-.18,.99),(.183,.14,.04,-.16,.81)],HIDE,6)
+    m.finish("Chest",[0,1.064,.07])
+    for s,side in [(-1,'Left'),(1,'Right')]:
+        a,b,c=V(.345*s,1.243,.075),V(.517*s,.8,.081),V(.569*s,.332,-.086)
+        for label,start,end,r in [('Upper',a,b,.186),('Forearm',b,c,.154)]:
+            arm=Part()
+            arm.loft([(-.57,r*.73,r*.79,0,1.12),(-.17,r,r,0,.98),(.56,r*.67,r*.69,0,.74)],'903825',6,True)
+            arm.finish(label+side,(start+end)*.5,**transform(start,end))
+        hand=Part()
+        hand.loft([(-.085,.087,.07,-.09,.7),(-.012,.118,.123,-.079,1.08),(.072,.073,.082,-.036,.91)],'493036',6)
+        hand.finish('Hand'+side,c,rotation=[-.42,0,0,math.sqrt(1-.42**2)])
+
+def build(low,far=False):
     global lite,meshes,views,access,data,nodes
     lite=low
     meshes,views,access,data,nodes=[],[],[],bytearray(),[]
-    face()
-    torso()
-    arms(-1,'Left')
-    arms(1,'Right')
-    path=OUT/('operator_lite.glb' if lite else 'gorilla.glb')
+    if far:
+        silhouette()
+    else:
+        face()
+        torso()
+        arms(-1,'Left')
+        arms(1,'Right')
+    path=OUT/('operator_far.glb' if far else 'operator_lite.glb' if lite else 'gorilla.glb')
     scene=dict(asset=dict(version='2.0',generator='BagaBoo Ultimate • Radio Operator C'),scene=0,
         scenes=[dict(nodes=list(range(len(nodes))))],nodes=nodes,meshes=meshes,
         bufferViews=views,accessors=access,buffers=[dict(byteLength=len(data))],
@@ -373,3 +420,4 @@ def build(low):
 if __name__=='__main__':
     build(False)
     build(True)
+    build(True,True)

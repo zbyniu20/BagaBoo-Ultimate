@@ -11,7 +11,7 @@ apk=Path(sys.argv[1])
 ns="{http://schemas.android.com/apk/res/android}"
 root=ET.parse(apk.parent/"manifest.xml")
 perms={p.get(ns+"name") for p in root.findall("uses-permission")}
-assert perms=={"org.khronos.openxr.permission.OPENXR","org.khronos.openxr.permission.OPENXR_SYSTEM"}
+assert perms=={"org.khronos.openxr.permission.OPENXR","org.khronos.openxr.permission.OPENXR_SYSTEM","com.oculus.permission.BODY_TRACKING","com.oculus.permission.HAND_TRACKING"}
 assert not root.findall(".//intent-filter/data")
 assert root.find("application").get(ns+"allowBackup")=="false"
 private=re.compile(rb"-----BEGIN (?:[A-Z]+ )?PRIVATE KEY-----|gh[pousr]_[a-zA-Z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|AKIA[A-Z0-9]{16}|(?:client_secret|app_secret)\s*[:=]\s*['\"][^'\"]{8,}",re.I)

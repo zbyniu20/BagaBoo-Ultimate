@@ -318,9 +318,12 @@ func expedition24(id,n):
 	var first_city=0
 	var station_again=0
 	var city_visible=false
+	var replicated=false
+	var max_serial=0
 	var passed=false
 	var changed_at=0
 	var city_mark=0
+	var driving_seen=id==2
 	var verified=0
 	app.journal.mark("lock6")
 	while Time.get_ticks_msec()-t0<160000 and bridge.live:
@@ -332,13 +335,32 @@ func expedition24(id,n):
 			if app.actors_ab.actors.size()==n-1:
 				city_visible=true
 				if not city_mark: city_mark=now
+			var town=app.street.shared
+			if town.live:
+				max_serial=maxi(max_serial,town.seq if id==1 else town.received)
+				if id==2:
+					app.city.foot=now-first_city>1750
+					app.city.parking=Vector3(12,0,-12)
+					app.city.vehicle=16
+					app.journal.data["paint34_16"]=3
+					app.street.life.blocks.refresh(app)
+				elif app.actors_ab.actors.has(2):
+					var driver=app.actors_ab.actors[2]
+					if driver.get("spec",-1)==16 and driver.get("paint81",0)==3 and driver.car.visible: driving_seen=true
+				if id==1 and town.seq>=2 and not app.street.life.event.active:
+					app.street.life.event.offer(app)
+					app.street.life.event.active=true
+				if max_serial>=4 and town.nodes.size()==23 and app.street.life.event.active:
+					if id==2: replicated=true
+					elif town.parking.has(2) and town.parking[2].model==16 and town.parking[2].paint==3:
+						replicated=town.parking[2].body.position.distance_to(Vector3(12,0,-12))<.05
 			if id==1 and city_visible and now-city_mark>4000:
 				app.go("network")
 				press(12)
 		elif first_city:
 			if not station_again: station_again=now
 			if now-station_again>2000:
-				passed=city_visible and g.completed==4 and verified==4 and not app.room.admin and app.zone==-1 and app.panel=="network" and not app.link_ab.session.listening
+				passed=city_visible and driving_seen and replicated and g.completed==4 and verified==4 and not app.room.admin and app.zone==-1 and app.panel=="network" and not app.link_ab.session.listening
 				break
 		elif g.job==0:
 			if id==1 and app.actors_ab.actors.size()==n-1:
@@ -361,7 +383,7 @@ func expedition24(id,n):
 		elif not g.done(id) and g.request.is_empty(): press(1)
 		elif id==1 and g.marks==g.full(): press(12)
 		await create_timer(.02).timeout
-	print("RADIO23 SHIFT24 ",[id,n,verified,g.job,g.beat,g.strikes,g.completed,first_city,city_visible,station_again,app.zone,app.panel,Time.get_ticks_msec()-t0]," result ",int(not passed))
+	print("RADIO23 SHIFT24 ",[id,n,verified,g.job,g.beat,g.strikes,g.completed,first_city,city_visible,replicated,max_serial,station_again,app.zone,app.panel,Time.get_ticks_msec()-t0]," result ",int(not passed))
 	app.stop_ab()
 	bridge.udp.close()
 	app.queue_free()

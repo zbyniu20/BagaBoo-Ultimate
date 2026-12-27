@@ -113,7 +113,7 @@ func advance(a,dt:float,desired:float,walk:bool):
 	if walk and n.visible:
 		for k in 4: n.get_child(k+1).rotation.x=.29*sin(time*6+a.i+PI*(k/2+k%2))*a.speed
 
-func yield_at(a,p:Vector3)->bool:
+func yield_at(a,p:Vector3,shared:=false)->bool:
 	var n=a.body
 	var d:Vector3=target(a)-n.position
 	var forward:=d.normalized()
@@ -125,11 +125,11 @@ func yield_at(a,p:Vector3)->bool:
 		var ahead:Vector3=n.position+forward
 		if absf(wrapf(ahead.x if absf(d.x)>absf(d.z) else ahead.z,-6.,6.))<gap: return true
 	for b in fleet:
-		if b.i>=a.i or not b.body.visible: continue
+		if b.i>=a.i or (b.path.is_empty() if shared else not b.body.visible): continue
 		var other:Vector3=b.body.position-n.position
 		if other.dot(forward)>0 and other.length()<3.35: return true
 	for b in crowd:
-		if b.body.visible and b.body.position.distance_squared_to(n.position+forward*2.)<2.8: return true
+		if (not b.path.is_empty() if shared else b.body.visible) and b.body.position.distance_squared_to(n.position+forward*2.)<2.8: return true
 	return false
 
 func simulate(app,dt:float,available:bool):

@@ -8,13 +8,17 @@ export PATH="$ANDROID_HOME/build-tools/36.1.0:$PATH"
 mkdir -p build
 work=$(mktemp -d "$PWD/build/quest.XXXXXXXX")
 out="$work/BagaBoo-Ultimate-Quest.apk"
-godot --headless --path game --xr-mode off --script "$PWD/tools/mix.gd"
-godot --headless --path game --xr-mode off --import
+mkdir "$work/game"
+tar -C game --exclude=.godot --exclude=android --exclude=export_credentials.cfg -cf - . | tar -C "$work/game" -xf -
+python3 tools/xr66.py "$work/game"
+godot --headless --path "$work/game" --xr-mode off --import
+godot --headless --path "$work/game" --xr-mode off --script "$PWD/tools/mix.gd"
+godot --headless --path "$work/game" --xr-mode off --import
 for test in games22 port22 decisions22 undertow22 night_wire vault metro rites pier harbor_xr quay signal safety age_paths playground pocket whisper gorilla first_install expansion coast ultimate continuity check grapple haunt routes arcade session journey tide driving progression editor headset discovery lights languages; do
-  timeout 180 godot --headless --path game --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
+  timeout 180 godot --headless --path "$work/game" --xr-mode off --script "$PWD/tests/$test.gd" 2>&1 | tee "$work/$test.log"
   if grep -Eq 'SCRIPT ERROR|^ERROR:|^FAIL ' "$work/$test.log"; then exit 1; fi
 done
-godot --headless --path game --xr-mode off --export-release "Meta Quest" "$work/base.apk"
+godot --headless --path "$work/game" --xr-mode off --export-release "Meta Quest" "$work/base.apk"
 python3 tools/quest.py "$work/base.apk" "$XR_AAR" "$GODOT_TEMPLATE" "$work/xr.apk"
 zipalign -P 16 4 "$work/xr.apk" "$work/aligned.apk"
 apksigner sign --ks "$QUEST_KEY" --ks-key-alias "$QUEST_ALIAS" --ks-pass "file:$QUEST_PASSWORD_FILE" \

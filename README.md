@@ -1,5 +1,42 @@
 # BagaBoo Ultimate
 
+**Stage 100 · Private itch test · Godot 4.8 · 100.0.0-test.1 · Android 200**
+
+[Raport i porównanie](docs/stage100/Raport.md) · [Testy i dystrybucja](docs/stage100/Testy.md) · [Próba 30 procesów](docs/stage100/web100.csv)
+
+Use the same protocol 100 on every headset. This local test build has no public update feed. Run `bash tools/check82.sh` and `bash tests/channel99.sh`. With the Android and RTC prerequisites installed, run `bash tools/itch83.sh ../Ultimate100.apk` followed by `bash tools/verify83.sh ../Ultimate100.apk`. Verification signs a disposable copy. The distributable still needs the owner's signature.
+
+### Historical builds
+
+**Stage 84 · Automatic host migration and party voice · Godot 4.8**
+
+[Raport](docs/stage84/Raport.md) · [Test instructions](docs/stage84/Testy.md) · [Results](docs/stage84/wyniki.txt)
+
+Use the standalone itch profile for the new protocol. All participants need version 84. Joining the replacement room is automatic for surviving peers. New invitations need the replacement PIN. Build with `bash tools/itch83.sh ../Ultimate84-unsigned.apk`. Test with `bash tools/check82.sh` and `bash tools/net83.sh 30 360 migration`. See the report for remaining limits and headset validation.
+
+**Stage 83 · BagaBoo accounts, WebRTC rooms and group audio · Godot 4.8**
+
+[Raport](docs/stage83/Raport.md) · [Test instructions](docs/stage83/Testy.md) · [Results](docs/stage83/wyniki.txt)
+
+For the full standalone edition prepare a fresh project with `python3 tools/itch82.py ../Ultimate83-itch --rtc-zip "$BBU_RTC_ZIP"`. The APK build script `tools/itch83.sh` includes the Android Keystore bridge. The default game directory uses the existing profile. Run `bash tools/check82.sh` for the base regression suite and `python3 tests/cloud83.py` for the isolated account service. Stages 82 and 83 describe previous releases.
+
+**Stage 81 · Nightwire · Godot 4.8 · source preview**
+
+[Misje, areny, pojazdy i wspólny port (PL)](docs/stage81/Raport.md) · [Testy](docs/stage81/testy.txt)
+
+In the port, open Missions → Scary GTA → Special operations. Use the same revision on all Quest peers for shared traffic and events. Run `bash tools/check81.sh` for the stage 80–81 checks.
+
+
+[Zakres, sterowanie, testy i ograniczenia (PL)](docs/stage80/Raport.md) · [Wyniki](docs/stage80/testy.txt)
+
+Station 59 → Expeditions → Nightwire 80. Press V in desktop simulation or hold the left stick click in VR. To run the new local checks without exporting, use `bash tools/check80.sh`.
+
+**Stages 65–66**
+
+[City, visual changes and measurements (PL)](docs/stage65/Grafika.md) · [Touch, hand gestures and body tracking (PL)](docs/stage66/Sledzenie.md)
+
+Quest scripts install the pinned Godot OpenXR Vendors extension in their staging folder. For offline use set BBU_XR_VENDORS_ZIP to the verified godotopenxrvendorsaddon.zip from 5.2.1-stable. Choose Body tracking from Stats to request access on the headset. The lower body influences balance, while the avatar stays waist-up. The base pose format remains compatible. The shared city adds extended crew packets and coordinator snapshots.
+
 **Multi-Stage 35 • Rozdroża • Godot 4.8**
 
 [Etap 35 · Trasy, podziemia i napady w duecie](docs/stage35/BagaBoo35.md) · [Etap 34 · Życie miasta](docs/stage34/BagaBoo34.md) · [Etap 33 · Nocna zmiana](docs/stage33/BagaBoo33.md)

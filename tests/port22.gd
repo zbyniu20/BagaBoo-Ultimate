@@ -190,8 +190,17 @@ func run():
 	repair(j)
 	d.action(app)
 	check(j.has("dive0") and not app.hunt,"exit")
-	app.queue_free()
+	app.set_physics_process(false)
+	app.set_process(false)
+	await physics_frame
 	await process_frame
+	for node in app.find_children("*","",true,false):
+		if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+			node.stop()
+			node.stream=null
+	await create_timer(.2).timeout
+	app.queue_free()
+	await create_timer(.25).timeout
 	for fn in files:
 		for ext in ["",".cfg",".bak",".new"]:
 			if FileAccess.file_exists(fn+ext): DirAccess.remove_absolute(fn+ext)

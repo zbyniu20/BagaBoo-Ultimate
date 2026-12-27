@@ -341,3 +341,29 @@ Sync now|Jetzt abgleichen|Sincronizar ahora|Synchroniser|Nu synchroniseren|Sincr
 Turn sync off|Abgleich aus|Desactivar sincronización|Désactiver la synchro|Synchronisatie uit|Disattiva sincronizzazione|Desativar sincronização
 Enable EOS sync|EOS-Abgleich aktivieren|Activar sincronización EOS|Activer la synchro EOS|EOS-synchronisatie aan|Attiva sincronizzazione EOS|Ativar sincronização EOS
 Restore|Wiederherstellen|Restaurar|Restaurer|Herstellen|Ripristina|Restaurar
+Archipelago • 56 trials • Dreams|Archipel • 56 Prüfungen • Träume|Archipiélago • 56 pruebas • Sueños|Archipel • 56 épreuves • Rêves|Archipel • 56 proeven • Dromen|Arcipelago • 56 prove • Sogni|Arquipélago • 56 provas • Sonhos
+Krait|Krait|Krait|Krait|Krait|Krait|Krait
+Otter|Otter|Otter|Otter|Otter|Otter|Otter
+Horizon|Horizon|Horizon|Horizon|Horizon|Horizon|Horizon
+Reef|Reef|Reef|Reef|Reef|Reef|Reef
+Vega|Vega|Vega|Vega|Vega|Vega|Vega
+Orca|Orca|Orca|Orca|Orca|Orca|Orca
+Gull|Gull|Gull|Gull|Gull|Gull|Gull
+Flux|Flux|Flux|Flux|Flux|Flux|Flux
+Volt|Volt|Volt|Volt|Volt|Volt|Volt
+Cinder|Cinder|Cinder|Cinder|Cinder|Cinder|Cinder
+Falcon|Falcon|Falcon|Falcon|Falcon|Falcon|Falcon
+Warden|Warden|Warden|Warden|Warden|Warden|Warden
+Eclipse|Eclipse|Eclipse|Eclipse|Eclipse|Eclipse|Eclipse
+Nautilus|Nautilus|Nautilus|Nautilus|Nautilus|Nautilus|Nautilus
+Quartz|Quartz|Quartz|Quartz|Quartz|Quartz|Quartz
+Lumen|Lumen|Lumen|Lumen|Lumen|Lumen|Lumen
+Strata|Strata|Strata|Strata|Strata|Strata|Strata
+Polaris|Polaris|Polaris|Polaris|Polaris|Polaris|Polaris
+On foot|Zu Fuß|A pie|À pied|Te voet|A piedi|A pé
+Crew job|Teamauftrag|Encargo de equipo|Mission en équipe|Teamopdracht|Missione di squadra|Missão de equipe
+Port • waiting for sync|Hafen • Daten ausstehend|Puerto • sincronizando|Port • synchronisation|Haven • synchroniseren|Porto • sincronizzazione|Porto • sincronizando
+Escort|Begleitung|Escolta|Escorte|Escorte|Scorta|Escolta
+Both grips • escort|Beide Griffe • begleiten|Ambos agarres • escoltar|Deux poignées • escorter|Beide grepen • begeleiden|Entrambe le prese • scorta|Duas empunhaduras • escoltar
+Both grips|Beide Griffe|Ambos agarres|Deux poignées|Beide grepen|Entrambe le prese|Duas empunhaduras
+Wait 3 s|3 s warten|Espera 3 s|Attends 3 s|Wacht 3 s|Attendi 3 s|Espere 3 s

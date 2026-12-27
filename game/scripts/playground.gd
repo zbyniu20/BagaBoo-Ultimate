@@ -25,7 +25,7 @@ func setup(w,id:int,net:bool,journal):
 	phase=0 if online else 2
 	grace=0
 	if id<42:
-		build(w,net)
+		build(w,net,id)
 		if not net:
 			team=1 if mode==39 else 0
 			grace=6 if mode==39 else 0
@@ -51,6 +51,28 @@ func setup(w,id:int,net:bool,journal):
 		for j in 17:
 			w.block(Vector3((j-8)*.25,1.3,-8+n*s),Vector3(.022,2.58,.04),color)
 		w.block(Vector3(0,2.94,-8+n*s),Vector3(n*2,.05,.1),color)
+	# Court inlays share opaque batches. Leave all four goal mouths clear.
+	for j in 48:
+		var angle=TAU*j/48.
+		var at=Vector3(sin(angle)*2.5,.018,-8+cos(angle)*2.5)
+		w.block(at,Vector3(.325,.009,.083),"ffe1ae","box",Vector3(0,angle,0))
+	for s in [-1,1]:
+		var hue="ffbf57" if s<0 else "37eed1"
+		for j in range(-4,5):
+			var p=Vector3((n-.082)*s,1.31,-8+j*2.)
+			w.block(p,Vector3(.08,2.52,1.83),"243549")
+			for k in 3:
+				w.block(p+Vector3(-s*.053,.49*k-.56,0),Vector3(.063,.126,1.42),hue if (j+k)%3==0 else "436480","box",Vector3(s*.23,0,0))
+		for t in [-1,1]:
+			w.block(Vector3(t*3.,.018,-8+s*(n-1.6)),Vector3(.085,.01,3.18),hue)
+			w.block(Vector3(t*6.,1.4,-8+s*(n-.089)),Vector3(6.,.09,.075),hue)
+		w.block(Vector3(0,.018,-8+s*(n-3.2)),Vector3(6.,.01,.085),hue)
+	preload("res://scripts/atelier52.gd").dial(w,Vector3(0,4.2,-17),1.6,id*.4)
+	for i in 4:
+		var yaw=i*PI/2
+		var point=Vector3(0,0,-8)+Vector3(0,0,-n-.35).rotated(Vector3.UP,yaw)
+		preload("res://scripts/districts53.gd").new(w,point,yaw).gallery(n,3.05,mode)
+	preload("res://scripts/rooms64.gd").crest(w,["Coil","Sand","Compass","Lantern"][id-42],5.49,-8.-n,4.42,"71d7f0")
 	w.bake()
 	if id in [44,45]:
 		var radius:=1.6 if id==44 else 1.15

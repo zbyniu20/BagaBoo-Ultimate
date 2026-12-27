@@ -8,7 +8,7 @@ var ink
 var frame:Node3D
 var next:=0.
 
-func build(w,journal):
+func build(w,journal,defer_bake:=false):
 	ink=w.ink
 	# Cabinets at the rear of the platform, away from the seven booths.
 	for s in [-1,1]:
@@ -33,7 +33,7 @@ func build(w,journal):
 	if journal.has("lighthouse"):
 		w.block(Vector3(0,.84,2.8),Vector3(.41,1.7,.41),"ff6162","pole")
 		w.block(Vector3(0,1.8,2.8),Vector3.ONE*.42,"fff6ac","gem")
-	w.bake()
+	if not defer_bake: w.bake()
 
 func animate(time:float,quiet:bool):
 	if time<next: return
@@ -63,7 +63,7 @@ func close():
 	avatar={}
 	style=-1
 
-func reflect(crew,cam,controllers,valid,code:int,offset:=0.,dt:=.011111):
+func reflect(crew,cam,controllers,valid,code:int,offset:=0.,dt:=.011111,tracking=null):
 	if avatar.is_empty(): return
 	if style!=code:
 		style=code
@@ -79,6 +79,29 @@ func reflect(crew,cam,controllers,valid,code:int,offset:=0.,dt:=.011111):
 		hand.visible=valid[i]
 		tips.append(controllers[i]+Vector3.UP*offset if valid[i] else Vector3.ZERO)
 		if valid[i]: hand.position=tips[i]*Vector3(1,1,-1)
-	pose.read_source(dt,head)
+		if tracking and valid[i]:
+			var h=tracking.ports[i]
+			var proxy=hand.get_node_or_null("FingerJoints66")
+			if h.control and h.optical:
+				if not proxy:
+					proxy=h.mount(hand)
+					hand.set_meta("stock_mesh66",hand.mesh)
+					var pad=SphereMesh.new()
+					pad.radius=.047
+					pad.height=.05
+					pad.radial_segments=10
+					pad.rings=4
+					hand.set_meta("pad66",pad)
+				if hand.mesh!=hand.get_meta("pad66"): hand.mesh=hand.get_meta("pad66")
+				hand.basis=crew.MIRROR*h.basis*crew.MIRROR
+				proxy.basis=crew.MIRROR
+				proxy.show()
+				h.articulated(proxy)
+			elif proxy:
+				proxy.hide()
+				hand.mesh=hand.get_meta("stock_mesh66")
+				hand.basis=Basis.IDENTITY
+	if not tracking or (tracking.body_enabled and tracking.allowed): pose.read_source(dt,head)
+	elif pose.source: pose.clear_source()
 	pose.update(head,cam.rotation.y,tips,valid,Vector3.ZERO,dt)
 	crew.apply_pose(avatar,pose,valid,true)

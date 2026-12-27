@@ -37,7 +37,7 @@ func answer(id:int,b:PackedByteArray)->PackedByteArray:
 	if b.size()!=14 or not roster or b[1]!=5 or b.decode_u32(2)!=roster: return empty
 	var nonce:=b.decode_u32(6)
 	var epoch:=b.decode_u32(10)
-	if owner and id in range(2,7) and b[0]==HELLO and nonce>0 and not epoch:
+	if owner and id in range(2,31) and b[0]==HELLO and nonce>0 and not epoch:
 		return message(WELCOME,nonce,world)
 	if not owner and not world and id==1 and b[0]==WELCOME and nonce==challenge and epoch>0 and epoch<=2147483647:
 		world=epoch

@@ -3,6 +3,8 @@ const COATS:=["a265bd","cc343e","46a18a","578bd3","b55b79","a34a2b"]
 const COPPER:=5
 const Gorilla=preload("res://assets/gorilla.glb")
 const Distant=preload("res://assets/operator_lite.glb")
+const Silhouette=preload("res://assets/operator_far.glb")
+var silhouettes:={}
 var distant_parts:={}
 var close_parts:={}
 const Atelier=preload("res://scripts/atelier.gd")
@@ -20,6 +22,7 @@ func material(color:String,trim:=0,custom:=false)->ShaderMaterial:
 	if not coats.has(key):
 		var mat:=ShaderMaterial.new()
 		mat.shader=Fur
+		mat.set_shader_parameter("fibres",preload("res://assets/fibres64.png"))
 		var ratio:=Color(color)/Color(COATS[COPPER])
 		mat.set_shader_parameter("dye",Vector3(ratio.r,ratio.g,ratio.b))
 		mat.set_shader_parameter("tint",Vector3(Color(color).r,Color(color).g,Color(color).b))
@@ -43,6 +46,7 @@ func dress(a:Dictionary,code:int):
 	if parts[0] in range(21,41): trim+=16
 	var skin=material(copper,trim,parts[1]>1)
 	for part in a.parts: part.material_override=skin
+	face_voice(a)
 	if parts[6]:
 		var color:String=preload("res://scripts/gallery.gd").DYES[parts[6]]
 		for hand in a.palms: hand.material_override=ink.paint(color)
@@ -57,7 +61,9 @@ func dress(a:Dictionary,code:int):
 			ink.combine(hat,"hat"+str(parts[0]))
 			hat.get_child(0).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			a.extras[0]=hat
-		else: a.extras[slot]=Atelier.mount(ink,a,slot,parts[slot])
+		else:
+			a.extras[slot]=Atelier.mount(ink,a,slot,parts[slot])
+			a.extras[slot].visible=not a.get("far",false)
 
 
 func tone(id:int,boss:bool)->String:
@@ -65,18 +71,35 @@ func tone(id:int,boss:bool)->String:
 
 # Share existing meshes. Never instance a second visible avatar per player.
 func set_distance(a:Dictionary,squared:float):
-	var far:bool=a.get("far",false)
-	if (far and squared>25.) or (not far and squared<49.): return
-	if distant_parts.is_empty():
-		var proxy:=Distant.instantiate()
+	var old:int=a.get("detail",0)
+	var level:=old
+	if squared>=225.: level=2
+	elif squared<=25.: level=0
+	elif (old==2 and squared<=144.) or (old==0 and squared>=49.): level=1
+	if level==old: return
+	var parts:Dictionary=[close_parts,distant_parts,silhouettes][level]
+	if parts.is_empty():
+		var proxy:Node=(Silhouette if level==2 else Distant).instantiate()
 		for item in proxy.get_children():
-			if item is MeshInstance3D: distant_parts[item.name]=item.mesh
+			if item is MeshInstance3D: parts[item.name]=item.mesh
 		proxy.free()
-	var parts:=close_parts if far else distant_parts
 	for part in a.parts: part.mesh=parts[part.name]
-	a.far=not far
+	a.detail=level
+	a.far=level!=0
 	for slot in a.get("extras",{}):
-		if slot!=0: a.extras[slot].visible=far
+		if slot!=0: a.extras[slot].visible=level==0
+	face_voice(a)
+
+func face_voice(a:Dictionary):
+	# A speaking material is shared per outfit. No recording or extra packets.
+	var plain:ShaderMaterial=a.chest.material_override
+	if a.get("talking",false) and not a.get("far",false):
+		if not plain.has_meta("speaking"):
+			var live=plain.duplicate()
+			live.set_shader_parameter("speaking",true)
+			plain.set_meta("speaking",live)
+		a.head.material_override=plain.get_meta("speaking")
+	else: a.head.material_override=plain
 
 func model(id:int,boss:bool)->Dictionary:
 	var body:=Gorilla.instantiate()
@@ -163,7 +186,7 @@ func hide_body():
 		local_body.root.hide()
 		local_body.pose_solver.reset()
 
-func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:bool,air:bool):
+func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:bool,air:bool,body_enabled:=true,tracking=null):
 	if local_body.is_empty():
 		local_body=model(0,false)
 		outfit(local_body)
@@ -180,7 +203,8 @@ func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:boo
 	for i in 2:
 		a.palms[i].position=hands[i].position+Vector3.UP*offset
 		tips.append(a.palms[i].position)
-	pose.read_source(dt,head)
+	if body_enabled: pose.read_source(dt,head)
+	elif pose.source: pose.clear_source()
 	# Root travel is in world space, limbs are in the player's yaw frame.
 	var base:Vector3=rig.global_position
 	if a.has("prev_base") and not pose.fresh:
@@ -191,8 +215,20 @@ func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:boo
 	a.chest.visible=not seated and cam.position.y+offset>.77
 	for i in 2:
 		if head.distance_to(pose.shoulders[i])<.255: a.arms[i].hide()
+		if valid[i] and tracking and tracking.ports[i].control:
+			# Terminate the forearm at the bracelet instead of burying the
+			# tracked palm inside the broad stylised sleeve.
+			var wrist:Vector3=tips[i]+hands[i].basis.z*.073
+			var to_elbow:Vector3=pose.elbows[i]-wrist
+			if to_elbow.length()<.05:
+				a.elbows[i].hide()
+			else:
+				link(a.elbows[i],pose.elbows[i],wrist+to_elbow.normalized()*.018)
+				a.elbows[i].basis=a.elbows[i].basis.scaled_local(Vector3(.61,1.,.61))
 
 func vehicle(parent: Node3D, team: bool, model_id:=0,custom:="") -> Node3D:
+	if model_id>=12 and model_id<30:
+		return preload("res://scripts/fleet81.gd").build(parent,ink,model_id,custom)
 	var car := Node3D.new()
 	parent.add_child(car)
 	var paint: String = "11687c" if team else "9e343e"
@@ -249,60 +285,7 @@ func vehicle(parent: Node3D, team: bool, model_id:=0,custom:="") -> Node3D:
 		ink.shape(car,Vector3(0,.81,-.96),Vector3(.25,.22,.21),"fff6ac","gem")
 		ink.combine(car,"skiff"+paint+str(model_id))
 		return car
-	ink.shape(car, Vector3(0,.52,0),Vector3(1.7,.63,2.95),paint)
-	ink.shape(car, Vector3(0,.86,0),Vector3(1.63,.18,2.87),"262034")
-	for side in [-1,1]:
-		ink.shape(car,Vector3(side*.6,.68,-1.49),Vector3(.34,.19,.09),"fff6ac")
-		ink.shape(car,Vector3(side*.6,.68,1.49),Vector3(.32,.14,.08),"ff6162")
-		for end in [-1,1]:
-			ink.shape(car,Vector3(side*.83,.32,end*.98),Vector3(.62,.19,.62),"0e0b15","pole").rotation.z=PI/2
-	# Recessed grille, wheel hubs, mirrors and bumpers are baked into the car.
-	for k in range(-3,4):
-		ink.shape(car,Vector3(.09*k,.57,-1.49),Vector3(.057,.2,.08),"151929")
-	for side in [-1,1]:
-		ink.shape(car,Vector3(side*.94,.98,-.49),Vector3(.21,.124,.19),paint,"gem")
-		ink.shape(car,Vector3(0,.348,side*1.48),Vector3(1.71,.12,.135),"455270")
-		ink.shape(car,Vector3(side*.86,.55,0),Vector3(.04,.087,1.26),"ffbf57")
-		for end in [-1,1]:
-			ink.shape(car,Vector3(side*.935,.32,end*.98),Vector3(.35,.035,.35),"545a71","pole").rotation.z=PI/2
-			ink.shape(car,Vector3(side*.957,.32,end*.98),Vector3(.18,.033,.18),paint,"pole").rotation.z=PI/2
-	if model_id<=5:
-		var cab:=Vector3(0,1.19,-.57 if model_id in [3,4] else .03)
-		var length:=.94 if model_id in [3,4] else 1.81
-		ink.shape(car,cab,Vector3(1.47,.5,length),"254457")
-		ink.shape(car,cab+Vector3.UP*.28,Vector3(1.55,.105,length+.05),paint)
-		for s in [-1,1]:
-			ink.shape(car,cab+Vector3.RIGHT*.74*s,Vector3(.057,.51,.092),paint)
-			ink.shape(car,cab+Vector3(.69*s,0,-length*.5),Vector3(.079,.51,.067),paint)
-	match model_id:
-		1:
-			ink.shape(car,Vector3(0,1.08,1.29),Vector3(1.95,.11,.44),paint)
-			car.scale=Vector3(1.05,.82,1.15)
-		2:
-			ink.shape(car,Vector3(0,1.06,1.54),Vector3(.66,.65,.25),"172232","gem")
-			car.scale.y=1.16
-		3:
-			ink.shape(car,Vector3(0,1.39,.73),Vector3(1.68,1.21,1.6),paint)
-		4:
-			ink.shape(car,Vector3(0,1.41,.7),Vector3(.17,1.8,.17),"ffbf57").rotation.x=.74
-		5:
-			for s in [-1,1]: ink.shape(car,Vector3(s*.97,.44,0),Vector3(.48,.52,3.55),"ffbf57","gem")
-		8:
-			ink.shape(car,Vector3(0,1.02,.08),Vector3(1.46,.63,1.84),"1d3148","gem")
-			ink.shape(car,Vector3(0,1.34,.08),Vector3(1.17,.09,1.18),paint)
-			ink.shape(car,Vector3(0,1.09,1.27),Vector3(1.78,.09,.26),"15263a")
-			for s in [-1,1]:
-				ink.shape(car,Vector3(s*.54,.952,-1.08),Vector3(.17,.032,.69),"37eed1")
-				ink.shape(car,Vector3(s*.62,.98,1.22),Vector3(.05,.24,.05),paint)
-		9:
-			ink.shape(car,Vector3(0,1.26,.26),Vector3(1.56,.69,2.1),"183343")
-			ink.shape(car,Vector3(0,1.67,.26),Vector3(1.67,.16,2.27),paint)
-			for i in 4:
-				ink.shape(car,Vector3((i-1.5)*.34,1.85,-.71),Vector3(.24,.21,.23),"ffe1ae","gem")
-			for s in [-1,1]:
-				ink.shape(car,Vector3(.8*s,1.23,.47),Vector3(.09,.71,.12),paint)
-				ink.shape(car,Vector3(.68*s,1.8,.34),Vector3(.07,.1,1.69),"31394c")
-	ink.combine(car,"car"+paint+str(model_id))
+	preload("res://scripts/fleet65.gd").mount(car,model_id if model_id in [0,1,2,3,4,5,8,9] else 0,paint)
 	return car
 
 func gesture(a:Dictionary,q:Array):
@@ -355,9 +338,10 @@ func update(room, zone: int, local: Vector3, dt: float, spatial:=false):
 		if in_bubble: a.root.hide()
 		elif a.get("in_bubble",false): a.root.show()
 		a.in_bubble=in_bubble
-		var talking:bool=voice.voices.has(id) or room.remote_speakers.has(id)
+		var talking:bool=not in_bubble and not room.quiet and not voice.muted.get(id,false) and (voice.voices.has(id) or room.remote_speakers.has(id))
 		if a.get("talking",false)!=talking:
 			a.talking=talking
+			face_voice(a)
 			a.tag.modulate=Color("37eed1") if talking else Color.WHITE
 			a.settle=0.
 		var phantom:=int(row[15]) if row.size()>15 else -1
@@ -384,9 +368,11 @@ func update(room, zone: int, local: Vector3, dt: float, spatial:=false):
 		var driving: bool = zone==36 and int(row[6])==0 and room.seat!=id and (row.size()<14 or not row[13])
 		var coop := int(row[10])==1
 		var spec:=int(row[12]) if row.size()>=13 else 0
-		if driving and (not a.has("car") or a.coop!=coop or a.spec!=spec):
+		var paint81:=clampi(row[18],0,4) if row.size()==19 and row[18] is int else 0
+		if driving and (not a.has("car") or a.coop!=coop or a.spec!=spec or a.get("paint81",0)!=paint81):
 			if a.has("car"): a.car.free()
-			a.car = vehicle(a.root,coop,spec)
+			a.paint81=paint81
+			a.car = vehicle(a.root,coop,spec,preload("res://scripts/blocks34.gd").PAINT[paint81])
 			a.spec=spec
 			a.coop = coop
 		if a.has("car"):
@@ -433,9 +419,16 @@ func update(room, zone: int, local: Vector3, dt: float, spatial:=false):
 			palm.position = palm.position.lerp(Vector3(q[k],q[k+1],q[k+2]),f)
 			if near.length_squared()>144.: solve_arm(a,hand)
 		if near.length_squared()<=144.:
+			# Keep the tracked palms and head at display rate. Stagger costly
+			# seated torso updates only in a crowded convoy.
+			if driving and room.team.size()>12 and a.has("pose_solver") and (frame+id)%2:
+				a.debt89=a.get("debt89",0.)+dt
+				continue
+			var torso_dt=dt+a.get("debt89",0.)
+			a.debt89=0.
 			outfit(a)
 			var pose=a.pose_solver
-			pose.update(a.head.position,a.head.rotation.y,[a.palms[0].position,a.palms[1].position],[true,true],a.root.position,dt,driving,zone!=36 and at.y>.25)
+			pose.update(a.head.position,a.head.rotation.y,[a.palms[0].position,a.palms[1].position],[true,true],a.root.position,torso_dt,driving,zone!=36 and at.y>.25)
 			apply_pose(a,pose,[true,true])
 		elif a.has("pose_solver"):
 			a.pose_solver.reset()
@@ -445,3 +438,35 @@ func update(room, zone: int, local: Vector3, dt: float, spatial:=false):
 
 func receive(id: int, pcm: PackedByteArray):
 	if actors.has(id): voice.receive(id,pcm,actors[id].head)
+
+# Two 5-finger instance batches per nearby avatar. No individual joint positions leave the headset.
+func flex80(actor,curls,distance):
+	var previous=actor.get("flex89",-2)
+	var state=-1 if distance>16 else curls
+	if previous==state: return
+	actor.flex89=state
+	if distance>16:
+		if actor.has("fingers80"):
+			for node in actor.fingers80: node.hide()
+		return
+	if not actor.has("fingers80"):
+		actor.fingers80=[]
+		for palm in actor.palms:
+			var node=MultiMeshInstance3D.new()
+			palm.add_child(node)
+			var m=MultiMesh.new()
+			m.transform_format=MultiMesh.TRANSFORM_3D
+			m.mesh=BoxMesh.new()
+			m.instance_count=5
+			node.multimesh=m
+			node.cast_shadow=0
+			node.material_override=ink.paint("edb486")
+			actor.fingers80.append(node)
+	for hand in 2:
+		var node=actor.fingers80[hand]
+		node.show()
+		for i in 5:
+			var f=(curls>>(hand*10+2*i))&3
+			var b=Basis(Vector3.RIGHT,-.49*f)
+			var p=Vector3((i-2)*.034,0,-.076)+b*Vector3(0,0,-.044)
+			node.multimesh.set_instance_transform(i,Transform3D(b*Basis.from_scale(Vector3(.028,.032,.091)),p))

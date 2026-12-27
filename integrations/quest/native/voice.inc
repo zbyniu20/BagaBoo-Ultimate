@@ -7,7 +7,7 @@ EOS_NotificationId rendered=EOS_INVALID_NOTIFICATIONID;
 std::string rtcName;
 std::mutex audioLock;
 std::deque<std::vector<unsigned char>> audioFrames;
-std::array<EOS_ProductUserId,7> audible{};
+std::array<EOS_ProductUserId,stationSeats+1> audible{};
 uintptr_t audioSerial=0;
 uintptr_t voiceAttempt=0;
 enum class VoiceState { Off, Joining, Listening, Cancelling, Leaving, Unavailable };

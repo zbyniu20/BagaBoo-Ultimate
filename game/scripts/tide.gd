@@ -5,13 +5,14 @@ const Coast=preload("res://scripts/coast.gd")
 const GARAGE := Vector3.ZERO
 const CARGO := [Vector3(-12,0,-12),Vector3(12,0,-24),Vector3(0,0,-36)]
 const AREAS := [["Górny Wał","High Wall"],["Targ","Market"],["Białe Bloki","Flats"],["Promy","Ferries"],["Reflektory","Searchlights"],["Dno","Below"]]
-const FLEET := [["Iskra","Spark",0,9.,4.8,1.5],["Widmo GT","Ghost GT",180,11.,6.5,1.34],["Tropiciel","Scout",310,8.6,5.6,1.95],["Furgon","Van",460,8.,4.1,1.7],["Holownik","Tow truck",580,7.6,6.,2.05],["Amfibia","Amphibian",820,7.,4.,1.62],["Motocykl","Motorbike",240,11.6,7.8,2.1],["Ślizgacz","Airboat",650,8.2,3.4,1.21],["Zorza XR","Aurora XR",475,12.4,7.3,1.28],["Borsuk 4x4","Badger 4x4",530,9.3,6.1,1.85],["Ryś 900","Lynx 900",420,13.4,8.9,1.78],["Motorówka Manta","Manta launch",690,10.6,4.7,1.35]]
+static var FLEET := [["Iskra","Spark",0,9.,4.8,1.5],["Widmo GT","Ghost GT",180,11.,6.5,1.34],["Tropiciel","Scout",310,8.6,5.6,1.95],["Furgon","Van",460,8.,4.1,1.7],["Holownik","Tow truck",580,7.6,6.,2.05],["Amfibia","Amphibian",820,7.,4.,1.62],["Motocykl","Motorbike",240,11.6,7.8,2.1],["Ślizgacz","Airboat",650,8.2,3.4,1.21],["Zorza XR","Aurora XR",475,12.4,7.3,1.28],["Borsuk 4x4","Badger 4x4",530,9.3,6.1,1.85],["Ryś 900","Lynx 900",420,13.4,8.9,1.78],["Motorówka Manta","Manta launch",690,10.6,4.7,1.35]]+preload("res://scripts/charts80.gd").fleet()
 const MODS := [["Sprężarka","Supercharger",125],["Hamulce","Brakes",180],["Pancerz","Armour",240]]
 const JOBS := [["Dostawy","Crates",0],["Nocny kurier","Night courier",190],["Widmowy kurier","Ghost run",450],["Napad na wczoraj","Yesterday's heist",1200],
 	["Czarny przypływ","Black tide",900],["Pusty fotel","Empty seat",520],["Dwa konwoje","Two convoys",700],["Skarbiec mgły","Fog vault",1800]]
 const HOLD:=[1.,1.8,1.2]
 var hold:=0.
 var escape:=0.
+var quiet_vault52:=false
 const SITES := [[],[Vector3(-24,0,-12)],[Vector3(24,0,-24),Vector3(12,0,-48)],[Vector3(-24,0,-36),Vector3(24,0,-48),Vector3(0,0,-60)],
 	[Vector3(-24,0,-24),Vector3(0,0,-48),Vector3(24,0,-24)],
 	[Vector3(-24,0,-12),Vector3(0,0,-24),Vector3(24,0,-12)],
@@ -69,6 +70,7 @@ func hint(en:int)->String:
 var owned:=1
 var vehicle:=0
 var kit:=[]
+var response92:=0
 var tuning:=0
 var foot:=false
 var parking:=Vector3.ZERO
@@ -98,6 +100,8 @@ var banked := 0
 var coins := 0
 var contracts := -1
 var online := false
+var shared81:=false
+var recovery81:=0
 var reserved33:=false
 var busy34:=false
 var road35:=false
@@ -120,6 +124,7 @@ func clearance(at:Vector3,angle:float)->bool:
 	if not road(at): return false
 	var radius:=.24 if foot else (1.22 if vehicle in [5,7,11] else (.55 if vehicle in [6,10] else 1.02))
 	var arm:=0. if foot else (1.08 if vehicle in [6,10] else (.75 if vehicle in [1,2,5,7,11] else .58))
+	if not foot and vehicle>=12: arm=[.76,.71,.75,.82,.65,.82][(vehicle-12)%6]
 	var forward:=Vector3.FORWARD.rotated(Vector3.UP,angle)*arm
 	for k in range(-1,2):
 		var p:=at+forward*k
@@ -177,7 +182,12 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 	if setup34==1: limit+=1.2
 	if vehicle in [7,11] and flooded and Coast.basin(pos): limit+=.65
 	var stop:=19. if tuning&2 else 14.
+	var style=(vehicle-12)%6 if vehicle>=12 else -1
+	if style>=0:
+		stop*=[1.17,.92,1.06,.87,1.22,.81][style]
 	if setup34==2: stop+=8.
+	if response92==1: stop*=1.14; limit*=.94
+	if response92==2: stop*=.92; limit*=1.045
 	if 21 in kit: stop+=5
 	impact=0.
 	var heading:=yaw
@@ -186,7 +196,10 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		heading=wrapf(yaw-steer*dt*2.,-PI,PI)
 	else:
 		speed=move_toward(speed,0 if brake else clampf(gas,-.55,1)*limit,dt*(stop if brake else spec[4]+(1.1 if setup34==1 else 0.)+(1.7 if 20 in kit else 0.)))
-		heading=wrapf(yaw-steer*dt*(float(spec[5])+(.21 if setup34==2 else 0.)+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
+		var agility=[1.05,.84,1.,.79,1.19,.74][style] if style>=0 else 1.
+		if response92==1: agility*=1.1
+		if response92==2: agility*=.91
+		heading=wrapf(yaw-steer*dt*agility*(float(spec[5])+(.21 if setup34==2 else 0.)+(.35 if 23 in kit else 0.))*clampf(speed/2,-1,1),-PI,PI)
 	if foot and not brake and not stride.is_zero_approx():
 		var walk_delta:=stride.limit_length(dt*2.8)
 		var start:=pos
@@ -206,12 +219,14 @@ func tick(dt: float, gas: float, steer: float, brake: bool) -> String:
 		yaw = 0
 		speed = 0
 		load_mask = 0
+		if shared81: recovery81=(recovery81+1)%256
 		return "water"
 	if job==5 and not deciphered and not foot:
 		tuning_time=tuning_time+dt if absf(speed)<.25 else 0.
 		if tuning_time>=2: deciphered=true
 	if online: return "alarm" if flooded and not prev else ""
 	if job: return contract(dt)
+	if shared81: return "alarm" if flooded and not prev else ""
 	if foot or reserved33 or busy34 or road35 or pair35: return ""
 	for i in 3:
 		if (load_mask & (1<<i))==0 and pos.distance_to(CARGO[i])<2:
@@ -252,6 +267,7 @@ func target() -> Vector3:
 	return best
 
 func reset_job():
+	quiet_vault52=false
 	hold=0.
 	escape=0.
 	actual=-1
@@ -268,6 +284,7 @@ func reset_job():
 	deadline=0
 
 func home():
+	if shared81: recovery81=(recovery81+1)%256
 	reset_job()
 	pos=GARAGE
 	speed=0
@@ -312,9 +329,10 @@ func config()->Array:
 
 func restore(data:Array):
 	if data.size()!=6: return
-	for number in data:
-		if typeof(number) not in [TYPE_INT,TYPE_FLOAT] or number<0 or number>100000000: return
-	owned=(int(data[0])&4095)|1
+	for i in data.size():
+		var number=data[i]
+		if typeof(number) not in [TYPE_INT,TYPE_FLOAT] or not is_finite(number) or number<0 or number>(1073741823 if i==0 else 100000000): return
+	owned=(int(data[0])&1073741823)|1
 	vehicle=clampi(int(data[1]),0,FLEET.size()-1)
 	if not owned&(1<<vehicle): vehicle=0
 	tuning=int(data[2])&7
@@ -424,7 +442,8 @@ func contract(dt:float)->String:
 		if hold+.000001<HOLD[step]: return ""
 		hold=0.
 		seals|=1<<step
-		chasing=step==1
+		chasing=step==1 and not (quiet_vault52 and not online)
+		if step==1: quiet_vault52=false
 		tail.clear()
 		escape=0.
 		caught=0.

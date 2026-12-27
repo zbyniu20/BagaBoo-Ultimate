@@ -179,6 +179,9 @@ class Checks(unittest.TestCase):
             ET.SubElement(root,"uses-feature",{NS+"name":"android.hardware.vr.headtracking"})
             ET.SubElement(app,"category",{NS+"name":"com.oculus.intent.category.VR"})
             perms=["org.khronos.openxr.permission.OPENXR","org.khronos.openxr.permission.OPENXR_SYSTEM"]
+            perms.extend(["com.oculus.permission.BODY_TRACKING","com.oculus.permission.HAND_TRACKING"])
+            for name in ["com.oculus.software.body_tracking","oculus.software.handtracking"]:
+                ET.SubElement(root,"uses-feature",{NS+"name":name,NS+"required":"false"})
             if online or diag:
                 perms.append("android.permission.INTERNET")
                 plugin="BagaProbe" if diag else "BagaQuest"

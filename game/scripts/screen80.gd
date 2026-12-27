@@ -1,0 +1,194 @@
+extends Node2D
+const C=preload("res://scripts/charts80.gd")
+const INK=Color("11172b")
+const DIM=Color("a7bdd3")
+const LIGHT=Color("edf7ff")
+const GOLD=Color("ffd58e")
+var theme=0
+var tint=Color("5af4d1")
+var small=false
+var width=640.
+var head="NIGHTWIRE"
+var items=[]
+var choice=0
+var detail=""
+var help=""
+var time=""
+var people=0
+var map=false
+var view
+var surface
+var loc=Vector3.ZERO
+var area=0
+var focus=Vector3.ZERO
+var extent=60.
+var yaw=0.
+var bearing=0.
+var point=null
+var tags=[]
+var visited=[]
+var roads=[]
+var photo
+var scale_ui=1.
+var pointer=Vector2(-1,-1)
+func mount(cam,mini):
+	small=mini
+	width=288. if mini else 640.
+	view=SubViewport.new()
+	view.size=Vector2i(288,288) if mini else Vector2i(640,824)
+	view.transparent_bg=true
+	view.disable_3d=true
+	view.render_target_update_mode=SubViewport.UPDATE_DISABLED
+	cam.add_child(view)
+	view.add_child(self)
+	surface=MeshInstance3D.new()
+	cam.add_child(surface)
+	surface.mesh=QuadMesh.new()
+	surface.mesh.size=Vector2(.186,.186) if mini else Vector2(.64,.824)
+	surface.position=Vector3(.34,-.16,-.78) if mini else Vector3(0,0,-.84)
+	surface.layers=1<<18
+	var m=StandardMaterial3D.new()
+	m.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture=view.get_texture()
+	m.no_depth_test=true
+	m.render_priority=123
+	surface.material_override=m
+	surface.cast_shadow=0
+	surface.hide()
+func update_screen():
+	surface.show()
+	view.render_target_update_mode=SubViewport.UPDATE_ONCE
+	queue_redraw()
+func box(x,y,w,h,c,r=12):
+	var s=StyleBoxFlat.new()
+	s.bg_color=c
+	s.set_corner_radius_all(r)
+	draw_style_box(s,Rect2(x,y,w,h))
+func text(p,s,font_size=22,c=LIGHT,w=-1):
+	var font=ThemeDB.fallback_font
+	var line=str(s)
+	while w>0 and font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>w and font_size>14: font_size-=1
+	if w>0 and font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x>w: line=line.left(int(w/(font_size*.61)))+"…"
+	draw_string(font,p,line,HORIZONTAL_ALIGNMENT_LEFT,w,font_size,c)
+func proj(p):
+	var v=Vector2(p.x-focus.x,p.z-focus.z).rotated(yaw)*((115. if small else 262.)/extent)
+	if not small: v.y=.74*v.y-.83*p.y
+	return v+(Vector2(144,144) if small else Vector2(320,388))
+func dot(p,color,r=6):
+	var at=proj(p)
+	if small: at=Vector2(144,144)+(at-Vector2(144,144)).limit_length(115)
+	else: at=at.clamp(Vector2(50,172),Vector2(590,586))
+	draw_circle(at,r+3,INK)
+	draw_circle(at,r,color)
+func atlas():
+	var ctr=Vector2(144,144) if small else Vector2(320,388)
+	if small:
+		draw_circle(ctr,133,Color("101c30ed"))
+		draw_arc(ctr,129,0,TAU,64,tint,3,true)
+	else: box(28,154,584,452,Color("0b1628"))
+	for j in 3: draw_arc(ctr,(j+1)*(37 if small else 68),0,TAU,48,Color("24405a"),1.8,true)
+	if area==1:
+		for i in 12:
+			var p=C.centre(i)
+			if not small and extent>=250:
+				var outline=PackedVector2Array()
+				for x in [-1,1]:
+					for z in [-x,x]:
+						outline.append(proj(p+Vector3(x*56,0,z*75)))
+				draw_colored_polygon(outline,Color(C.TINT[i]).darkened(.67))
+				for k in 6:
+					var v=proj(p+Vector3(sin(k*4.)*31,0,cos(k*3.)*48))
+					var h=5+int(absf(cos(i*k))*20)
+					draw_rect(Rect2(v-Vector2(3,h),Vector2(6,h)),Color(C.TINT[i]).darkened(.26))
+					draw_circle(v-Vector2(0,h),3,LIGHT)
+			if p.distance_to(focus)<extent*1.35: dot(p,tint if i in visited else DIM,4)
+		for j in 80:
+			var p=C.site(j)
+			if p.distance_to(focus)<extent and j%12 in visited: draw_circle(proj(p),2.,DIM)
+	elif area==2:
+		var step=12 if extent<160 else 36
+		for i in range(-360,361,step):
+			for j in range(-432,49,step):
+				var p=Vector3(i,0,j)
+				if p.distance_to(focus)>extent*.95: continue
+				var at=proj(p)
+				for s in [Vector3.RIGHT,Vector3.BACK]: draw_line(at,proj(p+s*step),Color("2d5264"),1.5)
+				if not small:
+					var v=proj(p+Vector3(step*.5,0,step*.5))
+					var h=6+absi(i*3+j*5)%11
+					draw_rect(Rect2(v-Vector2(3,h),Vector2(6,h)),Color("466d88"))
+				if small and extent>150: break
+	for k in range(1,roads.size()):
+		if roads[k].distance_to(focus)<extent: draw_line(proj(roads[k-1]),proj(roads[k]),GOLD,3,true)
+	for q in tags: dot(q,Color("fc82aa"))
+	if point!=null: dot(point,GOLD,8)
+	var at=proj(loc)
+	var dir=Vector2(0,-1).rotated(yaw-bearing)
+	draw_colored_polygon(PackedVector2Array([at+dir*14,at-dir*9+dir.orthogonal()*9,at-dir*5,at-dir*9-dir.orthogonal()*9]),tint)
+	if small: text(Vector2(135,38),"N",16)
+func index_at(p):
+	if p.y<166 or p.y>=606 or p.x<26 or p.x>=614: return -1
+	return (choice/10)*10+int((p.y-166)/88)*2+int(p.x>=320)
+func _draw():
+	if small: atlas(); return
+	tint=[Color("5af4d1"),Color("ffb338"),Color("da95ff")][theme]
+	box(0,0,640,824,Color("698398"),49)
+	box(4,4,632,816,Color("090e1a"),46)
+	box(13,13,614,798,INK,40)
+	box(246,24,148,25,Color("050912"),15)
+	text(Vector2(47,54),time,19)
+	text(Vector2(488,54),("●  %d / 30"%people) if people else "NW   3.0",19,tint)
+	text(Vector2(40,119),head,38,LIGHT,490)
+	text(Vector2(526,112),"%02d"%[choice+1],28,tint)
+	draw_line(Vector2(40,141),Vector2(598,141),Color("3c5066"),2)
+	if map: atlas()
+	elif photo:
+		draw_texture_rect(photo,Rect2(34,175,572,330),false)
+	else:
+		for i in 10:
+			var n=choice/10*10+i
+			if n>=items.size(): break
+			var x=32+292*(i%2)
+			var y=167+88*(i/2)
+			var sel=n==choice
+			box(x,y,282,76,tint if sel else Color("203049"),16)
+			var ic=INK if sel else Color(C.TINT[n%12])
+			icon91(Vector2(x+29,y+38),n,ic)
+			text(Vector2(x+56,y+46),items[n],23,INK if sel else LIGHT,216)
+	box(32,626,576,77,Color("172539"),15)
+	text(Vector2(48,660),detail.get_slice("\n",0),22,GOLD,542)
+	text(Vector2(48,688),detail.get_slice("\n",1),19,DIM,542)
+	if items: progress91()
+	text(Vector2(42,758),help,21,DIM,553)
+	box(232,787,176,6,LIGHT,3)
+	if pointer.x>=0: draw_circle(pointer,9,tint)
+func icon91(p,n,c):
+	match n:
+		0,4:
+			draw_arc(p,13,0,TAU,24,c,2.,true)
+			draw_colored_polygon(PackedVector2Array([p+Vector2(7,-10),p+Vector2(-1,4),p+Vector2(-8,8),p+Vector2(-3,-2)]),c)
+		1,8,14:
+			draw_colored_polygon(PackedVector2Array([p+Vector2(4,-16),p+Vector2(-11,2),p+Vector2(0,2),p+Vector2(-4,16),p+Vector2(11,-2),p+Vector2(1,-2)]),c)
+		3,23:
+			for s in [-1,1]:
+				draw_circle(p+Vector2(6*s,-6),4.6,c)
+				draw_arc(p+Vector2(7*s,10),7,PI,TAU,14,c,3,true)
+		5,7:
+			for s in [-1,1]:
+				draw_line(p+Vector2(12*s,-13),p+Vector2(9*s,6),c,3,true)
+				draw_line(p+Vector2(9*s,6),p+Vector2(0,12),c,3,true)
+				draw_circle(p+Vector2(5*s,0),2.6,c)
+		10,11:
+			draw_rect(Rect2(p-Vector2(14,10),Vector2(28,20)),c,false,2.)
+			draw_arc(p,6,0,TAU,18,c,2.,true)
+		9,16,20:
+			for s in [-1,0,1]:
+				draw_line(p+Vector2(10*s,-12),p+Vector2(10*s,12),c,2.)
+				draw_circle(p+Vector2(10*s,6 if s==0 else -5),4,c)
+		_:
+			draw_arc(p,14,.6,TAU,5+n%5,c,3,true)
+			draw_circle(p,5,c)
+func progress91():
+	box(43,718,548,4,Color("30435d"),2)
+	box(43,718,maxf(6.,548.*(choice+1)/items.size()),4,tint,2)
