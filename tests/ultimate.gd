@@ -148,12 +148,17 @@ func run():
 	check(stats.p95_ms==10 and stats.p99_ms==21 and stats.over_72_hz==5 and stats.over_90_hz==5,"frame budget")
 	app.checkin.reset_stats()
 	check(app.checkin.percentile(95)==0,"stats cleared")
-	app.room.guest=1
-	app.go("network",8)
-	app.select()
-	app.go("network",1)
-	app.select()
-	check(app.room.quiet and not app.voice.live and not app.voice.hear,"quiet mic")
+	if app.has_method("direct_menu82"):
+		app.go("network")
+		app.menu_list()
+		check(not app.speech.live and not app.speech.pending and not app.speech.hear and not app.voice.live and not app.voice.hear,"itch quiet start")
+	else:
+		app.room.guest=1
+		app.go("network",8)
+		app.select()
+		app.go("network",1)
+		app.select()
+		check(app.room.quiet and not app.voice.live and not app.voice.hear,"quiet mic")
 	app.room.leave()
 	app.queue_free()
 	await create_timer(.4).timeout

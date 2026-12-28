@@ -2943,6 +2943,7 @@ func spatial_air()->bool: return false
 func spatial_step(_dt,_palms,_tracked,_move,_axis,_action,_back): pass
 
 func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked: Array):
+	walk.gear.assist112=setting("short_reach")
 	var delta: Vector3 = walk.pull(hands_in,grips,tracked,dt,rig.basis,head_point(),axis.length()>.2)
 	if axis.length()<.15: blink_ready=true
 	if axis.length()>.2 and not walk.gear.hanging:

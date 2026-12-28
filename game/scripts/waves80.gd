@@ -56,8 +56,11 @@ var level=0
 var confirm=-1
 var gps=null
 var last_scene=0
+const Cues=preload("res://scripts/cues112.gd")
+const Locale112=preload("res://scripts/locale_book.gd")
 func localize(s):
 	var arr=str(s).split("|")
+	if english and Locale112.index>=2 and Cues.TEXT.has(arr[0]): return Cues.TEXT[arr[0]][Locale112.index-2]
 	return arr[1] if not english and arr.size()>1 else arr[0]
 func text(s): return localize(s)
 # Break on spaces at the actual font width. No character is dropped. Keep
@@ -410,6 +413,7 @@ func refresh(a):
 		var script101=preload("res://scripts/courier101.gd")
 		d+="\n◆ "+script101.TASKS[cur/12][script101.Lang.index]+("   ✓" if a.journal.has("courier101_"+str(cur)) else "   +60 XP")
 	if page=="relay111":
+		d+="   %d/3"%(1+Trial.resume_leg(a.journal,cur))
 		for k in Trial.itinerary(cur): d+="  /  "+Trial.Atlas.WORLD[k][int(a.english)]
 	if page=="echo107": d+="  /  "+localize(Trial.ACTS[cur])
 	if page=="midnight" and cur<4:
@@ -578,7 +582,9 @@ func choose(a):
 			var index=cur
 			var relay=page=="relay111"
 			close(a)
-			if relay: a.open_echo(Trial.itinerary(index)[0],index)
+			if relay:
+				var stage=Trial.resume_leg(a.journal,index)
+				a.open_echo(Trial.itinerary(index)[stage],index,stage)
 			else: a.open_echo(index)
 		"pilot110":
 			begin(a,2,cur)
@@ -867,7 +873,7 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 	var g=raw[1]
 	var bits=int(g[0]>.55 and valid[0])+2*int(g[1]>.55 and valid[1])+4*int(accept if a.xr else Input.is_key_pressed(KEY_SPACE))
 	if v.train and a.xr: bits=v.train.gesture(v.train.phase,bits,h,valid)
-	if net.online or v.game: net.input(a,bits if page=="" else 0,h,position(a),g,valid)
+	if net.online or v.game: net.input(a,bits if page=="" else 0,h,position(a),g,valid,v.kind==11 and v.active)
 	if page!="":
 		hud.hide()
 		mini.surface.hide()

@@ -69,26 +69,44 @@ func setup(a,v):
 	stamp.pixel_size=.0024
 	stamp.modulate=Color("281323")
 	stamp.outline_size=0
+	# One instance group per moving part. The front and rear lenses share
+	# a cutout so both approach directions show the position of the lamp.
 	for p in [LEVER,LAMP]:
-		art.shape(l,p+Vector3.UP*.43,Vector3(.58,.86,.54),"283952")
-		art.shape(l,p+Vector3.UP*.89,Vector3(.69,.09,.63),"fdba6b")
+		l.part(p+Vector3.UP*.43,Vector3(.58,.86,.54),"283952")
+		l.part(p+Vector3.UP*.89,Vector3(.69,.09,.63),"fdba6b")
+		for height in [.16,.72]:
+			l.part(p+Vector3.UP*height,Vector3(.61,.052,.57),"70849e")
+	l.bake(l)
 	switch_arm=Node3D.new()
 	l.add_child(switch_arm)
 	switch_arm.position=LEVER+Vector3.UP*.94
-	art.shape(switch_arm,Vector3.UP*.29,Vector3(.07,.58,.07),"89a7cb")
-	art.shape(switch_arm,Vector3.UP*.58,Vector3(.42,.12,.12),"ef7057")
+	l.part(Vector3.UP*.29,Vector3(.07,.58,.07),"89a7cb")
+	l.part(Vector3.UP*.58,Vector3(.42,.12,.12),"ef7057")
+	l.bake(switch_arm)
 	lamp=Node3D.new()
 	l.add_child(lamp)
 	lamp.position=LAMP+Vector3.UP*1.26
-	art.shape(lamp,Vector3.ZERO,Vector3(.44,.55,.42),"12223a")
-	art.shape(lamp,Vector3.FORWARD*.23,Vector3(.35,.38,.07),"90ffcc")
+	l.part(Vector3.ZERO,Vector3(.44,.55,.42),"12223a")
+	l.part(Vector3.ZERO,Vector3(.35,.38,.48),"90ffcc")
+	l.part(Vector3.UP*.31,Vector3(.52,.08,.54),"e9af55")
+	l.part(Vector3.UP*.41,Vector3(.1,.16,.12),"ffd584")
+	for sign_x in [-1,1]:
+		l.part(Vector3(.226*sign_x,0,0),Vector3(.028,.22,.21),"90ffcc")
+	l.bake(lamp)
 	glint=art.shape(l,Vector3.ZERO,Vector3(.34,.36,.34),"78ffd7","gem")
 	passenger=Node3D.new()
 	l.add_child(passenger)
 	passenger.position=RIDER
-	art.shape(passenger,Vector3.UP*.81,Vector3(.75,1.52,.68),"335273","roof")
-	art.shape(passenger,Vector3.UP*1.65,Vector3(.48,.57,.45),"d89a75","gem")
-	art.shape(passenger,Vector3.UP*1.38,Vector3(.68,.2,.6),"fb6958","pole")
+	l.part(Vector3.UP*.81,Vector3(.75,1.52,.68),"335273",1)
+	l.part(Vector3.UP*1.65,Vector3(.48,.57,.45),"d89a75",3)
+	l.part(Vector3.UP*1.38,Vector3(.68,.2,.6),"fb6958",2)
+	l.part(Vector3.UP*1.855,Vector3(.55,.20,.51),"363654",3)
+	l.part(Vector3(.12,1.14,.16),Vector3(.12,.48,.12),"fb6958",2)
+	for side in [-1,1]:
+		l.part(Vector3(side*.096,1.66,.196),Vector3(.047,.079,.04),"101728",3)
+		l.part(Vector3(side*.24,1.12,0),Vector3(.147,.5,.152),"335273",2,0,side*.31)
+		l.part(Vector3(side*.33,.87,0),Vector3(.165,.18,.17),"f7cc85",3)
+	l.bake(passenger)
 	sweep=art.shape(l,Vector3.ZERO,Vector3(3.2,.015,.48),"d09a67")
 	shadow=art.shape(l,Vector3.ZERO,Vector3(1.,.026,3.8),"0b1021","pole")
 	pad=art.shape(l,Vector3.ZERO,Vector3(1.6,.035,1.6),"67dbda","pole")
@@ -174,7 +192,7 @@ func input_for(who,at,p,dt):
 		attempts=0
 		waiting=0.
 		charge.clear()
-	elif hit and not rescued: attempts+=1
+	elif hit and not rescued and phase!=2: attempts+=1
 
 func advance(team,dt):
 	if phase==4: return
@@ -222,8 +240,9 @@ func guide(a,v):
 		3:
 			target=RIDER if not rescued and v.pos.z>-8 else GATE
 			verb="A • Rescue Mira or pass|A • Ratuj Mirę lub omiń" if target==RIDER else "A • Board|A • Wsiądź"
+	verb=a.waves.localize(verb)
 	if a.xr and phase in [1,2]: verb+=(" ↓ / A" if phase==1 else " ↔ / A")
-	if not a.xr: verb=verb.replace("L ","Q ").replace("R ","E ").replace("A ","SPACE ")
+	if not a.xr: verb=a.waves.Cues.keys(verb)
 	if phase==3 and v.pos.z>-.4:
 		target=Vector3(-3 if rail==1 else 3,0,-2.5)
 		verb="Cross the points|Przejdź przez zwrotnicę"
@@ -247,7 +266,7 @@ func gesture(phase_now,p,h,valid):
 	var result=p&4
 	for i in 2:
 		var bit=1<<i
-		if not valid[i] or not (p&bit) or phase_now not in [1,2]:
+		if not valid[i] or not h[i].is_finite() or not (p&bit) or phase_now not in [1,2]:
 			grab_origin[i]=null
 			if valid[i] and phase_now not in [1,2]: result|=p&bit
 			continue
@@ -266,6 +285,7 @@ func tick(a,v,dt,axis,p,net):
 	pos.x=clampf(pos.x,-5.7,5.7)
 	pos.z=clampf(pos.z,-17.,17.)
 	# Crossing the points requires the selected side. Mira opens the inner track on a later trip.
+	if phase<3 and v.pos.z>=-.4: pos.z=maxf(-.4,pos.z)
 	if phase==3 and absf(pos.z+1.)<.6 and pos.x*(1 if rail==2 else -1)<(0. if alt else 1.5):
 		pos.z=v.pos.z
 	v.pos=pos
@@ -324,6 +344,7 @@ func tick(a,v,dt,axis,p,net):
 	j.data.marks[key]=true
 	j.data["last_train"]=ending
 	if not j.commit(before):
+		v.active=false
 		v.desc="Save failed|Błąd zapisu"
 		return
 	v.desc=ENDS[ending]

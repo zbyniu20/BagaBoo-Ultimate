@@ -1,4 +1,16 @@
-# BagaBoo Ultimate 101
+# BagaBoo Ultimate • trzy próby 102–115
+
+Gałąź `feature/ultimate-102-115` • Godot 4.8 • Solo i itch • kod do prób na komputerze.
+
+| Wydanie | Gdzie zacząć | Raport |
+|---|---|---|
+| I • 102–106 | Nightwire → Misje → Północ → Ostatni pociąg | [Bilet, zwrotnica i Mira](docs/TRIAL106.md) |
+| II • 107–111 | Północ → Echo, Sztafeta lub Pilot. Po odblokowaniu miasta także Awaria i Napad + | [Światy i miasto](docs/TRIAL111.md) · [Mapa 36 tras](docs/ROUTES115.md) |
+| III • 112, 114–115 | Ustawienia komfortu → krótki zasięg. Po przerwaniu sztafety wybierz ponownie ten sam kod | [Testy, ograniczenia i porównanie](docs/TRIAL115.md) |
+
+Próby działają na bazie 101. Zachowano numery aplikacji i rozdzielenie zapisów. Zestaw testowy uruchom przez `bash tools/regression115.sh`. Etap 113 pominięto. Nie budowano APK. Poniższe informacje o wydaniu 101 są archiwalne.
+
+## BagaBoo Ultimate 101
 
 **28 grudnia 2026 · Godot 4.8 · Android 201 · Quest 3 i Quest 3S · alfa do testów**
 

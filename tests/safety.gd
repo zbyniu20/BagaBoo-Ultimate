@@ -66,7 +66,10 @@ func run():
 	check(app.zone==-1,"under 13")
 	a.reset()
 	app.go("network")
-	check(app.menu_list().size()==1,"alternative")
+	if app.has_method("direct_menu82"):
+		var items=app.menu_list()
+		check(items.size()==app.menu82.size() and app.menu82[-1]=="back" and not app.speech.live and not app.direct.open,"itch offline alternative")
+	else: check(app.menu_list().size()==1,"alternative")
 	for item in app.Txt.TEXT:
 		check(item.split("|").size()==8 and not item.split("|").has(""),"locale")
 	app.queue_free()

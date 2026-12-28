@@ -77,12 +77,18 @@ func run():
 	check(app.checkin.frames==0,"reset stats")
 	select(4)
 	select(2)
-	check(app.panel=="network" and app.menu_list().size()==1 and not app.room.active,"solo alternative without USB")
-	var closed=app.room.access
-	app.room.access=preload("lab_access.gd").new()
-	select(app.menu_list().size()-1)
-	check(app.host=="127.0.0.1" and app.prompt=="room","USB shortcut")
-	app.room.access=closed
+	if app.has_method("direct_menu82"):
+		var rows=app.menu_list()
+		check(app.panel=="network" and "back" in app.menu82 and "lan" in app.menu82 and not app.direct.open,"itch room choices")
+		select(rows.size()-1)
+		check(app.panel!="network" and not app.direct.open and not app.speech.live,"itch back without starting room")
+	else:
+		check(app.panel=="network" and app.menu_list().size()==1 and not app.room.active,"solo alternative without USB")
+		var closed=app.room.access
+		app.room.access=preload("lab_access.gd").new()
+		select(app.menu_list().size()-1)
+		check(app.host=="127.0.0.1" and app.prompt=="room","USB shortcut")
+		app.room.access=closed
 	app.enter(1)
 	# A brief single-hand dropout must not turn a held button into a new press.
 	trackers[1].invalidate_pose(&"grip")

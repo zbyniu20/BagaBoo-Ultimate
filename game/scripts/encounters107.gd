@@ -43,6 +43,18 @@ static func itinerary(n):
 static func tag(n):
 	return "E1-%02d-%d"%[n,(7*n+3)%10] if n in range(12) else ""
 
+static func parse_tag(token):
+	for n in 12:
+		if token==tag(n): return n
+	return -1
+
+static func resume_leg(j,n):
+	if n not in range(12): return 0
+	var key="baton111_"+tag(n)
+	var result=j.data.get(key,0)
+	if typeof(result) not in [TYPE_FLOAT,TYPE_INT] or (result!=1 and result!=2): return 0
+	return int(result)
+
 func mount(a,k,n=-1,index=0):
 	world=k
 	code=n
@@ -182,7 +194,7 @@ func cue(a):
 			3: line+=("  L R R L" if branch==1 else "  R L L R")+"  "+str(step)+"/4"
 			4: line+="  %d → %d  "%[value*100,65 if branch==2 else -65]+side
 			5: line+="  "+("●" if in_window() and int(age/2.)+1>ticks else "×")+"  "+("L" if (branch==1)==(step==0) else "R")
-	if not a.xr: line=line.replace("L/","Q/").replace("/R","/E").replace(" L"," Q").replace(" R"," E").replace("L •","Q •")
+	if not a.xr: line=a.waves.Cues.keys(line)
 	return line
 
 func play(a,dt,axis,grips,valid):
@@ -208,8 +220,15 @@ func play(a,dt,axis,grips,valid):
 	var j=a.journal
 	var snap=j.snapshot()
 	j.data.marks["echo107_%d_%d"%[world,branch]]=true
-	if code>=0 and leg==2: j.data.marks["relay111_"+tag(code)]=true
+	if code>=0:
+		var baton="baton111_"+tag(code)
+		if leg==2:
+			j.data.marks["relay111_"+tag(code)]=true
+			j.data.erase(baton)
+		else: j.data[baton]=leg+1
 	if not j.commit(snap):
+		victory=false
+		clear_step()
 		a.notice("Błąd zapisu","Save failed")
 		return
 	a.sound.ring(3,a.rig.position)

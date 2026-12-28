@@ -190,6 +190,11 @@ func run():
 	var fresh=preload("res://scripts/journal.gd").new(fn)
 	check(fresh.has("wireWhale") and fresh.has("wire44") and fresh.has("undertow9") and fresh.has("lease0"),"disk")
 	app.enter(-1)
+	for node in app.find_children("*","",true,false):
+		if node is AudioStreamPlayer or node is AudioStreamPlayer3D:
+			node.stop()
+			node.stream=null
+	await create_timer(.3).timeout
 	app.queue_free()
 	await create_timer(.2).timeout
 	for ext in ["",".cfg",".bak",".new"]:

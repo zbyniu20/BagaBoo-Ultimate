@@ -12,6 +12,19 @@ var installed := false
 var bounce := Vector3.ZERO
 var hanging := false
 var tapped := false
+var assist112:=false
+
+# Only extend an intentional grip. Test the swept hand segment against the
+# same padded boxes as locomotion, including adjacent cells.
+static func reachable(motion,tip:Vector3,target:Vector3)->bool:
+	if not tip.is_finite() or not target.is_finite() or tip.distance_squared_to(target)>.46*.46: return false
+	for i in 5:
+		var tile=motion.cell(tip.lerp(target,i*.25))
+		for shape in motion.grid.get(tile,[]):
+			var a:Vector3=shape[1]*tip
+			var b:Vector3=shape[1]*target
+			if shape[2].has_point(a) or shape[2].intersects_segment(a,b)!=null: return false
+	return true
 
 func position_at(landing):
 	if landing.level==1: return
@@ -56,6 +69,8 @@ func update(w, hands: Array, grips: Array, tracked: Array, basis: Basis, dt: flo
 			tapped=true
 		var reach := point-ROPE
 		var contact := Vector2(reach.x,reach.z).length()<(.45 if latched[i] else (.4 if 0 in w.kit else .26))
+		if assist112 and pressed and not latched[i] and not contact and grips[i]>.7 and Vector2(reach.x,reach.z).length()<=.42:
+			contact=reachable(w.motion,point,Vector3(ROPE.x,point.y,ROPE.z))
 		if pressed and carrying!=i and contact and point.y>.37 and point.y<3.12:
 			if latched[i]:
 				shift += clampf(slip.y,-3*dt,3*dt)

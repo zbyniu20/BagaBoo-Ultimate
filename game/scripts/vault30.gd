@@ -4,13 +4,13 @@ extends RefCounted
 # Only this allowlist crosses devices. No account, consent or network settings.
 const Journal=preload("res://scripts/journal.gd")
 const FIELDS:=[
-	"signals52","cargo52","tool52","look52_0","look52_1","look52_2","look52_3","look52_4","look52_5",
+	"last_train","signals52","cargo52","tool52","look52_0","look52_1","look52_2","look52_3","look52_4","look52_5",
 	"schema","seed","marks","best","home","pet","equipped","badges","hat","xp","shelter",
 	"routes31","style28","locker28","garage","story","last_trail","gloves","cycles","checkpoint",
 	"kit","draft","training28","course_active28","no_tips28","guided_pad","brass","duty",
 	"night_ritual","blocks","host_course29","gates29","old_mask22","old_phone22","design22",
 	"wire_identity","wire_silent","wire_shell","wire_stride","wire_instinct","wire_attack","wire_weak"]
-const PREFIXES:=["grid109_","outcome109_","visits","set28_","signal22_","wire_due","crest29_","dummy29_","course29_",
+const PREFIXES:=["baton111_","grid109_","outcome109_","visits","set28_","signal22_","wire_due","crest29_","dummy29_","course29_",
 	"mask","mail23_","creature22_","pier","rep","supply","pace22_"]
 const LIMIT:=8388608
 var slots:=[]

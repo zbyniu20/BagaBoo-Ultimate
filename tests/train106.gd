@@ -35,6 +35,13 @@ func sync_test(count):
 	client.generation=3
 	var lobby=Lobby.new()
 	var state={"kind":11,"id":0,"step":0,"land":true,"active":true,"train":host,"ping":false,"shared":0,"game":null}
+	client.train_input(1,true)
+	client.train_input(0,true)
+	ck(owner.read(lobby,2,client.pack(state,false),30) and owner.peers[2].press==1,"brief gesture sent")
+	ck(owner.read(lobby,2,client.pack(state,false),40) and owner.peers[2].press==0,"released")
+	client.train_input(2,true)
+	client.train_input(0,false)
+	ck(client.pack(state,false)[11]==0,"no carryover")
 	var b=owner.pack(state,false)
 	ck(client.read(lobby,1,b,50),"wire")
 	ck(not client.read(lobby,1,b,51),"stale")

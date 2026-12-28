@@ -13,6 +13,7 @@ var received={}
 var peers={}
 var next=0
 var press=0
+var train_edge=0
 var taps=0
 var last_p=0
 var hands=[Vector3.ZERO,Vector3.ZERO]
@@ -34,6 +35,7 @@ var zone=-1
 var last_ticket=0
 var snap={}
 func reset():
+	train_edge=0
 	press=0
 	last_p=0
 	taps=0
@@ -74,8 +76,14 @@ func bind_session(s,t):
 		if not s.allows(i,generation) or s.hidden.has(i) or t-peers[i].t>1250:
 			peers.erase(i)
 			lag89.erase(i)
-func input(a,p,h,base,g,valid):
+func train_input(p,active):
+	# A gesture can last a single physics frame between two pose packets.
+	if not active: train_edge=0
+	elif p and not press: train_edge=p
 	press=p
+
+func input(a,p,h,base,g,valid,in_train=false):
+	train_input(p,in_train and me!=host)
 	if p&4 and not last_p&4: taps=(taps+1)%256
 	last_p=p
 	local=base
@@ -95,7 +103,8 @@ func pack(v,city):
 	b.encode_u32(5,serial)
 	b[9]=v.kind
 	b[10]=v.id if v.kind else 0
-	b[11]=press
+	b[11]=train_edge if v.kind==11 and train_edge else press
+	train_edge=0
 	b[12]=taps
 	b[13]=int(city)
 	b[14]=vote+1
