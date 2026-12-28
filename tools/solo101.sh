@@ -23,7 +23,7 @@ python3 tools/xr66.py "$work/game"
 run --import
 run --script "$PWD/tools/mix.gd"
 run --import
-for suite in deep52 motion101 save29 arrival101 midnight101 mastery101; do run --script "$PWD/tests/$suite.gd";done
+for suite in deep52 motion101 save29 arrival101 midnight101 mastery101 courier101 heist101; do run --script "$PWD/tests/$suite.gd";done
 run --export-release "Meta Quest" "$work/base.apk"
 python3 tools/quest.py "$work/base.apk" "$XR_AAR" "$GODOT_TEMPLATE" "$work/xr.apk"
 out=BagaBoo-Ultimate-Quest-201-offline-unsigned.apk

@@ -15,6 +15,7 @@ var remaining=0.
 var pos=Vector3.ZERO
 var goal=Vector3.ZERO
 var custom=false
+var courier101
 var home=Transform3D.IDENTITY
 var original_fog=0.
 var original_far=0.
@@ -48,6 +49,7 @@ var handoff95=false
 var dial94=0
 var unlocked94=false
 var role93=-1
+var heist101
 var completed=0
 var ping=false
 var shared=0
@@ -105,6 +107,8 @@ func start(a,k,n):
 	id=n
 	prev=0
 	kind=k
+	heist101=preload("res://scripts/heist101.gd").new(n) if k==7 and not a.waves.net.online and not a.street.shared.live else null
+	courier101=null
 	operation=null
 	if k==6 and n>=40:
 		operation=preload("res://scripts/cases81.gd").new()
@@ -166,6 +170,7 @@ func leave(a):
 	orb=null
 	game=null
 	story96=null
+	heist101=null
 	held=-1
 	active=false
 	kind=0
@@ -267,17 +272,20 @@ func locate(a):
 	phase=0
 	hold=0.
 	angle=0.
+	if heist101 and heist101.circuit:
+		heist101.reset()
+		goal=heist101.path[step]
 	marker.target.position=goal
 	marker.target.show()
 	marker.signpost.text=str(step+1)+" / "+str(count_steps())
 func action_code():
 	match kind:
 		1: return ((9 if remix else 0)+id%18+step*(1+id/6)+step*step*(id/18))%18
-		2: return (id+step*7)%18
+		2: return (id+step*[7,11,5,13][id/18])%18
 		4: return (id*7+step*5)%18
 		5: return (id*5+step*3+id/4+step*step)%6
 		6: return [[0,2,0,3],[1,4,0,1],[2,1,2,2],[2,2,2,2],[1,3,0,1],[4,5,4,5],[1,0,2,0],[5,2,2,0]][id%8][step]
-		7: return [4+id%2,2,1,3,0][step]
+		7: return heist101.GETAWAY[id][step] if heist101 else [4+id%2,2,1,3,0][step]
 	return 0
 func check(a,dt,code,p,hit,axis,h):
 	var ok=false
@@ -333,6 +341,11 @@ func award(a):
 		first=not j.has(key)
 		if first: extra93+=120
 	if kind==3 and handoff95: extra93+=25
+	if kind==2 and courier101 and courier101.earned==3:
+		var stamp="courier101_"+str(id)
+		if not j.has(stamp):
+			j.data.marks[stamp]=true
+			extra93+=60
 	if operation and operation.clean and operation.id in [1,7]: bonus=65
 	var reward=(60+kind*18 if first else 10)+bonus+extra93+(85 if remix and not j.has(key) else 0)
 	best=false
@@ -374,6 +387,9 @@ func next(a):
 	if at_sea() and event==4 and hold<.1: bonus+=5
 	if step<count_steps():
 		locate(a)
+		if kind==2 and step==1:
+			courier101=preload("res://scripts/courier101.gd").new()
+			courier101.launch(id,pos,goal)
 		a.sound.ring(2,a.rig.position)
 	elif award(a):
 		active=false
@@ -386,6 +402,7 @@ func next(a):
 			marker.free()
 			marker=null
 			operation=null
+			heist101=null
 			kind=0
 		if orb: orb.free(); orb=null; held=-1
 	else:
@@ -470,6 +487,24 @@ func tick(a,dt,axis,p,h,g,valid,net):
 		var heading=("→" if rel.x>0 else "←") if absf(rel.x)>absf(rel.z) else ("↑" if rel.z<0 else "↓")
 		desc="%s %dm  %d/4  %ds   "%[heading,dist,step+1,remaining]+text
 		return
+	if kind==2 and step==1 and courier101:
+		var progress101=courier101.earned
+		courier101.observe(dt,pos,hit,axis,valid[0] and valid[1])
+		if progress101<courier101.earned: a.sound.ring(1,pos)
+	if kind==7 and heist101:
+		if net and net.online:
+			# Restore the canonical shared objective if the crew came online.
+			heist101=null
+			bonus=0
+			locate(a)
+			dist=pos.distance_to(goal)
+		elif step==0 or heist101.circuit:
+			remaining-=dt
+			if remaining<=0:
+				leave(a)
+				toast("Time up|Koniec czasu")
+			else: heist101.play(a,self,p,hit,valid,dt,dist)
+			return
 	var code=action_code()
 	if kind==7 and net and net.online and step>0 and partners.size():
 		var seats=partners.duplicate()
@@ -519,6 +554,10 @@ func tick(a,dt,axis,p,h,g,valid,net):
 	var local=a.cam.global_basis.inverse()*(goal-pos)
 	var arrow=("→" if local.x>0 else "←") if absf(local.x)>absf(local.z) else ("↑" if local.z<0 else "↓")
 	desc="%s %dm   %d/%d   %ds   "%[arrow,dist,step+1,count_steps(),maxf(0.,remaining)]+action.split("|")[0 if a.english else 1]
+	if kind==7 and heist101:
+		desc="%s %dm   %d/%d   %ds   "%[arrow,dist,step+1,count_steps(),maxf(0.,remaining)]+heist101.text(a,8+code)
+	if kind==2 and step==1 and courier101:
+		desc+="\n"+courier101.hint()
 
 
 # Local action is required at every stop. Only wait for players who opted into this job.

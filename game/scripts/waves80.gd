@@ -243,7 +243,7 @@ func fill(a):
 				rows+=["RTC   "+("✓" if FileAccess.file_exists("res://addons/webrtc/webrtc.gdextension") else "—"),"Host   "+str(a.direct.coordinator),"Voice   %d / %d"%[a.speech.played,a.speech.dropped],"Retry   "+str(a.direct.migrations),localize(a.updates99.status)]
 		"again": rows=["Personal best|Pobij rekord","Reverse • 75% time|Od tyłu • 75% czasu"]
 		"jobs":
-			for i in 60: rows.append(("✓ " if a.journal.has("voy80_2_"+str(i)) else "")+localize(C.DISTRICTS[i%12])+"  "+str(i/12+1))
+			for i in 60: rows.append(("◆ " if a.journal.has("courier101_"+str(i)) else ("✓ " if a.journal.has("voy80_2_"+str(i)) else ""))+localize(C.DISTRICTS[i%12])+"  "+str(i/12+1))
 		"cargo":
 			for f in C.FAMILY:
 				for x in C.ITEMS: rows.append(localize(f)+" / "+localize(x))
@@ -385,6 +385,9 @@ func refresh(a):
 			d+="   "+"★".repeat(int(a.journal.data.get("medals_"+key,0)))+"  %.1fs"%(float(a.journal.data["time_"+key])*.01)
 	if page=="home": d+="\n"+localize("Crew  •  "+str(net.roster.size()+1)+"|Ekipa  •  "+str(net.roster.size()+1)) if net.online else "\n"+localize("Solo  •  Station 59|Solo  •  Stacja 59")
 	if page=="root": d+="\n"+localize("V / hold left stick • Nightwire|V / przytrzymaj lewą gałkę • telefon")
+	if page=="jobs" and cur in range(60):
+		var script101=preload("res://scripts/courier101.gd")
+		d+="\n◆ "+script101.TASKS[cur/12][script101.Lang.index]+("   ✓" if a.journal.has("courier101_"+str(cur)) else "   +60 XP")
 	if page=="midnight":
 		d+="\n"+localize(["Look at the warden to stop it|Zatrzymaj strażnika wzrokiem","Stand still to hide|Stań bez ruchu, by się ukryć","A on green, once per cycle|A na zielonym raz na cykl"][cur])
 	if page=="expert": d+="\n"+localize("Bonus lock • follow the sequence|Dodatkowy zamek • powtórz sekwencję")
@@ -876,13 +879,14 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 			var arrow=("→" if rel.x>0 else "←") if absf(rel.x)>absf(rel.z) else ("↑" if rel.z<0 else "↓")
 			value="GPS   "+arrow+"  %d m"%position(a).distance_to(gps)
 			if position(a).distance_to(gps)<3: gps=null
-		if v.story96 and v.land: caption(a,value)
+		var readable101=v.land!=null and (v.story96!=null or (v.kind==2 and v.active))
+		if readable101: caption(a,value)
 		else:
 			if hud.has_meta("last_caption"):
 				hud.remove_meta("last_caption")
 				hud.font_size=38
 				hud.pixel_size=.00061
 			hud.text=value
-		caption_back.visible=v.story96!=null and v.land!=null and not hud.text.is_empty()
+		caption_back.visible=readable101 and not hud.text.is_empty()
 		hud.visible=hud.text!="" and (v.land!=null or a.panel=="") and not (v.operation and v.active and a.hud.visible and v.delay<=0.)
 	return v.land!=null

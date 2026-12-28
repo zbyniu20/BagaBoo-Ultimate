@@ -1,0 +1,143 @@
+extends RefCounted
+
+# L keeps the cross-city getaway. R trades driving for a circuit on foot
+# which returns to the parked vehicle. All state belongs to this run only.
+const Map=preload("res://scripts/coast.gd")
+const Lang=preload("res://scripts/locale_book.gd")
+const GETAWAY=[
+	[4,2,1,3,0],[4,2,5,0,1],[4,1,2,0,5],[4,0,3,2,4],
+	[4,5,3,1,2],[4,2,0,4,3],[4,1,4,2,0],[4,5,2,3,1],
+	[4,3,0,2,5],[4,2,3,5,4],[4,0,1,3,2],[4,1,5,0,3]]
+const CIRCUIT=[
+	[1,2,3,0],[2,3,0,1],[3,0,1,2],[0,1,2,3],
+	[3,1,2,0],[0,2,3,1],[1,3,0,2],[2,0,1,3],
+	[2,1,3,0],[3,2,0,1],[0,3,1,2],[1,0,2,3]]
+const PROMPTS=[
+	["On foot • L escape by car / R vault +45","Pieszo • L odjazd / R sejf +45","Zu Fuß • L Autoflucht / R Tresor +45","A pie • L huir en coche / R caja +45","À pied • L fuite en auto / R coffre +45","Te voet • L vluchtauto / R kluis +45","A piedi • L fuga in auto / R caveau +45","A pé • L fugir de carro / R cofre +45"],
+	["On foot","Pieszo","Zu Fuß","A pie","À pied","Te voet","A piedi","A pé"],
+	["Dial • L− R+ then A","Tarcza • L− R+ potem A","Rad • L− R+ dann A","Dial • L− R+ y A","Cadran • L− R+ puis A","Schijf • L− R+ dan A","Disco • L− R+ poi A","Disco • L− R+ e A"],
+	["Transfer • keep a grip","Przekaż • nie puszczaj obu","Übergabe • immer greifen","Pasa • mantén un agarre","Passe • garde une prise","Geef door • blijf grijpen","Passa • tieni una presa","Passe • mantenha a pega"],
+	["Release both","Puść oba","Beide loslassen","Suelta ambos","Relâche les deux","Laat beide los","Rilascia entrambi","Solte os dois"],
+	["Pressure • L+ R− release in range","Ciśnienie • L+ R− puść w zakresie","Druck • L+ R− im Bereich loslassen","Presión • L+ R− suelta en la zona","Pression • L+ R− relâche dans la zone","Druk • L+ R− los in de zone","Pressione • L+ R− rilascia in zona","Pressão • L+ R− solte na faixa"],
+	["Shutter • A once per ●","Śluza • A raz na ●","Tor • A einmal pro ●","Puerta • A una vez por ●","Sas • A une fois par ●","Sluis • A eenmaal per ●","Porta • A una volta per ●","Porta • A uma vez por ●"],
+	["Get out • B","Wysiądź • B","Aussteigen • B","Baja • B","Descends • B","Stap uit • B","Scendi • B","Saia • B"],
+	["Brake + A","Hamuj + A","Bremsen + A","Frena + A","Freine + A","Rem + A","Frena + A","Freie + A"],
+	["On foot • A","Pieszo • A","Zu Fuß • A","A pie • A","À pied • A","Te voet • A","A piedi • A","A pé • A"],
+	["Drive through","Przejedź","Durchfahren","Pasa en coche","Traverse en voiture","Rijd erdoor","Attraversa in auto","Passe de carro"],
+	["Stop • hold A","Zatrzymaj • trzymaj A","Stopp • A halten","Para • mantén A","Arrête-toi • maintiens A","Stop • houd A vast","Fermati • tieni A","Pare • segure A"],
+	["On foot • L","Pieszo • L","Zu Fuß • L","A pie • L","À pied • L","Te voet • L","A piedi • L","A pé • L"],
+	["On foot • L+R","Pieszo • L+R","Zu Fuß • L+R","A pie • L+R","À pied • L+R","Te voet • L+R","A piedi • L+R","A pé • L+R"]]
+var id
+var circuit=false
+var path=[]
+var dial=0
+var count=0
+var grip_stage=0
+var pressure=0.
+var steady=0.
+var cycle=-1
+var timer=0.
+func _init(index): id=index
+func text(a,key):
+	return PROMPTS[key][Lang.index if Lang.index>=2 else int(not a.english)]
+
+func plan(start):
+	# A square must have two open north-south streets. Some avenues are
+	# blocked by joined buildings. Check both crossings and avoid the basin.
+	var x=Vector3.RIGHT*12.*(-1 if start.x>0 else 1)
+	var z=Vector3.BACK*12.*(-1 if start.z> -192 else 1)
+	for dx in [x,-x]:
+		for dz in [z,-z]:
+			var clear=true
+			for from in [start,start+dx]:
+				for i in 13:
+					var here=from+dz*(i/12.)
+					if not Map.passage(here,true,true):
+						clear=false
+						break
+			if clear:
+				var points=[start+dx,start+dx+dz,start+dz]
+				if id%2: points.reverse()
+				return [start]+points+[start]
+	return [start,start+x,start+2*x,start+x,start]
+
+func reset():
+	dial=0
+	count=0
+	grip_stage=0
+	pressure=0.
+	steady=0.
+	cycle=-1
+	timer=0.
+
+func lock_at(step): return CIRCUIT[id][step-1]
+func level(): return 1+int(id/4)
+func number(): return 1+posmod(id*3+count*2,7)
+func band(): return 25.+15.*(id%4)
+func transfer():
+	var side=1+posmod(id+count,2)
+	return [side,3,3-side,0][grip_stage]
+func open(): return fmod(timer,2.)<.85 and int(timer/2.)!=cycle
+func solve(lock,p,hit,dt):
+	timer+=dt
+	match lock:
+		0:
+			if hit==1: dial=posmod(dial-1,8)
+			if hit==2: dial=posmod(dial+1,8)
+			if hit==4 and dial==number(): count+=1
+		1:
+			if p==transfer():
+				grip_stage+=1
+				if grip_stage==4:
+					grip_stage=0
+					count+=1
+			elif p==0: grip_stage=0
+		2:
+			if p==1 or p==2: pressure=clampf(pressure+dt*(47. if p==1 else -47.),0.,100.)
+			steady=steady+dt if p==0 and pressure>=band() and pressure<=band()+14. else 0.
+			if steady>.42:
+				pressure=0.
+				steady=0.
+				count+=1
+		3:
+			if hit==4:
+				if open():
+					cycle=int(timer/2.)
+					count+=1
+				elif fmod(timer,2.)>=.85: count=0
+	return count>=level()
+
+func hint(a,lock):
+	var tail="   %d/%d"%[count,level()]
+	match lock:
+		0: return text(a,2)+"  %d → %d"%[dial,number()]+tail
+		1: return (text(a,4) if grip_stage==3 else text(a,3)+"  "+["","L","R","L+R"][transfer()])+tail
+		2: return text(a,5)+"  %d%%  [%d–%d]"%[pressure,band(),band()+14.]+tail
+		_: return text(a,6)+("  ●" if open() else "  ×")+tail
+
+func play(a,v,p,hit,valid,dt,distance):
+	var prompt=text(a,0)
+	var near=distance<4.
+	var ready=near and a.city.foot and valid[0] and valid[1]
+	var tint="37eed1"
+	if v.step==0:
+		if ready and hit in [1,2]:
+			circuit=hit==2
+			if circuit: path=plan(v.goal)
+			v.next(a)
+			return
+	else:
+		var lock=lock_at(v.step)
+		if not ready: reset()
+		elif solve(lock,p,hit,dt):
+			if v.step==4: v.bonus=45
+			v.next(a)
+			return
+		prompt=hint(a,lock)
+		if lock==3 and not open(): tint="ff6162"
+		if not a.city.foot: prompt=text(a,1)
+	if near and not a.city.foot: prompt=text(a,7)
+	v.marker.halo.material_override=a.island.paint(tint)
+	var local=a.cam.global_basis.inverse()*(v.goal-v.pos)
+	var arrow=("→" if local.x>0 else "←") if absf(local.x)>absf(local.z) else ("↑" if local.z<0 else "↓")
+	v.desc="%s %dm  %d/5  %ds\n%s"%[arrow,distance,v.step+1,v.remaining,prompt]

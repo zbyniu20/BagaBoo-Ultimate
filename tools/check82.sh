@@ -22,7 +22,7 @@ run_test() {
 run_test --import
 run_test --script "$PWD/tools/mix.gd"
 run_test --import
-for suite in guards84 room82 itch82 speech83 motion101 arrival101 mastery101 midnight101 reader101 variety81 city81 arena80 loops80 play80 pass100; do
+for suite in guards84 room82 itch82 speech83 motion101 arrival101 mastery101 midnight101 reader101 courier101 heist101 legible101 variety81 city81 arena80 loops80 play80 pass100; do
     run_test --script "$PWD/tests/$suite.gd"
 done
 bash tests/return101.sh "$work/game"
