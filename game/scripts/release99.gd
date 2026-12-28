@@ -1,6 +1,6 @@
 extends Node
 const APP="com.zbyniu20.bagabooultimate.itch"
-const CODE=200
+const CODE=201
 var status="Channel offline|Kanał nieaktywny"
 var link=""
 var endpoint=""

@@ -8,8 +8,8 @@ import struct
 
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE="com.zbyniu20.bagabooultimate.itch"
-VERSION="100.0.0-test.1"
-CODE=200
+VERSION="101.0.0-test.1"
+CODE=201
 TITLE="BagaBoo Ultimate Itch"
 def replace(path,key,value):
     before=path.read_text()

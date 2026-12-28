@@ -9,6 +9,7 @@ var failed := false
 var damaged := false
 var restored_from := ""
 var reserve_failed := false
+const GENERATIONS = ["", ".new", ".bak", ".reserve", ".reserve.tmp"]
 
 # A second known-good generation, replaced only after validation.
 func reserve(source:String):
@@ -35,16 +36,17 @@ func commit(before:Array,city=null)->bool:
 func _init(filename := "user://station59.json"):
 	path = filename
 	# A fully written .new is newer than .bak if the rename was interrupted.
-	for suffix in ["", ".new", ".bak", ".reserve", ".reserve.tmp"]:
+	for suffix in GENERATIONS:
+		if FileAccess.file_exists(path+suffix): damaged=true
 		var state := read_file(path+suffix)
 		if not state.is_empty():
+			damaged=false
 			data = state
 			restored_from=suffix
 			if suffix==".new":
 				failed=DirAccess.rename_absolute(path+".new",path)!=OK
 			return
 	# Do not overwrite the only copy when none of the candidates parse.
-	damaged=FileAccess.file_exists(path) or FileAccess.file_exists(path+".bak") or FileAccess.file_exists(path+".reserve") or FileAccess.file_exists(path+".new")
 	fresh=not damaged
 	data = {"schema":1,"seed":randi_range(1,2147483646),"marks":{},"best":{},"home":0,"pet":0}
 	save()
@@ -64,14 +66,21 @@ static func decode(raw:String)->Dictionary:
 	if not parsed is Dictionary or parsed.get("schema") != 1: return {}
 	if not parsed.get("marks") is Dictionary or not parsed.get("best") is Dictionary: return {}
 	for key in ["seed","home","pet"]:
-		if typeof(parsed.get(key)) not in [TYPE_INT, TYPE_FLOAT]: return {}
+		if typeof(parsed.get(key)) not in [TYPE_INT, TYPE_FLOAT] or not is_finite(parsed[key]) or parsed[key]!=floor(parsed[key]): return {}
 		parsed[key] = int(parsed[key])
 	if parsed.seed < 1 or parsed.home not in range(6) or parsed.pet not in range(4): return {}
 	for key in ["equipped","badges","hat","xp","shelter"]:
 		if typeof(parsed.get(key,0)) not in [TYPE_INT,TYPE_FLOAT] or parsed.get(key,0)<0 or parsed.get(key,0)>1000000000: return {}
 	if typeof(parsed.get("style28",0)) not in [TYPE_INT,TYPE_FLOAT] or parsed.get("style28",0)<0 or parsed.get("style28",0)>=preload("res://scripts/atelier.gd").LIMIT: parsed.erase("style28")
 	if not parsed.get("locker28",{}) is Dictionary: parsed.erase("locker28")
-	if not parsed.get("garage",[]) is Array: return {}
+	var garage=parsed.get("garage",[])
+	if not garage is Array: return {}
+	# Keep legacy slots that predate the six-field garage. The current
+	# wallet reads all six fields, so damaged values must trigger recovery.
+	if garage.size()==6:
+		for i in 6:
+			var value=garage[i]
+			if typeof(value) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(value) or value<0 or value>(1073741823 if i==0 else 100000000): return {}
 	if typeof(parsed.get("story",0)) not in [TYPE_FLOAT,TYPE_INT]: parsed.erase("story")
 	for k in parsed:
 		if k in ["last_trail","gloves"] or k.begins_with("visits"):
@@ -86,6 +95,10 @@ func save() -> bool:
 	failed = true
 	if damaged: return false
 	var tmp := path+".new"
+	# A failed promotion can leave .new as the only surviving copy.
+	# Never truncate that file until it is safely promoted.
+	if restored_from==".new" and read_file(path).is_empty() and not read_file(tmp).is_empty():
+		if DirAccess.rename_absolute(tmp,path)!=OK: return false
 	var f := FileAccess.open(tmp,FileAccess.WRITE)
 	if not f: return false
 	f.store_string(JSON.stringify(data))

@@ -20,10 +20,10 @@ Testy na PC, Godot 4.8, wyłączony XR. Porównanie z kodem ruchu z `09f486d`. W
 | `tracking66.gd` | 110/110 | 110/110 |
 | `grapple.gd` oraz `tide.gd` | 0 błędów | 0 błędów |
 | `arena80.gd` | 203/203 | 203/203 |
-| `motion101.gd` | wymaga lokalnej sceny itch | 53/53 |
+| `motion101.gd` | 53/53 | 53/53 |
 | `journey.gd` | 98/98 przy 72 i 90 Hz symulacji | — |
 
-`motion101.gd` odtwarza ruch w 45, 72, 90 i 120 Hz symulacji. W starej wersji zaliczono 16/50. Trzy dodatkowe asercje sprawdzają zachowanie nowych metod obserwacji i ochrony obrazu, których poprzednio brakowało. Do uruchomienia po przygotowaniu i zaimportowaniu kopii użyj `godot --headless --path "$ITCH" --xr-mode off --script "$PWD/tests/motion101.gd"`.
+`motion101.gd` odtwarza ruch w 45, 72, 90 i 120 Hz symulacji. W starej wersji itch zaliczono 16/50. Obecnie test wykrywa wariant po obecności metody `passenger92`. W wersji podstawowej odtwarza dane kierowcy z pokoju i wywołuje `city_tick`, w itch sprawdza sesję `direct`. Trzy dodatkowe asercje sprawdzają zachowanie nowych metod obserwacji i ochrony obrazu, których poprzednio brakowało. Do uruchomienia po przygotowaniu i zaimportowaniu kopii użyj `godot --headless --path "$ITCH" --xr-mode off --script "$PWD/tests/motion101.gd"`.
 
 W podstawowej scenie `safety.gd` zakończył się wynikiem 167/167. W kopii itch ten sam test zwrócił 166/167 również przed zmianami. Asercja „alternative” oczekuje jednego wpisu w innym wariancie menu sieci. Nie zmieniano testu ani reguł dostępu. Ponadto w kopii itch sprawdzono `city33.gd` 10005/10005, `city65.gd` 735/735, `city81.gd` 964/964 i `pass100.gd` 231/231.
 

@@ -43,7 +43,7 @@ class Profile(unittest.TestCase):
         root=STAGED
         preset=(root/"export_presets.cfg").read_text().splitlines()
         for option in ('permissions/internet=true','permissions/record_audio=false','package/signed=false',
-                       'package/unique_name="'+itch82.PACKAGE+'"','version/code=200'):
+                       'package/unique_name="'+itch82.PACKAGE+'"','version/code=201'):
             self.assertIn(option,preset)
         self.assertIn("res://itch/entry.gd",(root/"scenes/station.tscn").read_text())
         self.assertFalse((root/"android").exists())

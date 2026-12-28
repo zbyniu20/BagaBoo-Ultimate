@@ -25,6 +25,9 @@ func run():
 	h.self_id=1
 	h.members={1:true,2:true,3:true,4:true}
 	h.seats={1:1,12:2,13:3,14:4}
+	a.tick(99)
+	check(not a.hear and not a.live and not a.pending and not a.voices)
+	a.listen(true)
 	a.tick(100)
 	check(a.hear and not a.live)
 	check(a.expand.size()==256 and a.expand[128]==Vector2.ZERO and a.expand[255].is_equal_approx(Vector2.ONE))

@@ -37,6 +37,8 @@ def quest_manifest(base, loader):
         raise ValueError('Wrong application')
     root.set(A+'installLocation','auto')
     root.find('uses-sdk').set(A+'minSdkVersion','29')
+    if not itch and not preview:
+        root.find('uses-sdk').set(A+'targetSdkVersion','34')
     app = root.find('application')
     app.set(A+'label','BagaBoo Ultimate Itch' if itch else 'BagaBoo Ultimate 52 Offline' if preview else 'BagaBoo Ultimate')
     app.set(A+'icon','@*com.godot.game:mipmap/icon')
@@ -64,7 +66,7 @@ def quest_manifest(base, loader):
     ET.SubElement(app,'meta-data',{A+'name':'com.oculus.supportedDevices',A+'value':'quest3|quest3s'})
     main = app.find("activity[@%s='com.godot.game.GodotApp']" % (A+'name'))
     main.attrib.update({A+'theme':'@android:style/Theme.Black.NoTitleBar.Fullscreen',
-        A+'exported':'true',A+'screenOrientation':'landscape',A+'launchMode':'singleTask',
+        A+'excludeFromRecents':'true',A+'exported':'true',A+'screenOrientation':'landscape',A+'launchMode':'singleTask',
         A+'configChanges':'locale|keyboard|keyboardHidden|navigation|orientation|screenLayout|uiMode|screenSize|smallestScreenSize|density|fontScale|layoutDirection|colorMode',
         A+'windowSoftInputMode':'adjustResize',A+'resizeableActivity':'false',A+'supportsPictureInPicture':'false'})
     alias = app.find('activity-alias')

@@ -264,7 +264,8 @@ func tick(t):
 	if not direct.ready: return
 	if not prompted:
 		prompted=true
-		listen(true)
+		# A new connection must never opt the listener in automatically.
+		if not hear: listen(false)
 	if generation!=direct.generation:
 		if generation==0 and direct.migrations:
 			listen(hear)

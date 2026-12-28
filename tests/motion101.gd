@@ -94,26 +94,45 @@ func run():
 	a.journal.mark("lock6")
 	a.enter(36)
 	a.go("")
-	a.direct.ready=true
-	a.direct.driver92=2
 	a.city.foot=true
 	a.xr=true
 	var start=a.city.pos
 	var heading=a.city.yaw
-	var peer={"pos":start+Vector3.FORWARD*5.,"yaw":2.,"foot":false}
-	a.waves.net.peers[2]=peer
-	check(a.passenger92(.01,false),"ride")
-	check(start.distance_to(a.city.pos)<=.1801 and a.city.yaw==heading,"bounded motion and independent gaze")
-	var safe=a.city.pos
-	peer.t=Time.get_ticks_msec()-500
-	check(not a.passenger92(.01,false) and a.city.pos==safe and not a.direct.driver92,"stale driver stops")
-	a.direct.driver92=2
-	peer.t=Time.get_ticks_msec()
-	peer.pos=safe+Vector3.UP
-	check(not a.passenger92(.01,false) and a.city.pos==safe,"reject vertical movement")
-	a.direct.driver92=2
-	peer.pos=safe+Vector3.FORWARD
-	check(not a.passenger92(.01,true) and not a.direct.driver92,"brake exits ride")
+	if a.has_method("passenger92"):
+		a.direct.ready=true
+		a.direct.driver92=2
+		var peer={"pos":start+Vector3.FORWARD*5.,"yaw":2.,"foot":false}
+		a.waves.net.peers[2]=peer
+		check(a.passenger92(.01,false),"ride")
+		check(start.distance_to(a.city.pos)<=.1801 and a.city.yaw==heading,"bounded motion and independent gaze")
+		var safe=a.city.pos
+		peer.t=Time.get_ticks_msec()-500
+		check(not a.passenger92(.01,false) and a.city.pos==safe and not a.direct.driver92,"stale driver stops")
+		a.direct.driver92=2
+		peer.t=Time.get_ticks_msec()
+		peer.pos=safe+Vector3.UP
+		check(not a.passenger92(.01,false) and a.city.pos==safe,"reject vertical movement")
+		a.direct.driver92=2
+		peer.pos=safe+Vector3.FORWARD
+		check(not a.passenger92(.01,true) and not a.direct.driver92,"brake exits ride")
+		a.direct.ready=false
+	else:
+		a.room.seat=2
+		a.room.team=[[2,36,[start.x,start.y,start.z-5.],[0,0,0,0,0,0,0,0,0,0],false,false,0,0,[],2.,0,0,0,false,0,-1,-1,-1,0]]
+		a.city_tick(.01,Vector2.ZERO,false)
+		check(a.city.pos!=start and a.ride_moving,"shared ride")
+		check(start.distance_to(a.city.pos)<=.1801 and a.city.yaw==heading,"bounded motion and independent gaze")
+		var safe=a.city.pos
+		a.room.team[0][2][1]=start.y+1.
+		a.city_tick(.01,Vector2.ZERO,false)
+		check(a.city.pos==safe,"reject vertical movement")
+		a.room.team[0][2][1]=start.y
+		a.city_tick(.01,Vector2.ZERO,true)
+		check(a.city.pos==safe,"brake stops following")
+		a.room.team.clear()
+		a.city_tick(.01,Vector2.ZERO,false)
+		check(a.city.pos==safe,"missing driver stops motion")
+		a.room.seat=0
 	if a.has_method("shade_motion"):
 		a.hud.hide()
 		a.shade_motion(true)
@@ -121,7 +140,6 @@ func run():
 		a.shade_motion(false)
 		check(not a.hud.shade.is_visible_in_tree(),"clear protection")
 	else: check(false,"missing vignette")
-	a.direct.ready=false
 	a.xr=false
 	a.sim=true
 	a._notification(Node.NOTIFICATION_APPLICATION_PAUSED)

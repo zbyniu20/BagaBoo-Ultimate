@@ -10,7 +10,7 @@ a="{http://schemas.android.com/apk/res/android}"
 root=ET.parse(apk.parent/"manifest.xml").getroot()
 app=root.find("application")
 itch=sys.argv[2:]==["--itch83"]
-expected=("200","100.0.0-test.1") if itch else ("152","52.0.0-preview.1") if sys.argv[2:]==["--preview52"] else ("111","20.0.0-alpha.1")
+expected=("201","101.0.0-test.1") if itch else ("152","52.0.0-preview.1") if sys.argv[2:]==["--preview52"] else ("201","101.0.0-alpha.1")
 assert (root.get(a+"versionCode"),root.get(a+"versionName"))==expected
 package="com.zbyniu20.bagabooultimate"+(".itch" if itch else ".preview52" if expected[0]=="152" else "")
 assert root.get("package")==package
@@ -19,10 +19,12 @@ if expected[0]=="152":
     assert all(p.get(a+"authorities","").startswith(package+".") for p in app.findall("provider"))
 assert app.get(a+"debuggable","false")=="false" and app.get(a+"allowBackup")=="false"
 assert root.find("uses-sdk").get(a+"minSdkVersion")=="29"
-assert root.find("uses-sdk").get(a+"targetSdkVersion")=="36"
+assert root.find("uses-sdk").get(a+"targetSdkVersion")==("36" if itch or expected[0]=="152" else "34")
 assert root.find(f"uses-feature[@{a}name='android.hardware.vr.headtracking']").get(a+"required")=="true"
 activity=app.find(f"activity[@{a}name='com.godot.game.GodotApp']")
 assert activity.get(a+"exported")=="true"
+assert activity.get(a+"excludeFromRecents")=="true"
+assert app.find(f"meta-data[@{a}name='com.oculus.supportedDevices']").get(a+"value")=="quest3|quest3s"
 assert any(f.find(f"action[@{a}name='android.intent.action.MAIN']") is not None
            and {"android.intent.category.LAUNCHER","com.oculus.intent.category.VR"}
            <= {cat.get(a+"name") for cat in f.findall("category")} for f in activity.findall("intent-filter"))
