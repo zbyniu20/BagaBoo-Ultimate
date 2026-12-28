@@ -8,6 +8,7 @@ var score
 var saved=0
 var practice=false
 var lang=true
+var demo=false
 
 func checkpoint(j):
 	if not score or score.dead or score.stage<=saved: return
@@ -24,6 +25,12 @@ func resume_score(j):
 
 var moving=[]
 var hunter=preload("res://scripts/stalker130.gd").new()
+const Grip=preload("res://scripts/grip136.gd")
+var poses=[Grip.new(),Grip.new()]
+func tool_index():
+	if id==1 or not score: return 2
+	return {"G":5,"W":10,"B":7,"T":1,"C":3,"R":6,"V":6,"D":4,"P":0,"S":9}.get(score.kind(),2)
+
 var tools=[Contact.new(),Contact.new()]
 var id=1
 var branch=0
@@ -33,7 +40,6 @@ var age=0.
 var still=0.
 var last=7
 var value=0.
-var heading=0.
 var solved=false
 var armed=false
 var rack
@@ -48,7 +54,6 @@ var ticks=0
 var waiting=0.
 var bad_flash=0.
 var seed_id=0
-var lockout=false
 
 static func available(j,k):
 	return k>=0 and k<COUNT and (k<30 or j.has("lock"+str(k-30)))
@@ -56,6 +61,9 @@ static func available(j,k):
 func mount(a,k):
 	id=k
 	lang=a.english
+	# The normal trail places the roaming enemy on its first movement
+	# tick. Until then its model would overlap the camera at (0,0,0).
+	a.world.monster.hide()
 	practice=a.setting("short_reach")
 	seed_id=int(a.journal.data.seed)%997+k
 	hunter.setup(k,seed_id)
@@ -87,6 +95,7 @@ func mount(a,k):
 	reader=Label3D.new()
 	rack.add_child(reader)
 	reader.position=Vector3(0,-.014,.078)
+	reader.visible=a.xr
 	reader.font_size=42
 	reader.pixel_size=.00124
 	reader.modulate=Color("f1e7c2")
@@ -101,6 +110,8 @@ func mount(a,k):
 	if id>1:
 		for i in 4:
 			moving.append(ink.shape(rack,Vector3.ZERO,Vector3.ONE,["eab064","82dcd9","e9e9fc","fa958c"][i],"gem" if i==3 else "box"))
+
+		for part in moving: part.hide()
 
 func model():
 	if not score or score.dead: return
@@ -205,7 +216,8 @@ func show(a):
 	for i in 7:
 		lamps[i].material_override=a.island.paint("ff6162" if bad_flash>0 else (tint if i==3+roundi(value) else "3a5068"))
 	for i in 2:
-		tabs[i].position.z=.14 if last&(1<<i) else .18
+		var teaching=demo and not branch and i==int(age/1.6)%2 and fmod(age,1.6)<.8
+		tabs[i].position.z=.14 if last&(1<<i) or teaching else .18
 	guard.visible=hunter.state!=hunter.PATROL
 	guard.position=hunter.position
 	guard.rotation.z=.12*sin(hunter.clock*7.) if not a.setting("quiet_effects") else 0.
@@ -213,12 +225,13 @@ func show(a):
 		lever.rotation.z=1.1 if hunter.side==1 else -1.1
 		reader.text="!   ○   /   "+("→" if hunter.side==1 else "←")
 		return
-	reader.text=hint()
-	reader.pixel_size=minf(.00124,.036/maxi(1,reader.text.length()))
+	reader.text="%02d   /   %02d"%[id,step+1]
 
 func lines(a):
 	if hunter.active():
 		return ["!",hunter.notice(a.english),"○    /    "+("E →" if hunter.side==1 else "Q ←") if not a.xr else "○   /   "+("→" if hunter.side==1 else "←"),"",""]
+	if demo and not branch:
+		return ["SIGNAL  /  %02d"%id,a.waves.localize("Grip and release|Chwyć i puść"),["←  Q","○","E  →","○"][int(age/.8)%4],"",""]
 	var caption="TUNE • Cut the line / divert" if a.english else "STROJENIE • Odetnij / zwab"
 	if id>1:
 		caption=Score.NAMES[id].split("|")[int(not lang)]
@@ -236,7 +249,11 @@ func play(a,dt,axis,palms,grips,tracked,accept):
 		for i in 2:
 			var point=a.rig.global_transform*(palms[i]-Vector3.UP*a.offset)
 			var local=rack.to_local(point)
-			var state=tools[i].sample(local,grips[i],tracked[i],tabs[i].position,false,.36 if a.setting("short_reach") else .26)
+			var blocked=local.z<-.06 or absf(local.x)>.95
+			tools[i].sample(local,grips[i],tracked[i],tabs[i].position,blocked,.36 if a.setting("short_reach") else .26)
+			var pose=poses[i].update(tool_index(),local,tabs[i].position,grips[i],tracked[i] and not blocked,dt)
+			if tools[i].held and not a.tracking66.ports[i].control:
+				a.hands[i].global_position=rack.to_global(pose)
 			if tools[i].held: p|=1<<i
 	# A and left/right also work with one controller. A alone chooses right.
 	if accept: p=1 if axis.x<-.2 else 2

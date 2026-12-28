@@ -56,6 +56,37 @@ var level=0
 var confirm=-1
 var gps=null
 var last_scene=0
+var resume138=-1
+func resume_option(a):
+	if v.active or a.instrument: return -2
+	if net.online or a.room.active or a.room.guest or v.land: return -1
+	if a.city and a.journal.has("lock6"):
+		for i in 3:
+			if int(a.journal.data.get("grid109_"+str(i),0)): return 40+i
+	if a.zone!=-1: return -1
+	var rule=preload("res://scripts/signal120.gd")
+	for i in range(2,rule.COUNT):
+		if not rule.available(a.journal,i): continue
+		for b in [1,2]:
+			if a.journal.data.has("relay125_%d_%d"%[i,b]): return i
+	if a.journal.data.has("signal120"):
+		var k=int(a.journal.data.signal120)/2
+		if k>0 and rule.available(a.journal,k): return k
+	return 1
+
+func help138(a):
+	if a.instrument: return a.instrument.hint()
+	if v.active: return localize(v.desc)
+	if resume138>=40:
+		var g=preload("res://scripts/blackout109.gd").new()
+		g.setup(a.journal,resume138-40)
+		return g.title(a)
+	if resume138>0:
+		for b in [1,2]:
+			var progress=int(a.journal.data.get("relay125_%d_%d"%[resume138,b],0))
+			if progress: return ("← " if b==1 else "→ ")+localize("Resume|Wznów")+"   %d"%progress
+	return localize("Grip and release|Chwyć i puść")
+
 const Cues=preload("res://scripts/cues112.gd")
 const Locale112=preload("res://scripts/locale_book.gd")
 func localize(s):
@@ -259,8 +290,15 @@ func fill(a):
 	match page:
 		"root":
 			rows=ROOT.duplicate()
+			if not a.journal.has("lock6"): rows[7]="◇ ?"
 			if v.land: rows[-1]="Exit to station|Wyjdź na stację"
-		"home": rows=APPS.duplicate()
+		"home":
+			rows=APPS.duplicate()
+			resume138=resume_option(a)
+			if resume138!=-1:
+				rows.append(localize("Resume|Wznów")+"  "+("%02d"%resume138 if resume138>0 and resume138<40 else "↻"))
+				rows.append("Last clue|Ostatni trop")
+				if resume138 in range(1,36): rows.append("Show gesture|Pokaż gest")
 		"signal120":
 			var rule=preload("res://scripts/signal120.gd")
 			for i in rule.COUNT:
@@ -280,7 +318,7 @@ func fill(a):
 			rows.append("Relay • E1|Sztafeta • E1")
 			rows.append("Pilot • 12")
 		"echo107":
-			for i in 6: rows.append(Trial.Atlas.WORLD[i][int(a.english)])
+			for i in 6: rows.append(localize(Trial.Atlas.WORLD[i][1]+"|"+Trial.Atlas.WORLD[i][0]))
 		"relay111":
 			for i in 12: rows.append(("✓ " if a.journal.has("relay111_"+Trial.tag(i)) else "")+Trial.tag(i))
 		"pilot110":
@@ -441,6 +479,7 @@ func refresh(a):
 		if a.journal.data.has("time_"+key):
 			d+=("  L " if page=="raids" else "   ")+"★".repeat(int(a.journal.data.get("medals_"+key,0)))+"  %.1fs"%(float(a.journal.data["time_"+key])*.01)
 	if page=="home": d+="\n"+localize("Crew  •  "+str(net.roster.size()+1)+"|Ekipa  •  "+str(net.roster.size()+1)) if net.online else "\n"+localize("Solo  •  Station 59|Solo  •  Stacja 59")
+	if page=="home" and cur>=26: d=rows[cur]+"\n"+help138(a)
 	if page=="root": d+="\n"+localize("V / hold left stick • Nightwire|V / przytrzymaj lewą gałkę • telefon")
 	if page=="raids" and a.journal.data.has("time_foot101_"+str(cur)):
 		d+="\nR "+"★".repeat(int(a.journal.data.get("medals_foot101_"+str(cur),0)))+"  %.1fs"%(float(a.journal.data["time_foot101_"+str(cur)])*.01)
@@ -584,6 +623,21 @@ func choose(a):
 			a.start_signal(k)
 		"home":
 			match cur:
+				26,27,28:
+					if cur==27:
+						wait_msg(help138(a))
+						return
+					var k=resume_option(a)
+					if k<0: close(a)
+					elif k>=40:
+						if not v.active:
+							begin(a,6,k-40)
+							if page=="": v.start_grid(a,k-40)
+					else:
+						var teach=cur==28
+						close(a)
+						a.start_signal(k)
+						if a.instrument: a.instrument.demo=teach
 				0,1,2,3,4,5,7,8,9,10,11,12,13,15,18,21,23,24,25:
 					go(a,["map","travel","root","crew","gps","monster","","secrets","cycle","settings","photo","album","wallet","stats","","awards","","","orders","","","journal","","contacts","events","recover"][cur])
 				6:

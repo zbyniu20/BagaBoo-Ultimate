@@ -88,7 +88,7 @@ func run():
 	a.set_process(false)
 	a.enter(-1)
 	a.waves.mount(a)
-	for i in 100:
+	for i in (500 if OS.get_environment("BBU_500")=="1" else 100):
 		var scene=i%5
 		if scene<3: a.open_echo(i%6)
 		elif scene==3: a.waves.v.start(a,11,0)

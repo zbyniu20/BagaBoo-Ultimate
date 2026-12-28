@@ -215,7 +215,7 @@ func local_pose(rig,cam,hands:Array,valid:Array,offset:float,dt:float,seated:boo
 	a.chest.visible=not seated and cam.position.y+offset>.77
 	for i in 2:
 		if head.distance_to(pose.shoulders[i])<.255: a.arms[i].hide()
-		if valid[i] and tracking and tracking.ports[i].control:
+		if valid[i] and tracking and (tracking.ports[i].control or hands[i].has_meta("contact136")):
 			# Terminate the forearm at the bracelet instead of burying the
 			# tracked palm inside the broad stylised sleeve.
 			var wrist:Vector3=tips[i]+hands[i].basis.z*.073

@@ -23,6 +23,7 @@ var refresh:=0.
 var joints:={}
 var arm:=[.476,.476]
 var recovery:=[1.,1.]
+var recovering136=[false,false]
 var observed:=[false,false]
 var facing:=0.
 var last:=Vector3.ZERO
@@ -202,7 +203,15 @@ func update(head:Vector3,yaw:float,palms:Array,valid:Array,root:Vector3,dt:float
 		shoulders[i]=shoulder
 		var palm:Vector3=palms[i] if live else shoulder+forward*Vector3(.12*s,-.69,.13)
 		var elbow:=joint(shoulder,palm,rotation*Vector3(.82*s,-1.,.61),arm[i])
-		elbows[i]=elbows[i].lerp(hint(JOINTS[4+i],elbow,.21),recovery[i])
+		var desired:Vector3=elbows[i].lerp(hint(JOINTS[4+i],elbow,.21),recovery[i])
+		# Only limit the inferred elbow on tracking loss/reacquisition.
+		# Never lag an observed joint, a hand, or a full rig relocation.
+		if not initial and step.length()<.62 and not joints.has(JOINTS[4+i]) and (recovery[i]<1. or recovering136[i]):
+			elbows[i]=elbows[i].move_toward(desired,dt*2.35)
+			recovering136[i]=elbows[i].distance_to(desired)>.0001
+		else:
+			elbows[i]=desired
+			recovering136[i]=false
 		var hip:=hint(JOINTS[10+i],hips*Vector3(.123*s,0,0),.09)
 		thighs[i]=hip
 		var foot:=hips.origin+forward*Vector3(.18*s,0,-.09-crouch*.45)

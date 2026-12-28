@@ -400,7 +400,18 @@ var device=preload("res://scripts/handset_input.gd").new()
 func toggle_handset():
 	if street and not hunt and panel in ["","handset","phone"]:
 		go("phone" if panel=="" else "")
+const Grip136=preload("res://scripts/grip136.gd")
 var instrument
+func grip_context():
+	if instrument: return instrument.tool_index()
+	if waves.v.train: return 4 if waves.v.train.phase==2 else 3
+	if zone==0: return 1
+	if panel in ["phone","handset"]: return 11
+	if city and not hunt:
+		if not city.foot: return 8
+		if street and street.near: return 9
+	if walk: return 10 if walk.cargo_hand>=0 else 0
+	return -1
 var route120=0
 func start_signal(k):
 	var rules=preload("res://scripts/signal120.gd")
@@ -800,6 +811,11 @@ func setting(key:String)->bool:
 func snap_angle()->float:
 	return PI/4 if setting("wide_turn") else PI/6
 
+func world_title138(i):
+	var names=Atlas.WORLD[i]
+	if Lang.index>=2: return waves.Cues.TEXT[names[1]][Lang.index-2]
+	return names[int(english)]
+
 func apply_language(idx:int):
 	cached_labels.clear()
 	Lang.select(Lang.CODES[idx])
@@ -922,7 +938,7 @@ func menu_list() -> Array:
 		"mirror": return [line("Garderoba","Wardrobe")]
 		"gloves":
 			var names:=[line("Zdejmij","Remove")]
-			for i in 6: names.append(Lang.word(Atlas.WORLD[i][int(english)]))
+			for i in 6: names.append(world_title138(i))
 			names.append("Aurora")
 			return names
 		"tapes":
@@ -971,7 +987,7 @@ func menu_list() -> Array:
 		"rumors":
 			var result := []
 			for i in 7:
-				result.append(Lang.word(Atlas.PATHS[30+i][int(english)]) if journal.has("lock"+str(i)) else (line("Odbitka z budki","Photo strip") if i==6 else Lang.word(Atlas.WORLD[i][int(english)])))
+				result.append(Lang.word(Atlas.PATHS[30+i][int(english)]) if journal.has("lock"+str(i)) else (line("Odbitka z budki","Photo strip") if i==6 else world_title138(i)))
 			return result
 		"key": return ["1","2","3","4","5","6","7","8"]
 		"home": return [line("Zmień światło","Change lighting"),line("Nakarm stworka","Feed companion"),line("Motocykl Zbynia","Zbyniu's bike"),line("Rozbuduj schron","Upgrade shelter")]
@@ -2356,7 +2372,7 @@ func redraw():
 	if instrument and panel=="" and not room.can_answer(): lines65=instrument.lines(self)
 	if overture and panel=="":
 		var stage=overture.tag(overture.code)+"  "+str(overture.leg+1)+"/3" if overture.code>=0 else "59   /   ECHO"
-		lines65=[stage,Atlas.WORLD[overture.world][int(english)],overture.cue(self),"◇ ".repeat(mini(6,overture.faults)),"L / R" if xr else "Q / E"]
+		lines65=[stage,world_title138(overture.world),overture.cue(self),"◇ ".repeat(mini(6,overture.faults)),"L / R" if xr else "Q / E"]
 	if road_caption_mode:
 		lines65[3]=waves.readable_lines(lines65[3],hud.labels[3].font_size,hud.SAFE_WIDTH/.00158)
 	hud.show_text(lines65,panel not in ["","round","mirror","court"],panel in ["garage","shop","try_on","checkout","sets","replace","dummy29","exhibit29"],panel=="type")
@@ -2831,7 +2847,14 @@ func _physics_process(dt: float):
 			if not Input.is_key_pressed(KEY_Q if i==0 else KEY_E): palms[i].y = 1.94
 	for i in 2:
 		if xr: tracking66.ports[i].draw(hands[i],tracked[i])
-		island.flex(hands[i],grips[i],input_hand(i).get_float("trigger") if xr and tracked[i] else -1.)
+		var trigger136=input_hand(i).get_float("trigger") if xr and tracked[i] else -1.
+		if xr and tracked[i] and not tracking66.ports[i].control:
+			var item=grip_context()
+			var curl=Grip136.fingers(item,grips[i],trigger136)
+			island.flex(hands[i],curl.x,curl.y)
+			if item>=0 and grips[i]>.35: hands[i].set_meta("contact136",true)
+			elif hands[i].has_meta("contact136"): hands[i].remove_meta("contact136")
+		else: island.flex(hands[i],grips[i],trigger136)
 		if street and not hunt and panel=="" and city.foot and tracked[i]:
 			var available22:bool=street.night.focus>=0 or street.night.venue>=0 or street.near
 			hands[i].get_child(6).material_override=island.paint(Island.MINT if available22 else (preload("res://scripts/gallery.gd").DYES[glove_id] if glove_id else Island.TEAL))
@@ -2860,6 +2883,7 @@ func _physics_process(dt: float):
 		if game.phase==Rules.Phase.WON:
 			if not game.misses and game.loops<=1: journal.mark(Reels.key(0))
 			journal.data.marks["signal_end_0_"+str(1 if game.misses==0 else 2)]=true
+			if journal.has("level0"): journal.save()
 			if journal.mark("level0"):
 				equip(1)
 				journal.data.equipped=1
