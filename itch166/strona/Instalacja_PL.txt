@@ -1,0 +1,7 @@
+Pobierz BagaBoo-Ultimate-166-Quest.apk na komputer. Gogle Quest 3 lub 3S muszą być przygotowane do instalowania aplikacji spoza sklepu. Podłącz je przez USB i zaakceptuj debugowanie na zaufanym komputerze. Użyj instalatora APK dla Questa albo w folderze z pobranym plikiem uruchom poniższe polecenie, jeśli masz Android Platform Tools w PATH.
+
+adb install -r BagaBoo-Ultimate-166-Quest.apk
+
+W bibliotece gogli odszukaj Nieznane źródła i uruchom BagaBoo Ultimate Itch. Zacznij solo przy dzwonie. Możesz odmówić dostępu do mikrofonu.
+
+Aktualizację instaluj na poprzednią wersję itch. W razie niezgodnego podpisu pozostaw starą instalację i zgłoś problem. Odinstalowanie może usunąć zapis.

@@ -1,0 +1,19 @@
+The clock at Station 59 has stopped. Ring the bell with one hand and wait for the other side to answer.
+
+BagaBoo Ultimate is a work-in-progress VR horror adventure for Meta Quest 3 and Quest 3S. Start solo with a short introduction, then explore 35 routes across six worlds. An old fairground, a storm archive and an abandoned theatre each ask you to move differently.
+
+Follow a lightning bolt without cutting corners. Conduct an invisible orchestra by changing your pose on the beat. Record three gestures of your own, then perform them backwards. Listen for the hunter before you move again.
+
+Quest playtest • 166.0.0-test.1
+Requires a Quest 3 or 3S with two controllers and a way to install an Android APK. This download is for standalone VR. English and Polish are available. Progress in this itch edition is saved separately from other editions.
+
+Content and comfort
+Expect dark spaces, sudden sounds, pursuit, moving lights and artificial movement. Take breaks and stop if you feel unwell. The cover is promotional artwork. The screenshots are from the game engine on PC with test cameras, some showing staged poses or angles. Headset visuals and performance still need testing.
+
+Private rooms and privacy
+Start as a guest. Solo play does not require game account sign-in. Private rooms are for adults 18+ only. LAN, internet rooms and optional voice are experimental. Use the same build and invite only people you trust. This build has no automatic update feed. Check this page for new releases.
+
+Game progress is stored locally. Optional sign-in sends credentials to the BagaBoo account service. Choosing Remember stores a protected session token on the device. Sign out on shared headsets. Online rooms use PeerJS signalling and STUN services from Google and Twilio. Participants may see your nickname, avatar movement and gameplay actions. Peer connections may reveal network addresses. Voice requires microphone permission and activation. Keep room codes private.
+
+Feedback
+Please leave a comment with your headset model, route number, what you tried and what happened. Do not post passwords, room codes, IP addresses, account IDs or raw logs.

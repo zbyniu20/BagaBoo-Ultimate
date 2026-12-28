@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as work:
         for entry in apk.namelist():
             if entry.startswith("assets/") and not entry.endswith("/"):
                 pack.writestr(entry[7:],apk.read(entry))
-    suites=("save29","first_install") if solo else ("guards84","room82","itch82","speech83","pass100")
+    suites=("save29","first_install") if solo else ("guards84","room82","itch82","speech83","pass100","variety166","layout140","visitor155")
     for suite in suites+("motion101","arrival101","mastery101","midnight101","reader101","courier101","heist101"):
         script=Path(__file__).with_name(suite+".gd").resolve()
         result=subprocess.run(["godot","--headless","--xr-mode","off","--main-pack",path,"--script",script],env=env,cwd=root,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=80,text=True)

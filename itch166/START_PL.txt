@@ -1,0 +1,103 @@
+BAGABOO ULTIMATE 166   •   QUEST 3 I 3S   •   ITCH.IO
+
+Paczka dla właściciela gry. APK z dopiskiem unsigned czeka na Twój podpis.
+Wszystkie materiały do formularza znajdziesz w folderze strona.
+
+1. PODPIS NA WINDOWS
+
+1) Rozpakuj cały ZIP. Wejdź do folderu itch166. Pliki Podpisz.cmd, Podpisz.java
+   i BagaBoo-Ultimate-166-itch-unsigned.apk muszą leżeć obok siebie.
+   Jeśli pobrałeś całe repozytorium z GitHub, wejdź do podfolderu itch166.
+2) Potrzebujesz JDK 17+ i Android SDK Build-Tools 35 lub nowszych.
+   Skrypt szuka ich automatycznie. Jeśli ich brakuje, w Android Studio otwórz
+   Tools → SDK Manager → SDK Tools. Włącz Show Package Details i zainstaluj
+   Android SDK Build-Tools 36.1.0. Domyślna Java jest w katalogu jbr Android Studio.
+3) Kliknij dwa razy Podpisz.cmd. Jeśli pojawi się wybór katalogu narzędzi,
+   wskaż np. %LOCALAPPDATA%\Android\Sdk\build-tools\36.1.0.
+4) Wybierz na swoim dysku plik klucza .jks, .keystore lub .p12.
+   Przy aktualizacji użyj tego samego klucza co w poprzednim wydaniu Ultimate itch.
+   Przy jednym kluczu w magazynie pole aliasu możesz zostawić puste. Kliknij OK.
+   Przy wielu kluczach wpisz alias przeznaczony dla tej gry.
+5) W czarnym oknie wpisz hasło magazynu i naciśnij Enter. Znaki mogą być niewidoczne.
+   Jeżeli program zapyta osobno o hasło klucza, wpisz je i zatwierdź.
+   Skrypt wywołuje apksigner z Android SDK. Nie zapisuje hasła ani nie kopiuje klucza.
+6) Po prawidłowej weryfikacji otworzy się folder DO_ITCH. Jedyny plik gry do wysłania to
+   BagaBoo-Ultimate-166-Quest.apk
+   Zapisz sobie SHA-256 z okna podpisu. Podpisany plik ma inną sumę niż unsigned.
+   Przed kolejnym podpisaniem przenieś wcześniejszy wynik w bezpieczne miejsce.
+
+Jeśli plik .cmd nie startuje lub używasz Linuksa, w terminalu w katalogu itch166
+uruchom polecenie poniżej przy zainstalowanym JDK 17+ z kompilatorem i Android SDK.
+java -Dfile.encoding=UTF-8 Podpisz.java
+W PowerShell ujmij parametr w cudzysłów, czyli java "-Dfile.encoding=UTF-8" Podpisz.java.
+Lokalizację Android SDK możesz podać w zmiennej ANDROID_HOME.
+
+2. PRÓBA NA GOGŁACH
+
+Najpierw sprawdź podpisaną kopię na własnych goglach. Jeśli masz skonfigurowane
+instalowanie spoza sklepu i ADB, podłącz gogle przez USB, zaakceptuj debugowanie
+dla swojego komputera i w PowerShell w folderze DO_ITCH uruchom kolejno
+
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" devices
+& "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe" install -r ".\BagaBoo-Ultimate-166-Quest.apk"
+
+Przy innym katalogu SDK zmień ścieżkę. Oczekuj jednego urządzenia ze stanem device
+i komunikatu Success. Przy błędzie podpisu sprawdź magazyn i alias. Nie usuwaj
+wcześniejszej instalacji w ciemno, bo można stracić zapis.
+W bibliotece gogli odszukaj Nieznane źródła i BagaBoo Ultimate Itch. Sprawdź obraz
+VR, obie dłonie, dzwon, przejście pierwszej trasy i powrót do zapisu po restarcie.
+Mikrofon nie jest potrzebny do gry solo. Przed reklamowaniem pokoi sprawdź je na
+dwóch goglach. W tym wydaniu prywatne pokoje są dla dorosłych 18+.
+
+3. FORMULARZ ITCH.IO
+
+1) Zaloguj się na https://itch.io/dashboard . Dla nowej strony kliknij Create new game
+   lub przejdź do https://itch.io/game/new . Jeżeli masz stronę Ultimate, użyj Edit game
+   na tej stronie. Zachowaj osobną stronę Next.
+2) Wpisz tytuł BagaBoo Ultimate. Proponowany adres to bagaboo-ultimate-quest, jeśli wolny.
+   Do Short description wklej zawartość strona/Short_EN.txt.
+3) Wybierz Games, Downloadable, In development oraz No payments.
+   To samodzielna gra na Quest. W sekcji Uploads kliknij Upload files i wybierz
+   DO_ITCH/BagaBoo-Ultimate-166-Quest.apk. Po zakończeniu zaznacz tylko Android.
+   Jeśli jest wybór typu pliku, wybierz Executable. Zostaw wyłączone opcje demo,
+   ukrycia pliku i odtwarzania w przeglądarce. Nie wysyłaj ZIP-a autora, unsigned,
+   pliku AAB, projektu Godot, skryptów, haseł ani magazynu kluczy.
+4) Jako Cover image dodaj strona/cover.png. Do Screenshots wstaw pięć plików
+   z numerami 01–05 z tego samego folderu. Okładka jest ilustracją promocyjną.
+   Zrzuty przedstawiają sceny z silnika. To osobne pola, poza Uploads.
+5) Do Description wklej zawartość strona/Description_EN.txt, a do Install instructions
+   strona/Install_EN.txt. Możesz dołączyć wersję polską z Opis_PL.txt i Instalacja_PL.txt.
+   Plik Devlog_EN.txt to gotowy opcjonalny wpis o aktualizacji.
+6) Wybierz Adventure i dopasowane tagi VR, Horror, Puzzle, First-Person, Exploration.
+   Wpisz kilka pierwszych liter i wybierz dostępne odpowiedniki. Ustaw komentarze
+   Comments, jeśli chcesz zbierać tam zgłoszenia. Zbiorcza lista pól jest w Fields.txt.
+7) W AI Disclosure zaznacz użycie generatywnej AI zgodnie z rzeczywistym zakresem.
+   Uwzględnij kod, teksty i okładkę. Zaznacz także inne użyte kategorie, jeżeli dotyczą
+   starszej wersji gry. Sprawdź informacje o prywatności zawarte w opisie.
+8) Pozostaw Draft i kliknij Save & view page. Sprawdź okładkę, tytuł i nazwę APK.
+   Jeśli w edytorze jest karta Metadata, uzupełnij obsługę VR, kontrolery i języki.
+   Etykiety mogą zależeć od wersji formularza.
+
+4. TESTERZY I UDOSTĘPNIANIE
+
+Draft wystarcza do podglądu. Do pobierania przez znajomych otwórz Edit game,
+wybierz Visibility & access → Restricted i zapisz. Nadaj dostęp przez indywidualne
+Download Keys w panelu projektu albo włącz Also allow a password to view page
+i ustaw oddzielne hasło testowe. Przekaż link i dostęp znajomym prywatnie.
+To hasło nie może być hasłem klucza Androida ani hasłem konta.
+Gdy chcesz udostępnić grę wszystkim, wybierz Public, pozostaw możliwość pobierania
+włączoną i zapisz ponownie. Przetestuj pobranie z konta testera. Porównaj SHA-256
+pobranego APK z sumą wyświetloną po podpisie, np. w PowerShell
+Get-FileHash .\BagaBoo-Ultimate-166-Quest.apk -Algorithm SHA256
+
+Przy aktualizacji dodaj nowy podpisany APK na tej samej stronie. Po sprawdzeniu
+pobierania ukryj poprzednią wersję. Zachowaj kopię na dysku. W tym wydaniu
+aktualizacje pobiera się ręcznie.
+
+Dokumentacja
+https://itch.io/docs/creators/getting-started
+https://itch.io/docs/creators/access-control
+https://itch.io/docs/creators/pricing
+https://itch.io/docs/creators/quality-guidelines
+https://developer.android.com/tools/apksigner
+https://developer.android.com/google/play/app-updates

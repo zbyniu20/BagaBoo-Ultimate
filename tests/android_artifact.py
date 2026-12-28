@@ -10,7 +10,7 @@ a="{http://schemas.android.com/apk/res/android}"
 root=ET.parse(apk.parent/"manifest.xml").getroot()
 app=root.find("application")
 itch=sys.argv[2:]==["--itch83"]
-expected=("201","101.0.0-test.1") if itch else ("152","52.0.0-preview.1") if sys.argv[2:]==["--preview52"] else ("201","101.0.0-alpha.1")
+expected=("266","166.0.0-test.1") if itch else ("152","52.0.0-preview.1") if sys.argv[2:]==["--preview52"] else ("201","101.0.0-alpha.1")
 assert (root.get(a+"versionCode"),root.get(a+"versionName"))==expected
 package="com.zbyniu20.bagabooultimate"+(".itch" if itch else ".preview52" if expected[0]=="152" else "")
 assert root.get("package")==package

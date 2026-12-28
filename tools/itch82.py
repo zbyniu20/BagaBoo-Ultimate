@@ -8,8 +8,8 @@ import struct
 
 ROOT=Path(__file__).resolve().parents[1]
 PACKAGE="com.zbyniu20.bagabooultimate.itch"
-VERSION="101.0.0-test.1"
-CODE=201
+VERSION="166.0.0-test.1"
+CODE=266
 TITLE="BagaBoo Ultimate Itch"
 def replace(path,key,value):
     before=path.read_text()
@@ -35,6 +35,7 @@ def stage(folder,native=None,rtc_zip=None):
         (dst/"itch").mkdir()
         for name in ("account","entry","room","signal82","proof","speech83","vault83"):
             shutil.copyfile(ROOT/"integrations/itch"/(name+".gd"),dst/"itch"/(name+".gd"))
+        replace(dst/"scripts/release99.gd","const CODE",str(CODE))
         url=os.environ.get("BBU_FEED99","")
         public=os.environ.get("BBU_PUBLIC99","")
         if url or public:
@@ -76,7 +77,7 @@ def stage(folder,native=None,rtc_zip=None):
     except Exception:
         shutil.rmtree(dst)
         raise
-    print("ITCH101",PACKAGE,CODE,VERSION,"LAN + WebRTC + voice" if rtc_zip else "LAN + WebRTC" if native else "LAN")
+    print("ITCH166",PACKAGE,CODE,VERSION,"LAN + WebRTC + voice" if rtc_zip else "LAN + WebRTC" if native else "LAN")
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser()

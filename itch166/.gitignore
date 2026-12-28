@@ -1,0 +1,7 @@
+DO_ITCH/
+.podpis-*/
+*.p12
+*.jks
+*.keystore
+*.pem
+*.pass

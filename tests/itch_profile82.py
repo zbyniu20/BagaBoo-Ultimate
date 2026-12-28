@@ -43,8 +43,9 @@ class Profile(unittest.TestCase):
         root=STAGED
         preset=(root/"export_presets.cfg").read_text().splitlines()
         for option in ('permissions/internet=true','permissions/record_audio=false','package/signed=false',
-                       'package/unique_name="'+itch82.PACKAGE+'"','version/code=201'):
+                       'package/unique_name="'+itch82.PACKAGE+'"','version/code=266','version/name="166.0.0-test.1"'):
             self.assertIn(option,preset)
+        self.assertIn("const CODE=266",(root/"scripts/release99.gd").read_text().splitlines())
         self.assertIn("res://itch/entry.gd",(root/"scenes/station.tscn").read_text())
         self.assertFalse((root/"android").exists())
         self.assertFalse((root/"addons/webrtc").exists())

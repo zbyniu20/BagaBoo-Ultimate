@@ -279,7 +279,7 @@ func redraw():
 		return
 	var items=network_choices()
 	cursor=posmod(cursor,items.size())
-	var head="ITCH   /   100    •    "+(profile.nick if profile.nick else words82("Guest|Gość"))
+	var head="ITCH   /   166    •    "+(profile.nick if profile.nick else words82("Guest|Gość"))
 	var extra=words82(reason82 if reason82 else direct.status)
 	var detail=words82("Private rooms • adults only|Pokoje prywatne • tylko dorośli")
 	if direct.open:

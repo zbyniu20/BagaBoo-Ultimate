@@ -1,0 +1,20 @@
+Title                     BagaBoo Ultimate
+Suggested URL             bagaboo-ultimate-quest
+Short description         Short_EN.txt
+Classification            Games
+Kind of project           Downloadable
+Release status            In development
+Pricing                   No payments
+Platform                  Android
+Genre                     Adventure
+Suggested tags            Virtual Reality (VR), Horror, Puzzle, First-Person, Exploration, Singleplayer, 3D, Atmospheric
+Languages                 English, Polish (additional translations are partial)
+Input                     VR controllers
+Engine                    Godot
+Cover image               cover.png
+Screenshots               01 through 05, in order
+Description               Description_EN.txt
+Installation instructions Install_EN.txt
+Community                 Comments
+AI disclosure             Yes. Generative AI assisted with code, written material and the promotional cover. Screenshots are from the game engine.
+Visibility                Draft for setup, Restricted for invited testing

@@ -1,0 +1,13 @@
+Zegar na Stacji 59 stanął. Uderz w dzwon jedną dłonią i poczekaj, aż z drugiej strony wróci echo.
+
+BagaBoo Ultimate to przygodowy horror VR na Meta Quest 3 i 3S. Po krótkim wprowadzeniu czeka na Ciebie 35 tras w sześciu światach. Przejdź po linii błyskawicy bez skrótów, dyryguj niewidzialną orkiestrą i odtwórz trzy własne gesty od końca. Kiedy usłyszysz łowcę, dobrze wybierz moment następnego ruchu.
+
+Wersja testowa 166.0.0-test.1 wymaga gogli Quest 3 lub 3S, dwóch kontrolerów i możliwości instalacji APK spoza sklepu. Zacznij solo jako gość. Gra ma osobny zapis lokalny. Aktualizacje pobieraj ręcznie z tej strony.
+
+W grze występują pościgi, nagłe dźwięki, ruchome światła, ciemne pomieszczenia i ruch wirtualny. Rób przerwy. W razie dyskomfortu przerwij grę. Okładka jest ilustracją promocyjną. Zrzuty przedstawiają sceny z silnika na PC, z ustawionymi kamerami i pozami. Obraz i wydajność w goglach wymagają sprawdzenia.
+
+Prywatne pokoje są przeznaczone tylko dla dorosłych 18+. LAN, pokoje internetowe i głos są eksperymentalne. Wszyscy uczestnicy powinni używać tego samego wydania. Zapraszaj tylko osoby, którym ufasz.
+
+Opcjonalne logowanie przesyła dane do usługi kont BagaBoo. Zapamiętanie sesji zapisuje chroniony token na urządzeniu. Na wspólnych goglach wyloguj się po grze. Pokoje internetowe korzystają z sygnalizacji PeerJS i serwerów STUN Google oraz Twilio. Uczestnicy mogą widzieć pseudonim, ruchy awatara i działania w grze. Połączenia bezpośrednie mogą ujawniać adresy sieciowe. Głos wymaga zgody na mikrofon i aktywacji.
+
+W komentarzu podaj model gogli, numer trasy i opis problemu. Pomiń hasła, kody pokoju, adresy IP, identyfikatory kont i pełne logi.

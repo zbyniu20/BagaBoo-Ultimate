@@ -1,0 +1,7 @@
+1. Download BagaBoo-Ultimate-166-Quest.apk to your computer. You need a Quest 3 or Quest 3S set up for sideloading and two controllers.
+2. Connect your own headset by USB and approve debugging for your trusted computer. Use your Quest APK installer or run this command from the download folder with Android Platform Tools on your PATH.
+
+adb install -r BagaBoo-Ultimate-166-Quest.apk
+
+3. Open the headset library, find Unknown Sources and launch BagaBoo Ultimate Itch. Begin solo at the bell. You can decline microphone access for solo play.
+4. To update, install the new APK over the previous itch edition. If you see a signature mismatch, keep the old installation and contact the developer. Uninstalling may erase local saves.

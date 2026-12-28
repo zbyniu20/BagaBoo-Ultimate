@@ -1,3 +1,11 @@
+# BagaBoo Ultimate 166 · Quest 3 i 3S
+
+[Pakiet itch.io](itch166/README.md) · [Podpis i wgrywanie APK](itch166/START_PL.txt) · [Raport](docs/trials165/166.md) · [Kadry i lista poziomów](docs/trials165/BagaBoo_Ultimate_166.pdf) · [Porównanie z Next](docs/trials165/porownanie166.md)
+
+Wydanie itch ma numer 166.0.0-test.1 i kod 266. Przed wysłaniem na itch.io podpisz je własnym kluczem. Wersja Meta pozostała bez zmian. Poniżej znajduje się archiwum poprzednich etapów.
+
+---
+
 # BagaBoo Ultimate • trzy próby 102–115
 
 Gałąź `feature/ultimate-102-115` • Godot 4.8 • Solo i itch • kod do prób na komputerze.
