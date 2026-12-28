@@ -1,0 +1,90 @@
+PASS approach35 Approach35 72/72 samples 31212
+PASS academy28 Academy28 1872/1872
+PASS age_paths Age paths 2823/2823
+PASS arrival101 Arrival101 18/18
+PASS art53 Art53 1237/1237
+PASS art64 Art64 158/158
+PASS check BagaBoo Ultimate  59/59 checks passed
+PASS cellars35 Cellars35 101/101
+PASS audit23 Audit23 10100/10100
+PASS city33 City33 10005/10005 buildings 1756 doors 3512 squares 620 closures 226 plans 27 themes 9
+PASS coast Coast 21603/21603
+PASS city65 City65 735/735
+PASS contracts33 Contracts33 123/123
+PASS continuity Continuity 271/271
+PASS controls_qa Controls QA 406/406
+PASS decisions22 Decisions22 41/41
+PASS courier101 COURIER101 506/506 pairs=60 metres=11567.0405077394
+PASS discovery Discoveries 188/188
+PASS deep52 Deep52 1127/1127
+PASS districts33 District routes 2403/2403 delivery routes 90
+PASS edge64 Edge64 2/2
+PASS editor Editor and 24 devices checked, failures 0
+PASS collection Collection 461/461
+PASS endurance34 Endurance34 334/334 world children 168 peak 168
+PASS expansion Expansion 78/78
+PASS first_install First install 78/78
+PASS gorilla Gorilla 1522/1522
+PASS grapple Climbing 4 rates, failures 0
+PASS games22 Games22 5605/5605
+PASS guide65 Guide65 28/28
+PASS headset Headset input 27/27
+PASS harbor_xr Harbor XR 936/936
+PASS heist101 HEIST101 checks=195 errors=0 routes=12 ticks=39140 metres=5196.0
+PASS input80 INPUT 8/8
+PASS traveller101 Traveller101 112/112
+PASS endurance endurance 766 loops / 60.035 s / growth bytes 614218
+PASS key_entry_qa Keyboard QA 12/12
+PASS journey Journey 98/98
+PASS legible101 Legible101 76/76
+PASS life34 Life34 1745/1745
+PASS languages Languages 23062/23062
+PASS lights Lights 458/458
+PASS map27 Map27 89/89
+PASS mastery101 Mastery101 1091/1091
+PASS midnight101 MIDNIGHT101 checks=179 errors=0 ticks=9732 walked=446.27
+PASS metro Metro 2006/2006
+PASS motion_body Motion and body 74/74
+PASS motion101 MOTION101 53/53
+PASS nightfall31 Nightfall31 3922/3922
+PASS night_wire Nightwire 1421/1421
+PASS order27 Order27 400/400
+PASS pier Pier 66/66
+PASS playground Social 24/24
+PASS pocket Pocket 67/67
+PASS progression 200 wearable variants, cycles, milestones, shelter and endings • failures 0
+PASS port22 Port22 536/536
+PASS quay Quay 533/533
+PASS reader101 READER101 failures 0
+PASS ride33 Ride33 7/7 distance 58.550036937464 bumps 0
+PASS rites Rites 389/389
+PASS routes Routes & profile 11971/11971
+PASS routes35 Routes35 169/169
+PASS safety Safety 167/167
+PASS save29 Save29 23/23
+PASS scenes27 Scenes27 669/669
+PASS session Session 102/102
+PASS retry29 Retry29 80/80
+PASS signal Signals 39/39
+PASS skyline32 Skyline32 12176/12176 • 35 stages, 8 required climbs
+PASS spatial_qa Spatial 8760/8760 checkpoints 508 tunnels 133 conflicts 0 corridor directions 380
+PASS tide Six vehicles, garage, six contracts, failures 0
+PASS streets34 Streets34 2198/2198
+PASS style28 Style28 78/78
+PASS tracking66 Tracking66 110/110
+PASS ultimate Ultimate 94/94
+PASS vault Vault 22/22
+PASS whisper Whisper 211/211
+PASS world29 World29 1145/1145
+PASS xr34 City life XR 16/16
+PASS xr33 Dispatch XR 11/11
+PASS arcade Arcade 64/64
+PASS charts80 Charts 1871/1871
+PASS voyage80 VOYAGE 1137/1137
+PASS loops80 LOOPS 652/652
+PASS arena80 ARENA 203/203
+PASS undertow22 Undertow22 253/253
+PASS play80 PLAY 26/26
+PASS city81 CITY81 964/964
+PASS variety81 VARIETY81 821/821
+89 / 89 suite processes

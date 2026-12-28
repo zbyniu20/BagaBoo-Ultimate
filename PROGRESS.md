@@ -23,3 +23,13 @@ Start • izolowana kopia 09f486d. check82 oraz eksport itch83 zakończone powod
 - Szlif • 3 historie z Pulsem, 9 zakończeń, odznaki i podpowiedzi dla 9 przejazdów. Poprawiono wygląd Dzwonnicy, znacznik bramki oraz komunikaty hamowania. Testy ekranów nie zastępują oglądu w VR.
 - APK • oddzielny profil Meta solo i itch, kod 201. Weryfikacja obejmuje tymczasowo podpisaną kopię oraz wykonanie zasobów APK w silniku komputerowym. Udostępniane pliki czekają na podpis właściciela.
 
+
+## Wynik 101 po kolejnych poprawkach
+
+- Odrębny test podróżnika rozwiązał 72 cyfry widoczne na ekranie i ukończył klasyczną kampanię na dwóch nowych profilach. Zna pozycje celów ruchu. 112/112 kontroli. Północ przeszła dodatkowe trzy próby z samym tekstem kierunkowym.
+- Po pierwszej recenzji 12 napadów zyskało wybór trasy i 48 zamków na obwodach. Po drugiej rozdzielono rekordy i poprawiono czytelność poleceń na wiadukcie. Oddzielny sterownik ukończył 12/12 przejazdów bez wpisywania pozycji. Zlecenia na wyspach dają 60 par akcji i pięć prób premiowych. Zachowano pierwotne odblokowania.
+- Próba B 30 procesów zaliczona. Próba C niezaliczona, gospodarz i jedna dalsza instancja zniknęli za wcześnie. Próba D po zmianie predykcji, w odosobnieniu, zakończona wynikiem 29/29. Przerwa na migrację nadal wynosi ok. 5 s. Zestawienie i arkusze w [TEST101](docs/TEST101.md).
+- W większej serii po dodaniu napadów 88/89 skryptów przeszło bez błędów. Pocket zwrócił 67/67, ale pozostawił zasoby podczas kończenia procesu. Dodano zatrzymanie odtwarzaczy i opróżnienie kolejki dźwięku przed zwolnieniem sceny testowej. Nie zmieniano asercji ani wykrywania wycieków. Trzy osobne powtórki 67/67 bez wycieku.
+- [Ocena niezależna](docs/ULTIMATE_VS_NEXT.md) po rozdzieleniu rekordów i ostatnich próbach 3/7/0. Nadal otwarte są cel 8 zwycięstw, pełne przejście wszystkich trybów jednym profilem bez skrótów, stabilność pełnego pokoju przy dodatkowym obciążeniu, kontrola produkcyjnego logowania, próba sprzętowa, kwalifikacja sklepu i podpis właściciela. Nie zgłaszano do sklepu.
+
+- Finał • 89/89 procesów PC, dwa czyste eksporty i niezależna weryfikacja obu pakietów 201. Wyniki, sumy SHA-256, ograniczenia i instrukcja odtworzenia w [TEST101](docs/TEST101.md). Próba instalacji na urządzeniu WYMAGA GOGLI.

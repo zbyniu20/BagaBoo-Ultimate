@@ -24,11 +24,14 @@ Godot 4.8, izolowana wersja itch, bez grafiki i XR. Test wczytuje scenę miasta 
 - `tests/heist101.gd` zaliczył 195/195 kontroli po rozdzieleniu rekordów, 12 pełnych obwodów R, 48 zamków, 39 140 kroków, 5196 m. Obejmuje błędne ustawienie tarczy, obniżenie ciśnienia, przerwanie śledzenia, zamknięcie pętli, pojedynczą wypłatę i ponowne odczytanie 12 zapisów.
 - Istniejący `tests/loops80.gd` zaliczył 652/652, w tym zadania we wszystkich 12 wariantach L i synchronizację próbną. Ten starszy test ustawia gracza w punktach i nie potwierdza pełnego przejazdu drogami ani połączenia dwóch urządzeń.
 
+- Oddzielny `tests/getaway101.gd` przejechał 12/12 tras L, zaliczył 25/25 kontroli, 76 752 kroki po 0,05 s i 24 953,03 m za kierownicą bez zarejestrowanych uderzeń. Program planuje drogę na podstawie siatki ulic i współrzędnych celu. Steruje gazem, hamulcem i skrętem, używa parkowania i akcji na piechotę. Po każdej trasie wczytuje miasto na nowo. Zapis wszystkich czasów odczytuje z jednego profilu, na którym od początku jest odblokowane miasto. Test wywołuje funkcje fizyki i misji. Nie odtwarza całej pętli ruchu miejskiego, patrolu, obrazu ani naturalnego zachowania człowieka.
+
 W przygotowanym projekcie itch użyj poniższych poleceń, gdzie `STAGE` oznacza katalog tymczasowy opisany w `MIDNIGHT101.md`.
 
 ```bash
 godot --headless --path "$STAGE/game" --xr-mode off --script "$PWD/tests/heist101.gd"
 godot --headless --path "$STAGE/game" --xr-mode off --script "$PWD/tests/loops80.gd"
+godot --headless --path "$STAGE/game" --xr-mode off --script "$PWD/tests/getaway101.gd"
 ```
 
 WYMAGA GOGLI. Do sprawdzenia pozostają czytelność podpowiedzi, wygoda wykonywania gestów i równowaga nagród w prawdziwej rozgrywce.
