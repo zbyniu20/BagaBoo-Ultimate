@@ -1,4 +1,25 @@
-# BagaBoo Ultimate
+# BagaBoo Ultimate 101
+
+**28 grudnia 2026 · Godot 4.8 · Android 201 · Quest 3 i Quest 3S · alfa do testów**
+
+Pracujemy na `feature/ultimate-36-surpass-next`. Aktualny stan zawiera etapy 36–100 oraz poprawki 101. Do testów w goglach potrzeba podpisu właściciela. Wydanie sklepowe i wydajność na sprzęcie pozostają otwarte. Koszt prac 0 €.
+
+| Wariant | Wersja i identyfikator | Funkcje |
+|---|---|---|
+| Solo | 101.0.0-alpha.1 · com.zbyniu20.bagabooultimate | Tryb lokalny 13+, bez uprawnień sieci i mikrofonu |
+| itch | 101.0.0-test.1 · com.zbyniu20.bagabooultimate.itch | Prywatne testy dorosłych, osobny zapis, LAN i WebRTC, głos za zgodą, protokół 100 |
+
+Wszyscy w pokoju powinni mieć to samo wydanie itch. Profile Ultimate i Next mają osobne identyfikatory aplikacji. Nie odinstalowuj starszej wersji w celu ominięcia komunikatu o niezgodnym podpisie.
+
+[Instalacja](docs/INSTALL101.md) · [Próba 20 minut](docs/QUEST101.md) · [Testy i budowa](docs/TEST101.md) · [Spis zawartości](docs/CATALOG101.md) · [Porównanie](docs/ULTIMATE_VS_NEXT.md) · [Audyt Meta](docs/META101.md)
+
+Najważniejsze dodatki to widoczne wskazówki w Dzwonnicy, Puls w Północy, osobne rekordy dróg i pieszych napadów, wyzwania na wyspach oraz dziewięć odznak jazdy. Zapis chroni ostatnią poprawną kopię po przerwaniu. Po utracie śledzenia gra zeruje nieaktualny ruch dłoni.
+
+## Archiwum
+
+Poniższe numery, nazwy plików, instrukcje i wcześniejsze wyniki przedstawiają historię projektu.
+
+### BagaBoo Ultimate
 
 **Stage 100 · Private itch test · Godot 4.8 · 100.0.0-test.1 · Android 200**
 

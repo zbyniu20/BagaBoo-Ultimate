@@ -2,6 +2,10 @@
 
 **28 grudnia 2026 · Wstrzymać zgłoszenie do sklepu.** Sprawdziłem źródła Ultimate, bazowy plik testowy itch 100.0.0-test.1 z rewizji `09f486d` i publiczne dokumenty Meta oraz Epic. Poniżej rozdzielam wynik tej kontroli i wymagania przyszłego pakietu sklepowego. Nie zmieniałem ustawień usług, kategorii 13+, nazw ani modeli. Stan paneli wydawcy pozostaje nieznany.
 
+## Zmiany po badaniu wersji bazowej
+
+W nowym buildzie 201 sprawdzono końcowe pliki APK, w tym manifesty po eksporcie. Profil Solo stosuje pierwotny identyfikator, minSdk 29, targetSdk 34 i `excludeFromRecents=true`. Nie żąda internetu ani mikrofonu. Wersja itch zachowuje oddzielny identyfikator, targetSdk 36 i prywatną sieć. Nie jest kandydatem do przesłania zamiast Solo. Wyniki lokalne w [raporcie](TEST101.md). Nie przesłano paczki 201 do panelu wydawcy. Pozostają do sprawdzenia m.in. wymagania dla treści użytkowników, głosu i zgłoszeń, zasady prywatności, klasyfikacja scen z odłączaniem kończyn, prawa do nazwy trybu i sprzętowa próba VR.
+
 ## Co blokuje zgłoszenie
 
 | Obszar | Dowód i warunek odbioru |

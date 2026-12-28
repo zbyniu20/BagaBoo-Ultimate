@@ -55,6 +55,15 @@ func run():
 	check(app.phone.album==9 and not app.phone.choose(0,app.city),"album restored")
 	app.enter(-1)
 	check(not app.phone,"clear")
+	# Drain deferred audio from the final SOS and the newly opened station
+	# while the players still belong to the scene and can release their streams.
+	await physics_frame
+	await process_frame
+	for player in app.find_children("*","",true,false):
+		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
+			player.stop()
+			player.stream=null
+	await create_timer(.2).timeout
 	app.queue_free()
 	await create_timer(.2).timeout
 	for ext in ["",".cfg",".bak",".new"]:

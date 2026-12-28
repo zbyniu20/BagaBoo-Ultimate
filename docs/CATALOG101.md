@@ -192,3 +192,10 @@ Kod — [waves80](../game/scripts/waves80.gd), [screen80](../game/scripts/screen
 ## Granice weryfikacji
 
 To spis funkcji i scen z kodu. Nie potwierdzono przejścia wszystkich pozycji od nowego profilu bez skrótów. Przyjmować jako dowód przejścia dopiero przebieg z normalnymi wejściami, działającym zagrożeniem, wynikiem i odczytanym po wznowieniu zapisem. Komfort i płynność w VR oraz odbiór głosu między dwoma urządzeniami — **WYMAGA GOGLI**.
+
+## Uzupełnienia 101
+
+- [Kampania od nowego profilu](TRAVELLER101.md) obejmuje wszystkie 36 ukończeń klasycznych. Robot zna stan trasy, ale rozwiązuje zamki na podstawie wyświetlanych etykiet.
+- [Wyprawy](COURIER101.md) obejmują 60 podstawowych zleceń i pięć dodatkowych sposobów zdobycia odznaki. To nadal 60 zleceń.
+- [Napady](HEIST101.md) obejmują 12 wyborów drogi lub obwodu pieszego. Obwód składa się z czterech mechanicznych zamków. Wspólny znacznik ukończenia, osobne rekordy L oraz R.
+- [Północ](MIDNIGHT101.md), [odznaki miejskie](MASTERY101.md), [kontrast napisów](LEGIBLE101.md) i [ruch postaci](MOTION101.md).
