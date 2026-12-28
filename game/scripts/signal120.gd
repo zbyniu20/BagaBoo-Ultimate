@@ -24,6 +24,7 @@ func resume_score(j):
 	value=score.dial()
 
 var moving=[]
+var rig150=preload("res://scripts/apparatus150.gd").new()
 var hunter=preload("res://scripts/stalker130.gd").new()
 const Grip=preload("res://scripts/grip136.gd")
 var poses=[Grip.new(),Grip.new()]
@@ -73,11 +74,11 @@ func mount(a,k):
 	var ink=a.island
 	var frame=Node3D.new()
 	rack.add_child(frame)
-	ink.shape(frame,Vector3.ZERO,Vector3(1.34,.46,.115),"101b32")
-	ink.shape(frame,Vector3(0,.238,0),Vector3(1.37,.028,.154),"f4b65d")
+	ink.shape(frame,Vector3(0,.079,0),Vector3(1.13,.089,.115),"101b32")
+	rig150.drive(self,ink)
 	for side in [-1,1]:
-		ink.shape(frame,Vector3(side*.56,-.58,0),Vector3(.048,1.13,.09),"354665")
-		ink.shape(frame,Vector3(side*.65,0,.068),Vector3(.024,.44,.03),"a6e2fc")
+		ink.shape(frame,Vector3(side*.23,-.64,.18),Vector3(.042,1.04,.044),"354665")
+		ink.shape(frame,Vector3(side*.23,-.04,.18),Vector3(.034,.18,.034),"a6e2fc")
 		var tab=ink.shape(rack,Vector3(side*.23,-.14,.18),Vector3(.24,.11,.14),"37eed1" if side<0 else "ffbf57")
 		tabs.append(tab)
 	for i in 7:
@@ -85,7 +86,7 @@ func mount(a,k):
 		lamps.append(ink.shape(rack,Vector3(x,.08,.066),Vector3(.124,.052,.022),"3a5068"))
 		for j in 3:
 			ink.shape(frame,Vector3(x+(j-1)*.042,.157,.064),Vector3(.009,.025 if j!=1 else .054,.012),"bad7ee")
-	ink.combine(frame,"signal120")
+	ink.combine(frame,"signal150")
 	lever=Node3D.new()
 	rack.add_child(lever)
 	lever.position=Vector3(0,.22,0)
@@ -107,46 +108,6 @@ func mount(a,k):
 	ink.shape(guard,Vector3.UP*1.71,Vector3(.42,.54,.42),"17172c","gem")
 	for s in [-1,1]: ink.shape(guard,Vector3(s*.091,1.74,.204),Vector3(.07,.025,.045),"ff6162")
 	guard.hide()
-	if id>1:
-		for i in 4:
-			moving.append(ink.shape(rack,Vector3.ZERO,Vector3.ONE,["eab064","82dcd9","e9e9fc","fa958c"][i],"gem" if i==3 else "box"))
-
-		for part in moving: part.hide()
-
-func model():
-	if not score or score.dead: return
-	var op=score.kind()
-	for i in moving.size():
-		var m=moving[i]
-		var sign_x=-1 if i%2==0 else 1
-		m.visible=i<2
-		m.rotation=Vector3.ZERO
-		m.position=Vector3(.32*sign_x,.35,.01)
-		m.scale=Vector3(.12,.12,.1)
-		match op:
-			"W","D":
-				var level=value if op=="W" else score.count+value
-				if i==1: level=-value if op=="W" else score.count-value
-				m.position.y+=level*.035
-				if op=="D": m.scale.y=.12+level*.07
-			"B":
-				m.rotation.z=sign_x*value*age
-				m.scale.x=.32
-			"S","T","R","V":
-				m.position.x=sign_x*.28+value*.055
-				m.rotation.z=value*.17*sign_x
-			"C":
-				m.scale.x=.25
-				m.rotation.z=.7*sign_x if int(value)&(1<<i) else 0.
-			"P":
-				m.scale.y=.05+score.fill*.29
-				m.position.y=.26+m.scale.y/2
-			"G":
-				m.visible=i<=score.count
-				m.position=Vector3(sign_x*(.3+.045*i),.29+i*.069,0)
-				m.rotation.z=-sign_x*.58
-				m.scale=Vector3(.056,.146,.05)
-
 func hint():
 	if not branch: return "←   /   →"
 	if score and not solved and not score.dead: return score.text(lang)
@@ -164,7 +125,9 @@ func fail():
 
 func run_rule(dt,p,hit,x):
 	if step==0:
-		if hit:
+		if hit and hit!=branch:
+			fail()
+		elif hit:
 			value+=1 if hit==2 else -1
 			if absf(value)>3: fail()
 			elif value==(-2 if branch==1 else 2): step=1
@@ -210,14 +173,16 @@ func simulate(dt,p,x=0.):
 	run_rule(dt,p,hit,x)
 
 func show(a):
-	model()
+	rig150.drive(self,a.island)
 	var tint="37eed1" if branch==1 else "ffbf57"
 	lever.rotation.z=clampf(-value*.26,-1.,1.)
 	for i in 7:
 		lamps[i].material_override=a.island.paint("ff6162" if bad_flash>0 else (tint if i==3+roundi(value) else "3a5068"))
 	for i in 2:
 		var teaching=demo and not branch and i==int(age/1.6)%2 and fmod(age,1.6)<.8
-		tabs[i].position.z=.14 if last&(1<<i) or teaching else .18
+		tabs[i].position=Vector3((i*2-1)*.23,-.14,.18)
+		if tools[i].held: tabs[i].position+=tools[i].delta.limit_length(.115)
+		elif last&(1<<i) or teaching: tabs[i].position.z=.14
 	guard.visible=hunter.state!=hunter.PATROL
 	guard.position=hunter.position
 	guard.rotation.z=.12*sin(hunter.clock*7.) if not a.setting("quiet_effects") else 0.
@@ -238,6 +203,11 @@ func lines(a):
 		if score: caption+="   %d/%d"%[mini(step+1,score.pattern.length()),score.pattern.length()]
 		else: caption+= "   ◈ / ◇"
 	var action="Q  ←     →  E" if not a.xr else "L  ←     →  R"
+	if a.xr and not practice:
+		match rig150.mode:
+			"W","D","G": action="L ↑    R ↑"
+			"B","A","T": action="← L    R →"
+			_: action="L ↘    R ↙"
 	var head="SIGNAL  /  %02d"%id
 	if hunter.state==hunter.SUSPECT: head=hunter.notice(a.english)
 	return [head,Atlas.PATHS[id][int(a.english)],caption,hint(),action+"    ◇ "+str(errors)]
@@ -254,7 +224,8 @@ func play(a,dt,axis,palms,grips,tracked,accept):
 			var pose=poses[i].update(tool_index(),local,tabs[i].position,grips[i],tracked[i] and not blocked,dt)
 			if tools[i].held and not a.tracking66.ports[i].control:
 				a.hands[i].global_position=rack.to_global(pose)
-			if tools[i].held: p|=1<<i
+			var direct=rig150.pull(i,tools[i],rig150.mode)
+			if tools[i].held and (practice or direct): p|=1<<i
 	# A and left/right also work with one controller. A alone chooses right.
 	if accept: p=1 if axis.x<-.2 else 2
 	var watch=hunter.state
@@ -300,6 +271,13 @@ func finish(a):
 	a.walk.resumed=true
 	if branch==1: a.walk.shield=10.
 	else: a.walk.decoy=12.
+	var walk=a.walk
+	walk.spur150=-1 if branch==1 else 1
+	for i in 20:
+		var p=walk.spur_point((i+.5)/20.)
+		a.world.block(p-Vector3.UP*.085,Vector3(1.34,.14,1.34),"264460" if branch==1 else "643941")
+		a.world.block(p,Vector3(.113,.014,.113),"37eed1" if branch==1 else "ffbf57")
+	a.world.bake()
 	rack.queue_free()
 	a.instrument=null
 	a.release_hands()

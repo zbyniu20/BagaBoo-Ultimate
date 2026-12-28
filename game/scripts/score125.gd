@@ -14,12 +14,12 @@ const NAMES=[
 # G grow, D divide flow, B counter-rotate, V reverse gesture.
 const MAP=[
 	["",""],["",""],["WTP","SDPW"],["RRPT","RTV"],["TCT","VBT"],
-	["GCP","DGP"],["GTB","PBT"],["GRPS","DCS"],["DPS","PCD"],["GWT","TGD"],
-	["WWC","CPP"],["BWT","TBB"],["WWT","SWC"],["GTWS","BPT"],["DSD","CTD"],
-	["CCC","DCCS"],["TPS","BTC"],["SRR","WRS"],["DPD","PWB"],["CST","DCP"],
-	["TRT","RDT"],["WSW","TRS"],["VRC","TVT"],["RVC","BVC"],["WBC","RBS"],
+	["GCP","DGP"],["GTB","PBT"],["GVRPS","DCS"],["DPS","PRCD"],["GWT","GTGD"],
+	["WWC","CPP"],["BWT","TBB"],["WWT","SCWB"],["GTWS","BPT"],["DSD","CTD"],
+	["CCC","DCCS"],["TPS","BTC"],["SRR","PWRS"],["DPD","PWB"],["CST","DCTP"],
+	["TRT","RDT"],["WSBW","TRS"],["VRC","TVT"],["RVC","BVC"],["WBC","RBS"],
 	["DBT","CBTG"],["PDPDPD","DPDPDP"],["BWB","CBR"],["RVT","VVT"],["PST","VTS"],
-	["CWT","CVCT"],["TGC","PGW"],["WTB","WBV"],["DPCG","PCT"],["VBRP","RVB"],["VBT","RVS"]]
+	["CWT","CVCT"],["TGC","PGW"],["WTB","WBV"],["DPCVG","PCT"],["VBRP","RVB"],["VBT","RVS"]]
 const ACTION={
 	"W":"Balance|Wyrównaj","P":"Hold, release in band|Trzymaj, puść w polu","T":"Catch on beat|Złap na znak",
 	"R":"Repeat|Powtórz","C":"Connect|Połącz","S":"Stop, then tap|Stój, potem dotknij","G":"Grow in pulses|Rośnij impulsami",

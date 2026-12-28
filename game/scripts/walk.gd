@@ -60,7 +60,20 @@ var trials_done:=0
 
 # Only the travelled spans, the active span and unlocked side rooms are solid.
 # A gap, even if it is narrower than a blink, cannot be crossed in one turn.
+var spur150=0
+var used150=false
+func spur_point(t:float)->Vector3:
+	var d=points[0].direction_to(points[1])
+	return points[0].lerp(points[1],t)+d.cross(Vector3.UP)*spur150*minf(1.,minf(t,1.-t)*3.4)*2.12
+
+func on_spur(at:Vector3)->bool:
+	if not spur150 or goal!=1 or returning or exploring(): return false
+	var d=points[1]-points[0]
+	var t=d.dot(at-points[0])/d.length_squared()
+	return t>=0 and t<=1 and at.distance_squared_to(spur_point(t))<.32
+
 func can_step(at:Vector3)->bool:
+	if on_spur(at): return true
 	if basin and basin.gallery.entrance(at): return true
 	if exploring():
 		if basin.inside(at) or basin.gallery.contains(at): return true
@@ -82,6 +95,11 @@ func turn_allowed(at:Vector3)->bool:
 func visit_span():
 	var start:=points[goal+(1 if returning else -1)]
 	var along:=(pos-start).dot(start.direction_to(points[goal]))
+	if along>=1.65 and along<=2.35 and on_spur(pos):
+		crossed=true
+		used150=true
+		if spur150==1: decoy=maxf(decoy,18.)
+		else: shield=maxf(shield,15.)
 	if along>=1.45 and along<=2.51 and Geometry3D.get_closest_point_to_segment(pos,start,points[goal]).distance_squared_to(pos)<1.50:
 		crossed=true
 
@@ -180,6 +198,7 @@ func palm_floor(at:Vector3)->bool:
 	return Geometry3D.get_closest_point_to_segment(at,points[start],points[goal]).distance_squared_to(at)<radius*radius
 
 func allowed(at: Vector3) -> bool:
+	if on_spur(at): return true
 	if basin and basin.gallery.entrance(at): return true
 	if exploring():
 		if basin.inside(at) or basin.gallery.contains(at): return true
