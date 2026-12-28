@@ -54,4 +54,12 @@ func run():
 	app.cam.global_position=Vector3(18,19,-9)
 	app.cam.look_at(Vector3(0,0,-24))
 	await sample("Skyline",start)
+	for player in app.find_children("*","",true,false):
+		if player is AudioStreamPlayer or player is AudioStreamPlayer3D:
+			player.stop()
+			player.stream=null
+	await create_timer(.35).timeout
+	app.queue_free()
+	await process_frame
+	await process_frame
 	quit()

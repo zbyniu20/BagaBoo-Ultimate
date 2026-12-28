@@ -294,13 +294,25 @@ func setup(a,v):
 	watcher.add_child(warning)
 	warning.billboard=BaseMaterial3D.BILLBOARD_ENABLED
 	warning.position.y=3.05
-	warning.font_size=72
-	warning.pixel_size=.007
-	warning.outline_size=10
 	warning.modulate=Color("ffdc92")
-	v.land.signpost.pixel_size=.0068
-	v.land.signpost.position.y=2.35
+	readability(a,v)
 	v.toast(INTRO[id])
+
+func readability(a,v):
+	var large=a.setting("large_captions101")
+	warning.font_size=92 if large else 80
+	warning.pixel_size=.007
+	warning.outline_size=18
+	warning.outline_modulate=Color("080d1a")
+	var label=v.land.signpost
+	label.font_size=58 if large else 48
+	label.pixel_size=.0068
+	label.outline_size=15
+	label.outline_modulate=Color("080d1a")
+	label.modulate=Color("fff3cf")
+	label.position.y=2.52 if large else 2.4
+	label.position.z=.09
+
 func text(a,s):
 	return s.get_slice("|",0 if a.english else 1)
 

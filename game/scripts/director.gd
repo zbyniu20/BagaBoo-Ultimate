@@ -1614,7 +1614,28 @@ func add_bike():
 	island.shape(bike,Vector3(0,.112,0),Vector3(.27,.12,.10),Island.CORAL,"gem")
 	island.shape(bike,Vector3(.12,.17,0),Vector3(.08,.18,.1),Island.TEAL).rotation.z = .5
 
+var road_caption_mode:=0
+var original_road_style:=[]
+
+func road_captions(mode:int):
+	if mode==road_caption_mode: return
+	if original_road_style.is_empty():
+		for i in [3,4]:
+			var label=hud.labels[i]
+			original_road_style.append([label.font_size,label.outline_size,label.outline_modulate,hud.strips[i].material_override.albedo_color])
+	road_caption_mode=mode
+	for i in [3,4]:
+		var label=hud.labels[i]
+		var prev=original_road_style[i-3]
+		label.font_size=prev[0] if not mode else ((54 if mode==2 else 47) if i==3 else (48 if mode==2 else 42))
+		label.outline_size=14 if mode else prev[1]
+		label.outline_modulate=Color("050c16") if mode else prev[2]
+		hud.strips[i].material_override.albedo_color=Color("061221ed") if mode else prev[3]
+		if label.has_meta("original"): label.remove_meta("original")
+
 func redraw():
+	var active_road:bool=city!=null and city.road35 and panel=="" and not hunt and not paused
+	road_captions((2 if setting("large_captions101") else 1) if active_road else 0)
 	var optional65:=false
 	var tip_id65:=""
 	hud.gentle=setting("quiet_effects")
@@ -2290,7 +2311,18 @@ func redraw():
 		hints=tracking66.text(tracking66.HELP)
 	var lines65:=[top,title,sub,extra,hints]
 	guide65.show(self,lines65,optional65,tip_id65)
+	if road_caption_mode:
+		lines65[3]=waves.readable_lines(lines65[3],hud.labels[3].font_size,hud.SAFE_WIDTH/.00158)
 	hud.show_text(lines65,panel not in ["","round","mirror","court"],panel in ["garage","shop","try_on","checkout","sets","replace","dummy29","exhibit29"],panel=="type")
+	if road_caption_mode:
+		for i in [3,4]:
+			var y:float=-.615 if i==3 else -.9
+			hud.labels[i].position.y=y
+			hud.strips[i].position.y=y
+			if hud.strips[i].visible:
+				var label=hud.labels[i]
+				var size=ThemeDB.fallback_font.get_multiline_string_size(label.text,HORIZONTAL_ALIGNMENT_LEFT,-1,label.font_size)
+				hud.strips[i].scale.y=(size.y*label.pixel_size+.042)/.115
 	if panel=="type": hud.show_keys(menu_list(),cursor,key_columns())
 
 func key_columns()->int:
@@ -2428,6 +2460,7 @@ func assisted_step(dt:float,palms:Array,grips:Array,tracked:Array,distance:float
 			pad_pressed[i]=true
 
 func halt_motion():
+	road_captions(0)
 	if hud: shade_motion(false)
 	tracking66.reset()
 	if panel=="voyage52": deep52.interrupt()

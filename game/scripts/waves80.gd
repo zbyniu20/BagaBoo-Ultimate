@@ -13,6 +13,8 @@ var nav=Nav.new()
 var ui
 var mini
 var hud
+var caption_back:MeshInstance3D
+const LARGE_TEXT="Large captions|Większe napisy|Große Untertitel|Texto grande|Grands sous-titres|Grote tekst|Testo grande|Texto grande"
 var page=""
 var cur=0
 var rows=[]
@@ -57,6 +59,39 @@ func localize(s):
 	var arr=str(s).split("|")
 	return arr[1] if not english and arr.size()>1 else arr[0]
 func text(s): return localize(s)
+# Break on spaces at the actual font width. No character is dropped. Keep
+# named actions on the same line where possible, and honour authored breaks.
+static func readable_lines(value:String,size:int,max_pixels:float)->String:
+	var result:=PackedStringArray()
+	var font:=ThemeDB.fallback_font
+	for line in value.split("\n",false):
+		if font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x<=max_pixels:
+			result.append(line)
+			continue
+		var words:=line.split(" ",false)
+		var row:=""
+		for word in words:
+			var candidate:=word if row.is_empty() else row+" "+word
+			if not row.is_empty() and font.get_string_size(candidate,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>max_pixels:
+				result.append(row)
+				row=word
+			else: row=candidate
+		result.append(row)
+	return "\n".join(result)
+
+func caption(a,value:String):
+	var large:bool=a.setting("large_captions101")
+	if hud.has_meta("last_caption") and hud.get_meta("last_caption")==value and hud.get_meta("large",false)==large: return
+	hud.set_meta("last_caption",value)
+	hud.set_meta("large",large)
+	hud.font_size=52 if large else 44
+	hud.pixel_size=.00084 if large else .00077
+	hud.text=readable_lines(value,hud.font_size,1.08/hud.pixel_size)
+	var font:=ThemeDB.fallback_font
+	var span:=font.get_multiline_string_size(hud.text,HORIZONTAL_ALIGNMENT_LEFT,-1,hud.font_size)
+	hud.pixel_size=minf(hud.pixel_size,1.08/maxf(1.,span.x))
+	caption_back.mesh.size=span*hud.pixel_size+Vector2(.046,.026)
+
 func mount(a):
 	if ui: return
 	ui=Screen.new()
@@ -68,7 +103,24 @@ func mount(a):
 	hud.font_size=38
 	hud.pixel_size=.00061
 	hud.position=Vector3(0,-.224,-.84)
-	hud.outline_size=13
+	hud.outline_size=10
+	hud.outline_modulate=Color("050c16")
+	hud.outline_render_priority=121
+	hud.line_spacing=0
+	caption_back=MeshInstance3D.new()
+	caption_back.mesh=QuadMesh.new()
+	caption_back.position.z=-.004
+	caption_back.layers=1<<18
+	caption_back.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var ink=StandardMaterial3D.new()
+	ink.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED
+	ink.transparency=BaseMaterial3D.TRANSPARENCY_ALPHA
+	ink.no_depth_test=true
+	ink.disable_fog=true
+	ink.render_priority=120
+	ink.albedo_color=Color("061221e8")
+	caption_back.material_override=ink
+	hud.add_child(caption_back)
 	hud.modulate=Color("f7eac9")
 	hud.no_depth_test=true
 	hud.render_priority=122
@@ -232,7 +284,7 @@ func fill(a):
 			elif a.zone==-1 and not v.game:
 				for i in 12: rows.append(("✓ " if known(a,i) else "· ")+localize(C.DISTRICTS[i]))
 			else: rows=["Unavailable|Niedostępne"]
-		"settings": rows=[localize("Radar|Mapa")+" • "+localize(WEAR[mode]),"Theme|Motyw","−","+","Parts|Części","Spin map|Obracaj mapę"]
+		"settings": rows=[localize("Radar|Mapa")+" • "+localize(WEAR[mode]),"Theme|Motyw","−","+","Parts|Części","Spin map|Obracaj mapę",LARGE_TEXT.split("|")[a.Lang.index]+" • "+a.on_off(a.setting("large_captions101"))]
 		"cycle":
 			var today=int(Time.get_unix_time_from_system()/86400)
 			rows=[localize("Daily|Dziś")+" / "+localize(C.ROUTES[today%36]),localize("Weekly|Tydzień")+" / "+localize(C.GAMES[(today/7)%25]),localize(Echo.TITLES[today%3])+"   +125 XP"]
@@ -581,6 +633,14 @@ func choose(a):
 				2,3: ui.surface.scale=Vector3.ONE*clampf(ui.surface.scale.x+(.07 if cur==3 else -.07),.74,1.14)
 				4: toggle_parts(a)
 				5: a.journal.data.north80=not a.journal.data.get("north80",false)
+				6:
+					var before=a.journal.snapshot()
+					a.journal.data.large_captions101=not a.setting("large_captions101")
+					if not a.journal.commit(before): wait_msg("Save failed|Błąd zapisu")
+					if v.story96 and v.land: v.story96.readability(a,v)
+					delay=0.
+					fill(a)
+					return
 			a.journal.save()
 			fill(a)
 		"cycle":
@@ -809,12 +869,20 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 	if delay<=0:
 		delay=.125
 		hud.position.y=.225 if v.in_city() else -.224
-		hud.text=localize(v.msg if v.delay>0 else v.desc)
-		if v.land and v.at_sea() and not v.active: hud.text+="   /   "+localize(C.EVENTS[v.event])
+		var value=localize(v.msg if v.delay>0 else v.desc)
+		if v.land and v.at_sea() and not v.active: value+="   /   "+localize(C.EVENTS[v.event])
 		if gps!=null and not v.active:
 			var rel=a.cam.global_basis.inverse()*(gps-position(a))
 			var arrow=("→" if rel.x>0 else "←") if absf(rel.x)>absf(rel.z) else ("↑" if rel.z<0 else "↓")
-			hud.text="GPS   "+arrow+"  %d m"%position(a).distance_to(gps)
+			value="GPS   "+arrow+"  %d m"%position(a).distance_to(gps)
 			if position(a).distance_to(gps)<3: gps=null
+		if v.story96 and v.land: caption(a,value)
+		else:
+			if hud.has_meta("last_caption"):
+				hud.remove_meta("last_caption")
+				hud.font_size=38
+				hud.pixel_size=.00061
+			hud.text=value
+		caption_back.visible=v.story96!=null and v.land!=null and not hud.text.is_empty()
 		hud.visible=hud.text!="" and (v.land!=null or a.panel=="") and not (v.operation and v.active and a.hud.visible and v.delay<=0.)
 	return v.land!=null
