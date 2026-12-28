@@ -64,3 +64,22 @@ func show(a,lines:Array,optional:bool,tip_id:=""):
 		hud.fade_line(3,clue)
 		hud.fade_line(4,bottom)
 	fading=bottom<1. or clue<1.
+
+# Only the next action is shown. Use the same approach and timing window as
+# the game. A closed grip must be released before another strike will count.
+func duet_cue(a)->String:
+	var game=a.game
+	var first:bool=game.phase==a.Rules.Phase.RECORD
+	var bridge:bool=game.phase==a.Rules.Phase.BRIDGE
+	if game.phase==a.Rules.Phase.WON: return "✓"
+	var target:float=a.Rules.FINISH if bridge else (a.Rules.LEFT.z if first else a.Rules.RIGHT.z)+(.48 if a.xr else .53)
+	var gap:float=game.z-target
+	if bridge or absf(gap)>(.29 if a.xr else .096):
+		var move:String="L" if a.xr else ("W" if gap>0 else "S")
+		return move+(" ↑" if gap>0 else " ↓")+"   •   %.1f m"%absf(gap)
+	var pad:String=("L" if first else "R")+" GRIP" if a.xr else ("Q" if first else "E")
+	var down:bool=a.pad_pressed[0 if first else 1] if a.xr else Input.is_key_pressed(KEY_Q if first else KEY_E)
+	if down: return a.coach.t(23)+"   •   "+pad
+	if first or game.in_sync(): return pad+"   × 1"
+	var wait:float=a.Rules.LOOP-fmod(game.elapsed,a.Rules.LOOP)
+	return "R   ◷   %.1f s"%maxf(.1,ceilf((wait-game.window())*10.)*.1)

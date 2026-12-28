@@ -125,20 +125,20 @@ func _ready() -> void:
 	for i in 16:
 		var angle := TAU*i/16
 		var point := Vector3(sin(angle)*16, -5+sin(i*4.4)*1.6, cos(angle)*16-3)
-		shape(self,point,Vector3(11,4,9),"ffefdc","gem")
+		shape(self,point,Vector3(11,4,9),"685985","gem")
 		if i % 3 != 0:
 			tower(point + Vector3(0,4.0,0), i)
 	for i in 2:
 		var z := 0.0 if i == 0 else -8.1
 		shape(self,Vector3(0,-.62,z),Vector3(4.5,1.08,6),DARK)
 		for j in 17:
-			shape(self,Vector3(0,-.05,z+2.8-j*.35),Vector3(4.58,.1,.343),WOOD if j%2 else "cd8051")
+			shape(self,Vector3(0,-.05,z+2.8-j*.35),Vector3(4.58,.1,.343),"633d43" if j%2 else "78494a")
 		for side in [-1,1]:
 			shape(self,Vector3(side*2.15,.045,z),Vector3(.13,.12,6),BRASS)
 			for k in [-2,0,2]:
 				shape(self,Vector3(side*2.15,.55,z+k),Vector3(.23,1.3,.23),TEAL,"pole")
-				shape(self,Vector3(side*2.15,1.25,z+k),Vector3(.27,.29,.27),BRASS,"gem")
-			shape(self,Vector3(side*.49,1.04,z),Vector3(.063,.075,6),MINT)
+				shape(self,Vector3(side*2.15,1.25,z+k),Vector3(.27,.085,.27),BRASS,"gem")
+			shape(self,Vector3(side*.49,1.04,z),Vector3(.047,.054,6),MINT)
 			for k in [-2.7,2.7]:
 				shape(self,Vector3(side*.49,.51,z+k),Vector3(.065,1.02,.065),DARK)
 	for i in 7:
@@ -186,6 +186,22 @@ func _ready() -> void:
 		for z in [0,-8.1]:
 			for j in 4:
 				shape(self,Vector3(s*1.84,.01,z+1.66-j*1.14),Vector3(.096,.019,.36),CREAM).rotation.y=.63*s
+	# Dark inlaid walkways and suspended lamps, all static and instanced.
+	for side in [-1,1]:
+		for z in [0.,-8.1]:
+			for offset in [.84,1.56]:
+				shape(self,Vector3(side*offset,.004,z),Vector3(.055,.007,5.97),BRASS)
+			for k in [-2,0,2]:
+				for h in [.16,1.12]:
+					shape(self,Vector3(side*2.15,h,z+k),Vector3(.29,.08,.29),BRASS,"pole")
+				shape(self,Vector3(side*2.15,1.26,z+k),Vector3(.21,.32,.21),CREAM,"pole")
+				shape(self,Vector3(side*2.15,1.48,z+k),Vector3(.4,.25,.4),DARK,"roof")
+			for k in 8:
+				var pos=Vector3(side*1.2,.009,z+2.42-.69*k)
+				shape(self,pos,Vector3(.12,.009,.12),BRASS).rotation.y=PI/4
+				shape(self,pos+Vector3.UP*.01,Vector3(.056,.009,.056),TEAL).rotation.y=PI/4
+		for h in [.25,.42,3.54,4.52]:
+			shape(self,Vector3(side*1.65,h,-6.8),Vector3(.59,.13,.59),BRASS,"pole")
 	batch_tower()
 	var library=preload("res://scripts/props64.gd")
 	var lights=[]
@@ -220,13 +236,18 @@ func batch_tower():
 		add_child(batch)
 
 func tower(p: Vector3, index: int) -> void:
-	var roof_color := TEAL if index % 2 else "e05259"
-	shape(self,p-Vector3.UP*3.1,Vector3(2.4,9,2.4),"e6a275","pole")
+	var roof_color := TEAL if index % 2 else "953958"
+	shape(self,p-Vector3.UP*3.1,Vector3(2.4,9,2.4),"584465","pole")
 	shape(self,p+Vector3.UP*1.5,Vector3(2.94,.3,2.94),DARK,"pole")
 	shape(self,p+Vector3.UP*3,Vector3(3.2,3.2,3.2),roof_color,"roof")
 	shape(self,p+Vector3.UP*4.67,Vector3.ONE*.40,BRASS,"gem")
+	for h in [-1.12,1.30]:
+		shape(self,p+Vector3.UP*h,Vector3(2.64,.125,2.64),BRASS,"pole")
 	for j in 6:
 		var a := TAU*j/6
+		var place:=p+Vector3(sin(a)*1.25,.25,cos(a)*1.25)
+		shape(self,place,Vector3(.22,.96,.095),CREAM).rotation.y=a
+		shape(self,place+Vector3.UP*.1,Vector3(.39,.075,.11),DARK).rotation.y=a
 		shape(self,p+Vector3(sin(a)*1.14,.28,cos(a)*1.14),Vector3(.39,1.38,.26),DARK).rotation.y = a
 
 func display(game, seconds: float) -> void:

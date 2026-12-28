@@ -1967,22 +1967,23 @@ func redraw():
 	elif zone==0:
 		top = ("Y" if xr else "TAB")+"   •   "+line("Menu i baza","Menu & base")
 		hints = ""
-		if xr and guided_pad:
+		if guided_pad:
 			title=hint.text
-			if paused: extra="X   •   "+line("Wznów","Resume")
-		if xr and guided_pad and not paused and game.phase<Rules.Phase.BRIDGE:
-			var first:=game.phase==Rules.Phase.RECORD
-			var d:float=game.z-(Rules.LEFT.z if first else Rules.RIGHT.z)-.48
-			top+="   •   "+("1 / 3" if first else "2 / 3")
-			if absf(d)>.29:
-				extra=("↑" if d>0 else "↓")+"   %.1f m   •   "%absf(d)+line("Odepchnij się lub użyj lewej gałki","Push off or use the left stick")
-			elif first: extra=line("Dotknij stroika albo ściśnij lewy chwyt","Touch the pad or squeeze the left grip")
-			elif game.in_sync(): extra=line("Teraz ściśnij prawy chwyt","Squeeze the right grip now")
-			else: extra=line("Puść prawy chwyt i poczekaj na sygnał","Release the right grip and wait for the cue")
-			if not first: hints="● ".repeat(1+game.beat()%4)+"○ ".repeat(3-game.beat()%4)
-		elif xr and guided_pad and not paused and game.phase==Rules.Phase.BRIDGE:
-			top+="   •   3 / 3"
-			extra=line("Odepchnij się lub użyj lewej gałki","Push off or use the left stick")
+			if paused: extra=("X" if xr else "P")+"   •   "+line("Wznów","Resume")
+			else:
+				top+="   •   %d / 3"%mini(3,game.phase+1)
+				sub=guide65.duet_cue(self)
+				if game.phase==Rules.Phase.REPLAY: hints="● ".repeat(1+game.beat()%4)+"○ ".repeat(3-game.beat()%4)
+				if not xr: extra=status.text
+				elif game.phase<Rules.Phase.BRIDGE:
+					var first:=game.phase==Rules.Phase.RECORD
+					var d:float=game.z-(Rules.LEFT.z if first else Rules.RIGHT.z)-.48
+					if absf(d)>.29: extra=line("Odepchnij się lub użyj lewej gałki","Push off or use the left stick")
+					elif pad_pressed[0 if first else 1]: extra=coach.t(12)
+					elif first: extra=line("Dotknij stroika albo ściśnij lewy chwyt","Touch the pad or squeeze the left grip")
+					elif game.in_sync(): extra=line("Teraz ściśnij prawy chwyt","Squeeze the right grip now")
+					else: extra=line("Puść prawy chwyt i poczekaj na sygnał","Release the right grip and wait for the cue")
+				else: extra=line("Odepchnij się lub użyj lewej gałki","Push off or use the left stick")
 	elif zone==-1:
 		var stop: int = world.station.near
 		if stop>=0:
@@ -2265,7 +2266,11 @@ func redraw():
 		top="#%d  •  %s  •  %d s  •  %d/3"%[room.offer[1],name_level,room.seconds_left(),room.offer[4]]
 		hints=line("Przytrzymaj X  •  A dołącz   B odrzuć","Hold X  •  A join   B decline") if xr else line("J dołącz • N odrzuć","J join • N decline")
 	if coach.message and panel in ["","court","round","key"] and not paused and flash_time<=0 and not room.can_answer() and not room.invites and not journal.failed:
-		if panel=="key": sub=coach.t(18)+"   •   "+coach.message
+		if zone==0 and panel=="" and guided_pad:
+			# Keep the countdown and action live instead of repeating an older cue.
+			top="◇   "+coach.t(18)+"   •   %d / 3"%mini(3,game.phase+1)
+			sub=guide65.duet_cue(self)
+		elif panel=="key": sub=coach.t(18)+"   •   "+coach.message
 		elif walk and (walk.scene_lock.active or (walk.boss and walk.boss.active)):
 			extra="◇   "+coach.message
 		elif not (walk and walk.warning()):
@@ -2837,7 +2842,7 @@ func _physics_process(dt: float):
 			elif walk: trail_tick(dt,move_axis,palms,grips,tracked)
 			elif city: city_tick(dt,move_axis,accept,palms,tracked)
 	if zone==0 and panel=="":
-		hint.visible=not (xr and guided_pad)
+		hint.visible=not guided_pad
 		status.visible=hint.visible
 	relay52.tick(self,dt)
 	if hunt and city:

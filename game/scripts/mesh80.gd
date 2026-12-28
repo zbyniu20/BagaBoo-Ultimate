@@ -34,6 +34,11 @@ var zone=-1
 var last_ticket=0
 var snap={}
 func reset():
+	press=0
+	last_p=0
+	taps=0
+	curls=0
+	hands=[Vector3.ZERO,Vector3.ZERO]
 	peers.clear()
 	lag89.clear()
 	received.clear()
@@ -66,7 +71,9 @@ func bind_session(s,t):
 		for i in s.members:
 			if i!=me and not s.hidden.has(i) and s.allows(i,generation): roster.append(i)
 	for i in peers.keys():
-		if not s.allows(i,generation) or s.hidden.has(i) or t-peers[i].t>1250: peers.erase(i)
+		if not s.allows(i,generation) or s.hidden.has(i) or t-peers[i].t>1250:
+			peers.erase(i)
+			lag89.erase(i)
 func input(a,p,h,base,g,valid):
 	press=p
 	if p&4 and not last_p&4: taps=(taps+1)%256

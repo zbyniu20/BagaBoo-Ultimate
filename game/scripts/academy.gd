@@ -36,6 +36,7 @@ const UI:=[
 	"Hold to move|Przytrzymaj, aby ruszyć|Halten zum Bewegen|Mantén para moverte|Maintiens pour avancer|Houd vast om te bewegen|Tieni premuto per muoverti|Mantém para andar"]
 static func t(i:int)->String: return UI[i].split("|")[Lang.index]
 
+var practice_wait:=0.
 var lesson:=0
 var armed:=false
 var held:=0.
@@ -60,6 +61,7 @@ func open(app,auto:=false):
 	armed=false
 	held=0.
 	lesson=progress(app)%7
+	practice_wait=0.
 	var before=app.journal.snapshot()
 	app.journal.data.course_active28=true
 	app.journal.data.training28=lesson
@@ -72,12 +74,19 @@ func leave(app):
 	app.journal.commit(before)
 	app.go(return_page,return_cursor)
 
+const HOLD_CUE="Hold for|Przytrzymaj przez|Halten für|Mantén durante|Maintiens pendant|Houd vast voor|Tieni per|Mantém durante"
 func practice_text(app)->Array:
 	var skip:=("B" if app.xr else "ESC")+"   •   "+t(3)
 	if lesson==7:
 		return [t(0)+"    7 / 7",t(11),"✓   ✓   ✓   ✓   ✓   ✓   ✓",t(1)+"   •   "+app.destination(16)+"   →   "+app.destination(17),"A   /   ENTER"]
 	var controls:=[t(19)+" ↑",t(20)+" →","L   •   GRIP","R   •   TRIGGER","L ↑    R ↓","L ↑    R ↑","A"] if app.xr else ["W","→","Q","E","E","Q + E","SPACE"]
-	return [t(0)+"   •   "+t(13)+"   %d / 7"%(lesson+1),t(lesson+4),controls[lesson] if armed else t(12),"◆ ".repeat(lesson)+"◇ ".repeat(7-lesson),skip]
+	var detail:="◆ ".repeat(lesson)+"◇ ".repeat(7-lesson)
+	if practice_wait>=5. and not app.journal.data.get("no_tips28",false):
+		# Distinguish a held control from a correct action released too soon.
+		if not armed: detail="◇   →   "+controls[lesson]
+		elif lesson<6: detail="◇   "+HOLD_CUE.split("|")[Lang.index]+"   0.2 s"
+		else: detail="◇   "+controls[lesson]+"    × 1"
+	return [t(0)+"   •   "+t(13)+"   %d / 7"%(lesson+1),t(lesson+4),controls[lesson] if armed else t(12),detail,skip]
 
 # One intentional action per exercise. Neutralize transition presses and
 # controller reacquisition. Practice never moves the player or spends an item.
@@ -87,6 +96,7 @@ func practice(app,dt:float,move:Vector2,turn:Vector2,grips:Array,valid:Array,pal
 		armed=false
 		held=0.
 		return
+	practice_wait+=dt
 	if not armed:
 		if move.length()<.23 and turn.length()<.23 and maxf(grips[0],grips[1])<.3 and trigger<.3 and not action:
 			armed=true
@@ -105,6 +115,7 @@ func practice(app,dt:float,move:Vector2,turn:Vector2,grips:Array,valid:Array,pal
 	held=0.
 	armed=false
 	lesson+=1
+	practice_wait=0.
 	var before=app.journal.snapshot()
 	app.journal.data.training28=lesson
 	app.journal.commit(before)
@@ -344,8 +355,10 @@ func tick(a,dt:float):
 		observe(dt,key+[a.puzzle.index,a.puzzle.step],INF,a.puzzle.misses,Lang.word(a.Locks.RULES[a.puzzle.index][en]),true)
 	elif a.zone==0:
 		var step:int=a.game.phase
-		var goal:float=[.98,-1.12,-7.,-7.][step]
-		var tip:String=["L  •  GRIP","R  •  GRIP   4 ×","↑","✓"][step] if a.xr else ["W   →   Q","W   →   E   4 ×","W","✓"][step]
+		var goal:float=[a.Rules.LEFT.z+.48,a.Rules.RIGHT.z+.48,a.Rules.FINISH,a.Rules.FINISH][step]
+		# One tap, not four. The four beats mark the delay between cues.
+		var tip:String=a.guide65.duet_cue(a)
+		if a.xr and not a.guided_pad and step<2 and absf(goal-a.game.z)<=.29: tip=a.hint.text
 		observe(dt,key+[step],absf(goal-a.game.z),a.game.misses,tip,true)
 	elif w:
 		key.append_array([w.count,w.goal,w.returning,w.pieces,w.cargo_hand,w.crossed,w.gear.carrying,w.gear.installed])

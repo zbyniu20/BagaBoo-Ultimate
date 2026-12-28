@@ -101,6 +101,7 @@ func listen(enable):
 		for i in voices.keys(): drop(i)
 	if direct.ready and not direct.server: direct.send_wire(1,PackedByteArray([LISTEN,int(hear)]))
 func suspend84():
+	sources.clear()
 	prompted=true
 	for i in voices.keys(): drop(i)
 	for table in [listeners,active,last,rate_window]: table.clear()
@@ -130,8 +131,10 @@ func mute(i):
 		muted[i]=true
 		drop(i)
 func drop(i):
+	sources.erase(i)
 	if not voices.has(i): return
 	var v=voices[i]
+	v.queue.clear()
 	v.player.stop()
 	v.player.stream=null
 	v.player.queue_free()

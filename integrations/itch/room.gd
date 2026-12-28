@@ -1,4 +1,5 @@
 extends RefCounted
+signal vacated101(seat)
 # Direct, private, host-led rooms. No Steam, Meta, EOS or web-account tickets on this wire.
 const RTC=preload("res://itch/signal82.gd")
 const VERSION=100
@@ -133,6 +134,7 @@ func close(reason=""):
 	trusted84=false
 	leaving84=false
 	roster_due=0
+	vacancies101.clear()
 	self_id=0
 	zone=-1
 	destination=-2
@@ -191,6 +193,17 @@ func remove84(id):
 	pending[id]=Time.get_ticks_msec()+500
 	excluded84[id]=true
 var excluded84={}
+func forget_seat101(place):
+	# Remove queued arrivals as well as the visible avatar. A vacated seat can
+	# be assigned again without a new room generation.
+	vacated101.emit(place)
+	if speech: speech.departed(place)
+	clear90(place)
+	for table in [names,poses,counts]: table.erase(place)
+	for queue in [inbox,mail90]:
+		for i in range(queue.size()-1,-1,-1):
+			if queue[i][0]==place: queue.remove_at(i)
+
 func departed(id):
 	excluded84.erase(id)
 	if server:
@@ -198,23 +211,24 @@ func departed(id):
 		last.erase(id)
 		if not seats.has(id): return
 		var place=seats[id]
-		if speech: speech.departed(place)
-		clear90(place)
+		forget_seat101(place)
 		members.erase(place)
-		names.erase(place)
 		challenges.erase(place)
 		limits.erase(place)
 		reissues.erase(place)
-		poses.erase(place)
 		voted.erase(place)
 		seats.erase(id)
 		passes.erase(place)
 		bundles.erase(id)
+		purge_bundles101(place)
+		vacancies101[place]=true
 		if not roster_due: roster_due=Time.get_ticks_msec()+120
 	elif id==1: deadline=1
 var roster_due=0
+var vacancies101={}
 func broadcast():
 	roster_due=0
+	vacancies101.clear()
 	if not ready: return
 	nominate()
 	var bits=0
@@ -238,6 +252,9 @@ func accept_peer(id,b,t):
 	var slot=next_slot
 	while members.has(slot) or returning.has(slot): slot=1+slot%MAX
 	next_slot=1+slot%MAX
+	# A fast rejoin may reuse a seat before the deferred roster was sent.
+	# Send the removal first, on the same ordered channel as the new roster.
+	if vacancies101.has(slot): broadcast()
 	seats[id]=slot
 	members[slot]=true
 	last[id]=t
@@ -258,10 +275,7 @@ func apply_roster(b,t):
 	self_id=b[2]
 	generation=gen
 	for i in members:
-		if not bits&(1<<(i-1)): clear90(i)
-	if speech:
-		for i in members:
-			if not bits&(1<<(i-1)): speech.departed(i)
+		if not bits&(1<<(i-1)): forget_seat101(i)
 	members.clear()
 	for i in MAX:
 		if bits&(1<<i): members[i+1]=true
@@ -749,6 +763,21 @@ func queue84(id,b):
 	packet.append_array(b)
 	bundles[id]=packet
 	return true
+func purge_bundles101(place):
+	# Both DATA and AUDIO store their seat at byte 1. Keep the other players'
+	# frames in each locally assembled packet when a sender disconnects.
+	for id in bundles.keys():
+		var packet=bundles[id]
+		var kept=PackedByteArray([BUNDLE84])
+		var pos=1
+		while pos+3<packet.size():
+			var end=pos+2+packet.decode_u16(pos)
+			if end>packet.size() or end<pos+4: break
+			if packet[pos+3]!=place: kept.append_array(packet.slice(pos,end))
+			pos=end
+		if kept.size()==1: bundles.erase(id)
+		else: bundles[id]=kept
+
 func flush84():
 	for id in bundles:
 		if seats.has(id): send_wire(id,bundles[id],false)

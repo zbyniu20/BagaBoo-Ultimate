@@ -35,7 +35,14 @@ func _ready():
 	add_child(people)
 	people.ink=island
 	people.voice=speech
+	direct.vacated101.connect(drop_seat101)
 	view.quiet=true
+func drop_seat101(id):
+	# A departure and a rejoin may both arrive during one network poll.
+	var n=waves.net
+	for table in [n.peers,n.received,n.lag89]: table.erase(id)
+	if people.actors.has(id): people.drop(id)
+
 func direct_menu82(): return true
 func account_changed():
 	reason82=profile.status

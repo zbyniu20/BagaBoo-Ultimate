@@ -16,6 +16,13 @@ grep -q 'v2 scheme.*true' "$work/check"
 grep -q 'v3 scheme.*true' "$work/check"
 zipalign -c -P 16 4 "$out"
 apkanalyzer manifest print "$out" >"$work/manifest.xml"
+if [[ "${2:-}" == "--solo101" ]];then
+    python3 tests/android_artifact.py "$out"
+    python3 tests/release_privacy.py "$out" HEAD
+    python3 tests/packed83.py "$out" --solo101
+    echo 'Solo 101 temporary copy verified'
+    exit 0
+fi
 python3 tests/android_artifact.py "$out" --itch83
 python3 tests/packed83.py "$out"
 mkdir "$work/java"

@@ -76,7 +76,7 @@ def stage(folder,native=None,rtc_zip=None):
     except Exception:
         shutil.rmtree(dst)
         raise
-    print("ITCH100",PACKAGE,CODE,VERSION,"LAN + WebRTC + voice" if rtc_zip else "LAN + WebRTC" if native else "LAN")
+    print("ITCH101",PACKAGE,CODE,VERSION,"LAN + WebRTC + voice" if rtc_zip else "LAN + WebRTC" if native else "LAN")
 
 if __name__=="__main__":
     cli=argparse.ArgumentParser()

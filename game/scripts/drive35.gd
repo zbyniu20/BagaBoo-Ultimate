@@ -58,6 +58,75 @@ const DRIFT="Crosscurrent|Prąd boczny|Querströmung|Corriente lateral|Courant l
 const COAST="Release throttle|Puść gaz|Gas loslassen|Suelta el gas|Relâche les gaz|Gas los|Lascia il gas|Solte o acelerador"
 const ECHO="Fading gates|Znikające bramki|Verblassende Tore|Puertas fugaces|Portes fugaces|Vervagende poorten|Varchi a tempo|Portões fugazes"
 
+# Optional replay goals. The first run always uses the original road rules.
+# Markers, the selector and the HUD share the same route-specific thresholds.
+enum Skill { CENTER, STOP, GLIDE }
+const SKILL=[Skill.CENTER,Skill.STOP,Skill.STOP,Skill.GLIDE,Skill.STOP,Skill.CENTER,Skill.GLIDE,Skill.GLIDE,Skill.CENTER]
+const CENTER_BAND=[.48,0.,0.,0.,0.,.58,0.,0.,.78]
+const STOP_AT=[0.,132.,135.,0.,138.,0.,0.,0.,0.]
+const GLIDE_GATES=[[],[],[],[1,3,5],[],[],[2,3,4],[1,2,5],[]]
+const GLIDE_TIME=.16
+const STOP_TIME=.6
+const CENTER_TXT="Gate centres|Środki bramek|Tormitten|Centros de puertas|Centre des portes|Poortmiddens|Centro dei varchi|Centro dos portões"
+const STOP_TXT="Stop at diamond|Stań przy krysztale|Am Kristall halten|Para en el cristal|Arrêt au cristal|Stop bij kristal|Fermati al cristallo|Para no cristal"
+const GLIDE_TXT="No gas or brake|Bez gazu i hamulca|Tore ohne Gas und Bremse|Sin gas ni freno|Sans gaz ni frein|Zonder gas of rem|Senza gas né freno|Sem gás nem travão"
+const BRAKE_TXT="Hold brake|Trzymaj hamulec|Bremse halten|Mantén el freno|Maintiens le frein|Houd rem vast|Tieni il freno|Segura o travão"
+const EARN_TXT="Badge earned|Zdobyto odznakę|Abzeichen erhalten|Insignia ganada|Insigne gagné|Badge behaald|Distintivo ottenuto|Distintivo ganho"
+const RETRY_TXT="Retry for badge|Powtórz trasę po odznakę|Erneut fürs Abzeichen|Reintenta la insignia|Retente l’insigne|Probeer de badge opnieuw|Riprova per il distintivo|Tenta de novo pela medalha"
+const SAVE_TXT="Save failed|Błąd zapisu|Speichern fehlgeschlagen|Error al guardar|Échec de sauvegarde|Opslaan mislukt|Salvataggio fallito|Erro ao guardar"
+var replay_goal:=false
+var lost_goal:=false
+var stopped:=false
+var held:=0.
+var coasting:=0.
+
+static func badge(i:int)->String:
+	return "mastery101_"+str(i)
+
+static func challenge(i:int)->String:
+	match SKILL[i]:
+		Skill.CENTER: return t(CENTER_TXT)+" ±%.2f m"%CENTER_BAND[i]
+		Skill.STOP: return t(STOP_TXT)+" • A %.1f s"%STOP_TIME
+	var targets=GLIDE_GATES[i]
+	return t(GLIDE_TXT)+" %d·%d·%d ≥%.2f s"%[targets[0],targets[1],targets[2],GLIDE_TIME]
+
+func goal_hint(speed:float)->String:
+	if lost_goal or (RULE[id]==3 and elapsed>deadline): return "☆ ×"
+	if gate==5 and (SKILL[id]!=Skill.STOP or stopped): return "☆ ✓"
+	match SKILL[id]:
+		Skill.CENTER:
+			var gap:float=LANES[id][gate]-lateral
+			return "☆ "+("✓" if absf(gap)<=CENTER_BAND[id] else ("←" if gap<0 else "→"))+" %.2f m"%absf(gap)
+		Skill.STOP:
+			if gate<5: return "☆ "+t(STOP_TXT)
+			var gap:float=STOP_AT[id]-along
+			# Alert a boat earlier than a car. The two have different braking distances.
+			if gap>2. and gap>speed*speed/(16. if wet else 30.)+.95:
+				return "☆ "+t(STOP_TXT)+" %.1f m"%gap
+			return "☆ A "+t(BRAKE_TXT)+" %.1f s"%maxf(.1,ceilf((STOP_TIME-held)*10.)*.1)
+	var next:int=gate+1
+	if next in GLIDE_GATES[id]:
+		var gap:float=GATES[gate]-along
+		if gap>3.5: return "☆ "+t(GLIDE_TXT)+" → %.1f m"%gap
+		return "☆ "+t(COAST)+" %.1f m "%gap+("✓" if coasting>=GLIDE_TIME else "")
+	for k in GLIDE_GATES[id]:
+		if k>gate: return "☆ "+t(GLIDE_TXT)+" "+str(k)
+	return "☆ 5/5"
+
+func update_stop(speed:float,brake:bool,dt:float):
+	if stopped or lost_goal: return
+	var gap:float=STOP_AT[id]-along
+	if gap< -2.:
+		lost_goal=true
+		goal=point(Road.LENGTH)*Vector3(1,0,1)
+		portal.hide()
+		return
+	held=held+dt if absf(gap)<=2. and brake and speed<.15 else 0.
+	if held>=STOP_TIME:
+		stopped=true
+		goal=point(Road.LENGTH)*Vector3(1,0,1)
+		portal.hide()
+
 func advice(i:int)->String:
 	match i:
 		1: return t(LOCK)+"  1 s"
@@ -110,13 +179,16 @@ func build(w):
 
 func rows(j)->Array:
 	var out:=[t(EXIT)]
-	for i in 9: out.append(("✓ " if j.has("road35_"+str(i)) else "")+t(NAMES[i]))
+	for i in 9:
+		var prefix:="★ " if j.has(badge(i)) else ("✓ " if j.has("road35_"+str(i)) else "")
+		out.append(prefix+t(NAMES[i]))
 	return out
 
 func detail(j,i:int)->String:
-	if i<0: return t(TITLE)+"  %d/9"%j.total("road35_")
+	if i<0: return t(TITLE)+"  %d/9   ★ %d/9"%[j.total("road35_"),j.total("mastery101_")]
 	var result:=advice(i)+"   •   4/5"
 	if i in Road.CANAL or i in [0,5]: result+="   "+t(FREE)
+	if j.has("road35_"+str(i)): result+=("\n★ " if j.has(badge(i)) else "\n☆ ")+"5/5 • "+challenge(i)
 
 	return result
 
@@ -136,6 +208,7 @@ func choose(app,i:int):
 	app.street.life.event.reset(c)
 	app.street.night.pin(-1)
 	id=i-1
+	replay_goal=app.journal.has("road35_"+str(id))
 	c.road35=true
 	forward=1 if c.pos.x<=Road.origin(id)+72 else -1
 	goal=point(0.)*Vector3(1,0,1)
@@ -147,6 +220,10 @@ func launch(c,gentle:=false):
 	if shells.has(id): shells[id].show()
 	lock_time=0.
 	lock_gate=-1
+	lost_goal=false
+	stopped=false
+	held=0.
+	coasting=0.
 	instant=""
 	notice_time=0.
 	running=true
@@ -224,6 +301,8 @@ func drive(app,dt:float,axis:Vector2,brake:bool):
 			bumps+=1
 			instant="!  −54%"
 			notice_time=.9
+	if replay_goal and SKILL[id]==Skill.GLIDE:
+		coasting=coasting+step if not brake and absf(axis.y)<.12 and c.speed>.15 else 0.
 	var ds:float=step*c.speed
 	var current:=point(along)
 	var slope:=(point(minf(144.,along+.2))-current).length()/maxf(.001,minf(.2,144.-along))
@@ -247,12 +326,21 @@ func drive(app,dt:float,axis:Vector2,brake:bool):
 		if RULE[id]==2: good=good and c.speed*3.6>=12. and c.speed*3.6<=23.
 		if id==4: good=good and (c.speed*3.6<=16. if gate%2==0 else c.speed*3.6>=17.)
 		if id==6: good=good and axis.y<.12
+		if replay_goal:
+			if not good: lost_goal=true
+			elif SKILL[id]==Skill.CENTER and absf(lateral-LANES[id][gate])>CENTER_BAND[id]: lost_goal=true
+			elif SKILL[id]==Skill.GLIDE and gate+1 in GLIDE_GATES[id] and coasting<GLIDE_TIME: lost_goal=true
 		if good: hits+=1
 		instant="✓" if good else "×"
 		notice_time=.72
 		markers[gate].hide()
 		gate+=1
 		goal=(markers[gate].position if gate<5 else point(144.))*Vector3(1,0,1)
+		if gate==5 and replay_goal and not lost_goal and SKILL[id]==Skill.STOP:
+			goal=point(STOP_AT[id])*Vector3(1,0,1)
+			portal.position=point(STOP_AT[id])+Vector3.UP*2.35
+			portal.show()
+	if replay_goal and SKILL[id]==Skill.STOP and gate==5: update_stop(c.speed,brake,step)
 	if along>=Road.LENGTH: end(app,true)
 
 func end(app,finished:bool):
@@ -269,6 +357,13 @@ func end(app,finished:bool):
 				app.journal.data.marks[key]=true
 				c.coins=mini(100000000,c.coins+120)
 				if app.journal.commit(before,c): result+="  +$120"
+				else: result+="  "+t(SAVE_TXT)
+			elif replay_goal:
+				if win and hits==5 and not lost_goal and (SKILL[id]!=Skill.STOP or stopped):
+					if app.journal.has(badge(id)): result+="  ★ ✓"
+					elif app.journal.mark(badge(id)): result+="  ★ "+t(EARN_TXT)
+					else: result+="  "+t(SAVE_TXT)
+				else: result+="  ☆ "+t(RETRY_TXT)
 			app.notice(result,result)
 	if shells.has(id): shells[id].hide()
 	for m in markers: m.hide()
@@ -278,11 +373,14 @@ func end(app,finished:bool):
 	height=0.
 	id=-1
 	running=false
+	replay_goal=false
 
 func hint(c)->String:
-	if not running: return t(START)+"   "+t(NAMES[id])
+	if not running: return t(START)+"   "+("☆ 5/5 • "+challenge(id) if replay_goal else t(NAMES[id]))
 	var note:=advice(id)
 	if id==4: note="12–16 km/h" if gate%2==0 else "17–23 km/h"
 	if id==1 and gate in [1,3]: note=t(LOCK)+" %.1f s"%(1.-lock_time)
+	if replay_goal and gate==5 and SKILL[id]==Skill.STOP: note=t(NAMES[id])
 	if RULE[id]==3: note+=" ≤ %d s"%int(deadline)
+	if replay_goal: return "%s  %d/5  %.1f s  %s  %s"%[note,hits,elapsed,instant if notice_time>0 else "",goal_hint(c.speed)]
 	return "%s   %d/5   %d km/h   %.1f s  %s"%[note,hits,roundi(c.speed*3.6),elapsed,instant if notice_time>0 else ""]
