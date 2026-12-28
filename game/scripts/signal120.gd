@@ -23,6 +23,7 @@ func resume_score(j):
 	value=score.dial()
 
 var moving=[]
+var hunter=preload("res://scripts/stalker130.gd").new()
 var tools=[Contact.new(),Contact.new()]
 var id=1
 var branch=0
@@ -57,6 +58,7 @@ func mount(a,k):
 	lang=a.english
 	practice=a.setting("short_reach")
 	seed_id=int(a.journal.data.seed)%997+k
+	hunter.setup(k,seed_id)
 	rack=Node3D.new()
 	a.world.add_child(rack)
 	rack.position=Vector3(0,1.18,-.93)
@@ -204,19 +206,28 @@ func show(a):
 		lamps[i].material_override=a.island.paint("ff6162" if bad_flash>0 else (tint if i==3+roundi(value) else "3a5068"))
 	for i in 2:
 		tabs[i].position.z=.14 if last&(1<<i) else .18
-	guard.visible=step>0
-	guard.position.x=(1 if branch==1 else -1)*(1.2 if step==1 else 2.4)
+	guard.visible=hunter.state!=hunter.PATROL
+	guard.position=hunter.position
+	guard.rotation.z=.12*sin(hunter.clock*7.) if not a.setting("quiet_effects") else 0.
+	if hunter.active():
+		lever.rotation.z=1.1 if hunter.side==1 else -1.1
+		reader.text="!   ○   /   "+("→" if hunter.side==1 else "←")
+		return
 	reader.text=hint()
 	reader.pixel_size=minf(.00124,.036/maxi(1,reader.text.length()))
 
 func lines(a):
+	if hunter.active():
+		return ["!",hunter.notice(a.english),"○    /    "+("E →" if hunter.side==1 else "Q ←") if not a.xr else "○   /   "+("→" if hunter.side==1 else "←"),"",""]
 	var caption="TUNE • Cut the line / divert" if a.english else "STROJENIE • Odetnij / zwab"
 	if id>1:
 		caption=Score.NAMES[id].split("|")[int(not lang)]
 		if score: caption+="   %d/%d"%[mini(step+1,score.pattern.length()),score.pattern.length()]
 		else: caption+= "   ◈ / ◇"
 	var action="Q  ←     →  E" if not a.xr else "L  ←     →  R"
-	return ["SIGNAL  /  %02d"%id,Atlas.PATHS[id][int(a.english)],caption,hint(),action+"    ◇ "+str(errors)]
+	var head="SIGNAL  /  %02d"%id
+	if hunter.state==hunter.SUSPECT: head=hunter.notice(a.english)
+	return [head,Atlas.PATHS[id][int(a.english)],caption,hint(),action+"    ◇ "+str(errors)]
 
 func play(a,dt,axis,palms,grips,tracked,accept):
 	var p=0
@@ -229,12 +240,32 @@ func play(a,dt,axis,palms,grips,tracked,accept):
 			if tools[i].held: p|=1<<i
 	# A and left/right also work with one controller. A alone chooses right.
 	if accept: p=1 if axis.x<-.2 else 2
+	var watch=hunter.state
+	var stable=not a.xr or tracked[0] or tracked[1]
+	var result=hunter.update(dt,p,stable)
+	if hunter.state==hunter.WARN and watch!=hunter.WARN and not a.setting("low_sound"):
+		a.sound.fx(5,guard.global_position)
+	if result<0:
+		if score:
+			score.reset()
+			errors+=1
+		else: fail()
+	if not stable or hunter.sync_time>0. or hunter.active() or result:
+		armed=false
+		last=p
+		show(a)
+		return
+	var edge=p&~last
+	var prior=errors
 	var prev=step
 	var before=branch
 	simulate(dt,p,axis.x)
 	if score and before==0: resume_score(a.journal)
 	if score and prev!=step: checkpoint(a.journal)
-	if prev!=step: a.sound.ring(step%4,rack.global_position)
+	if (edge or errors!=prior) and not solved and before:
+		var hand=1 if (edge&2) else 0
+		hunter.sense(tabs[hand].position,edge,value,score.kind() if score else "",errors!=prior)
+	if prev!=step and not a.setting("low_sound"): a.sound.ring(step%4,rack.global_position)
 	show(a)
 	if solved: finish(a)
 

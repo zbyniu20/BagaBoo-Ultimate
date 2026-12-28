@@ -278,6 +278,32 @@ func gesture(phase_now,p,h,valid):
 		if (-stroke.y if phase_now==1 else absf(stroke.x))>=.11: result|=bit
 	return result
 
+const JOBS=["Dispatch|Rozkład","Points|Zwrotnica","Mira|Mira","Decoy|Wabik","Gate|Brama"]
+static func duties(ids,who,round_id):
+	var slot=ids.find(who)
+	var jobs=[]
+	if slot<0: return jobs
+	for i in 5:
+		if (i+round_id)%ids.size()==slot: jobs.append(i)
+	return jobs
+
+func crew_guide(a,v,net):
+	var ids=[net.me]
+	var request=false
+	for who in net.peers:
+		var q=net.peers[who]
+		if q.active and net.same(v,q):
+			ids.append(who)
+			request=request or q.get("ping",false)
+	if ids.size()<2: return
+	ids.sort()
+	var jobs=duties(ids,net.me,start_ticket%ids.size())
+	var detail=["  %d/4"%(phase+1),"  "+["?","←","→"][rail],"  ✓" if rescued else "  %.0fm"%v.pos.distance_to(RIDER),"  %.0fs"%cooldown,"  %.0fm"%v.pos.distance_to(GATE)]
+	var words=[]
+	for i in jobs: words.append(a.waves.localize(JOBS[i])+detail[i])
+	board.text=("!   " if request else "")+"   •   ".join(words)
+	if request: v.desc+="   !"
+
 func tick(a,v,dt,axis,p,net):
 	if not v.active: return
 	var delta=Basis(Vector3.UP,v.yaw+a.cam.rotation.y)*Vector3(axis.x,0,-axis.y).limit_length()*dt*(2.8 if a.setting("slow_walk") else 4.4)
@@ -335,6 +361,7 @@ func tick(a,v,dt,axis,p,net):
 			if not a.setting("low_sound"): a.sound.fx(5,danger+Vector3.UP)
 	if phase!=4:
 		guide(a,v)
+		if online: crew_guide(a,v,net)
 		return
 	pad.hide()
 	var j=a.journal

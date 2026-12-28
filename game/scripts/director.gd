@@ -333,6 +333,7 @@ func ground_axis(dt:float,axis:Vector2,palms:Array,tracked:Array)->Vector2:
 	return (Vector2(d.x,-d.z)/maxf(.001,dt*3.)).limit_length()
 
 func go(menu: String, at := 0):
+	if instrument and menu!="": instrument.hunter.update(0,0,false)
 	guide65.reset()
 	if is_instance_valid(cabinet64):
 		cabinet64.free()
