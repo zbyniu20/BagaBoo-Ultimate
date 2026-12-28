@@ -24,6 +24,34 @@ var clock=0.
 var old_time=-5.
 var echo=false
 var hint_time=0.
+var pattern155=[]
+var prefix155=0
+var last155=0
+var tactic155=0
+var repel155=0
+
+func warn155():
+	var l=side
+	var r=3-side
+	pattern155=[[l,r],[r,l],[l,l],[r,r],[l,r,l],[r,l,r]][species]
+	prefix155=0
+	last155=0
+	tactic155=posmod(seed_id+serial+species+losses+previous,3)
+
+func counter155(p):
+	var hit=p&~last155
+	last155=p
+	if not hit or prefix155>=pattern155.size(): return false
+	if hit==pattern155[prefix155]: prefix155+=1
+	else: prefix155=int(hit==pattern155[0])
+	if prefix155<pattern155.size(): return false
+	repel155+=1
+	return true
+
+func symbols():
+	var s=""
+	for i in range(prefix155,pattern155.size()): s+="← " if pattern155[i]==1 else "→ "
+	return s
 
 func setup(k,s):
 	species=k/5 if k<30 else k-30
@@ -93,12 +121,13 @@ func update(dt,p,stable=true):
 					timer=.6
 				else:
 					state=WARN
+					warn155()
 					alert=1.8+.12*((serial+seed_id)%5)+(1.25 if help else 0.)
 					timer=alert
 		WARN,CHASE:
 			still=still+dt if p==0 else 0.
 			hold=hold+dt if p==3-side else 0.
-			if still>=.92 or hold>=.38:
+			if counter155(p) or still>=.92 or hold>=.38:
 				if hold>=.38: seen.x=-seen.x*7.
 				state=SEARCH
 				timer=1.1
@@ -108,7 +137,9 @@ func update(dt,p,stable=true):
 				state=CHASE
 				timer=.85
 			elif state==CHASE:
-				position=position.move_toward(seen,dt*5.)
+				var approach=Vector3(seen.x,-1.18,-.54)
+				if timer>.37: approach.x+=(tactic155-1)*1.48
+				position=position.move_toward(approach,dt*(3.3+species*.38))
 				if timer==0:
 					result(false)
 					state=SEARCH

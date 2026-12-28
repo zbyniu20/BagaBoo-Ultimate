@@ -48,6 +48,7 @@ var reader
 var lever
 var lamps=[]
 var tabs=[]
+var visitor=preload("res://scripts/visitor155.gd").new()
 var guard
 var logbook=[]
 var capture=false
@@ -104,9 +105,7 @@ func mount(a,k):
 	guard=Node3D.new()
 	rack.add_child(guard)
 	guard.position=Vector3(-1.3,-1.18,-3.6)
-	ink.shape(guard,Vector3.UP*.88,Vector3(.68,1.8,.72),"131025","roof")
-	ink.shape(guard,Vector3.UP*1.71,Vector3(.42,.54,.42),"17172c","gem")
-	for s in [-1,1]: ink.shape(guard,Vector3(s*.091,1.74,.204),Vector3(.07,.025,.045),"ff6162")
+	visitor.mount(self,ink)
 	guard.hide()
 func hint():
 	if not branch: return "←   /   →"
@@ -174,6 +173,8 @@ func simulate(dt,p,x=0.):
 
 func show(a):
 	rig150.drive(self,a.island)
+	rig150.root.visible=not hunter.active()
+	lever.visible=not hunter.active()
 	var tint="37eed1" if branch==1 else "ffbf57"
 	lever.rotation.z=clampf(-value*.26,-1.,1.)
 	for i in 7:
@@ -194,7 +195,7 @@ func show(a):
 
 func lines(a):
 	if hunter.active():
-		return ["!",hunter.notice(a.english),"○    /    "+("E →" if hunter.side==1 else "Q ←") if not a.xr else "○   /   "+("→" if hunter.side==1 else "←"),"",""]
+		return [hunter.symbols(),hunter.notice(a.english),"○    /    "+("E →" if hunter.side==1 else "Q ←") if not a.xr else "○   /   "+("→" if hunter.side==1 else "←"),"",""]
 	if demo and not branch:
 		return ["SIGNAL  /  %02d"%id,a.waves.localize("Grip and release|Chwyć i puść"),["←  Q","○","E  →","○"][int(age/.8)%4],"",""]
 	var caption="TUNE • Cut the line / divert" if a.english else "STROJENIE • Odetnij / zwab"
@@ -231,7 +232,8 @@ func play(a,dt,axis,palms,grips,tracked,accept):
 	var watch=hunter.state
 	var stable=not a.xr or tracked[0] or tracked[1]
 	var result=hunter.update(dt,p,stable)
-	if hunter.state==hunter.WARN and watch!=hunter.WARN and not a.setting("low_sound"):
+	if stable: visitor.tick(a,self,dt)
+	if hunter.state==hunter.WARN and watch!=hunter.WARN and not a.setting("quiet_effects") and not a.setting("low_sound"):
 		a.sound.fx(5,guard.global_position)
 	if result<0:
 		if score:
