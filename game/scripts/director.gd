@@ -212,6 +212,8 @@ func _ready():
 	room.voice.connect(crew.receive)
 	room.mutes.connect(voice.sync_mutes)
 	env = island.get_child(0).environment
+	var view=get_viewport()
+	if view.positional_shadow_atlas_size>1024: view.positional_shadow_atlas_size=1024
 	env.sky.sky_material.sky_top_color = Color("101127")
 	env.sky.sky_material.sky_horizon_color = Color("bd6555")
 	env.sky.sky_material.ground_horizon_color = Color("bd6555")
@@ -431,6 +433,12 @@ func open_echo(k,n=-1,index=0):
 	overture=rules.new()
 	overture.mount(self,k,n,index)
 
+var skies145={}
+func cover145(city_view:bool):
+	if not skies145.has(city_view):
+		skies145[city_view]=load("res://assets/harbor65.png" if city_view else "res://assets/dusk65.png")
+	return skies145[city_view]
+
 func enter(id: int, custom := "", resume_run:=false):
 	# A postcard uses channel 37 on the wire, but enters via level 1.
 	if id< -1 or id>56 or id in [37,46,47,48]: return
@@ -491,7 +499,7 @@ func enter(id: int, custom := "", resume_run:=false):
 	env.sky.sky_material.sun_angle_max=8.0
 	env.sky.sky_material.sky_top_color=Color(Lanterns.HIGH[region] if region>=0 else "070d22")
 	env.fog_sky_affect=.19 if id==36 else .36
-	env.sky.sky_material.sky_cover=load("res://assets/harbor65.png") if id==36 else load("res://assets/dusk65.png")
+	env.sky.sky_material.sky_cover=cover145(id==36)
 	env.sky.sky_material.sky_cover_modulate=Color.WHITE
 	island.get_child(1).light_color=Color("fbd7ae" if id in [0,-1] else "b9dafe")
 	island.get_child(1).light_energy = .97 if id==0 else .65

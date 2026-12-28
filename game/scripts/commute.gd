@@ -23,9 +23,11 @@ func build(w,app,street):
 	for i in 8:
 		var car=app.crew.vehicle(w,i%2==0,[1,2,6,8,3,4,9,0][i])
 		fleet.append(actor(car,i))
+		proxy145(w,fleet.back(),false)
 	for i in 12:
 		street.citizen(w,i,true)
 		crowd.append(actor(street.people.back(),i))
+		proxy145(w,crowd.back(),true)
 	lamp=Node3D.new()
 	w.add_child(lamp)
 	w.ink.shape(lamp,Vector3.UP*1.35,Vector3(.1,2.7,.1),"23213d")
@@ -111,7 +113,7 @@ func advance(a,dt:float,desired:float,walk:bool):
 			a.wait=1.5+fposmod(time*.07+a.i,4.)
 		elif not walk: corners+=1
 		a.step=(a.step+1)%a.path.size()
-	if walk and n.visible:
+	if walk and n.visible and not a.get("far",false):
 		for k in 4: n.get_child(k+1).rotation.x=.29*sin(time*6+a.i+PI*(k/2+k%2))*a.speed
 
 func yield_at(a,p:Vector3,shared:=false)->bool:
@@ -170,6 +172,7 @@ func tick(app,dt:float,available:bool):
 		var dist:float=n.position.distance_to(c.pos)
 		var escort:bool=guest==a.i
 		n.visible=dist>1. and (not c.flooded or not Coast.basin(n.position))
+		detail145(a,dist if not escort else 0.,16.)
 		if available and dist<closest and n.visible:
 			candidate=a.i
 			closest=dist
@@ -227,6 +230,7 @@ func tick(app,dt:float,available:bool):
 		if a.path.is_empty() or n.position.distance_squared_to(c.pos)>58*58: route(a,c.pos,false)
 		if a.path.is_empty(): continue
 		n.visible=n.position.distance_to(c.pos)>2.35 and (not c.flooded or not Coast.basin(n.position))
+		detail145(a,n.position.distance_to(c.pos),27.)
 		var stopped:=yield_at(a,c.pos)
 		if outage135 and not stopped:
 			for worker in app.street.harbor.group:
@@ -262,3 +266,31 @@ func hint(c)->String:
 		return Txt.t(79)+"    ◆ %dm   +25"%ceili(c.pos.distance_to(a.path[3]))
 	if candidate>=0: return "A • "+Txt.t(79)
 	return ""
+
+# One draw at range. Leave simulation, collision and proximity checks running.
+func proxy145(w,a,walk):
+	var n=Node3D.new()
+	a.body.add_child(n)
+	var color=["d99b58","497ea8","46aaab","ba586b"][a.i%4]
+	if walk:
+		w.ink.shape(n,Vector3.UP*.37,Vector3(.41,.74,.24),"272434")
+		w.ink.shape(n,Vector3.UP*.95,Vector3(.58,.65,.38),color)
+		w.ink.shape(n,Vector3.UP*1.45,Vector3(.46,.43,.42),"946978")
+	else:
+		w.ink.shape(n,Vector3.UP*.5,Vector3(1.76,.76,3.8),color)
+		w.ink.shape(n,Vector3.UP*1.1,Vector3(1.54,.55,2.),"263553")
+		for side in [-1,1]:
+			w.ink.shape(n,Vector3(side*.58,.64,-1.92),Vector3(.41,.19,.05),"fff2ae")
+			w.ink.shape(n,Vector3(side*.58,.64,1.92),Vector3(.41,.19,.05),"ff584b")
+	w.ink.combine(n,"far145"+color+str(walk))
+	n.get_child(0).cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	n.hide()
+	a.proxy=n
+	a.far=false
+
+func detail145(a,d,threshold):
+	var far_away=d>threshold+(-2. if a.far else 2.)
+	if far_away==a.far: return
+	a.far=far_away
+	for child in a.body.get_children():
+		child.visible=(child==a.proxy)==far_away

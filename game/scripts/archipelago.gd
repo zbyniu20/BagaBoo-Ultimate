@@ -58,6 +58,8 @@ func shape(parent: Node3D, at: Vector3, size: Vector3, hex: String, kind := "box
 	parent.add_child(part)
 	part.position = at
 	part.scale = size
+	if size.length_squared()<.039:
+		part.cast_shadow=GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	return part
 
 func hand(parent: Node3D, side: float, color: String) -> Node3D:
@@ -109,6 +111,8 @@ func _ready() -> void:
 	colors.ground_horizon_color = Color("ffdab2")
 	colors.ground_bottom_color = Color("818ed4")
 	sky.sky_material = colors
+	# Matte finish throughout the islands. Keep the visible sky texture intact.
+	sky.radiance_size=Sky.RADIANCE_SIZE_64
 	env.sky = sky
 	env.background_mode = Environment.BG_SKY
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR

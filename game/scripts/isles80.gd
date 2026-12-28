@@ -17,30 +17,33 @@ var lamp
 func part(p,s,color,k=0,yaw=0.,tilt=0.):
 	if not layers.has(k): layers[k]=[]
 	layers[k].append([Transform3D(Basis(Vector3.UP,yaw)*Basis(Vector3.FORWARD,tilt)*Basis.from_scale(s),p),Color(color)])
+static var shared145={}
 func bake(root):
 	for k in layers:
 		var inst=MultiMeshInstance3D.new()
 		var mm=MultiMesh.new()
 		mm.transform_format=MultiMesh.TRANSFORM_3D
 		mm.use_colors=true
-		var m
-		match k:
-			1,2:
-				m=CylinderMesh.new()
-				m.radial_segments=9
-				m.rings=0
-				m.height=1
-				m.top_radius=.04 if k==1 else .5
-			3:
-				m=SphereMesh.new()
-				m.radial_segments=8
-				m.rings=3
-			_: m=BoxMesh.new()
-		var mat=StandardMaterial3D.new()
-		mat.vertex_color_use_as_albedo=true
-		mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED if k==4 else BaseMaterial3D.SHADING_MODE_PER_PIXEL
-		m.material=mat
-		mm.mesh=m
+		if not shared145.has(k):
+			var m
+			match k:
+				1,2:
+					m=CylinderMesh.new()
+					m.radial_segments=9
+					m.rings=0
+					m.height=1
+					m.top_radius=.04 if k==1 else .5
+				3:
+					m=SphereMesh.new()
+					m.radial_segments=8
+					m.rings=3
+				_: m=BoxMesh.new()
+			var mat=StandardMaterial3D.new()
+			mat.vertex_color_use_as_albedo=true
+			mat.shading_mode=BaseMaterial3D.SHADING_MODE_UNSHADED if k==4 else BaseMaterial3D.SHADING_MODE_PER_VERTEX
+			m.material=mat
+			shared145[k]=m
+		mm.mesh=shared145[k]
 		mm.instance_count=layers[k].size()
 		for i in layers[k].size():
 			mm.set_instance_transform(i,layers[k][i][0])
