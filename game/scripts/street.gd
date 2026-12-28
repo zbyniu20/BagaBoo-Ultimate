@@ -44,6 +44,32 @@ func build(w,app):
 	life.build(w,app)
 	drive.build(w)
 	heist.build(w)
+	restore_grid(w)
+
+var grid_signs=[]
+func restore_grid(w):
+	for i in 3:
+		if grid_signs.size()<=i:
+			var sign=Node3D.new()
+			w.add_child(sign)
+			sign.position=Vector3(-144+144*i,0,-192)
+			w.ink.shape(sign,Vector3(2,1.9,0),Vector3(.1,3.8,.1),"292945")
+			var letter=Label3D.new()
+			sign.add_child(letter)
+			letter.position=Vector3(2,4,0)
+			letter.billboard=BaseMaterial3D.BILLBOARD_ENABLED
+			letter.font_size=74
+			letter.pixel_size=.008
+			grid_signs.append(sign)
+		var stage=int(journal.data.get("grid109_"+str(i),0))
+		var outcome=int(journal.data.get("outcome109_"+str(i),0))
+		var mode=stage if stage else outcome
+		var pole=grid_signs[i]
+		pole.visible=mode in range(1,7)
+		if pole.visible:
+			var letter=pole.get_child(1)
+			letter.modulate=Color("78eacc" if mode in [1,3,4] else "ff8869")
+			letter.text=["","⚡","SOS","⚡ +","⚡ !","SOS +","SOS ◆"][mode]
 
 func available(app)->bool:
 	var c=app.city

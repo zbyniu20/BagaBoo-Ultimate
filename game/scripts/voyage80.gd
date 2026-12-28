@@ -43,6 +43,16 @@ var charge=0.
 var pylon
 var yaw=0.
 var game
+var grid109
+var extra110
+var pilot_hint=""
+func start_grid(a,n):
+	grid109=preload("res://scripts/blackout109.gd").new()
+	grid109.setup(a.journal,n)
+	goal=grid109.spot()
+	marker.target.position=goal
+	marker.signpost.text="⚡ 59"
+
 var train
 var story96
 var expert=false
@@ -106,6 +116,9 @@ func start(a,k,n):
 		a.rig.transform=Transform3D(Basis.IDENTITY,pos+Vector3.UP*a.offset)
 		a.hud.hide()
 	id=n
+	grid109=null
+	extra110=null
+	pilot_hint=""
 	prev=0
 	kind=k
 	heist101=preload("res://scripts/heist101.gd").new(n) if k==7 and not a.waves.net.online and not a.street.shared.live else null
@@ -176,6 +189,8 @@ func leave(a):
 	game=null
 	story96=null
 	train=null
+	grid109=null
+	extra110=null
 	heist101=null
 	held=-1
 	active=false
@@ -347,6 +362,11 @@ func award(a):
 		first=not j.has(key)
 		if first: extra93+=120
 	if kind==3 and handoff95: extra93+=25
+	if kind==2 and extra110 and extra110.earned==3:
+		var pilot="pilot110_"+str(id)
+		if not j.has(pilot):
+			j.data.marks[pilot]=true
+			extra93+=75
 	if kind==2 and courier101 and courier101.earned==3:
 		var stamp="courier101_"+str(id)
 		if not j.has(stamp):
@@ -357,6 +377,7 @@ func award(a):
 	best=false
 	if kind in [1,2,4,5,6,7]:
 		var record101="foot101_"+str(id) if kind==7 and heist101 and heist101.circuit else key
+		if kind==7 and heist101 and heist101.special: record101="special110_"+str(id)
 		var score=roundi(time*100)
 		var prev_time=int(j.data.get("time_"+record101,2147483647))
 		best=score<prev_time
@@ -397,6 +418,7 @@ func next(a):
 		if kind==2 and step==1:
 			courier101=preload("res://scripts/courier101.gd").new()
 			courier101.launch(id,pos,goal)
+			if extra110: extra110.launch(a,self)
 		a.sound.ring(2,a.rig.position)
 	elif award(a):
 		active=false
@@ -475,6 +497,10 @@ func tick(a,dt,axis,p,h,g,valid,net):
 	if not active: return
 	if not a.setting("quiet_effects"): marker.halo.rotation.y=time
 	var dist=pos.distance_to(goal)
+	if grid109:
+		if net and net.online: leave(a)
+		else: grid109.tick(a,self,p,hit,dt)
+		return
 	if operation:
 		remaining-=dt
 		if remaining<=0:
@@ -500,7 +526,8 @@ func tick(a,dt,axis,p,h,g,valid,net):
 		return
 	if kind==2 and step==1 and courier101:
 		var progress101=courier101.earned
-		courier101.observe(dt,pos,hit,axis,valid[0] and valid[1])
+		if extra110: pilot_hint=extra110.show(a,self,p,hit,valid[0] and valid[1],dt)
+		else: courier101.observe(dt,pos,hit,axis,valid[0] and valid[1])
 		if progress101<courier101.earned: a.sound.ring(1,pos)
 	if kind==7 and heist101:
 		if net and net.online:
@@ -568,7 +595,7 @@ func tick(a,dt,axis,p,h,g,valid,net):
 	if kind==7 and heist101:
 		desc="%s %dm   %d/%d   %ds   "%[arrow,dist,step+1,count_steps(),maxf(0.,remaining)]+heist101.text(a,8+code)
 	if kind==2 and step==1 and courier101:
-		desc+="\n"+courier101.hint()
+		desc+="\n"+(pilot_hint if extra110 else courier101.hint())
 
 
 # Local action is required at every stop. Only wait for players who opted into this job.

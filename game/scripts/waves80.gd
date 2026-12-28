@@ -4,6 +4,7 @@ const Screen=preload("res://scripts/screen80.gd")
 const Coast=preload("res://scripts/coast.gd")
 const Nav=preload("res://scripts/harbor_map.gd")
 const APPS=["Map|Mapa","Fast travel|Szybka podróż","Missions|Misje","Crew|Ekipa","GPS","Monster Lab","Scanner|Skaner","Secrets|Tajemnice","Challenges|Wyzwania","Settings|Ustawienia","Camera|Aparat","Gallery|Galeria","Wallet|Portfel","Statistics|Statystyki","Flashlight|Latarka","Achievements|Osiągnięcia","Garage|Garaż","Properties|Nieruchomości","Contracts|Kontrakty","Market|Rynek","Radio","Messages|Wiadomości","Calls|Połączenia","Contacts|Kontakty","Events|Wydarzenia","Recovery|Ratunek"]
+const Trial=preload("res://scripts/encounters107.gd")
 const Echo=preload("res://scripts/echo96.gd")
 const ROOT=["Archipelago|Archipelag","New campaign|Nowa kampania","Expeditions|Wyprawy","Workshop|Warsztat","Secrets|Tajemnice","Party games|Gry grupowe","Become the Monster","Scary GTA","Nightwire OS","Midnight|Północ","Expert|Ekspert","Diagnostics|Diagnostyka","Return|Wróć"]
 const WEAR=["Off|Wyłączona","Wrist|Nadgarstek","Always|Zawsze"]
@@ -238,6 +239,23 @@ func fill(a):
 				for e in 3: count+=int(a.journal.has("end97_%d_%d"%[i,e]))
 				rows.append(localize(Echo.TITLES[i])+"  %d/3"%count)
 			rows.append("Last Train|Ostatni pociąg")
+			rows.append("Echo • 6")
+			rows.append("Relay • E1|Sztafeta • E1")
+			rows.append("Pilot • 12")
+		"echo107":
+			for i in 6: rows.append(Trial.Atlas.WORLD[i][int(a.english)])
+		"relay111":
+			for i in 12: rows.append(("✓ " if a.journal.has("relay111_"+Trial.tag(i)) else "")+Trial.tag(i))
+		"pilot110":
+			for i in 12: rows.append(str(i+1)+"   "+localize(preload("res://scripts/pilot110.gd").EXTRA[i%3]))
+		"grid109":
+			for i in 3:
+				var flow=preload("res://scripts/blackout109.gd").new()
+				flow.setup(a.journal,i)
+				rows.append(flow.title(a))
+				var done=int(a.journal.data.get("outcome109_"+str(i),0))
+				if done in range(3,7): rows[-1]+=" ✓ "+localize(flow.FINALE[done-3])
+		"special110": rows=["Convoy|Konwój","Witness|Świadek","Power|Zasilanie"]
 		"diagnostics":
 			rows=[ProjectSettings.get_setting("application/config/version","dev"),"FPS   "+str(Engine.get_frames_per_second()),"RAM   %d MiB"%(OS.get_static_memory_usage()/1048576),"Draw   %d"%RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 			if a.has_method("direct_menu82"):
@@ -266,7 +284,7 @@ func fill(a):
 				if a.journal.has("dye98_"+str(i)): rows.append("★ "+localize(Echo.TITLES[i]))
 		"maps": rows=C.ROOMS.duplicate()
 		"shop": rows=C.MON.duplicate()
-		"city": rows=["Story|Fabuła","Contracts|Kontrakty","Heists|Napady","Garage|Garaż","City life|Życie miasta","Nightwire","Fast travel|Szybka podróż","Cancel job|Przerwij misję","Special operations|Akcje specjalne","Setup|Ustawienia auta"]
+		"city": rows=["Story|Fabuła","Contracts|Kontrakty","Heists|Napady","Garage|Garaż","City life|Życie miasta","Nightwire","Fast travel|Szybka podróż","Cancel job|Przerwij misję","Special operations|Akcje specjalne","Setup|Ustawienia auta","Blackout|Awaria","Raid +|Napad +"]
 		"setup92":
 			rows=["Stock|Fabryczne","City • brakes +14%|Miasto • hamulce +14%","Sprint • speed +4.5%|Sprint • prędkość +4,5%"]
 		"operations":
@@ -391,7 +409,10 @@ func refresh(a):
 	if page=="jobs" and cur in range(60):
 		var script101=preload("res://scripts/courier101.gd")
 		d+="\n◆ "+script101.TASKS[cur/12][script101.Lang.index]+("   ✓" if a.journal.has("courier101_"+str(cur)) else "   +60 XP")
-	if page=="midnight":
+	if page=="relay111":
+		for k in Trial.itinerary(cur): d+="  /  "+Trial.Atlas.WORLD[k][int(a.english)]
+	if page=="echo107": d+="  /  "+localize(Trial.ACTS[cur])
+	if page=="midnight" and cur<4:
 		d+="\n"+localize(["Look at the warden to stop it|Zatrzymaj strażnika wzrokiem","Stand still to hide|Stań bez ruchu, by się ukryć","A on green, once per cycle|A na zielonym raz na cykl","M _ R A  /  59   •   "+str(a.journal.total("train105_"))+"/3"][cur])
 	if page=="expert": d+="\n"+localize("Bonus lock • follow the sequence|Dodatkowy zamek • powtórz sekwencję")
 	if page=="diagnostics" and cur==8: d+="\n"+localize("QuestLoad • open itch.io|QuestLoad • otwórz itch.io" if a.updates99.link else "Signed channel|Podpisany kanał")
@@ -546,7 +567,32 @@ func choose(a):
 				if a.updates99.link: OS.shell_open(a.updates99.link)
 				else: a.updates99.check()
 			fill(a)
-		"midnight": begin(a,11,0) if cur==3 else begin(a,10,cur)
+		"midnight":
+			if cur<3: begin(a,10,cur)
+			elif cur==3: begin(a,11,0)
+			else: go(a,["echo107","relay111","pilot110"][cur-4])
+		"echo107","relay111":
+			if a.zone!=-1 or net.online or a.room.active or a.room.guest or v.land:
+				wait_msg("Station 59 • solo|Stacja 59 • solo")
+				return
+			var index=cur
+			var relay=page=="relay111"
+			close(a)
+			if relay: a.open_echo(Trial.itinerary(index)[0],index)
+			else: a.open_echo(index)
+		"pilot110":
+			begin(a,2,cur)
+			if page=="": v.extra110=preload("res://scripts/pilot110.gd").new()
+		"grid109","special110":
+			if net.online or not a.city or not a.journal.has("lock6") or a.street.shared.live:
+				wait_msg("Solo")
+				return
+			var grid=page=="grid109"
+			var index=cur
+			begin(a,6 if grid else 7,index)
+			if page=="":
+				if grid: v.start_grid(a,index)
+				else: v.heist101.special=true
 		"expert":
 			var index=cur
 			begin(a,1,index)
@@ -576,6 +622,8 @@ func choose(a):
 				4: old(a,"life34")
 				8: go(a,"operations")
 				9: go(a,"setup92")
+				10: go(a,"grid109")
+				11: go(a,"special110")
 				5: old(a,-1)
 				7:
 					if v.in_city(): v.leave(a)

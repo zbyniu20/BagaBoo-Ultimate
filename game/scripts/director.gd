@@ -399,6 +399,15 @@ var device=preload("res://scripts/handset_input.gd").new()
 func toggle_handset():
 	if street and not hunt and panel in ["","handset","phone"]:
 		go("phone" if panel=="" else "")
+var overture
+func open_echo(k,n=-1,index=0):
+	var rules=preload("res://scripts/encounters107.gd")
+	if k not in range(6) or room.active or waves.net.online or room.guest: return
+	enter(rules.ROUTES[k])
+	if not walk or zone!=rules.ROUTES[k]: return
+	overture=rules.new()
+	overture.mount(self,k,n,index)
+
 func enter(id: int, custom := "", resume_run:=false):
 	# A postcard uses channel 37 on the wire, but enters via level 1.
 	if id< -1 or id>56 or id in [37,46,47,48]: return
@@ -407,6 +416,7 @@ func enter(id: int, custom := "", resume_run:=false):
 	blink_ready=false
 	if id>=49 and (room.active or (id==49 and not journal.has("lock6"))): return
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
+	overture=null
 	waves.reset(self)
 	deep52.close(self)
 	relay52.reset()
@@ -474,6 +484,14 @@ func enter(id: int, custom := "", resume_run:=false):
 		deep52.locker.refresh(self)
 		gloves(clampi(int(journal.data.get("gloves",0)),0,7))
 		world.furnish(int(journal.data.get("shelter",0)),journal.total("vault"))
+		if journal.data.has("last_train") or journal.total("relay111_"):
+			var memorial=Label3D.new()
+			world.add_child(memorial)
+			memorial.position=Vector3(1.7,2.4,-3.6)
+			memorial.rotation.y=-.36
+			memorial.pixel_size=.0038
+			memorial.modulate=Color("ffe2af")
+			memorial.text="59   /   "+("MIRA" if int(journal.data.get("last_train",0)) else "—")+"   ◆  "+str(journal.total("relay111_"))+"/12"
 		if journal.has("bike"): add_bike()
 		go("top")
 		return
@@ -2311,6 +2329,9 @@ func redraw():
 		hints=tracking66.text(tracking66.HELP)
 	var lines65:=[top,title,sub,extra,hints]
 	guide65.show(self,lines65,optional65,tip_id65)
+	if overture and panel=="":
+		var stage=overture.tag(overture.code)+"  "+str(overture.leg+1)+"/3" if overture.code>=0 else "59   /   ECHO"
+		lines65=[stage,Atlas.WORLD[overture.world][int(english)],overture.cue(self),"◇ ".repeat(mini(6,overture.faults)),"L / R" if xr else "Q / E"]
 	if road_caption_mode:
 		lines65[3]=waves.readable_lines(lines65[3],hud.labels[3].font_size,hud.SAFE_WIDTH/.00158)
 	hud.show_text(lines65,panel not in ["","round","mirror","court"],panel in ["garage","shop","try_on","checkout","sets","replace","dummy29","exhibit29"],panel=="type")
@@ -2872,6 +2893,7 @@ func _physics_process(dt: float):
 				if zone<54: move_axis=ground_axis(dt,move_axis,palms,tracked)
 				hunt.tick(self,dt,move_axis,palms,grips,tracked)
 				if zone<54 and hunt==active_hunt and panel=="": show_contacts((hunt.shell if city else world).motion,tracked)
+			elif overture: overture.play(self,dt,move_axis,grips,tracked)
 			elif walk: trail_tick(dt,move_axis,palms,grips,tracked)
 			elif city: city_tick(dt,move_axis,accept,palms,tracked)
 	if zone==0 and panel=="":

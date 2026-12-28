@@ -119,6 +119,9 @@ func play(a,v,p,hit,valid,dt,distance):
 	var prompt=text(a,0)
 	var near=distance<4.
 	var ready=near and a.city.foot and valid[0] and valid[1]
+	if special:
+		branch110(a,v,p,hit,dt,ready,distance)
+		return
 	var tint="37eed1"
 	if v.step==0:
 		if ready and hit in [1,2]:
@@ -141,3 +144,49 @@ func play(a,v,p,hit,valid,dt,distance):
 	var local=a.cam.global_basis.inverse()*(v.goal-v.pos)
 	var arrow=("→" if local.x>0 else "←") if absf(local.x)>absf(local.z) else ("↑" if local.z<0 else "↓")
 	v.desc="%s %dm  %d/5  %ds\n%s"%[arrow,distance,v.step+1,v.remaining,prompt]
+
+# Three optional operation rules use the existing safe four-corner route.
+var special=false
+var exposed=0.
+func branch110(a,v,p,hit,dt,ready,distance):
+	var label="Exit car • A|Wysiądź • A"
+	timer+=dt
+	var action=false
+	if v.step==0:
+		if ready and hit&4:
+			circuit=true
+			path=plan(v.goal)
+			v.next(a)
+			return
+	else:
+		match id:
+			0:
+				var tape=[1,2,2,1] if v.step%2 else [2,1,1,2]
+				label=("Convoy • replay|Konwój • odtwórz")
+				var cursor=int(timer/.65)%7
+				if cursor<4: label=a.waves.localize(label)+" "+("L" if tape[cursor]==1 else "R")
+				else: label=a.waves.localize(label)+" ?"
+				if ready and hit:
+					count=count+1 if hit==tape[count] else 0
+					action=count==4
+			1:
+				var result=int(a.journal.data.get("outcome109_1",0))
+				var beam=fmod(timer,3.)<(.45 if result in [5,6] else 1.15 if result==4 else .85)
+				if beam and distance>2. and absf(a.city.speed)>.3: exposed=1.5
+				exposed=maxf(0.,exposed-dt)
+				label="× • stop|× • stój" if beam or exposed else "● • escort A|● • eskorta A"
+				action=not beam and exposed==0 and ready and hit==4
+			2:
+				label="L lift / R fan|L winda / R nawiew"
+				if ready:
+					pressure=clampf(pressure+dt*(float(p==1)-float(p==2))*75.,0.,100.)
+					steady=steady+dt if absf(pressure-20.*v.step)<9. and p==0 else 0.
+					action=steady>=.45
+		if action:
+			count=0
+			v.next(a)
+			return
+	var extra=["  %d/4"%count,"","  %d → %d"%[pressure,20*v.step]][id]
+	var delta=a.cam.global_basis.inverse()*(v.goal-v.pos)
+	var aim=("→" if delta.x>0 else "←") if absf(delta.x)>absf(delta.z) else ("↑" if delta.z<0 else "↓")
+	v.desc=aim+" %dm   %d/5   "%[distance,v.step+1]+a.waves.localize(label)+extra
