@@ -121,14 +121,19 @@ func heist(i):
 		if bad: return false
 	ck(a.city.pos.distance_to(origin)<.02,"closed loop")
 	ck(not v.active and a.journal.has("voy80_7_"+str(i)) and a.city.coins==coins+231,"award")
+	var result=J.new(fn_record).data
+	ck(result.get("time_foot101_"+str(i),0)>0 and result.get("medals_foot101_"+str(i),0)>0,"foot record")
+	ck(not result.has("time_voy80_7_"+str(i)) and not result.has("medals_voy80_7_"+str(i)),"road record untouched")
 	var earned=a.city.coins
 	tap(4)
 	ck(a.city.coins==earned,"no duplicate")
 	return true
 
+var fn_record:String
 func run():
 	a=preload("res://scenes/station.tscn").instantiate()
 	var fn="user://heist101-"+str(randi())+".json"
+	fn_record=fn
 	a.journal=J.new(fn)
 	a.medal=preload("res://scripts/medal.gd").new(fn+".cfg")
 	root.add_child(a)

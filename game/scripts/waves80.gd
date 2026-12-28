@@ -382,9 +382,11 @@ func refresh(a):
 	if activities.has(page):
 		var key="voy80_%d_%d"%[activities[page],cur]
 		if a.journal.data.has("time_"+key):
-			d+="   "+"★".repeat(int(a.journal.data.get("medals_"+key,0)))+"  %.1fs"%(float(a.journal.data["time_"+key])*.01)
+			d+=("  L " if page=="raids" else "   ")+"★".repeat(int(a.journal.data.get("medals_"+key,0)))+"  %.1fs"%(float(a.journal.data["time_"+key])*.01)
 	if page=="home": d+="\n"+localize("Crew  •  "+str(net.roster.size()+1)+"|Ekipa  •  "+str(net.roster.size()+1)) if net.online else "\n"+localize("Solo  •  Station 59|Solo  •  Stacja 59")
 	if page=="root": d+="\n"+localize("V / hold left stick • Nightwire|V / przytrzymaj lewą gałkę • telefon")
+	if page=="raids" and a.journal.data.has("time_foot101_"+str(cur)):
+		d+="\nR "+"★".repeat(int(a.journal.data.get("medals_foot101_"+str(cur),0)))+"  %.1fs"%(float(a.journal.data["time_foot101_"+str(cur)])*.01)
 	if page=="jobs" and cur in range(60):
 		var script101=preload("res://scripts/courier101.gd")
 		d+="\n◆ "+script101.TASKS[cur/12][script101.Lang.index]+("   ✓" if a.journal.has("courier101_"+str(cur)) else "   +60 XP")
@@ -871,7 +873,8 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 	mini_tick(a,dt,valid)
 	if delay<=0:
 		delay=.125
-		hud.position.y=.225 if v.in_city() else -.224
+		var raid101=v.kind==7 and v.active and v.heist101!=null
+		hud.position.y=.146 if raid101 else (.225 if v.in_city() else -.224)
 		var value=localize(v.msg if v.delay>0 else v.desc)
 		if v.land and v.at_sea() and not v.active: value+="   /   "+localize(C.EVENTS[v.event])
 		if gps!=null and not v.active:
@@ -879,7 +882,7 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 			var arrow=("→" if rel.x>0 else "←") if absf(rel.x)>absf(rel.z) else ("↑" if rel.z<0 else "↓")
 			value="GPS   "+arrow+"  %d m"%position(a).distance_to(gps)
 			if position(a).distance_to(gps)<3: gps=null
-		var readable101=v.land!=null and (v.story96!=null or (v.kind==2 and v.active))
+		var readable101=raid101 or (v.land!=null and (v.story96!=null or (v.kind==2 and v.active)))
 		if readable101: caption(a,value)
 		else:
 			if hud.has_meta("last_caption"):

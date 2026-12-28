@@ -15,13 +15,13 @@ Każdy obwód zawiera cztery różne zamki. Poziom trudności rośnie co cztery 
 | 5–8 | 2 | Tarcza, przekazanie, ciśnienie, śluza |
 | 9–12 | 3 | Tarcza, przekazanie, ciśnienie, śluza |
 
-Polecenia obu tras są dostępne po angielsku, polsku, niemiecku, hiszpańsku, francusku, niderlandzku, włosku i portugalsku. Obie gałęzie zapisują dotychczasowy identyfikator napadu, najlepszy czas i medale. Krótszy obwód może poprawić rekord osiągnięty na długiej trasie. Zespoły nadal mają wcześniejsze cele, role i warunek zbiórki. Wejście online przerywa wariant solo i przywraca cel współdzielony dla bieżącego etapu.
+Polecenia obu tras są dostępne po angielsku, polsku, niemiecku, hiszpańsku, francusku, niderlandzku, włosku i portugalsku. Obie gałęzie zapisują wspólny identyfikator ukończenia. Po recenzji rozdzielono rekordy i medale. L zachowuje dotychczasowy wynik przejazdu, R zapisuje osobny wynik na piechotę. Premia za pierwsze ukończenie napadu pozostaje wspólna. Zespoły nadal mają wcześniejsze cele, role i warunek zbiórki. Wejście online przerywa wariant solo i przywraca cel współdzielony dla bieżącego etapu.
 
 ## Weryfikacja
 
 Godot 4.8, izolowana wersja itch, bez grafiki i XR. Test wczytuje scenę miasta na profilu z odblokowanym dostępem, wybiera napad klawiszami menu, parkuje i przechodzi trasę syntetycznymi krokami z ograniczeniem 2,8 m/s. Przesyła maski przycisków do właściwej logiki gry. Nie zmienia pozycji, czasu ani postępu zadań. Przed każdym napadem wczytuje miasto od początku. Śledzenie jest symulowane.
 
-- `tests/heist101.gd` zaliczył 171/171 kontroli, 12 pełnych obwodów R, 48 zamków, 39 140 kroków, 5196 m. Obejmuje błędne ustawienie tarczy, obniżenie ciśnienia, przerwanie śledzenia, zamknięcie pętli, pojedynczą wypłatę i ponowne odczytanie 12 zapisów.
+- `tests/heist101.gd` zaliczył 195/195 kontroli po rozdzieleniu rekordów, 12 pełnych obwodów R, 48 zamków, 39 140 kroków, 5196 m. Obejmuje błędne ustawienie tarczy, obniżenie ciśnienia, przerwanie śledzenia, zamknięcie pętli, pojedynczą wypłatę i ponowne odczytanie 12 zapisów.
 - Istniejący `tests/loops80.gd` zaliczył 652/652, w tym zadania we wszystkich 12 wariantach L i synchronizację próbną. Ten starszy test ustawia gracza w punktach i nie potwierdza pełnego przejazdu drogami ani połączenia dwóch urządzeń.
 
 W przygotowanym projekcie itch użyj poniższych poleceń, gdzie `STAGE` oznacza katalog tymczasowy opisany w `MIDNIGHT101.md`.

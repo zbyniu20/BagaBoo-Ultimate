@@ -350,13 +350,14 @@ func award(a):
 	var reward=(60+kind*18 if first else 10)+bonus+extra93+(85 if remix and not j.has(key) else 0)
 	best=false
 	if kind in [1,2,4,5,6,7]:
+		var record101="foot101_"+str(id) if kind==7 and heist101 and heist101.circuit else key
 		var score=roundi(time*100)
-		var prev_time=int(j.data.get("time_"+key,2147483647))
+		var prev_time=int(j.data.get("time_"+record101,2147483647))
 		best=score<prev_time
-		if best: j.data["time_"+key]=score
+		if best: j.data["time_"+record101]=score
 		if best and not first: reward+=25
 		stars=1+int(time<starting*.72)+int(time<starting*.43)
-		j.data["medals_"+key]=maxi(stars,int(j.data.get("medals_"+key,0)))
+		j.data["medals_"+record101]=maxi(stars,int(j.data.get("medals_"+record101,0)))
 	if in_city(): a.city.coins+=reward
 	j.data.xp=int(j.data.get("xp",0))+reward
 	j.data.marks[key]=true
