@@ -165,7 +165,17 @@ func read(s,id,b,t):
 	if old and old.kind==b[9] and old.id==b[10] and t>old.t:
 		var dt=t-old.t
 		var velocity=(p-old.get("raw89",old.pos))*1000./dt
-		if dt<=325 and velocity.length_squared()<1600:
+		if b[13]:
+			# Foot speed and displacement must agree. A fresh stop, vehicle,
+			# jump or delayed sample invalidates the previous velocity at once.
+			var speed=absf(car.get("speed",0.))
+			var measured=velocity.length()
+			var walking=car.get("foot",false) and old.get("foot",false) and speed>.05 and speed<=2.81
+			var sane_step=dt>=35 and dt<=240 and measured>.05 and measured<=4.2 and p.distance_squared_to(old.pos)<.49
+			if walking and sane_step:
+				lag89[id]=velocity.normalized()*speed
+			else: lag89.erase(id)
+		elif dt<=325 and velocity.length_squared()<1600:
 			lag89[id]=lag89.get(id,velocity).lerp(velocity,.55)
 		else: lag89.erase(id)
 	else: lag89.erase(id)
@@ -180,6 +190,11 @@ func predicted89(id,t):
 	var q=peers[id]
 	var base=q.get("raw89",q.pos)
 	if not lag89.has(id) or local.distance_squared_to(base)<64: return base
+	if zone==36:
+		# Offset the avatar's 16/s smoothing lag for distant walkers only.
+		var age=t-q.t
+		if not q.get("foot",false) or age<0 or age>180: return base
+		return base+(lag89[id]*(minf(age*.001+.045,.10))).limit_length(.28)
 	return base+(lag89[id]*clampf((t-q.t)*.001,0.,.12)).limit_length(1.25)
 func same(v,q):
 	return q.kind==v.kind and (v.kind==0 or q.id==v.id) and q.land==(v.land!=null)

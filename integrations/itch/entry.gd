@@ -451,6 +451,10 @@ func actors82(dt):
 			actor.tag.text=nickname if nickname else "#%d"%id
 			actor.nickname=nickname
 		var peer=waves.net.peers.get(id,{})
+		# At the edge of town float relative equality can leave ~4 mm of
+		# interpolation drift. Finish settling on the actual decoded point.
+		if zone==36 and peer.get("foot",false) and peer.speed==0. and actor.root.position.distance_squared_to(peer.pos)<.0001 and waves.net.local.distance_squared_to(peer.pos)>=64.:
+			actor.root.position=peer.pos
 		people.flex80(actor,peer.get("curls",0),actor.root.global_position.distance_squared_to(cam.global_position) if peer else INF)
 func riding_direct()->bool:
 	return direct.driver92!=0
