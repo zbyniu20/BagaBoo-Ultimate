@@ -605,11 +605,12 @@ func tick(a,dt,axis,p,h,g,valid,net):
 		hold=0.
 		ping=false
 		phase=0
+	var localized=a.waves.localize(action)
 	if role93>=0:
-		action=("Driver • " if role93==0 else "Scout • ")+action.split("|")[0]+"|"+("Kierowca • " if role93==0 else "Zwiad • ")+action.split("|")[1]
+		localized=a.waves.localize("Driver|Kierowca" if role93==0 else "Scout|Zwiad")+" • "+localized
 	var local=a.cam.global_basis.inverse()*(goal-pos)
 	var arrow=("→" if local.x>0 else "←") if absf(local.x)>absf(local.z) else ("↑" if local.z<0 else "↓")
-	desc="%s %dm   %d/%d   %ds   "%[arrow,dist,step+1,count_steps(),maxf(0.,remaining)]+action.split("|")[0 if a.english else 1]
+	desc="%s %dm   %d/%d   %ds   "%[arrow,dist,step+1,count_steps(),maxf(0.,remaining)]+localized
 	if kind==7 and heist101:
 		desc="%s %dm   %d/%d   %ds   "%[arrow,dist,step+1,count_steps(),maxf(0.,remaining)]+heist101.text(a,8+code)
 	if kind==2 and step==1 and courier101:

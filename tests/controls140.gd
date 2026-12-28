@@ -13,7 +13,7 @@ func run():
 			var r=a.instrument
 			if not r: quit(1);return
 			ck(not a.world.monster.visible and not r.reader.visible,"no overlap")
-			for part in r.moving: ck(not part.visible,"uninitialized shape")
+			ck(r.rig150.pair.size()==2 and r.rig150.root.visible and r.rig150.mode=="A","entry wheels")
 			feed(r,0)
 			feed(r,b)
 			feed(r,0)

@@ -87,11 +87,15 @@ func help138(a):
 			if progress: return ("← " if b==1 else "→ ")+localize("Resume|Wznów")+"   %d"%progress
 	return localize("Grip and release|Chwyć i puść")
 
+const Lex165=preload("res://scripts/dictionary165.gd")
 const Cues=preload("res://scripts/cues112.gd")
 const Locale112=preload("res://scripts/locale_book.gd")
 func localize(s):
 	var arr=str(s).split("|")
 	if english and Locale112.index>=2 and Cues.TEXT.has(arr[0]): return Cues.TEXT[arr[0]][Locale112.index-2]
+	if english and Locale112.index>=2:
+		if Lex165.TEXT.has(arr[0]): return Lex165.TEXT[arr[0]][Locale112.index-2]
+		if Locale112.words.has(arr[0]): return Locale112.words[arr[0]]
 	return arr[1] if not english and arr.size()>1 else arr[0]
 func text(s): return localize(s)
 # Break on spaces at the actual font width. No character is dropped. Keep
@@ -283,10 +287,23 @@ func back(a):
 		go(a,s[0],s[1],false)
 func choices(a,list,k):
 	for i in list.size(): rows.append(("✓ " if a.journal.has("voy80_%d_%d"%[k,i]) else "")+"%02d  "%[i+1]+localize(list[i]))
+const HEAD165={
+	"root":"Missions|Misje","signal120":"Signal 59|Sygnał 59","routes":"Expeditions|Wyprawy",
+	"expert":"Expert|Ekspert","midnight":"Midnight|Północ","echo107":"Echo","relay111":"Relay|Sztafeta",
+	"pilot110":"Pilot","grid109":"Blackout|Awaria","special110":"Raid +|Napad +","diagnostics":"Diagnostics|Diagnostyka",
+	"again":"Personal best|Rekord","jobs":"Contracts|Kontrakty","cargo":"Workshop|Warsztat","secrets":"Secrets|Tajemnice",
+	"games":"Party games|Gry grupowe","monster":"Monster|Potwór","maps":"Map|Mapa","shop":"Shop|Sklep",
+	"city":"City life|Życie miasta","operations":"Special operations|Akcje specjalne","story":"Story|Fabuła",
+	"orders":"Contracts|Kontrakty","raids":"Heists|Napady","settings":"Settings|Ustawienia",
+	"cycle":"Challenges|Wyzwania","wallet":"Wallet|Portfel","awards":"Achievements|Osiągnięcia",
+	"events":"Events|Wydarzenia","map":"Map|Mapa","travel":"Fast travel|Szybka podróż",
+	"photo":"Photo|Zdjęcie","recover":"Recovery|Ratunek","setup92":"Setup|Ustawienia auta",
+	"journal":"Story|Fabuła","lab":"Monster Lab","stats":"Statistics|Statystyki","crew":"Crew|Ekipa",
+	"contacts":"Contacts|Kontakty","gallery":"Gallery|Galeria"}
 func fill(a):
 	drop_specimen()
 	rows=[]
-	ui.head="Nightwire   /   3.0"
+	ui.head="Nightwire   /   4.0"
 	match page:
 		"root":
 			rows=ROOT.duplicate()
@@ -302,7 +319,7 @@ func fill(a):
 		"signal120":
 			var rule=preload("res://scripts/signal120.gd")
 			for i in rule.COUNT:
-				var entry=rule.Atlas.PATHS[i][int(a.english)] if rule.available(a.journal,i) else "◇ ?"
+				var entry=localize(rule.Atlas.PATHS[i][int(a.english)]) if rule.available(a.journal,i) else "◇ ?"
 				var marks=int(a.journal.has("signal_end_%d_1"%i))+int(a.journal.has("signal_end_%d_2"%i))
 				rows.append("%02d   "%i+entry+("   ◆".repeat(marks) if marks else ""))
 		"routes": choices(a,C.ROUTES,1)
@@ -419,7 +436,7 @@ func fill(a):
 	rows=rows.map(localize)
 	cur=posmod(cur,rows.size())
 	if page not in ["home","person90"]:
-		ui.head="NW   /   "+localize({"lab":"MONSTER LAB","midnight":"MIDNIGHT|PÓŁNOC","expert":"EXPERT|EKSPERT","diagnostics":"SYSTEM","setup92":"GARAGE|GARAŻ"}.get(page,page.to_upper()))
+		ui.head="NW   /   "+localize(HEAD165.get(page,"Nightwire")).to_upper()
 	refresh(a)
 func known(a,i):
 	if a.city: return i==9 or i>=10 or a.journal.has("ward80_"+str(i))
@@ -478,7 +495,7 @@ func refresh(a):
 		var key="voy80_%d_%d"%[activities[page],cur]
 		if a.journal.data.has("time_"+key):
 			d+=("  L " if page=="raids" else "   ")+"★".repeat(int(a.journal.data.get("medals_"+key,0)))+"  %.1fs"%(float(a.journal.data["time_"+key])*.01)
-	if page=="home": d+="\n"+localize("Crew  •  "+str(net.roster.size()+1)+"|Ekipa  •  "+str(net.roster.size()+1)) if net.online else "\n"+localize("Solo  •  Station 59|Solo  •  Stacja 59")
+	if page=="home": d+="\n"+localize("Crew|Ekipa")+"  •  "+str(net.roster.size()+1) if net.online else "\n"+localize("Solo  •  Station 59|Solo  •  Stacja 59")
 	if page=="home" and cur>=26: d=rows[cur]+"\n"+help138(a)
 	if page=="root": d+="\n"+localize("V / hold left stick • Nightwire|V / przytrzymaj lewą gałkę • telefon")
 	if page=="raids" and a.journal.data.has("time_foot101_"+str(cur)):
@@ -488,7 +505,7 @@ func refresh(a):
 		d+="\n◆ "+script101.TASKS[cur/12][script101.Lang.index]+("   ✓" if a.journal.has("courier101_"+str(cur)) else "   +60 XP")
 	if page=="relay111":
 		d+="   %d/3"%(1+Trial.resume_leg(a.journal,cur))
-		for k in Trial.itinerary(cur): d+="  /  "+Trial.Atlas.WORLD[k][int(a.english)]
+		for k in Trial.itinerary(cur): d+="  /  "+localize(Trial.Atlas.WORLD[k][int(a.english)])
 	if page=="echo107": d+="  /  "+localize(Trial.ACTS[cur])
 	if page=="midnight" and cur<4:
 		d+="\n"+localize(["Look at the warden to stop it|Zatrzymaj strażnika wzrokiem","Stand still to hide|Stań bez ruchu, by się ukryć","A on green, once per cycle|A na zielonym raz na cykl","M _ R A  /  59   •   "+str(a.journal.total("train105_"))+"/3"][cur])

@@ -24,6 +24,9 @@ void vertex(){
 	float edge=1.-abs(n.z);
 	fur_tile=vec2(VERTEX.x+.44*VERTEX.z+.19*VERTEX.y,VERTEX.y-.24*VERTEX.z)*vec2(2.28,1.12);
 	fur_mask=UV.x;
+	// Follow the grain across the shoulder, without expanding the silhouette.
+	fur_tile.x+=.052*NORMAL.y+.027*NORMAL.z;
+	fur_tile.y+=.08*NORMAL.x*NORMAL.z;
 	bounce=.18+.12*max(0.,n.z)+.08*max(0.,n.y);
 	highlight=.41*edge*edge+.09*max(n.y,0.);
 	if(UV.y>=1.22 && UV.y<1.7) highlight+=1.36*pow(max(dot(n,vec3(-.35,.48,.8)),0.),12.);
@@ -33,12 +36,17 @@ void vertex(){
 		// Local head forward is -Z. Limit the pupil to the sclera in both eyes.
 		float phase=mod(TIME+tint.g*3.2+tint.b,4.7);
 		float blink=smoothstep(.0,.083,abs(phase-.11));
+		if (speaking) blink*=.92+.08*sin(TIME*9.);
+		if (part==6) VERTEX.x+=.0024*sin(TIME*2.7+tint.g);
 		if (part==6) {
 			vec3 viewer=normalize(-MODELVIEW_MATRIX[3].xyz)*mat3(MODELVIEW_MATRIX);
 			VERTEX.x+=clamp(viewer.x,-.6,.6)*.015;
 			VERTEX.y+=clamp(viewer.y,-.35,.35)*.012;
 		}
 		VERTEX.y=.026+(VERTEX.y-.026)*(.063+.937*blink);
+	} else if (part==7 && !speaking) {
+		float cheek=smoothstep(.03,.13,abs(VERTEX.x));
+		VERTEX.y+=cheek*(.003+.0015*sin(TIME*1.8+tint.r));
 	} else if (part==7 && speaking) {
 		float lip=1.-smoothstep(.0,.12,abs(VERTEX.x));
 		VERTEX.y-=lip*(.008+.006*sin(TIME*31.));
@@ -56,7 +64,8 @@ void vertex(){
 }
 void fragment(){
 	float hair=texture(fibres,fur_tile).g;
-	vec3 fur_color=COLOR.rgb*(1.+(hair-.5)*.41*fur_mask);
+	vec3 fur_color=COLOR.rgb*(1.+(hair-.5)*.53*fur_mask);
+	fur_color+=vec3(.035,.025,.014)*smoothstep(.59,.86,hair)*fur_mask;
 	ALBEDO=fur_color;
 	EMISSION=fur_color*bounce+vec3(.064,.103,.155)*highlight;
 	if (UV.y>=1.22 && UV.y<1.7) EMISSION+=COLOR.rgb*.27;

@@ -195,6 +195,7 @@ func trail(walk, world: int):
 		walk.basin.gallery.build_entrance(self)
 		preload("res://scripts/landmarks32.gd").new().build(self,walk)
 	Craft.trail(self,walk)
+	preload("res://scripts/skyline165.gd").draw(self,world)
 	if walk.basin:
 		preload("res://scripts/atelier52.gd").portal(self,world,walk.stage_id,-2.36)
 		preload("res://scripts/route64.gd").new(self).post(walk.stage_id)

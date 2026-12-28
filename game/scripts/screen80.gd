@@ -136,12 +136,16 @@ func _draw():
 	box(0,0,640,824,Color("698398"),49)
 	box(4,4,632,816,Color("090e1a"),46)
 	box(13,13,614,798,INK,40)
-	box(246,24,148,25,Color("050912"),15)
+	box(232,24,176,27,Color("050912"),15)
+	for i in 7:
+		var h=[3,6,9,5,8,4,2][i]
+		draw_line(Vector2(293+i*9,37-h),Vector2(293+i*9,37+h),tint,3.)
 	text(Vector2(47,54),time,19)
-	text(Vector2(488,54),("●  %d / 30"%people) if people else "NW   3.0",19,tint)
+	text(Vector2(488,54),("●  %d / 30"%people) if people else "NW   4.0",19,tint)
 	text(Vector2(40,119),head,38,LIGHT,490)
 	text(Vector2(526,112),"%02d"%[choice+1],28,tint)
-	draw_line(Vector2(40,141),Vector2(598,141),Color("3c5066"),2)
+	box(40,139,558,4,Color("3c5066"),2)
+	box(40,139,558.*(choice+1)/maxi(1,items.size()),4,tint,2)
 	if map: atlas()
 	elif photo:
 		draw_texture_rect(photo,Rect2(34,175,572,330),false)
@@ -152,11 +156,17 @@ func _draw():
 			var x=32+292*(i%2)
 			var y=167+88*(i/2)
 			var sel=n==choice
-			box(x,y,282,76,tint if sel else Color("203049"),16)
+			box(x,y+3,282,76,Color("081122"),19)
+			box(x,y,282,76,tint if sel else Color("203049"),19)
+			if not sel:
+				box(x+8,y+12,42,52,Color("132037"),13)
+			else:
+				box(x+268,y+23,4,30,INK,2)
 			var ic=INK if sel else Color(C.TINT[n%12])
 			icon91(Vector2(x+29,y+38),n,ic)
 			text(Vector2(x+56,y+46),items[n],23,INK if sel else LIGHT,216)
 	box(32,626,576,77,Color("172539"),15)
+	box(33,638,4,53,tint,2)
 	text(Vector2(48,660),detail.get_slice("\n",0),22,GOLD,542)
 	text(Vector2(48,688),detail.get_slice("\n",1),19,DIM,542)
 	if items: progress91()

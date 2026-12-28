@@ -13,10 +13,10 @@ const NAMES=[
 # W weights, P pressure, T intercept, R record/echo, C circuit, S settle,
 # G grow, D divide flow, B counter-rotate, V reverse gesture.
 const MAP=[
-	["",""],["",""],["WTP","SDPW"],["RRPT","RTV"],["TCT","VBT"],
+	["",""],["",""],["WTP","SDPW"],["RRPT","RTV"],["TCTG","VBT"],
 	["GCP","DGP"],["GTB","PBT"],["GVRPS","DCS"],["DPS","PRCD"],["GWT","GTGD"],
-	["WWC","CPP"],["BWT","TBB"],["WWT","SCWB"],["GTWS","BPT"],["DSD","CTD"],
-	["CCC","DCCS"],["TPS","BTC"],["SRR","PWRS"],["DPD","PWB"],["CST","DCTP"],
+	["WWC","CPP"],["BWT","TBB"],["WWT","SCWB"],["GTWS","BPT"],["DSD","GCTD"],
+	["CPCG","DCCS"],["TPS","BTC"],["SRR","PWRS"],["DPDB","PWB"],["CST","DCTP"],
 	["TRT","RDT"],["WSBW","TRS"],["VRC","TVT"],["RVC","BVC"],["WBC","RBS"],
 	["DBT","CBTG"],["PDPDPD","DPDPDP"],["BWB","CBR"],["RVT","VVT"],["PST","VTS"],
 	["CWT","CVCT"],["TGC","PGW"],["WTB","WBV"],["DPCVG","PCT"],["VBRP","RVB"],["VBT","RVS"]]

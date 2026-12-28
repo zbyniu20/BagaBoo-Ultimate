@@ -19,6 +19,7 @@ func frame160(operate):
 		g.tick82(.025)
 	await create_timer(.017).timeout
 
+func jobs160(): return [0]
 func run():
 	var a=player(0)
 	var b=player(1)
@@ -33,18 +34,19 @@ func run():
 	if not bad:
 		for g in games: press(g,"move")
 		check(await pump(func():return games.all(func(g):return g.city and g.street.shared.live and (g.street.shared.seq>=6 or g.street.shared.received>=6))),"port")
-	if not bad:
+	for job in jobs160():
+		if bad: break
 		for g in games:
 			g.waves.mount(g)
-			check(g.waves.v.start(g,7,0),"begin")
+			check(g.waves.v.start(g,7,job),"begin")
 		for i in 18: await frame160(false)
 		for i in 350:
 			await frame160(i%8!=0)
 			if games.all(func(g):return not g.waves.v.active): break
 		for g in games:
 			var v=g.waves.v
-			print("RAID160 ",[v.step,v.desc,v.partners,v.joint160])
-			check(g.journal.has("team160_0"),"joint award")
+			print("RAID160 ",[job,v.step,v.desc,v.partners,v.joint160])
+			check(g.journal.has("team160_"+str(job)) and v.joint160==31,"joint award")
 	for g in games:
 		g.leave82()
 		for node in g.find_children("*","",true,false):

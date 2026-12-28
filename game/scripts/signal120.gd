@@ -23,7 +23,7 @@ func resume_score(j):
 	step=score.stage
 	value=score.dial()
 
-var moving=[]
+
 var rig150=preload("res://scripts/apparatus150.gd").new()
 var hunter=preload("res://scripts/stalker130.gd").new()
 const Grip=preload("res://scripts/grip136.gd")
@@ -193,14 +193,19 @@ func show(a):
 		return
 	reader.text="%02d   /   %02d"%[id,step+1]
 
+func threat165(a):
+	var name=a.waves.localize(hunter.TITLE[hunter.species])
+	if not hunter.active(): return "◇  "+name
+	return "!  "+name+"  %.1f  "%hunter.timer+a.waves.localize("Release / hold|Puść / trzymaj")+(" →" if hunter.side==1 else " ←")
+
 func lines(a):
 	if hunter.active():
-		return [hunter.symbols(),hunter.notice(a.english),"○    /    "+("E →" if hunter.side==1 else "Q ←") if not a.xr else "○   /   "+("→" if hunter.side==1 else "←"),"",""]
+		return [hunter.symbols(),threat165(a),"○    /    "+("E →" if hunter.side==1 else "Q ←") if not a.xr else "○   /   "+("→" if hunter.side==1 else "←"),"",""]
 	if demo and not branch:
 		return ["SIGNAL  /  %02d"%id,a.waves.localize("Grip and release|Chwyć i puść"),["←  Q","○","E  →","○"][int(age/.8)%4],"",""]
-	var caption="TUNE • Cut the line / divert" if a.english else "STROJENIE • Odetnij / zwab"
+	var caption=a.waves.localize("Cut / divert|Odetnij / zwab")
 	if id>1:
-		caption=Score.NAMES[id].split("|")[int(not lang)]
+		caption=a.waves.localize(Score.NAMES[id])
 		if score: caption+="   %d/%d"%[mini(step+1,score.pattern.length()),score.pattern.length()]
 		else: caption+= "   ◈ / ◇"
 	var action="Q  ←     →  E" if not a.xr else "L  ←     →  R"
@@ -210,8 +215,12 @@ func lines(a):
 			"B","A","T": action="← L    R →"
 			_: action="L ↘    R ↙"
 	var head="SIGNAL  /  %02d"%id
-	if hunter.state==hunter.SUSPECT: head=hunter.notice(a.english)
-	return [head,Atlas.PATHS[id][int(a.english)],caption,hint(),action+"    ◇ "+str(errors)]
+	if hunter.state==hunter.SUSPECT: head=threat165(a)
+	var message=hint()
+	if score and not score.dead:
+		var verb=Score.ACTION[score.kind()]
+		message=a.waves.localize(verb)+message.trim_prefix(verb.split("|")[int(not lang)])
+	return [head,a.waves.localize(Atlas.PATHS[id][int(a.english)]),caption,message,action+"    ◇ "+str(errors)]
 
 func play(a,dt,axis,palms,grips,tracked,accept):
 	var p=0

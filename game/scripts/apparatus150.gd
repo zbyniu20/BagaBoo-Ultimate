@@ -3,7 +3,6 @@ extends RefCounted
 var root
 var pair=[]
 var mode=""
-var base=[]
 var held=[false,false]
 const METAL="4e6981"
 const IVORY="ffedbd"
