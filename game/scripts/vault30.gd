@@ -4,7 +4,7 @@ extends RefCounted
 # Only this allowlist crosses devices. No account, consent or network settings.
 const Journal=preload("res://scripts/journal.gd")
 const FIELDS:=[
-	"last_train","signals52","cargo52","tool52","look52_0","look52_1","look52_2","look52_3","look52_4","look52_5",
+	"signal120","last_train","signals52","cargo52","tool52","look52_0","look52_1","look52_2","look52_3","look52_4","look52_5",
 	"schema","seed","marks","best","home","pet","equipped","badges","hat","xp","shelter",
 	"routes31","style28","locker28","garage","story","last_trail","gloves","cycles","checkpoint",
 	"kit","draft","training28","course_active28","no_tips28","guided_pad","brass","duty",

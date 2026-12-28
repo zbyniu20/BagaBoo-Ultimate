@@ -83,6 +83,7 @@ static func decode(raw:String)->Dictionary:
 			if typeof(value) not in [TYPE_FLOAT,TYPE_INT] or not is_finite(value) or value<0 or value>(1073741823 if i==0 else 100000000): return {}
 	if typeof(parsed.get("story",0)) not in [TYPE_FLOAT,TYPE_INT]: parsed.erase("story")
 	for k in parsed:
+		if k=="signal120" and (typeof(parsed[k]) not in [TYPE_INT,TYPE_FLOAT] or parsed[k]!=floor(parsed[k]) or parsed[k]<0 or parsed[k]>=72): return {}
 		if k.begins_with("baton111_") and (typeof(parsed[k]) not in [TYPE_FLOAT,TYPE_INT] or (parsed[k]!=1 and parsed[k]!=2)): return {}
 		if k in ["last_train","grid109_0","grid109_1","grid109_2","outcome109_0","outcome109_1","outcome109_2"]:
 			if typeof(parsed[k]) not in [TYPE_INT,TYPE_FLOAT] or parsed[k]!=floor(parsed[k]): return {}

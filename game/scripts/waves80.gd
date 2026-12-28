@@ -6,7 +6,7 @@ const Nav=preload("res://scripts/harbor_map.gd")
 const APPS=["Map|Mapa","Fast travel|Szybka podróż","Missions|Misje","Crew|Ekipa","GPS","Monster Lab","Scanner|Skaner","Secrets|Tajemnice","Challenges|Wyzwania","Settings|Ustawienia","Camera|Aparat","Gallery|Galeria","Wallet|Portfel","Statistics|Statystyki","Flashlight|Latarka","Achievements|Osiągnięcia","Garage|Garaż","Properties|Nieruchomości","Contracts|Kontrakty","Market|Rynek","Radio","Messages|Wiadomości","Calls|Połączenia","Contacts|Kontakty","Events|Wydarzenia","Recovery|Ratunek"]
 const Trial=preload("res://scripts/encounters107.gd")
 const Echo=preload("res://scripts/echo96.gd")
-const ROOT=["Archipelago|Archipelag","New campaign|Nowa kampania","Expeditions|Wyprawy","Workshop|Warsztat","Secrets|Tajemnice","Party games|Gry grupowe","Become the Monster","Scary GTA","Nightwire OS","Midnight|Północ","Expert|Ekspert","Diagnostics|Diagnostyka","Return|Wróć"]
+const ROOT=["Archipelago|Archipelag","New campaign|Nowa kampania","Expeditions|Wyprawy","Workshop|Warsztat","Secrets|Tajemnice","Party games|Gry grupowe","Become the Monster","Scary GTA","Nightwire OS","Midnight|Północ","Expert|Ekspert","Diagnostics|Diagnostyka","Signal 59|Sygnał 59","Return|Wróć"]
 const WEAR=["Off|Wyłączona","Wrist|Nadgarstek","Always|Zawsze"]
 var v=preload("res://scripts/voyage80.gd").new()
 var net=preload("res://scripts/mesh80.gd").new()
@@ -83,6 +83,34 @@ static func readable_lines(value:String,size:int,max_pixels:float)->String:
 		result.append(row)
 	return "\n".join(result)
 
+# Timing labels change every tenth of a second. Cache line breaks and size,
+# never the values. The bundled fallback uses tabular decimal figures.
+var layouts117={}
+func layout117(value:String,size:int,pixels:float):
+	var pattern=""
+	var digits=""
+	for c in value:
+		if c>="0" and c<="9":
+			pattern+="8"
+			digits+=c
+		else: pattern+=c
+	var key=str(size)+"|"+pattern
+	if not layouts117.has(key):
+		if layouts117.size()>=96: layouts117.clear()
+		var wrapped=readable_lines(pattern,size,1.08/pixels)
+		var font=ThemeDB.fallback_font
+		var span=font.get_multiline_string_size(wrapped,HORIZONTAL_ALIGNMENT_LEFT,-1,size)
+		layouts117[key]=[wrapped,span]
+	var row=layouts117[key]
+	var out=""
+	var j=0
+	for c in row[0]:
+		if c=="8":
+			out+=digits[j]
+			j+=1
+		else: out+=c
+	return [out,row[1]]
+
 func caption(a,value:String):
 	var large:bool=a.setting("large_captions101")
 	if hud.has_meta("last_caption") and hud.get_meta("last_caption")==value and hud.get_meta("large",false)==large: return
@@ -90,9 +118,9 @@ func caption(a,value:String):
 	hud.set_meta("large",large)
 	hud.font_size=52 if large else 44
 	hud.pixel_size=.00084 if large else .00077
-	hud.text=readable_lines(value,hud.font_size,1.08/hud.pixel_size)
-	var font:=ThemeDB.fallback_font
-	var span:=font.get_multiline_string_size(hud.text,HORIZONTAL_ALIGNMENT_LEFT,-1,hud.font_size)
+	var layout=layout117(value,hud.font_size,hud.pixel_size)
+	hud.text=layout[0]
+	var span:Vector2=layout[1]
 	hud.pixel_size=minf(hud.pixel_size,1.08/maxf(1.,span.x))
 	caption_back.mesh.size=span*hud.pixel_size+Vector2(.046,.026)
 
@@ -233,6 +261,12 @@ func fill(a):
 			rows=ROOT.duplicate()
 			if v.land: rows[-1]="Exit to station|Wyjdź na stację"
 		"home": rows=APPS.duplicate()
+		"signal120":
+			var rule=preload("res://scripts/signal120.gd")
+			for i in rule.COUNT:
+				var entry=rule.Atlas.PATHS[i][int(a.english)] if rule.available(a.journal,i) else "◇ ?"
+				var marks=int(a.journal.has("signal_end_%d_1"%i))+int(a.journal.has("signal_end_%d_2"%i))
+				rows.append("%02d   "%i+entry+("   ◆".repeat(marks) if marks else ""))
 		"routes": choices(a,C.ROUTES,1)
 		"expert":
 			for i in 36: rows.append(("★ " if a.journal.has("expert94_"+str(i)) else "")+localize(C.ROUTES[i]))
@@ -531,11 +565,22 @@ func choose(a):
 				9: go(a,"midnight")
 				10: go(a,"expert")
 				11: go(a,"diagnostics")
-				12:
+				12: go(a,"signal120")
+				13:
 					close(a)
 					if v.land:
 						v.leave(a)
 						if not net.online: a.go("top")
+		"signal120":
+			var k=cur
+			if a.zone!=-1 or a.room.active or a.room.guest or net.online or v.land:
+				wait_msg("Station 59 • solo|Stacja 59 • solo")
+				return
+			if not preload("res://scripts/signal120.gd").available(a.journal,k):
+				wait_msg("◇ ?")
+				return
+			close(a)
+			a.start_signal(k)
 		"home":
 			match cur:
 				0,1,2,3,4,5,7,8,9,10,11,12,13,15,18,21,23,24,25:

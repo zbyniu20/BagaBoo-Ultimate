@@ -1,0 +1,172 @@
+extends RefCounted
+
+const Atlas=preload("res://scripts/atlas.gd")
+const Contact=preload("res://scripts/contact118.gd")
+const COUNT=2
+var tools=[Contact.new(),Contact.new()]
+var id=1
+var branch=0
+var step=0
+var errors=0
+var age=0.
+var still=0.
+var last=7
+var value=0.
+var heading=0.
+var solved=false
+var armed=false
+var rack
+var reader
+var lever
+var lamps=[]
+var tabs=[]
+var guard
+var logbook=[]
+var capture=false
+var ticks=0
+var waiting=0.
+var bad_flash=0.
+var seed_id=0
+var lockout=false
+
+static func available(j,k):
+	return k>=0 and k<COUNT and (k<30 or j.has("lock"+str(k-30)))
+
+func mount(a,k):
+	id=k
+	seed_id=int(a.journal.data.seed)%997+k
+	rack=Node3D.new()
+	a.world.add_child(rack)
+	rack.position=Vector3(0,1.18,-.93)
+	var ink=a.island
+	var frame=Node3D.new()
+	rack.add_child(frame)
+	ink.shape(frame,Vector3.ZERO,Vector3(1.34,.46,.115),"101b32")
+	ink.shape(frame,Vector3(0,.238,0),Vector3(1.37,.028,.154),"f4b65d")
+	for side in [-1,1]:
+		ink.shape(frame,Vector3(side*.56,-.58,0),Vector3(.048,1.13,.09),"354665")
+		ink.shape(frame,Vector3(side*.65,0,.068),Vector3(.024,.44,.03),"a6e2fc")
+		var tab=ink.shape(rack,Vector3(side*.23,-.14,.18),Vector3(.24,.11,.14),"37eed1" if side<0 else "ffbf57")
+		tabs.append(tab)
+	for i in 7:
+		var x=(i-3)*.153
+		lamps.append(ink.shape(rack,Vector3(x,.08,.066),Vector3(.124,.052,.022),"3a5068"))
+		for j in 3:
+			ink.shape(frame,Vector3(x+(j-1)*.042,.157,.064),Vector3(.009,.025 if j!=1 else .054,.012),"bad7ee")
+	ink.combine(frame,"signal120")
+	lever=Node3D.new()
+	rack.add_child(lever)
+	lever.position=Vector3(0,.22,0)
+	ink.shape(lever,Vector3.UP*.15,Vector3(.022,.31,.025),"bdd5f7")
+	for s in [-1,1]:
+		ink.shape(lever,Vector3(.085*s,.31,0),Vector3(.24,.02,.025),"ffbf57").rotation.z=.62*s
+	reader=Label3D.new()
+	rack.add_child(reader)
+	reader.position=Vector3(0,-.014,.078)
+	reader.font_size=42
+	reader.pixel_size=.00124
+	reader.modulate=Color("f1e7c2")
+	reader.outline_size=5
+	guard=Node3D.new()
+	rack.add_child(guard)
+	guard.position=Vector3(-1.3,-1.18,-3.6)
+	ink.shape(guard,Vector3.UP*.88,Vector3(.68,1.8,.72),"131025","roof")
+	ink.shape(guard,Vector3.UP*1.71,Vector3(.42,.54,.42),"17172c","gem")
+	for s in [-1,1]: ink.shape(guard,Vector3(s*.091,1.74,.204),Vector3(.07,.025,.045),"ff6162")
+	guard.hide()
+
+func hint():
+	if not branch: return "←   /   →"
+	if step==0: return "◀  %d  ▶     →    %d"%[int(value),-2 if branch==1 else 2]
+	if step==1: return "×   "+("→" if branch==1 else "←")
+	return "●   "+("←" if branch==1 else "→")
+
+func fail():
+	errors+=1
+	bad_flash=.7
+	still=0.
+	step=0
+	value=0.
+	waiting=0.
+
+func run_rule(dt,p,hit,x):
+	if step==0:
+		if hit:
+			value+=1 if hit==2 else -1
+			if absf(value)>3: fail()
+			elif value==(-2 if branch==1 else 2): step=1
+	elif step==1:
+		if hit==3-branch:
+			step=2
+			waiting=0.
+		elif hit: fail()
+	else:
+		waiting+=dt
+		if hit==branch: solved=true
+		elif hit or waiting>3.+minf(errors,3): fail()
+
+func simulate(dt,p,x=0.):
+	if solved or dt<=0 or dt>.1: return
+	ticks+=1
+	age+=dt
+	still+=dt
+	bad_flash=maxf(0,bad_flash-dt)
+	var hit=p&~last
+	last=p
+	if capture: logbook.append([ticks,p,x,step,errors,branch])
+	if p==0: armed=true
+	if not armed: return
+	if hit: still=0.
+	if not branch:
+		if hit in [1,2]: branch=hit
+		return
+	run_rule(dt,p,hit,x)
+
+func show(a):
+	var tint="37eed1" if branch==1 else "ffbf57"
+	lever.rotation.z=clampf(-value*.26,-1.,1.)
+	for i in 7:
+		lamps[i].material_override=a.island.paint("ff6162" if bad_flash>0 else (tint if i==3+roundi(value) else "3a5068"))
+	for i in 2:
+		tabs[i].position.z=.14 if last&(1<<i) else .18
+	guard.visible=step>0
+	guard.position.x=(1 if branch==1 else -1)*(1.2 if step==1 else 2.4)
+	reader.text=hint()
+
+func lines(a):
+	var caption="TUNE • Cut the line / divert" if a.english else "STROJENIE • Odetnij / zwab"
+	var action="Q  ←     →  E" if not a.xr else "L  ←     →  R"
+	return ["SIGNAL  /  %02d"%id,Atlas.PATHS[id][int(a.english)],caption,hint(),action+"    ◇ "+str(errors)]
+
+func play(a,dt,axis,palms,grips,tracked,accept):
+	var p=0
+	if not a.xr: p=int(Input.is_key_pressed(KEY_Q))+2*int(Input.is_key_pressed(KEY_E))
+	else:
+		for i in 2:
+			var point=a.rig.global_transform*(palms[i]-Vector3.UP*a.offset)
+			var local=rack.to_local(point)
+			var state=tools[i].sample(local,grips[i],tracked[i],tabs[i].position,false,.36 if a.setting("short_reach") else .26)
+			if tools[i].held: p|=1<<i
+	# A and left/right also work with one controller. A alone chooses right.
+	if accept: p=1 if axis.x<-.2 else 2
+	var prev=step
+	simulate(dt,p,axis.x)
+	if prev!=step: a.sound.ring(step%4,rack.global_position)
+	show(a)
+	if solved: finish(a)
+
+func finish(a):
+	var j=a.journal
+	var old=j.snapshot()
+	j.data["signal120"]=id*2+branch-1
+	if not j.commit(old):
+		a.notice("Błąd zapisu","Save failed")
+		solved=false
+		return
+	a.route120=branch
+	a.walk.resumed=true
+	if branch==1: a.walk.shield=10.
+	else: a.walk.decoy=12.
+	rack.queue_free()
+	a.instrument=null
+	a.release_hands()

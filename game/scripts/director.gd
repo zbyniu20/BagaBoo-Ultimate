@@ -399,6 +399,17 @@ var device=preload("res://scripts/handset_input.gd").new()
 func toggle_handset():
 	if street and not hunt and panel in ["","handset","phone"]:
 		go("phone" if panel=="" else "")
+var instrument
+var route120=0
+func start_signal(k):
+	var rules=preload("res://scripts/signal120.gd")
+	if zone!=-1 or room.active or room.guest or waves.net.online or not rules.available(journal,k): return
+	enter(k)
+	if k==0 or zone!=k or not walk: return
+	instrument=rules.new()
+	instrument.mount(self,k)
+	redraw()
+
 var overture
 func open_echo(k,n=-1,index=0):
 	var rules=preload("res://scripts/encounters107.gd")
@@ -416,6 +427,8 @@ func enter(id: int, custom := "", resume_run:=false):
 	blink_ready=false
 	if id>=49 and (room.active or (id==49 and not journal.has("lock6"))): return
 	if id>=30 and id<=36 and not journal.has("lock"+str(id-30)): return
+	instrument=null
+	route120=0
 	overture=null
 	waves.reset(self)
 	deep52.close(self)
@@ -492,6 +505,14 @@ func enter(id: int, custom := "", resume_run:=false):
 			memorial.pixel_size=.0038
 			memorial.modulate=Color("ffe2af")
 			memorial.text="59   /   "+("MIRA" if int(journal.data.get("last_train",0)) else "—")+"   ◆  "+str(journal.total("relay111_"))+"/12"
+		if journal.data.has("signal120"):
+			var rx=Label3D.new()
+			world.add_child(rx)
+			rx.position=Vector3(-1.62,2.1,-3.6)
+			rx.rotation.y=.3
+			rx.pixel_size=.003
+			var dial=int(journal.data.signal120)
+			rx.text="59  •  %02d    "%(dial/2)+("←  ◈" if dial%2==0 else "◈  →")
 		if journal.has("bike"): add_bike()
 		go("top")
 		return
@@ -2329,6 +2350,7 @@ func redraw():
 		hints=tracking66.text(tracking66.HELP)
 	var lines65:=[top,title,sub,extra,hints]
 	guide65.show(self,lines65,optional65,tip_id65)
+	if instrument and panel=="" and not room.can_answer(): lines65=instrument.lines(self)
 	if overture and panel=="":
 		var stage=overture.tag(overture.code)+"  "+str(overture.leg+1)+"/3" if overture.code>=0 else "59   /   ECHO"
 		lines65=[stage,Atlas.WORLD[overture.world][int(english)],overture.cue(self),"◇ ".repeat(mini(6,overture.faults)),"L / R" if xr else "Q / E"]
@@ -2409,7 +2431,7 @@ func _unhandled_key_input(e: InputEvent):
 	elif walk:
 		if e.keycode==KEY_LEFT: turn(1)
 		elif e.keycode==KEY_RIGHT: turn(-1)
-		elif e.keycode==KEY_SPACE: decoy()
+		elif e.keycode==KEY_SPACE and not instrument: decoy()
 	redraw()
 
 func visit():
@@ -2759,7 +2781,7 @@ func _physics_process(dt: float):
 				if hunt: hunt.action(self)
 				else: street.use(self)
 			elif accept and zone in [42,43,49,50,51,52,53,54,55,56]: hunt.action(self)
-			elif accept and walk: decoy()
+			elif accept and walk and not instrument: decoy()
 			elif accept and zone==-1: visit()
 		down = current
 		if closing and panel=="": reset_down=current
@@ -2834,6 +2856,7 @@ func _physics_process(dt: float):
 		else: super._physics_process(dt)
 		if game.phase==Rules.Phase.WON:
 			if not game.misses and game.loops<=1: journal.mark(Reels.key(0))
+			journal.data.marks["signal_end_0_"+str(1 if game.misses==0 else 2)]=true
 			if journal.mark("level0"):
 				equip(1)
 				journal.data.equipped=1
@@ -2893,10 +2916,12 @@ func _physics_process(dt: float):
 				if zone<54: move_axis=ground_axis(dt,move_axis,palms,tracked)
 				hunt.tick(self,dt,move_axis,palms,grips,tracked)
 				if zone<54 and hunt==active_hunt and panel=="": show_contacts((hunt.shell if city else world).motion,tracked)
+			elif instrument: instrument.play(self,dt,move_axis,palms,grips,tracked,accept)
 			elif overture: overture.play(self,dt,move_axis,grips,tracked)
 			elif walk: trail_tick(dt,move_axis,palms,grips,tracked)
 			elif city: city_tick(dt,move_axis,accept,palms,tracked)
 	if zone==0 and panel=="":
+		bell_demo(dt)
 		hint.visible=not guided_pad
 		status.visible=hint.visible
 	relay52.tick(self,dt)
@@ -3081,6 +3106,7 @@ func trail_tick(dt: float, axis: Vector2, hands_in: Array, grips: Array, tracked
 		"win":
 			sound.ambience(-1)
 			if walk.replay and offline_run and not room.guest: journal.data.erase("checkpoint")
+			if route120: journal.data.marks["signal_end_%d_%d"%[zone,route120]]=true
 			last_result=journal.complete(0,current_id,walk.time,walk.falls==0,walk.found,not walk.resumed)
 			prize = "%.2f s    +%d XP   +%d ★"%[walk.time,last_result[0],last_result[1]]+("   ◆" if walk.found else "")+("   ↑" if last_result[2] else "")
 			sound.ring(3,rig.position)
@@ -3272,3 +3298,26 @@ func reward_port(id:int):
 	if id==10: journal.mark("heist")
 	if id==14: journal.mark("fog_vault")
 	if id in [11,12,13]: journal.mark("midnight"+str(id))
+
+var demo_idle=0.
+var demo_stage=-1
+var demo_hand
+var ticket120
+func bell_demo(dt):
+	if demo_hand==null:
+		demo_hand=island.shape(island,Vector3.ZERO,Vector3(.13,.08,.18),"37eed1","gem")
+		ticket120=Label3D.new()
+		island.add_child(ticket120)
+		ticket120.pixel_size=.0025
+		ticket120.position=Vector3(0,1.91,-4.6)
+		ticket120.text="59   ◇   M _ R A"
+	if demo_stage!=game.phase:
+		demo_idle=0.
+		demo_stage=game.phase
+	demo_idle+=dt
+	ticket120.visible=game.phase==Rules.Phase.BRIDGE
+	demo_hand.visible=not paused and game.phase<Rules.Phase.BRIDGE and (demo_idle>5 or game.misses>0) and not journal.data.get("no_tips28",false)
+	if demo_hand.visible:
+		var rise=.28
+		if demo_idle>12 or game.misses>=2: rise=.15+.15*cos(demo_idle*TAU/Rules.BEAT)
+		demo_hand.position=(Rules.LEFT if game.phase==Rules.Phase.RECORD else Rules.RIGHT)+Vector3.UP*rise
