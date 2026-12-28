@@ -2,7 +2,27 @@ extends RefCounted
 
 const Atlas=preload("res://scripts/atlas.gd")
 const Contact=preload("res://scripts/contact118.gd")
-const COUNT=2
+const COUNT=36
+const Score=preload("res://scripts/score125.gd")
+var score
+var saved=0
+var practice=false
+var lang=true
+
+func checkpoint(j):
+	if not score or score.dead or score.stage<=saved: return
+	var old=j.snapshot()
+	j.data["relay125_%d_%d"%[id,branch]]=score.stage
+	if j.commit(old): saved=score.stage
+
+func resume_score(j):
+	saved=int(j.data.get("relay125_%d_%d"%[id,branch],0))
+	score.setup(id,branch,seed_id,saved)
+	score.practice=practice
+	step=score.stage
+	value=score.dial()
+
+var moving=[]
 var tools=[Contact.new(),Contact.new()]
 var id=1
 var branch=0
@@ -34,6 +54,8 @@ static func available(j,k):
 
 func mount(a,k):
 	id=k
+	lang=a.english
+	practice=a.setting("short_reach")
 	seed_id=int(a.journal.data.seed)%997+k
 	rack=Node3D.new()
 	a.world.add_child(rack)
@@ -74,9 +96,47 @@ func mount(a,k):
 	ink.shape(guard,Vector3.UP*1.71,Vector3(.42,.54,.42),"17172c","gem")
 	for s in [-1,1]: ink.shape(guard,Vector3(s*.091,1.74,.204),Vector3(.07,.025,.045),"ff6162")
 	guard.hide()
+	if id>1:
+		for i in 4:
+			moving.append(ink.shape(rack,Vector3.ZERO,Vector3.ONE,["eab064","82dcd9","e9e9fc","fa958c"][i],"gem" if i==3 else "box"))
+
+func model():
+	if not score or score.dead: return
+	var op=score.kind()
+	for i in moving.size():
+		var m=moving[i]
+		var sign_x=-1 if i%2==0 else 1
+		m.visible=i<2
+		m.rotation=Vector3.ZERO
+		m.position=Vector3(.32*sign_x,.35,.01)
+		m.scale=Vector3(.12,.12,.1)
+		match op:
+			"W","D":
+				var level=value if op=="W" else score.count+value
+				if i==1: level=-value if op=="W" else score.count-value
+				m.position.y+=level*.035
+				if op=="D": m.scale.y=.12+level*.07
+			"B":
+				m.rotation.z=sign_x*value*age
+				m.scale.x=.32
+			"S","T","R","V":
+				m.position.x=sign_x*.28+value*.055
+				m.rotation.z=value*.17*sign_x
+			"C":
+				m.scale.x=.25
+				m.rotation.z=.7*sign_x if int(value)&(1<<i) else 0.
+			"P":
+				m.scale.y=.05+score.fill*.29
+				m.position.y=.26+m.scale.y/2
+			"G":
+				m.visible=i<=score.count
+				m.position=Vector3(sign_x*(.3+.045*i),.29+i*.069,0)
+				m.rotation.z=-sign_x*.58
+				m.scale=Vector3(.056,.146,.05)
 
 func hint():
 	if not branch: return "←   /   →"
+	if score and not solved and not score.dead: return score.text(lang)
 	if step==0: return "◀  %d  ▶     →    %d"%[int(value),-2 if branch==1 else 2]
 	if step==1: return "×   "+("→" if branch==1 else "←")
 	return "●   "+("←" if branch==1 else "→")
@@ -118,11 +178,26 @@ func simulate(dt,p,x=0.):
 	if not armed: return
 	if hit: still=0.
 	if not branch:
-		if hit in [1,2]: branch=hit
+		if hit in [1,2]:
+			branch=hit
+			if id>1:
+				score=Score.new()
+				score.setup(id,branch,seed_id)
+				score.practice=practice
+		return
+	if score:
+		var change=score.tick(dt,p,hit)
+		if change<0:
+			errors+=1
+			bad_flash=.7
+		step=score.stage
+		solved=change==2
+		value=score.dial()
 		return
 	run_rule(dt,p,hit,x)
 
 func show(a):
+	model()
 	var tint="37eed1" if branch==1 else "ffbf57"
 	lever.rotation.z=clampf(-value*.26,-1.,1.)
 	for i in 7:
@@ -132,9 +207,14 @@ func show(a):
 	guard.visible=step>0
 	guard.position.x=(1 if branch==1 else -1)*(1.2 if step==1 else 2.4)
 	reader.text=hint()
+	reader.pixel_size=minf(.00124,.036/maxi(1,reader.text.length()))
 
 func lines(a):
 	var caption="TUNE • Cut the line / divert" if a.english else "STROJENIE • Odetnij / zwab"
+	if id>1:
+		caption=Score.NAMES[id].split("|")[int(not lang)]
+		if score: caption+="   %d/%d"%[mini(step+1,score.pattern.length()),score.pattern.length()]
+		else: caption+= "   ◈ / ◇"
 	var action="Q  ←     →  E" if not a.xr else "L  ←     →  R"
 	return ["SIGNAL  /  %02d"%id,Atlas.PATHS[id][int(a.english)],caption,hint(),action+"    ◇ "+str(errors)]
 
@@ -150,7 +230,10 @@ func play(a,dt,axis,palms,grips,tracked,accept):
 	# A and left/right also work with one controller. A alone chooses right.
 	if accept: p=1 if axis.x<-.2 else 2
 	var prev=step
+	var before=branch
 	simulate(dt,p,axis.x)
+	if score and before==0: resume_score(a.journal)
+	if score and prev!=step: checkpoint(a.journal)
 	if prev!=step: a.sound.ring(step%4,rack.global_position)
 	show(a)
 	if solved: finish(a)
@@ -158,10 +241,12 @@ func play(a,dt,axis,palms,grips,tracked,accept):
 func finish(a):
 	var j=a.journal
 	var old=j.snapshot()
+	j.data.erase("relay125_%d_%d"%[id,branch])
 	j.data["signal120"]=id*2+branch-1
 	if not j.commit(old):
 		a.notice("Błąd zapisu","Save failed")
 		solved=false
+		if score: resume_score(j)
 		return
 	a.route120=branch
 	a.walk.resumed=true
