@@ -43,6 +43,7 @@ var charge=0.
 var pylon
 var yaw=0.
 var game
+var train
 var story96
 var expert=false
 var handoff95=false
@@ -93,7 +94,7 @@ func start(a,k,n):
 		a.env.fog_density=.009
 		a.cam.far=340.
 		land=Land.new()
-		land.build(a,n+12 if k==10 else (n%12 if k>=8 else -1))
+		land.build(a,14 if k==11 else n+12 if k==10 else (n%12 if k>=8 else -1))
 		marker=land
 		pos=C.centre(n%12) if k<8 else Vector3(0,0,12)
 		yaw=0.
@@ -130,6 +131,10 @@ func start(a,k,n):
 	custom=false
 	active=k!=0
 	expert=false
+	if k==11:
+		train=preload("res://scripts/last_train.gd").new()
+		train.setup(a,self)
+		return true
 	if k==10:
 		remaining=180.
 		starting=remaining
@@ -170,6 +175,7 @@ func leave(a):
 	orb=null
 	game=null
 	story96=null
+	train=null
 	heist101=null
 	held=-1
 	active=false
@@ -415,6 +421,10 @@ func tick(a,dt,axis,p,h,g,valid,net):
 	var hit=p&~prev
 	prev=p
 	if not land and not in_city(): return
+	if train:
+		if net and net.online: show_crew(a,net,dt)
+		train.tick(a,self,dt,axis,p,net)
+		return
 	if story96:
 		if net and net.online: show_crew(a,net,dt)
 		story96.tick(a,self,dt,axis,p,hit)

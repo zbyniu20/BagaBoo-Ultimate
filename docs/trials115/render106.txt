@@ -1,0 +1,8 @@
+Relay participants 2 / frame 88
+Relay participants 4 / frame 88
+Relay participants 5 / frame 88
+Rail 0 ending 1 lost 0 time 9.53999999999989
+Rail 1 ending 2 lost 0 time 9.93999999999988
+Rail 2 ending 0 lost 0 time 9.21999999999989
+Rail 3 ending 0 lost 0 time 8.7799999999999
+Train106 59/59

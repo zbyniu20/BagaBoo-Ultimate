@@ -237,6 +237,7 @@ func fill(a):
 				var count=0
 				for e in 3: count+=int(a.journal.has("end97_%d_%d"%[i,e]))
 				rows.append(localize(Echo.TITLES[i])+"  %d/3"%count)
+			rows.append("Last Train|Ostatni pociąg")
 		"diagnostics":
 			rows=[ProjectSettings.get_setting("application/config/version","dev"),"FPS   "+str(Engine.get_frames_per_second()),"RAM   %d MiB"%(OS.get_static_memory_usage()/1048576),"Draw   %d"%RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]
 			if a.has_method("direct_menu82"):
@@ -391,7 +392,7 @@ func refresh(a):
 		var script101=preload("res://scripts/courier101.gd")
 		d+="\n◆ "+script101.TASKS[cur/12][script101.Lang.index]+("   ✓" if a.journal.has("courier101_"+str(cur)) else "   +60 XP")
 	if page=="midnight":
-		d+="\n"+localize(["Look at the warden to stop it|Zatrzymaj strażnika wzrokiem","Stand still to hide|Stań bez ruchu, by się ukryć","A on green, once per cycle|A na zielonym raz na cykl"][cur])
+		d+="\n"+localize(["Look at the warden to stop it|Zatrzymaj strażnika wzrokiem","Stand still to hide|Stań bez ruchu, by się ukryć","A on green, once per cycle|A na zielonym raz na cykl","M _ R A  /  59   •   "+str(a.journal.total("train105_"))+"/3"][cur])
 	if page=="expert": d+="\n"+localize("Bonus lock • follow the sequence|Dodatkowy zamek • powtórz sekwencję")
 	if page=="diagnostics" and cur==8: d+="\n"+localize("QuestLoad • open itch.io|QuestLoad • otwórz itch.io" if a.updates99.link else "Signed channel|Podpisany kanał")
 	if page=="setup92": d+="\n"+localize(["Balanced|Zbalansowane","−6% speed  •  +10% turn|−6% prędkość  •  +10% skręt","−8% brakes  •  −9% turn|−8% hamulce  •  −9% skręt"][cur])
@@ -545,7 +546,7 @@ func choose(a):
 				if a.updates99.link: OS.shell_open(a.updates99.link)
 				else: a.updates99.check()
 			fill(a)
-		"midnight": begin(a,10,cur)
+		"midnight": begin(a,11,0) if cur==3 else begin(a,10,cur)
 		"expert":
 			var index=cur
 			begin(a,1,index)
@@ -817,6 +818,7 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 	var h=raw[0]
 	var g=raw[1]
 	var bits=int(g[0]>.55 and valid[0])+2*int(g[1]>.55 and valid[1])+4*int(accept if a.xr else Input.is_key_pressed(KEY_SPACE))
+	if v.train and a.xr: bits=v.train.gesture(v.train.phase,bits,h,valid)
 	if net.online or v.game: net.input(a,bits if page=="" else 0,h,position(a),g,valid)
 	if page!="":
 		hud.hide()
@@ -882,7 +884,7 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 			var arrow=("→" if rel.x>0 else "←") if absf(rel.x)>absf(rel.z) else ("↑" if rel.z<0 else "↓")
 			value="GPS   "+arrow+"  %d m"%position(a).distance_to(gps)
 			if position(a).distance_to(gps)<3: gps=null
-		var readable101=raid101 or (v.land!=null and (v.story96!=null or (v.kind==2 and v.active)))
+		var readable101=raid101 or (v.land!=null and (v.train!=null or v.story96!=null or (v.kind==2 and v.active)))
 		if readable101: caption(a,value)
 		else:
 			if hud.has_meta("last_caption"):

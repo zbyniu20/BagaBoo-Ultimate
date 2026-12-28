@@ -78,7 +78,7 @@ const HOLD_CUE="Hold for|Przytrzymaj przez|Halten für|Mantén durante|Maintiens
 func practice_text(app)->Array:
 	var skip:=("B" if app.xr else "ESC")+"   •   "+t(3)
 	if lesson==7:
-		return [t(0)+"    7 / 7",t(11),"✓   ✓   ✓   ✓   ✓   ✓   ✓",t(1)+"   •   "+app.destination(16)+"   →   "+app.destination(17),"A   /   ENTER"]
+		return [t(0)+"    7 / 7",t(11),"✓   ✓   ✓   ✓   ✓   ✓   ✓","M _ R A    /    59    •    Nightwire → "+("Midnight" if app.english else "Północ"),"A   /   ENTER"]
 	var controls:=[t(19)+" ↑",t(20)+" →","L   •   GRIP","R   •   TRIGGER","L ↑    R ↓","L ↑    R ↑","A"] if app.xr else ["W","→","Q","E","E","Q + E","SPACE"]
 	var detail:="◆ ".repeat(lesson)+"◇ ".repeat(7-lesson)
 	if practice_wait>=5. and not app.journal.data.get("no_tips28",false):
@@ -86,6 +86,9 @@ func practice_text(app)->Array:
 		if not armed: detail="◇   →   "+controls[lesson]
 		elif lesson<6: detail="◇   "+HOLD_CUE.split("|")[Lang.index]+"   0.2 s"
 		else: detail="◇   "+controls[lesson]+"    × 1"
+	if not app.journal.data.get("no_tips28",false):
+		if practice_wait>12.: detail+="   "+("◇  →  ◆  →  ◇" if int(practice_wait*2)%2==0 else controls[lesson])
+		elif practice_wait<5.: detail+="   /   59    "+[" _ _ _ _"," M _ _ _"," M _ _ _"," M _ R _"," M _ R _"," M I R _"," M I R A"][lesson]
 	return [t(0)+"   •   "+t(13)+"   %d / 7"%(lesson+1),t(lesson+4),controls[lesson] if armed else t(12),detail,skip]
 
 # One intentional action per exercise. Neutralize transition presses and

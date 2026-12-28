@@ -114,6 +114,7 @@ func pack(v,city):
 	b[44]=int(v.ping)
 	b[45]=v.shared
 	b.encode_u32(48,look)
+	if v.kind==11 and v.train and me==host: v.train.encode(b)
 	if v.game:
 		b[63]=v.game.lab
 		b[46]=v.game.style
@@ -136,10 +137,10 @@ func pack(v,city):
 func read(s,id,b,t):
 	if b.size()<SIZE or b[0]!=TAG or b.decode_u32(1)!=generation or not s.allows(id,generation) or id==me or s.hidden.has(id): return false
 	var seq=b.decode_u32(5)
-	if seq<=received.get(id,0) or b[9]>10 or b[10]>=[1,36,60,100,50,20,52,12,25,12,3][b[9]]: return false
+	if seq<=received.get(id,0) or b[9]>11 or b[10]>=[1,36,60,100,50,20,52,12,25,12,3,1][b[9]]: return false
 	if b[62]>=30 or b[16]>1 or b[42]>1 or b[43]>1 or b[44]>1 or b.decode_u32(17)>=1048576: return false
 	if b[9] in [5,6,7] and (b[13]!=1 or b[43]): return false
-	if b[9] in [1,2,3,4,8,9,10] and (b[13] or b[43]!=1): return false
+	if b[9] in [1,2,3,4,8,9,10,11] and (b[13] or b[43]!=1): return false
 	if b[11]>7 or b[13]!=int(s.zone==36) or b[14]>12 or b[15]>32 or b[46]>3 or b[47]>=10: return false
 	var p=Vector3(b.decode_s16(21),0,b.decode_s16(23))*.02
 	var pt=Vector3(b.decode_s16(25),0,b.decode_s16(27))*.02
@@ -156,6 +157,8 @@ func read(s,id,b,t):
 		var park=Vector3(b.decode_s16(69),0,b.decode_s16(71))*.02
 		if b[65]>7 or b[66]>=5 or absi(b.decode_s16(67))>3200 or park.length()>600: return false
 		car={"recovery":b[78],"yaw":b.decode_s16(76)*.0001,"foot":bool(b[65]&1),"busy":bool(b[65]&2),"ready":bool(b[65]&4),"paint":b[66],"speed":b.decode_s16(67)*.01,"park":park,"heading":b.decode_s16(73)*.0001,"impact":b[75]*.1}
+	elif b[9]==11 and id==host:
+		if not preload("res://scripts/last_train.gd").valid_frame(b): return false
 	elif b.size()>SIZE:
 		if id!=host or b[9] not in [8,9]: return false
 		extra=preload("res://scripts/arena80.gd").read_board(b)
@@ -184,6 +187,7 @@ func read(s,id,b,t):
 	if look_code>=preload("res://scripts/atelier.gd").LIMIT: look_code=0
 	if extra: look_code=old.get("look",0)
 	peers[id]={"raw89":p,"look":look_code,"lab":b[63],"vehicle":b[62],"ticket":b.decode_u32(58),"pos":p,"kind":b[9],"id":b[10],"press":b[11],"taps":b[12],"vote":b[14]-1,"travel":b[15]-1,"pin":pt,"pinned":b[16]==1,"curls":b.decode_u32(17),"hands":h,"step":b[41],"active":b[42]==1,"land":b[43]==1,"ping":b[44]==1,"shared":b[45],"style":b[46],"form":b[47],"t":t,"board":extra,"trigger":old.get("trigger",false) or (not old.is_empty() and old.taps!=b[12])}
+	if b[9]==11 and id==host: peers[id].train=b.duplicate()
 	if car: peers[id].merge(car)
 	return true
 func predicted89(id,t):
