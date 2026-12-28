@@ -24,6 +24,14 @@ func nav(p,n):
 	w.open(a,p)
 	ck(w.page==p,p)
 	press(n)
+func exit_to_station():
+	w.open(a,"root")
+	ck(w.page=="root","root")
+	var index=w.rows.find(w.localize("Exit to station|Wyjdź na stację"))
+	ck(index==w.ROOT.size()-1 and index>=0,"station exit is the last action")
+	if index>=0: press(index)
+	ck(a.world.visible and not w.v.land,"returned from current activity")
+
 func tick(n):
 	for i in n: a._physics_process(.02)
 func run():
@@ -90,7 +98,7 @@ func run():
 	w.mode=2
 	tick(20)
 	await capture("Trail")
-	nav("root",9)
+	exit_to_station()
 	ck(a.world.visible and not w.v.land,"back to station")
 	nav("monster",1)
 	press(0)
@@ -99,7 +107,7 @@ func run():
 	ck(w.v.game!=null and w.v.game.selected,"round")
 	await capture("Arena")
 	if shots!="":
-		nav("root",9)
+		exit_to_station()
 		nav("monster",1)
 		press(0)
 		tick(220)
@@ -117,7 +125,7 @@ func run():
 			a.cam.rotation.x=-.04
 			tick(2)
 			await capture("Beast")
-	nav("root",9)
+	exit_to_station()
 	a.journal.mark("lock6")
 	a.enter(36)
 	tick(3)

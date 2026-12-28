@@ -74,6 +74,7 @@ const BRAKE_TXT="Hold brake|Trzymaj hamulec|Bremse halten|Mantén el freno|Maint
 const EARN_TXT="Badge earned|Zdobyto odznakę|Abzeichen erhalten|Insignia ganada|Insigne gagné|Badge behaald|Distintivo ottenuto|Distintivo ganho"
 const RETRY_TXT="Retry for badge|Powtórz trasę po odznakę|Erneut fürs Abzeichen|Reintenta la insignia|Retente l’insigne|Probeer de badge opnieuw|Riprova per il distintivo|Tenta de novo pela medalha"
 const SAVE_TXT="Save failed|Błąd zapisu|Speichern fehlgeschlagen|Error al guardar|Échec de sauvegarde|Opslaan mislukt|Salvataggio fallito|Erro ao guardar"
+var brake_key:="A"
 var replay_goal:=false
 var lost_goal:=false
 var stopped:=false
@@ -86,7 +87,7 @@ static func badge(i:int)->String:
 static func challenge(i:int)->String:
 	match SKILL[i]:
 		Skill.CENTER: return t(CENTER_TXT)+" ±%.2f m"%CENTER_BAND[i]
-		Skill.STOP: return t(STOP_TXT)+" • A %.1f s"%STOP_TIME
+		Skill.STOP: return t(STOP_TXT)+" • "+t(BRAKE_TXT)+" %.1f s"%STOP_TIME
 	var targets=GLIDE_GATES[i]
 	return t(GLIDE_TXT)+" %d·%d·%d ≥%.2f s"%[targets[0],targets[1],targets[2],GLIDE_TIME]
 
@@ -103,7 +104,7 @@ func goal_hint(speed:float)->String:
 			# Alert a boat earlier than a car. The two have different braking distances.
 			if gap>2. and gap>speed*speed/(16. if wet else 30.)+.95:
 				return "☆ "+t(STOP_TXT)+" %.1f m"%gap
-			return "☆ A "+t(BRAKE_TXT)+" %.1f s"%maxf(.1,ceilf((STOP_TIME-held)*10.)*.1)
+			return "☆ "+brake_key+" "+t(BRAKE_TXT)+" %.1f s"%maxf(.1,ceilf((STOP_TIME-held)*10.)*.1)
 	var next:int=gate+1
 	if next in GLIDE_GATES[id]:
 		var gap:float=GATES[gate]-along
@@ -208,6 +209,7 @@ func choose(app,i:int):
 	app.street.life.event.reset(c)
 	app.street.night.pin(-1)
 	id=i-1
+	brake_key="A" if app.xr else "SPACE"
 	replay_goal=app.journal.has("road35_"+str(id))
 	c.road35=true
 	forward=1 if c.pos.x<=Road.origin(id)+72 else -1
@@ -256,7 +258,15 @@ func launch(c,gentle:=false):
 		marker.scale.z=1.45 if id==7 else 3.3 if RULE[id]==3 else 1.65 if RULE[id]==2 else 1.3
 		marker.show()
 	goal=markers[0].position*Vector3(1,0,1)
+	show_target()
 	locate(c,0.)
+
+# Reuse the lift gem. A single bright centre marker follows the active gate.
+func show_target():
+	if replay_goal and not lost_goal and SKILL[id]==Skill.CENTER and gate<5:
+		portal.position=markers[gate].position+Vector3.UP*3.48
+		portal.visible=markers[gate].visible
+	else: portal.hide()
 
 func locate(c,dt:float):
 	var center:=point(along)
@@ -319,6 +329,7 @@ func drive(app,dt:float,axis:Vector2,brake:bool):
 	if id==5:
 		for k in range(gate,5):
 			markers[k].visible=GATES[k]-along<9. or fmod(elapsed,2.6)<1.55
+		if replay_goal and gate<5 and not lost_goal: portal.visible=markers[gate].visible
 	c.driven+=ds
 	locate(c,step)
 	if gate<5 and along>=GATES[gate]:
@@ -335,6 +346,7 @@ func drive(app,dt:float,axis:Vector2,brake:bool):
 		notice_time=.72
 		markers[gate].hide()
 		gate+=1
+		show_target()
 		goal=(markers[gate].position if gate<5 else point(144.))*Vector3(1,0,1)
 		if gate==5 and replay_goal and not lost_goal and SKILL[id]==Skill.STOP:
 			goal=point(STOP_AT[id])*Vector3(1,0,1)

@@ -42,7 +42,7 @@ func play(i:int,master:bool,hz:int,miss:bool=false,gentle:bool=false):
 		var scale:=.65 if gentle else 1.
 		var axis=Vector2(steer,minf(gas,scale)).limit_length(scale)
 		max_input=maxf(max_input,axis.length())
-		if not captured and master and not gentle and not miss and OS.get_cmdline_user_args() and ((i==1 and stopping) or (i==0 and d.gate==1) or (i==3 and d.gate==2)):
+		if not captured and master and not gentle and not miss and OS.get_cmdline_user_args() and ((i==1 and stopping) or (i==0 and d.gate==1 and remain<9.) or (i==3 and d.gate==2 and remain<9.)):
 			# One regular city update puts the actual rig and HUD in the car.
 			app.city_tick(dt,axis,brake)
 			await shoot("mastery"+str(i))
