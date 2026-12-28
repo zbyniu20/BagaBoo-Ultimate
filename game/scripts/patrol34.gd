@@ -83,6 +83,14 @@ func report(app,amount:int,subject=null):
 		var at:=cross+Vector3.RIGHT*dir*(12. if i==0 else -24.)
 		if absf(at.x)>348 or Coast.basin(at): at=cross+Vector3.RIGHT*dir*(36.+12*i)
 		if Coast.basin(at): at.z=-12
+		# Prefer a legal approach behind the camera when starting a local call.
+		if subject==null and app.cam and app.cam.is_inside_tree():
+			for axis in [Vector3.LEFT,Vector3.RIGHT,Vector3.FORWARD,Vector3.BACK]:
+				var candidate=cross+axis*(24.+12*i)
+				if app.cam.global_basis.z.dot(axis)<.4: continue
+				if Coast.passage(candidate,false,c.flooded) and not Coast.sight(candidate,last):
+					at=candidate
+					break
 		n.position=at
 		n.show()
 	if level>=3: drone.show()

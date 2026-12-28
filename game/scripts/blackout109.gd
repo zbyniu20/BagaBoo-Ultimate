@@ -2,6 +2,7 @@ extends RefCounted
 
 # A separate local operation. The existing city drives, road rules and wallet
 # remain authoritative. Choices are committed before marking the next waypoint.
+const Harbor=preload("res://scripts/harbor135.gd")
 const DISTRICTS=["Pier|Molo","Tunnel|Tunel","Docks|Doki"]
 const TASKS=["L power / R evacuation|L prąd / R ewakuacja","L workshop / R ferry|L warsztat / R prom","L escort / R cargo|L eskorta / R ładunek"]
 const FINALE=["Repair • hold L|Napraw • trzymaj L","Alarm • stop, tap A|Alarm • stań i naciśnij A","Escort • walk with R|Eskorta • idź z R","Cargo • hold both|Ładunek • oba chwyty"]
@@ -18,7 +19,7 @@ func spot():
 	var tile=[[0,0],[24,0],[0,-24],[48,12],[12,-36],[-36,-24],[24,-48]][state]
 	return Vector3(offset+tile[0],0,tile[1]-192)
 func title(a):
-	return a.waves.localize(DISTRICTS[id])+"   "+a.waves.localize(TASKS[state] if state<3 else FINALE[state-3])
+	return a.waves.localize(DISTRICTS[id])+"   "+a.waves.localize(Harbor.CHOICE[id][state] if state<3 else FINALE[state-3])
 func act(a,p,hit,dt,near):
 	if not near or not a.city.foot:
 		hold=0.
@@ -39,6 +40,7 @@ func act(a,p,hit,dt,near):
 		if not j.has(sign_key): a.city.coins+=90
 		j.data.marks[sign_key]=true
 		j.data["outcome109_"+str(id)]=state
+		j.data["power135_"+str(id)]=Harbor.TTL
 	j.data[key]=next
 	if not j.commit(snap,a.city): return false
 	state=next
@@ -52,7 +54,7 @@ func tick(a,v,p,hit,dt):
 		a.sound.ring(3,v.pos)
 		if old>=3:
 			v.leave(a)
-			v.toast(FINALE[old-3]+" ✓")
+			v.toast(a.waves.localize(Harbor.ENDS[id][old-3])+" ✓   600s")
 			return
 		v.goal=spot()
 		v.marker.target.position=v.goal

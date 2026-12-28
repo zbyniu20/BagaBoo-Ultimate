@@ -15,6 +15,7 @@ var visits:=0
 var stops:=0
 var corners:=0
 var green:=true
+var outage135=false
 var crossing:=Vector3.ZERO
 var rewards:=0
 
@@ -121,7 +122,7 @@ func yield_at(a,p:Vector3,shared:=false)->bool:
 	if rel.dot(forward)>0 and rel.length()<4.25 and absf(rel.cross(forward).y)<1.9: return true
 	# Stop before crossing on red, never freeze in the junction.
 	var gap:float=absf(wrapf(n.position.x if absf(d.x)>absf(d.z) else n.position.z,-6.,6.))
-	if gap>=2.6 and gap<4 and ((absf(d.z)>absf(d.x))!=green) and d.length()>2.5:
+	if gap>=2.6 and gap<4 and not outage135 and ((absf(d.z)>absf(d.x))!=green) and d.length()>2.5:
 		var ahead:Vector3=n.position+forward
 		if absf(wrapf(ahead.x if absf(d.x)>absf(d.z) else ahead.z,-6.,6.))<gap: return true
 	for b in fleet:
@@ -146,8 +147,10 @@ func tick(app,dt:float,available:bool):
 	green=fmod(time,9.)<4.5
 	crossing=c.pos.snapped(Vector3(12,1,12))
 	lamp.position=crossing+Vector3(3.43,0,3.43)
-	lamp.get_child(2).visible=green
-	lamp.get_child(3).visible=not green
+	var area=app.street.harbor.district(c.pos)
+	outage135=area>=0 and app.street.harbor.modes[area] in [5,6]
+	lamp.get_child(2).visible=green and not outage135
+	lamp.get_child(3).visible=not green and not outage135
 	var trust:int=app.street.watch.number(app,"duty")
 	var risk:int=app.street.watch.number(app,"rep3")
 	var cover:int=app.street.night.skin
@@ -225,13 +228,18 @@ func tick(app,dt:float,available:bool):
 		if a.path.is_empty(): continue
 		n.visible=n.position.distance_to(c.pos)>2.35 and (not c.flooded or not Coast.basin(n.position))
 		var stopped:=yield_at(a,c.pos)
+		if outage135 and not stopped:
+			for worker in app.street.harbor.group:
+				if worker.visible and worker.position.distance_squared_to(n.position+n.position.direction_to(target(a))*2.)<3.:
+					stopped=true
+					break
 		if not stopped and life.event.kind in [life.event.POWER,life.event.MEDIC,life.event.STASH]:
 			var ahead:Vector3=n.position.direction_to(target(a))
 			var diff:Vector3=life.event.target-n.position
 			if diff.dot(ahead)>0. and diff.length_squared()<22. and absf(diff.cross(ahead).y)<2.2:
 				stopped=true
 		if stopped: stops+=1
-		advance(a,dt,0. if stopped else 3.65+a.i*.24,false)
+		advance(a,dt,0. if stopped else (2.1 if outage135 else 3.65+a.i*.24),false)
 
 func hire()->bool:
 	if guest>=0 or candidate<0: return false

@@ -10,7 +10,7 @@ const FIELDS:=[
 	"kit","draft","training28","course_active28","no_tips28","guided_pad","brass","duty",
 	"night_ritual","blocks","host_course29","gates29","old_mask22","old_phone22","design22",
 	"wire_identity","wire_silent","wire_shell","wire_stride","wire_instinct","wire_attack","wire_weak"]
-const PREFIXES:=["relay125_","baton111_","grid109_","outcome109_","visits","set28_","signal22_","wire_due","crest29_","dummy29_","course29_",
+const PREFIXES:=["power135_","shift135","relay125_","baton111_","grid109_","outcome109_","visits","set28_","signal22_","wire_due","crest29_","dummy29_","course29_",
 	"mask","mail23_","creature22_","pier","rep","supply","pace22_"]
 const LIMIT:=8388608
 var slots:=[]

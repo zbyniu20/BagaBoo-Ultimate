@@ -291,7 +291,8 @@ func fill(a):
 				flow.setup(a.journal,i)
 				rows.append(flow.title(a))
 				var done=int(a.journal.data.get("outcome109_"+str(i),0))
-				if done in range(3,7): rows[-1]+=" ✓ "+localize(flow.FINALE[done-3])
+				if flow.state: rows[-1]="↻ "+rows[-1]
+				if done in range(3,7): rows[-1]+=" ✓ "+localize(flow.Harbor.ENDS[i][done-3])+" %ds"%flow.Harbor.seconds(a.journal,i)
 		"special110": rows=["Convoy|Konwój","Witness|Świadek","Power|Zasilanie"]
 		"diagnostics":
 			rows=[ProjectSettings.get_setting("application/config/version","dev"),"FPS   "+str(Engine.get_frames_per_second()),"RAM   %d MiB"%(OS.get_static_memory_usage()/1048576),"Draw   %d"%RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)]

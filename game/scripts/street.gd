@@ -44,10 +44,13 @@ func build(w,app):
 	life.build(w,app)
 	drive.build(w)
 	heist.build(w)
+	harbor.setup(journal)
 	restore_grid(w)
 
+var harbor=preload("res://scripts/harbor135.gd").new()
 var grid_signs=[]
 func restore_grid(w):
+	harbor.refresh(journal)
 	for i in 3:
 		if grid_signs.size()<=i:
 			var sign=Node3D.new()
@@ -63,7 +66,7 @@ func restore_grid(w):
 			grid_signs.append(sign)
 		var stage=int(journal.data.get("grid109_"+str(i),0))
 		var outcome=int(journal.data.get("outcome109_"+str(i),0))
-		var mode=stage if stage else outcome
+		var mode=stage if stage else harbor.modes[i]
 		var pole=grid_signs[i]
 		pole.visible=mode in range(1,7)
 		if pole.visible:
@@ -77,6 +80,7 @@ func available(app)->bool:
 
 func update(app,dt:float):
 	clock+=dt
+	harbor.tick(app,dt)
 	var c=app.city
 	var x:=floori(c.pos.x/12.)
 	var z:=floori(c.pos.z/12.)

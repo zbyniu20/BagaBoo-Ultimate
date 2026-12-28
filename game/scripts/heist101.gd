@@ -146,16 +146,31 @@ func play(a,v,p,hit,valid,dt,distance):
 	v.desc="%s %dm  %d/5  %ds\n%s"%[arrow,distance,v.step+1,v.remaining,prompt]
 
 # Three optional operation rules use the existing safe four-corner route.
+const Harbor=preload("res://scripts/harbor135.gd")
+var approach135=1
+var effect135=0
+var witness135=Vector3.ZERO
+var sheltered135=false
+var follower135
+var safe135=Vector3.ZERO
 var special=false
 var exposed=0.
 func branch110(a,v,p,hit,dt,ready,distance):
-	var label="Exit car • A|Wysiądź • A"
+	var label="L bridge / R quay • A auto|L most / R port • A auto"
 	timer+=dt
 	var action=false
 	if v.step==0:
-		if ready and hit&4:
+		if ready and hit in [1,2,4]:
 			circuit=true
-			path=plan(v.goal)
+			approach135=2 if hit==2 else 1
+			effect135=Harbor.current(a.journal,2 if id==0 else 1)
+			witness135=v.goal
+			safe135=v.goal
+			if id==1:
+				a.street.citizen(v.marker,3,true)
+				follower135=a.street.people.pop_back()
+				follower135.global_position=v.goal
+			path=Harbor.route(plan(v.goal),approach135,effect135)
 			v.next(a)
 			return
 	else:
@@ -163,30 +178,46 @@ func branch110(a,v,p,hit,dt,ready,distance):
 			0:
 				var tape=[1,2,2,1] if v.step%2 else [2,1,1,2]
 				label=("Convoy • replay|Konwój • odtwórz")
-				var cursor=int(timer/.65)%7
+				if approach135==2: tape.reverse(); tape[0]=3-tape[0]; tape[3]=3-tape[3]
+				var cursor=int(timer/(.82 if effect135==6 else .65))%7
 				if cursor<4: label=a.waves.localize(label)+" "+("L" if tape[cursor]==1 else "R")
 				else: label=a.waves.localize(label)+" ?"
 				if ready and hit:
 					count=count+1 if hit==tape[count] else 0
 					action=count==4
 			1:
-				var result=int(a.journal.data.get("outcome109_1",0))
+				var result=Harbor.current(a.journal,1)
+				if hit==1: sheltered135=true
+				if hit==2: sheltered135=false
+				var seek=v.pos if not sheltered135 and exposed==0 else safe135
+				if witness135.distance_to(v.pos)>8.: seek=safe135
+				if Map.sight(witness135,seek):
+					witness135=witness135.move_toward(seek,dt*(3.7 if Harbor.current(a.journal,0)==5 else 3.1))
+				if is_instance_valid(follower135):
+					follower135.global_position=witness135
+					follower135.visible=witness135.distance_to(v.pos)>1.
+					if follower135.visible: follower135.rotation.y=atan2(seek.x-witness135.x,seek.z-witness135.z)
 				var beam=fmod(timer,3.)<(.45 if result in [5,6] else 1.15 if result==4 else .85)
-				if beam and distance>2. and absf(a.city.speed)>.3: exposed=1.5
+				if not sheltered135 and beam and distance>2. and absf(a.city.speed)>.3: exposed=1.5
 				exposed=maxf(0.,exposed-dt)
 				label="× • stop|× • stój" if beam or exposed else "● • escort A|● • eskorta A"
-				action=not beam and exposed==0 and ready and hit==4
+				if sheltered135: label="R • call witness|R • przywołaj"
+				action=not sheltered135 and not beam and exposed==0 and ready and hit==4
 			2:
 				label="L lift / R fan|L winda / R nawiew"
 				if ready:
 					pressure=clampf(pressure+dt*(float(p==1)-float(p==2))*75.,0.,100.)
 					steady=steady+dt if absf(pressure-20.*v.step)<9. and p==0 else 0.
-					action=steady>=.45
+					action=steady>=(.28 if effect135==6 else .45)
+					if hit==4 and approach135==2:
+						pressure=maxf(0.,pressure-10.)
 		if action:
+			safe135=v.goal
 			count=0
 			v.next(a)
 			return
 	var extra=["  %d/4"%count,"","  %d → %d"%[pressure,20*v.step]][id]
+	if v.step>0 and id==1: extra="  L / R  %dm"%witness135.distance_to(v.pos)
 	var delta=a.cam.global_basis.inverse()*(v.goal-v.pos)
 	var aim=("→" if delta.x>0 else "←") if absf(delta.x)>absf(delta.z) else ("↑" if delta.z<0 else "↓")
 	v.desc=aim+" %dm   %d/5   "%[distance,v.step+1]+a.waves.localize(label)+extra

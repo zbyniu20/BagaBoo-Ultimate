@@ -435,7 +435,9 @@ func enter(id: int, custom := "", resume_run:=false):
 	deep52.close(self)
 	relay52.reset()
 	wrist.reset()
-	if street: street.night.screen.free()
+	if street:
+		if street.harbor.dirty and not journal.failed: journal.save()
+		street.night.screen.free()
 	if phone:
 		phone.lens.free()
 		phone=null
