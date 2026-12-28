@@ -19,24 +19,32 @@ func mount(r,ink):
 	var body=r.guard
 	mask=Node3D.new()
 	body.add_child(mask)
-	mask.position.y=1.98
-	ink.shape(body,Vector3.UP*.96,Vector3([.87,1.21,.69,.97,.81,1.12][k],1.86,.66),coat,"roof" if k%2==0 else "pole")
-	ink.shape(body,Vector3.UP*1.56,Vector3(.92,.44,.49),coat,"gem")
-	ink.shape(mask,Vector3.ZERO,Vector3(.52,.67,.47),"100f21","gem")
+	mask.position.y=[1.93,1.79,1.86,1.88,1.96,1.83][k]
+	var shoulders=[.96,1.33,.68,1.08,.91,1.16][k]
+	ink.shape(body,Vector3.UP*.88,Vector3(shoulders*.78,1.73,.46),coat,"roof" if k%2==0 else "pole")
+	ink.shape(body,Vector3.UP*1.41,Vector3(shoulders,.39,.45),coat,"gem")
+	# Fuse sockets, asymmetric fangs and a split mask with the existing head.
+	ink.shape(mask,Vector3.ZERO,Vector3(.58,.68,.49),"101021","gem")
+	ink.shape(mask,Vector3(0,-.153,.211),Vector3(.292,.25,.109),"050814","gem")
 	for s in [-1,1]:
 		var arm=Node3D.new()
 		body.add_child(arm)
 		hands.append(arm)
-		arm.position=Vector3(s*.43,1.63,0)
-		ink.shape(arm,Vector3.DOWN*.43,Vector3(.17,.95,.18),coat,"pole")
+		arm.position=Vector3(s*shoulders*.42,1.48,0)
+		var reach=.87+.1*sin(k*2.+s)
+		ink.shape(arm,Vector3.DOWN*reach*.48,Vector3(.12,reach,.14),coat,"pole")
 		for f in 3:
-			ink.shape(arm,Vector3((f-1)*.067,-.98,.058),Vector3(.044,.36-.04*f,.056),c,"roof").rotation.x=2.83
-		ink.combine(arm,"talon155"+str(k))
-		ink.shape(mask,Vector3(s*.092,.025,.222),Vector3(.087,.043,.045),"ff6156","gem")
+			ink.shape(arm,Vector3((f-1)*.073,-reach-.125,.054),Vector3(.064,.41-.078*f,.075),"e8ccaa","roof").rotation=Vector3(-.25,0,PI+(f-1)*.24)
+		ink.combine(arm,"talon155"+str(k)+"_"+str(s))
+		ink.shape(mask,Vector3(s*.183,.061,.16),Vector3(.187,.421,.15),"d9ba94" if k!=3 else "b9cddd","gem").rotation.z=-s*.27
+		ink.shape(mask,Vector3(s*.115,.062,.243),Vector3(.218,.131,.084),"090919","gem").rotation.z=s*.28
+		ink.shape(mask,Vector3(s*.111,.054,.289),Vector3(.061,.083,.034),"ff5342","gem")
+		for j in 3:
+			ink.shape(mask,Vector3(s*(.027+j*.052),-.1-.018*(j%2),.273),Vector3(.044,.094+j*.034,.04),"f5d9ad","roof").rotation.z=PI+s*.12
 		match k:
 			0:
-				ink.shape(mask,Vector3(0,.29,0),Vector3(.86,.12,.76),c,"pole")
-				ink.shape(mask,Vector3(0,.45,0),Vector3(.69,.24,.63),coat,"pole")
+				ink.shape(mask,Vector3(0,.34,0),Vector3(.86,.12,.76),c,"pole")
+				ink.shape(mask,Vector3(0,.51,0),Vector3(.69,.24,.63),coat,"pole")
 				ink.shape(body,Vector3(.13*s,1.1,.232),Vector3(.07,.87,.1),c).rotation.z=.15*s
 			1:
 				for i in 4:
@@ -44,7 +52,7 @@ func mount(r,ink):
 					ink.shape(body,Vector3(.27*s,.49+i*.28,.23),Vector3(.13,.41,.19),c,"gem").rotation.z=s*.74
 			2:
 				ink.shape(mask,Vector3(s*.3,.39,0),Vector3(.38,.93,.35),c,"roof").rotation.z=-s*.48
-				for i in 4: ink.shape(mask,Vector3(.102*s*(i+.3),-.29,.17),Vector3(.16,.18,.27),c,"gem")
+				for i in 4: ink.shape(mask,Vector3(.102*s*(i+.3),-.34,.06),Vector3(.13,.21,.18),coat,"roof")
 			3:
 				for i in 6:
 					ink.shape(body,Vector3(s*(.55+i*.071),1.5-i*.1,0),Vector3(.17,1.16,.11),c if i%2 else coat).rotation.z=-s*(.21+i*.13)
@@ -57,7 +65,7 @@ func mount(r,ink):
 				for j in 6:
 					var f=j*PI/6
 					ink.shape(mask,Vector3(s*sin(f),s*cos(f),0)*.46,Vector3(.076,.19,.15),c).rotation.z=-f
-				ink.shape(mask,Vector3(.084*s,-.104,.25),Vector3(.031,.28,.044),c).rotation.z=.8*s
+				ink.shape(mask,Vector3(.19*s,-.14,.28),Vector3(.031,.28,.044),c).rotation.z=.8*s
 	ink.combine(body,"coat155"+str(k))
 	ink.combine(mask,"mask155"+str(k))
 	aura=Node3D.new()
@@ -89,9 +97,22 @@ func tick(a,r,dt):
 	if h.state!=last and audible and h.state in [h.SUSPECT,h.CHASE,h.SEARCH]:
 		a.sound.fx(h.species,r.guard.global_position+Vector3.UP*1.52)
 	last=h.state
-	if soft: return
-	mask.rotation.z=.23*sin(phase*(1.+h.species*.33))
-	mask.rotation.y=clampf(-h.position.x*.34,-.6,.6)
+	# Same hit window and position. Telegraph intent through pose only.
+	var attack=h.state==h.CHASE
+	var watch=h.state==h.WARN
+	var tension=clampf(1.-h.timer/maxf(.1,h.alert),0.,1.) if watch else (1. if attack else 0.)
+	var wave=sin(phase*(1.+h.species*.33))
+	var angle=0.
+	match h.species:
+		0: angle=.08*wave if not watch else .25*signf(h.seen.x)
+		1: angle=.37*wave
+		2: angle=.29*cos(phase*2.)
+		3: angle=-.31+.1*wave
+		4: angle=-.32*signf(h.seen.x)
+		5: angle=.22*snappedf(wave,.5)
+	mask.rotation=Vector3.ZERO if soft else Vector3(-.19*tension,clampf(-h.position.x*.34,-.6,.6),angle)
 	for i in 2:
-		hands[i].rotation.z=(2*i-1)*(.36+.24*sin(phase*3.+i))
-		hands[i].rotation.x=-1.4 if h.active() else -.32
+		var s=2*i-1
+		var lead=1. if i+1==h.side else .42
+		var raise=lead*(.5+1.05*tension)
+		hands[i].rotation=Vector3(-.32,0,s*.3) if soft else Vector3(-.31-raise,0,s*(.42+.18*sin(phase*2.+i)+.18*lead))

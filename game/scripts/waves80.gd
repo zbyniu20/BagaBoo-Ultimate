@@ -279,6 +279,7 @@ func go(a,p,n=0,remember=true):
 	temp=""
 	confirm=-1
 	ui.photo=null
+	ui.pointer=Vector2(-1,-1)
 	fill(a)
 func back(a):
 	if stack.is_empty(): close(a)
@@ -484,6 +485,7 @@ func refresh(a):
 	ui.time=Time.get_time_string_from_system().left(5)
 	ui.items=rows
 	ui.choice=cur
+	ui.launcher=page=="home"
 	ui.map=page=="map"
 	ui.help=localize("Stick • A select • B back|Gałka • A wybór • B wstecz") if a.xr else localize("Arrows  /  Enter  /  Esc|Strzałki  /  Enter  /  Esc")
 	var d=rows[cur]
@@ -935,7 +937,8 @@ func keypress(a,k):
 		if k in [KEY_ESCAPE,KEY_TAB]: back(a)
 		elif k in [KEY_ENTER,KEY_SPACE]: choose(a)
 		elif k in [KEY_LEFT,KEY_RIGHT,KEY_UP,KEY_DOWN]:
-			cur=posmod(cur+{KEY_LEFT:-1,KEY_RIGHT:1,KEY_UP:-2,KEY_DOWN:2}[k],rows.size())
+			var jump=3 if page=="home" else 2
+			cur=posmod(cur+{KEY_LEFT:-1,KEY_RIGHT:1,KEY_UP:-jump,KEY_DOWN:jump}[k],rows.size())
 			temp=""
 			refresh(a)
 	elif k in [KEY_ESCAPE,KEY_TAB]: open(a,"root")
@@ -998,7 +1001,6 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 		if a.xr:
 			if not accept and not back_button: gate=false
 			if not gate and back_button: gate=true; back(a); return true
-			if not gate and accept: gate=true; choose(a); return true
 			ui.pointer=Vector2(-1,-1)
 			if valid[1] and not ui.map and not ui.photo:
 				var hand=a.input_hand(1)
@@ -1011,6 +1013,7 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 					if idx>=0 and idx<rows.size() and axis.length()<.22:
 						ui.pointer=pixel
 						cur=idx
+			if not gate and accept: gate=true; choose(a); return true
 			if ui.map and valid[0] and valid[1] and bits&3==3:
 				var span=h[0].distance_to(h[1])
 				if dist>.1: zoom=clampf(zoom*span/dist,.7,6.)
@@ -1018,7 +1021,8 @@ func control(a,dt,axis,motion,accept,back_button,grips,valid):
 			else: dist=0.
 			if not stick and axis.length()>.68:
 				stick=true
-				var step=signi(int(axis.x*100)) if absf(axis.x)>absf(axis.y) else (-2 if axis.y>0 else 2)
+				var jump=3 if page=="home" else 2
+				var step=signi(int(axis.x*100)) if absf(axis.x)>absf(axis.y) else (-jump if axis.y>0 else jump)
 				cur=posmod(cur+step,rows.size())
 				temp=""
 				refresh(a)

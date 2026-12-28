@@ -64,7 +64,16 @@ var spur150=0
 var used150=false
 func spur_point(t:float)->Vector3:
 	var d=points[0].direction_to(points[1])
-	return points[0].lerp(points[1],t)+d.cross(Vector3.UP)*spur150*minf(1.,minf(t,1.-t)*3.4)*2.12
+	# The deck, palm probes and crossing checks share the same centreline.
+	var edge:=minf(t,1.-t)
+	var width:=minf(1.,edge*3.4)
+	match sector:
+		1: width=sin(PI*t)
+		2: width=minf(1.,edge*4.)*(1.-.24*cos(TAU*t)*cos(TAU*t))
+		3: width=minf(1.,minf(t*3.9,(1.-t)*2.5))
+		4: width=minf(1.,minf(t*2.5,(1.-t)*3.9))
+		5: width=2.*edge
+	return points[0].lerp(points[1],t)+d.cross(Vector3.UP)*spur150*width*2.12
 
 func on_spur(at:Vector3)->bool:
 	if not spur150 or goal!=1 or returning or exploring(): return false

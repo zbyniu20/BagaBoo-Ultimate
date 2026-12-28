@@ -3,10 +3,17 @@ extends RefCounted
 # Construct outside the first walkable span. Use the same static material
 # groups as the level so the decoration creates no per-frame callbacks.
 static func draw(w,k):
-	var c=["72bdff","37eed1","ffbf57","ce9bff","fb90c4","ffe1ae"][k]
+	var c=["72bdff","37eed1","ffbf57","beacf5","d990aa","d99d57"][k]
 	var dark=["223652","21483f","713b52","403356","592644","524437"][k]
 	for s in [-1,1]:
+		# Break the paired portal silhouette without adding scenery.
 		var origin=Vector3(s*3.48,2.95,-5.7)
+		match k:
+			1: origin=Vector3(s*2.92,2.5+.47*s,-4.75+1.35*s)
+			2: origin=Vector3(s*3.94,3.35+.8*s,-6.+1.2*s)
+			3: origin=Vector3(s*2.72,2.65,-6.8+1.97*s)
+			4: origin=Vector3(s*3.12,2.4,-5.1)
+			5: origin=Vector3(s*4.12,3.08-.86*s,-6.3-1.6*s)
 		match k:
 			0: # stacked radio insulators with drooping cables
 				for i in 9:
@@ -31,7 +38,7 @@ static func draw(w,k):
 			3: # broken pages caught in an updraft
 				for i in 17:
 					var f=i*.67
-					w.block(origin+Vector3(cos(f)*.57,i*.22-1.42,sin(f)*.62),Vector3(.51,.045,.36),c if i%4==0 else "8397c0","box",Vector3(.32,f,.41*cos(f)))
+					w.block(origin+Vector3(cos(f)*.57,i*.22-1.42,sin(f)*.62),Vector3(.39,.038,.27),c if i%4==0 else "8397c0","box",Vector3(.32,f,.41*cos(f)))
 			4: # layered velvet curtains
 				for i in 12:
 					w.block(origin+Vector3(s*(i*.17-.53),0.,.23*sin(i*1.57)),Vector3(.27,4.15,.28),dark if i%2 else "a53457","pole")

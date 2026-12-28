@@ -186,7 +186,7 @@ func show(a):
 		elif last&(1<<i) or teaching: tabs[i].position.z=.14
 	guard.visible=hunter.state!=hunter.PATROL
 	guard.position=hunter.position
-	guard.rotation.z=.12*sin(hunter.clock*7.) if not a.setting("quiet_effects") else 0.
+	guard.rotation.z=.055*sin(hunter.clock*2.7) if not a.setting("quiet_effects") else 0.
 	if hunter.active():
 		lever.rotation.z=1.1 if hunter.side==1 else -1.1
 		reader.text="!   ○   /   "+("→" if hunter.side==1 else "←")

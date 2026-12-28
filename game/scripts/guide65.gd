@@ -51,6 +51,10 @@ func show(a,lines:Array,optional:bool,tip_id:=""):
 			expires=now+HOLD+FADE
 			last_hint=""
 		bottom=alpha(expires,now,hud.gentle)
+		# Once underway, leave the road clear. A glance always recalls help.
+		if a.city and not a.city.foot and absf(a.city.speed)>1. and not recall and not a.wrist.visible and not a.coach.message:
+			bottom=0.
+			expires=now-1.
 		if optional and a.flash_time<=0 and not a.coach.message:
 			if tip_id.is_empty(): tip_id=lines[3]
 			if last_hint!=tip_id:

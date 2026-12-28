@@ -149,7 +149,7 @@ func build(w,region:int,style:int,stage:=0):
 		var length:=.24+.15*sin(kind*.71+k*7.)
 		part(torso,Vector3(k*.118,-.747,.13),Vector3(.16,length,.27),coat if k%2 else BLACK,"roof",PI-.06*k)
 	for s in [-1,1]:
-		part(face,Vector3(s*.16,.033,.282),Vector3(.185,.124,.086),BLACK,"gem",s*.13)
+		part(face,Vector3(s*.16,.033,.282),Vector3(.228,.16,.086),BLACK,"gem",s*.13)
 		part(face,Vector3(s*.17,.114,.28),Vector3(.194,.041,.046),BRASS,"box",s*.32)
 		part(torso,Vector3(s*.377,.52,0),Vector3(.325,.247,.327),coat,"gem")
 		part(torso,Vector3(s*.298,.449,.163),Vector3(.095,.092,.073),BRASS,"gem")
@@ -188,7 +188,7 @@ func build(w,region:int,style:int,stage:=0):
 	ink.combine(torso,tag+"coat")
 	ink.combine(face,tag+"head")
 	for s in [-1,1]:
-		eyes.append(part(face,Vector3(s*.158,.033,.334),Vector3(.113,.065,.044),accent,"gem"))
+		eyes.append(part(face,Vector3(s*.158,.033,.334),Vector3(.085,.085,.044),accent,"gem"))
 	return root
 
 func animate(stamp:float,chase:bool,calm:bool):
@@ -211,13 +211,13 @@ func animate(stamp:float,chase:bool,calm:bool):
 		face.position.z=.087*amount
 	else:
 		face.position.z=0.
-	face.rotation.y=amount*.27*sin(phase*.73)
-	jaw.position.y=-.19-(.065 if chase else .016)*(.5+.5*sin(phase*1.82))
+	face.rotation.y=amount*(.065 if chase else .27)*sin(phase*.73)
+	jaw.position.y=-.19-(.104 if chase else .016)*(.5+.5*sin(phase*1.82))
 	for i in 2:
 		cuffs[i].rotation.x=-.26-.26*cos(phase+i*PI)-(.38 if chase else 0.)
 		hands[i].rotation.x=-.3+sin(phase+PI*i)*.36-(.93 if chase else 0.)
 		hands[i].rotation.z=(i*2-1)*(.26+amount*absf(sin(phase))*.20+(.32 if chase else 0.))
-		eyes[i].scale.y=.022 if fmod(stamp+kind*.1,5.3)>.15 and fmod(stamp+kind*.1,5.3)<.32 else (.09 if chase else .06)
+		eyes[i].scale.y=.022 if fmod(stamp+kind*.1,5.3)>.15 and fmod(stamp+kind*.1,5.3)<.32 else (.115 if chase else .068)
 	# Body language distinguishes a crawling weaver, ticking dial and hovering listener.
 	var stride:=phase*(.8+variant32*.067)
 	match kind:

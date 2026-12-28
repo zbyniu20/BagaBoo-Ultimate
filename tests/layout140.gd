@@ -30,6 +30,9 @@ func run():
 					rows+=1
 					w.ui.choice=n
 					var point=Vector2(173+292*(n%2),205+88*((n%10)/2))
+					if page=="home":
+						point=Vector2(126+194*(n%3),199+116*((n%12)/3))
+						ck(size.x<=180,"app label "+msg)
 					ck(w.ui.index_at(point)==n and size.y<76 and not msg.is_empty(),page)
 				w.caption(a,w.rows[0])
 				ck(w.caption_back.mesh.size.y<.46 and w.caption_back.mesh.size.x<1.14,"caption")

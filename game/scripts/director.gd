@@ -2196,6 +2196,9 @@ func redraw():
 			sub += "    •    "+line("Wspólnie","Co-op")+" %d/3"%delivered
 		else: sub+="    •    "+line("Swobodnie","Free roam")
 		sub += "    •    $%d"%city.coins
+		if not city.foot and city.mode!=1 and not city.job and not city.load_mask and not room.guest:
+			var tide_label=line("Przypływ","High tide") if city.flooded else line("Odpływ","Low tide")
+			sub="%d km/h    •    %s  %ds"%[roundi(absf(city.speed)*3.6),tide_label,ceili(city.remaining())]
 		if city.job:
 			extra=Lang.word(Tide.JOBS[city.job][en])+"  %ds"%ceili(city.deadline)
 			if not city.online:
@@ -2324,6 +2327,7 @@ func redraw():
 				var ramp_dir:Vector3=rig.basis.inverse()*(b.gallery.foot(b.gallery.run+b.gallery.depth*.5,0)-walk.pos)
 				var bearing:=("→" if ramp_dir.x>0 else "←") if absf(ramp_dir.x)>absf(ramp_dir.z) else ("↑" if ramp_dir.z<0 else "↓")
 				title+="   ◆ +12 s "+bearing
+			if walk.warning(): title=line("STÓJ • nasłuchuje","STOP • listening")
 		if walk.trial and not walk.trial.solved:
 			var task=walk.trial
 			extra=task.hint()
@@ -2378,6 +2382,9 @@ func redraw():
 		sub=""
 	if xr and tracking66.ports[1].control and not room.can_answer() and panel in ["top","break","world","level","guide","stats","academy","comfort"]:
 		hints=tracking66.text(tracking66.HELP)
+	# Retire only the generic station banner. Never hide a guest, coach or invitation.
+	if panel=="" and (city or (walk and zone>0)) and not room.guest and not room.can_answer() and top==line("Stacja 59","Station 59").to_upper()+"    /    23  59  59":
+		top=""
 	var lines65:=[top,title,sub,extra,hints]
 	guide65.show(self,lines65,optional65,tip_id65)
 	if instrument and panel=="" and not room.can_answer(): lines65=instrument.lines(self)

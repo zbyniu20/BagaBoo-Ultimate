@@ -222,7 +222,23 @@ func trail(walk, world: int):
 			var row:Vector3=mid+d*((j+.5)/boards-.5)*3.78
 			var broad:float=2.63+(.16*sin(j*2.33) if style==2 else 0.)
 			var length:=3.78/boards-.11
-			block(row-Vector3.UP*.06,Vector3.ONE*.10+side.abs()*broad+d.abs()*length,deck[j%2])
+			var slab=Vector3.ONE*.10+side.abs()*broad+d.abs()*length
+			var shift=Vector3.ZERO
+			var yaw=0.
+			match world:
+				1: # Stagger the root edges, keeping the full walkable strip.
+					shift=side*.09*sin(i+j*1.7)
+					slab+=side.abs()*.22+d.abs()*.12
+					yaw=.033*sin(j*1.7)
+				2: # Paint alternating wedges on the fairground runway.
+					slab+=d.abs()*.24
+					yaw=.068 if j%2 else -.068
+				3: # Alternating book spines
+					shift=side*(.14 if j%2==0 else -.14)
+					slab+=side.abs()*.28
+				4: slab+=side.abs()*(.8*float(j)/boards)
+				5: slab+=side.abs()*(.44 if j%2 else 0.)
+			block(row+shift-Vector3.UP*.06,slab,deck[j%2],"box",Vector3(0,yaw,0))
 			if style in [1,3,6] and j%2==0:
 				block(row,Vector3(.062,.009,.062)+side.abs()*(1.9 if style==1 else .7),["72bdff","37eed1","ff6162","ce9bff","fb90c4","ffbf57"][world])
 		for sg in [-1,1]:
@@ -323,9 +339,18 @@ func trail(walk, world: int):
 	monster=apparition.build(self,world,walk.hunter.kind,walk.stage_id)
 	egg = ink.shape(self,walk.extra_artifact()+Vector3.UP*.15,Vector3(.31,.1,.19),"775041")
 	for i in [-1,1]: ink.shape(egg,Vector3(.22*i,.55,0),Vector3(.22,.15,.38),GOLD,"pole")
-	token = ink.shape(self,Vector3.ZERO,Vector3.ONE*.44,GOLD,"gem")
+	# Reuse the core and its two rings. Give each world its own hand target.
+	var dims=[Vector3(.34,.52,.34),Vector3(.38,.47,.38),Vector3(.42,.42,.42),Vector3(.39,.46,.39),Vector3(.43,.48,.43),Vector3(.42,.34,.42)]
+	token=ink.shape(self,Vector3.ZERO,dims[world],GOLD,["pole","gem","gem","box","gem","pole"][world])
 	for j in 2:
-		ink.shape(token,Vector3(0,.94+j*.28,0),Vector3(.65,.12,.65),LIGHT,"pole")
+		var s=j*2-1
+		match world:
+			0: ink.shape(token,Vector3(0,s*.32,0),Vector3(1.31,.09,1.31),LIGHT,"pole")
+			1: ink.shape(token,Vector3(s*.23,.6,0),Vector3(.38,.48,.17),LIGHT,"gem").rotation.z=-s*.85
+			2: ink.shape(token,Vector3.ZERO,Vector3(1.38,.066,1.38),LIGHT,"pole").rotation.z=s*.63
+			3: ink.shape(token,Vector3(0,s*.39,0),Vector3(1.08,.063,1.08),LIGHT)
+			4: ink.shape(token,Vector3(s*.31,.11,.37),Vector3(.37,.13,.26),LIGHT,"gem").rotation.z=s*.41
+			5: ink.shape(token,Vector3(0,s*.58,0),Vector3(1.24,.13,1.24),LIGHT,"pole")
 	gem = ink.shape(self,walk.relic()+Vector3.UP*.7,Vector3(.23,.37,.23),LIGHT,"gem")
 	bake()
 

@@ -11,6 +11,7 @@ var width=640.
 var head="NIGHTWIRE"
 var items=[]
 var choice=0
+var launcher=false
 var detail=""
 var help=""
 var time=""
@@ -127,9 +128,102 @@ func atlas():
 	var dir=Vector2(0,-1).rotated(yaw-bearing)
 	draw_colored_polygon(PackedVector2Array([at+dir*14,at-dir*9+dir.orthogonal()*9,at-dir*5,at-dir*9-dir.orthogonal()*9]),tint)
 	if small: text(Vector2(135,38),"N",16)
+const GRID=Vector2(29,141)
+const CELL=Vector2(194,116)
+const APP_COUNT=12
 func index_at(p):
+	if launcher:
+		var q=p-GRID
+		if q.x<0 or q.y<0 or q.x>=3*CELL.x or q.y>=4*CELL.y: return -1
+		var idx=(choice/APP_COUNT)*APP_COUNT+int(q.y/CELL.y)*3+int(q.x/CELL.x)
+		return idx if idx<items.size() else -1
 	if p.y<166 or p.y>=606 or p.x<26 or p.x>=614: return -1
 	return (choice/10)*10+int((p.y-166)/88)*2+int(p.x>=320)
+
+func home_icons():
+	# One layout defines the live ray targets, captions and paging.
+	var first=choice/APP_COUNT*APP_COUNT
+	var font=ThemeDB.fallback_font
+	for i in APP_COUNT:
+		var n=first+i
+		if n>=items.size(): break
+		var pos=GRID+Vector2(i%3,i/3)*CELL
+		var x=pos.x+CELL.x*.5
+		var y=pos.y+42
+		var focus=n==choice
+		var colour=Color(C.TINT[n%12])
+		if focus:
+			box(pos.x+3,pos.y+1,188,111,tint,23)
+			box(pos.x+6,pos.y+4,182,105,Color("193548"),21)
+		box(x-34,y-32,68,66,Color("060d1b"),19)
+		box(x-34,y-34,68,65,colour,19)
+		box(x-31,y-31,62,34,colour.lightened(.11),16)
+		draw_set_transform(Vector2(x,y-1),0,Vector2.ONE*1.35)
+		app_icon(n)
+		draw_set_transform(Vector2.ZERO)
+		var size=22
+		var title=items[n]
+		while size>14 and font.get_string_size(title,HORIZONTAL_ALIGNMENT_LEFT,-1,size).x>180: size-=1
+		draw_string(font,Vector2(x-90,y+58),title,HORIZONTAL_ALIGNMENT_CENTER,180,size,tint if focus else LIGHT)
+	var pages=ceili(items.size()/float(APP_COUNT))
+	for i in pages:
+		var on=i==first/APP_COUNT
+		var w=22 if on else 8
+		box(320+(i-(pages-1)*.5)*27-w*.5,609,w,8,tint if on else Color("556382"),4)
+
+func stroke(coords):
+	var points=PackedVector2Array()
+	for i in range(0,coords.size(),2): points.append(Vector2(coords[i],coords[i+1]))
+	draw_polyline(points,INK,2.65,true)
+
+func app_icon(n):
+	match n:
+		0:
+			stroke([-14,-9,-5,-13,5,-9,14,-13,14,9,5,13,-5,9,-14,13,-14,-9])
+			stroke([-5,-13,-5,9]); stroke([5,-9,5,13])
+		2,18:
+			stroke([-10,14,-10,-14,11,-14,6,-6,11,1,-10,1])
+		6:
+			for i in [-1,1]:
+				for j in [-1,1]: stroke([i*6,j*13,i*13,j*13,i*13,j*6])
+			stroke([-11,0,11,0])
+		7,17:
+			stroke([-11,0,-11,13,11,13,11,0,-11,0])
+			draw_arc(Vector2(0,-1),8,PI,TAU,16,INK,3,true)
+			draw_circle(Vector2(0,6),2.6,INK)
+		8,15:
+			stroke([-10,-12,10,-12,8,0,0,7,-8,0,-10,-12])
+			stroke([0,7,0,13]); stroke([-7,13,7,13])
+			stroke([-10,-8,-15,-8,-14,-2,-7,2]); stroke([10,-8,15,-8,14,-2,7,2])
+		11:
+			draw_rect(Rect2(-14,-11,28,22),INK,false,2.6)
+			stroke([-13,7,-6,-2,0,4,4,0,13,9]); draw_circle(Vector2(6,-6),2.5,INK)
+		12:
+			stroke([13,-4,13,-9,-13,-9,-13,11,13,11,13,-4,4,-4,4,4,13,4])
+		13:
+			for j in 3: stroke([j*9-9,12,j*9-9,2-j*7])
+		14:
+			stroke([-11,-13,11,-13,5,-3,5,13,-5,13,-5,-3,-11,-13]); stroke([-8,-8,8,-8])
+		16:
+			stroke([-14,12,-14,-3,0,-13,14,-3,14,12]); stroke([-8,12,-8,0,8,0,8,12])
+		19:
+			stroke([-15,-11,-10,-11,-6,6,9,6,14,-5,-8,-5])
+			for i in [-5,8]: draw_circle(Vector2(i,12),2.5,INK)
+		20:
+			draw_circle(Vector2.ZERO,3,INK)
+			for i in [8,14]:
+				for j in [0,PI]: draw_arc(Vector2.ZERO,i,j-.93,j+.93,14,INK,2.6,true)
+		21:
+			stroke([-14,-10,14,-10,14,7,-2,7,-10,14,-10,7,-14,7,-14,-10]); stroke([-8,-2,8,-2])
+		22:
+			stroke([-14,-10,-8,-14,-3,-6,-7,-2,2,7,6,3,14,8,10,14,2,12,-12,-2,-14,-10])
+		24:
+			draw_rect(Rect2(-13,-10,26,22),INK,false,2.6); stroke([-13,-4,13,-4])
+			for i in [-7,7]: stroke([i,-14,i,-7])
+		25,26:
+			draw_arc(Vector2.ZERO,12,-PI*.81,PI*.79,26,INK,3,true); stroke([-11,-14,-11,-5,-2,-5])
+		_: icon91(Vector2.ZERO,n,INK)
+
 func _draw():
 	if small: atlas(); return
 	tint=[Color("5af4d1"),Color("ffb338"),Color("da95ff")][theme]
@@ -142,34 +236,39 @@ func _draw():
 		draw_line(Vector2(293+i*9,37-h),Vector2(293+i*9,37+h),tint,3.)
 	text(Vector2(47,54),time,19)
 	text(Vector2(488,54),("●  %d / 30"%people) if people else "NW   4.0",19,tint)
-	text(Vector2(40,119),head,38,LIGHT,490)
-	text(Vector2(526,112),"%02d"%[choice+1],28,tint)
-	box(40,139,558,4,Color("3c5066"),2)
-	box(40,139,558.*(choice+1)/maxi(1,items.size()),4,tint,2)
-	if map: atlas()
-	elif photo:
-		draw_texture_rect(photo,Rect2(34,175,572,330),false)
+	if launcher:
+		text(Vector2(40,112),"Nightwire",39,LIGHT,410)
+		text(Vector2(480,108),"%02d / %02d"%[choice+1,items.size()],24,tint,130)
+		home_icons()
 	else:
-		for i in 10:
-			var n=choice/10*10+i
-			if n>=items.size(): break
-			var x=32+292*(i%2)
-			var y=167+88*(i/2)
-			var sel=n==choice
-			box(x,y+3,282,76,Color("081122"),19)
-			box(x,y,282,76,tint if sel else Color("203049"),19)
-			if not sel:
-				box(x+8,y+12,42,52,Color("132037"),13)
-			else:
-				box(x+268,y+23,4,30,INK,2)
-			var ic=INK if sel else Color(C.TINT[n%12])
-			icon91(Vector2(x+29,y+38),n,ic)
-			text(Vector2(x+56,y+46),items[n],23,INK if sel else LIGHT,216)
+		text(Vector2(40,119),head,38,LIGHT,490)
+		text(Vector2(526,112),"%02d"%[choice+1],28,tint)
+		box(40,139,558,4,Color("3c5066"),2)
+		box(40,139,558.*(choice+1)/maxi(1,items.size()),4,tint,2)
+		if map: atlas()
+		elif photo:
+			draw_texture_rect(photo,Rect2(34,175,572,330),false)
+		else:
+			for i in 10:
+				var n=choice/10*10+i
+				if n>=items.size(): break
+				var x=32+292*(i%2)
+				var y=167+88*(i/2)
+				var sel=n==choice
+				box(x,y+3,282,76,Color("081122"),19)
+				box(x,y,282,76,tint if sel else Color("203049"),19)
+				if not sel:
+					box(x+8,y+12,42,52,Color("132037"),13)
+				else:
+					box(x+268,y+23,4,30,INK,2)
+				var ic=INK if sel else Color(C.TINT[n%12])
+				icon91(Vector2(x+29,y+38),n,ic)
+				text(Vector2(x+56,y+46),items[n],23,INK if sel else LIGHT,216)
 	box(32,626,576,77,Color("172539"),15)
 	box(33,638,4,53,tint,2)
 	text(Vector2(48,660),detail.get_slice("\n",0),22,GOLD,542)
 	text(Vector2(48,688),detail.get_slice("\n",1),19,DIM,542)
-	if items: progress91()
+	if items and not launcher: progress91()
 	text(Vector2(42,758),help,21,DIM,553)
 	box(232,787,176,6,LIGHT,3)
 	if pointer.x>=0: draw_circle(pointer,9,tint)

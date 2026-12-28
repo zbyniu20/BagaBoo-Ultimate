@@ -89,6 +89,7 @@ func show_text(lines: Array, panel: bool,store:=false,typing:=false):
 			label.position.y = [.54,.31,.112,-.205,-.60][i] if not typing else [.54,.31,.112,.324,-.60][i]
 		else:
 			label.position.y = [.951,.807,.669,-.71,-.848][i]
+			if lines[0].is_empty() and i in [1,2]: label.position.y+=.105
 			strips[i].position.y=label.position.y
 
 # Measure real glyph advances. Uppercase, accented text and narrow letters
