@@ -157,9 +157,10 @@ func price(j,i:int)->int:
 	return (180+20*(i%3)) if tier(j,i)==0 else 145
 
 func cost(c,j,i:int)->int:
-	if i==0: return c.damage34*20
+	# Local tenants supply the garage. Tier two includes a service plan.
+	if i==0: return c.damage34*(15 if tier(j,district)==2 else 20)
 	if i==4 or i==6: return 0
-	if i==5: return 25
+	if i==5: return 15 if tier(j,district)==2 else 25
 	if j.has("part34_%d_%d"%[c.vehicle,i]): return 0
 	return [0,135,90,120][i]-(25 if trust(j,district)==3 else 0)
 

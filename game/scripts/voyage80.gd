@@ -65,6 +65,12 @@ var completed=0
 var ping=false
 var shared=0
 var partners=[]
+var joint160=0
+# A second handoff after breaching the lock: code 6 is a right grip.
+const DUTY160=[[2,1,3,0],[4,5,4,1]]
+func duty160(seat):
+	if phase==1: return 6 if seat else 7
+	return DUTY160[seat][step-1]
 var wait_for=0.
 var crew80={}
 var best=false
@@ -80,7 +86,7 @@ func toast(s):
 func at_sea(): return land!=null and land.arena<0
 func in_city(): return kind in [5,6,7]
 func safe(a):
-	if not a.city or a.hunt or a.city.chasing or not a.street.night.idle(a): return false
+	if not a.city or a.street.ferry.crossing or a.hunt or a.city.chasing or not a.street.night.idle(a): return false
 	if a.street.shared.live:
 		if a.street.shared.stale or a.street.shared.wanted==a.street.shared.me or a.street.shared.escort==a.street.shared.me: return false
 	elif a.street.life.law and a.street.life.law.level>0: return false
@@ -132,6 +138,7 @@ func start(a,k,n):
 	shared=0
 	ping=false
 	partners.clear()
+	joint160=0
 	wait_for=0.
 	phase=0
 	hold=0.
@@ -319,6 +326,8 @@ func check(a,dt,code,p,hit,axis,h):
 			3: ok=absf(c.speed)<.5 and p&4!=0
 			4: return c.foot and p&1!=0
 			5: return c.foot and p&3==3
+			6: return c.foot and hit&2!=0
+			7: return c.foot and hit&1!=0
 	else:
 		match code:
 			0: return hit&4!=0
@@ -356,7 +365,11 @@ func award(a):
 	if kind==10:
 		j.data.marks["end97_%d_%d"%[id,story96.ending]]=true
 		if story96.found: j.data.marks["relic97_"+str(id)]=true
-	var extra93=55 if kind==7 and partners.size()>0 else 0
+	var extra93=55 if kind==7 and (partners.size()>0 or joint160==31) else 0
+	if kind==7 and joint160==31:
+		var team_key="team160_"+str(id)
+		if not j.has(team_key): extra93+=80
+		j.data.marks[team_key]=true
 	if expert:
 		key="expert94_"+str(id)
 		first=not j.has(key)
@@ -548,11 +561,11 @@ func tick(a,dt,axis,p,h,g,valid,net):
 		var seats=partners.duplicate()
 		seats.append(net.me)
 		seats.sort()
-		role93=(seats.find(net.me)+id)%2
-		if role93==1: code=[4,5,4,1,3][step]
+		role93=(seats.find(net.me)+id+step-1)%2
+		code=duty160(role93)
 	else: role93=-1
 	marker.halo.material_override=a.island.paint("ff6162" if code==4 and not in_city() and fmod(time,2)>=1 else "37eed1")
-	var action=ROAD[code] if in_city() else ACTION[code]
+	var action=ROAD[code] if in_city() and code<6 else ACTION[code] if not in_city() else ("R  ◆|R  ◆" if code==6 else "L  ◆|L  ◆")
 	remaining-=dt*(.85 if at_sea() and event==0 else 1.)
 	if expert and not unlocked94 and remaining>0:
 		if id>=27: marker.halo.material_override=a.island.paint("37eed1" if fmod(time,2.)<1. else "ff6162")
@@ -579,9 +592,14 @@ func tick(a,dt,axis,p,h,g,valid,net):
 		toast("Time up|Koniec czasu")
 		return
 	elif dist<(4. if in_city() else 3.2):
-		if valid[0] and valid[1] and not ping and check(a,dt,code,p,hit,axis,h): ping=true
+		if valid[0] and valid[1] and not ping and check(a,dt,code,p,hit,axis,h):
+			if role93>=0 and step==2 and phase==0:
+				phase=1
+			else: ping=true
 		if ping:
-			if not in_city() or synchronized(net,dt): next(a); return
+			if not in_city() or synchronized(net,dt):
+				next(a)
+				return
 			action="Rally here • crew|Zbiórka • czekaj na ekipę"
 	else:
 		hold=0.
@@ -645,6 +663,9 @@ func synchronized(net,dt):
 			continue
 		if q.step>step: continue
 		if q.step<step or not q.ping or (not operation and q.pos.distance_to(goal)>4.12): return false
+	# Latch the observed rendezvous before the faster client closes its
+	# mission. Never grant a joint stage from a timeout or missing peer.
+	if kind==7 and not partners.is_empty(): joint160|=1<<step
 	return wait_for>=.44
 
 func vault(a):

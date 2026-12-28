@@ -2273,6 +2273,9 @@ func redraw():
 						extra=""
 		hints = line("Lewa gałka • jazda   A • hamulec   B • pauza","Left stick • drive   A • brake   B • pause") if xr else "WASD    •    SPACE    •    ESC"
 		if street and city.foot: hints=line("A • interakcja   B • menu","A • interact   B • menu") if xr else "WASD    •    SPACE    •    ESC"
+		if street and street.ferry.crossing: extra="≈ 59   ⇄   %ds"%ceili(street.ferry.duration-street.ferry.age)
+		elif street and street.ferry.near(city)>=0 and street.ferry.available(self):
+			extra="≈ 59  ⇄   "+("A" if xr else "SPACE")+"  1.2 s"
 		if street: hints+=("    X" if xr else "    P")+"  "+line("Telefon","Phone")
 	elif walk:
 		title = Lang.word(Atlas.PATHS[zone][en]) if not current_id.begins_with("card") else post
@@ -3176,7 +3179,9 @@ func city_tick(dt: float, axis: Vector2, brake: bool, palms:=[Vector3.ZERO,Vecto
 			city.stride=stride.limit_length(2.8*dt)
 			show_contacts(world.motion,tracked)
 		else: world.motion.reset()
-		if street and street.drive.running:
+		if street and street.ferry.tick(self,dt,brake):
+			city.impact=0.
+		elif street and street.drive.running:
 			city.impact=0.
 			street.drive.drive(self,dt,axis,brake)
 		else:
@@ -3303,6 +3308,7 @@ func city_message(message: String):
 		"ok": sound.ring(3,rig.position)
 
 func city_action(op:String,idx:=-1):
+	if street and street.ferry.crossing: return
 	if not city: return
 	if city.online:
 		room.send([op] if idx<0 else [op,idx])

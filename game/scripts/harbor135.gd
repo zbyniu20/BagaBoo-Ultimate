@@ -46,11 +46,13 @@ static func position_at(i,role,s,mode,now):
 	var turn=16.+role*1.6
 	var time=now+s%31+role*5.7
 	var trip=floori(time/turn)
-	var night=posmod(trip+role,2)
+	# Assign a new shift at the common entrance, never mid-leg.
+	var shift=posmod(floori((trip*turn-s%31-role*5.7)/80.),3)
+	var night=posmod(trip+role+shift,2)
 	var z=-24.+12.*(role%3)
 	var lane=1.96 if role<3 else -1.96
 	var orientation=1 if (night+role+mode)%2 else -1
-	var distance=6.+((mode+role*3+i)%4)*2.
+	var distance=6.+((mode+role*3+i+shift)%4)*2.
 	var phase=fposmod(time,turn)/turn
 	var fraction=minf(1.,minf(phase,1.-phase)*2.5)
 	return post(i)+Vector3((role-2)*4.+distance*fraction*orientation,0,z+lane)
@@ -101,9 +103,12 @@ func tick(app,dt):
 		return
 	repair_wait=maxf(0.,repair_wait-dt)
 	if i==0 and modes[0]==3 and repair_wait<=0 and not app.city.foot and absf(app.city.speed)<.25 and pos.distance_to(post(0))<4. and app.city.damage34>0:
-		app.city.damage34-=1
+		var old=j.snapshot(app.city)
+		j.data["damage34_"+str(app.city.vehicle)]=app.city.damage34-1
 		repair_wait=2.
-		app.notice("Warsztat • naprawa","Workshop • repaired")
+		if j.commit(old,app.city):
+			app.city.damage34-=1
+			app.notice("Warsztat • naprawa","Workshop • repaired")
 	if group.is_empty(): create(app)
 	location=i
 	tick_at-=dt
@@ -124,7 +129,7 @@ func tick(app,dt):
 		else: n.position=at
 		n.visible=visible
 		if not visible: continue
-		labels[role].text=JOBS[role]+"  "+("◆" if mode else "○")
+		labels[role].text=["☀ ","◐ ","☾ "][int(age/80.)%3]+JOBS[role]+"  "+("◆" if mode else "○")
 		labels[role].visible=distance<14*14
 		var moving=previous.distance_squared_to(n.position)>.00001
 		for k in 4:

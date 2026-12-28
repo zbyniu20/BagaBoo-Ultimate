@@ -232,6 +232,11 @@ func tick(app,dt:float,available:bool):
 		n.visible=n.position.distance_to(c.pos)>2.35 and (not c.flooded or not Coast.basin(n.position))
 		detail145(a,n.position.distance_to(c.pos),27.)
 		var stopped:=yield_at(a,c.pos)
+		if not stopped and life.law.level:
+			for car in life.law.cars:
+				if car.body.visible and car.body.position.distance_squared_to(n.position+n.position.direction_to(target(a))*3.)<10.:
+					stopped=true
+					break
 		if outage135 and not stopped:
 			for worker in app.street.harbor.group:
 				if worker.visible and worker.position.distance_squared_to(n.position+n.position.direction_to(target(a))*2.)<3.:

@@ -44,9 +44,11 @@ func build(w,app):
 	life.build(w,app)
 	drive.build(w)
 	heist.build(w)
+	ferry.build(w)
 	harbor.setup(journal)
 	restore_grid(w)
 
+var ferry=preload("res://scripts/ferry160.gd").new()
 var harbor=preload("res://scripts/harbor135.gd").new()
 var grid_signs=[]
 func restore_grid(w):

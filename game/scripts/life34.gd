@@ -24,6 +24,7 @@ func progress(app,d:int):
 		var t:int=blocks.tier(j,i)
 		if t==0: continue
 		var amount:=t*(15 if i==d else 5)
+		if i==d and app.street.harbor.modes[i%3] in [3,4]: amount+=5*t
 		j.data["rent34_"+str(i)]=mini(1200,blocks.number(j,"rent34_"+str(i),1200)+amount)
 
 func idle(app)->bool:

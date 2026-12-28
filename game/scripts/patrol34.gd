@@ -62,6 +62,11 @@ func eyewitness(app)->int:
 	for a in app.street.traffic.crowd:
 		if a.body.visible and a.body.position.distance_squared_to(pos)<100. and Coast.sight(pos,a.body.position):
 			return a.i
+	var port=app.street.harbor
+	for i in port.group.size():
+		var person=port.group[i]
+		if person.visible and person.position.distance_squared_to(pos)<81. and Coast.sight(pos,person.position):
+			return i+12
 	return -1
 
 func report(app,amount:int,subject=null):
